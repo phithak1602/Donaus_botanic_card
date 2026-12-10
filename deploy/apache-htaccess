@@ -1,0 +1,20 @@
+# Apache example · put this as .htaccess in the web root (next to index.html), or in the VirtualHost.
+# Needs mod_rewrite, mod_proxy, mod_proxy_http, mod_proxy_wstunnel, mod_headers.
+# The proxy lines must go in the VirtualHost (not .htaccess). Needs Apache 2.4.47 or newer (upgrade=websocket);
+# tested on 2.4.58: pages, /api, /uploads, Socket.IO polling and WebSocket all work:
+#   ProxyPreserveHost On
+#   ProxyPass        /api/       http://127.0.0.1:4000/api/
+#   ProxyPassReverse /api/       http://127.0.0.1:4000/api/
+#   ProxyPass        /socket.io/ ws://127.0.0.1:4000/socket.io/ upgrade=websocket
+#   ProxyPass        /socket.io/ http://127.0.0.1:4000/socket.io/
+#   Alias /uploads /var/botanic-card-quest/uploads
+RewriteEngine On
+RewriteBase /
+RewriteRule ^index\.html$ - [L]
+RewriteCond %{REQUEST_URI} !^/(api|socket\.io|uploads)/
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule . /index.html [L]
+<FilesMatch "^(index\.html|sw\.js|config\.js|th\.json|en\.json|zh\.json)$">
+  Header set Cache-Control "no-cache"
+</FilesMatch>

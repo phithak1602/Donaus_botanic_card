@@ -1,0 +1,39 @@
+node_modules/
+dist/
+*.log
+.vite/
+coverage/
+
+# secrets: never commit (copy from *.env.example)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# runtime data and local tools
+.pm2/
+.claude/
+uploads/
+server/logs/
+server/uploads/
+server/uploads-test/
+web/dev-dist/
+test-results/
+playwright-report/
+visual-report/
+
+# database dumps with player data (schema.sql, seed.sql, migrations/ stay)
+database/export/
+database/_backup/
+*.sql.gz
+
+# station QR codes signed with real qr_secret values: printing them = playing without walking
+qr-test/
+
+# owner's handoff package and design mockups: not for the public repo
+handoff/
+mockups/
+*.tsbuildinfo

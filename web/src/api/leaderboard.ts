@@ -1,0 +1,25 @@
+// Leaderboard hooks. Contract: shared/src/api-leaderboard.ts (GET /leaderboard public, cached ~30 s on the server;
+// POST /reports/nickname needs a player session).
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { BoardKind, BoardPeriod, LeaderboardResponse, ReportNicknameRequest, ReportNicknameResponse } from '@bcq/shared';
+import { api } from './client';
+
+export const useLeaderboard = (kind: BoardKind, period: BoardPeriod) =>
+  useQuery({
+    queryKey: ['leaderboard', kind, period],
+    queryFn: () => api.get<LeaderboardResponse>(`/leaderboard?kind=${kind}&period=${period}`),
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
+    // keep the previous board on screen while another tab loads
+    placeholderData: keepPreviousData,
+  });
+
+/** Report an improper nickname / group name: it leaves every board at once, so every cached board is stale. */
+export function useReportName() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ReportNicknameRequest) => api.post<ReportNicknameResponse>('/reports/nickname', body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['leaderboard'] }),
+  });
+}

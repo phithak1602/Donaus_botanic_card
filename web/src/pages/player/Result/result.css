@@ -1,0 +1,37 @@
+/* Result card reveal (PROMPTS คำสั่ง 4 item 4): face-down → shake → light by tier → flip → ATK counts up → tier stamp.
+   Stopped by html.reduce-motion / prefers-reduced-motion (base.css); the page then shows the final state. */
+@keyframes bcqres-shake {
+  0%, 100% { transform: rotate(0) }
+  12% { transform: rotate(-7deg) scale(1.02) }
+  25% { transform: rotate(7deg) scale(1.03) }
+  38% { transform: rotate(-6deg) scale(1.03) }
+  51% { transform: rotate(6deg) scale(1.04) }
+  64% { transform: rotate(-4deg) scale(1.04) }
+  77% { transform: rotate(4deg) scale(1.05) }
+  90% { transform: rotate(-2deg) scale(1.05) }
+}
+@keyframes bcqres-burst {
+  0% { transform: scale(.3); opacity: 0 }
+  35% { opacity: 1 }
+  100% { transform: scale(1.7); opacity: 0 }
+}
+@keyframes bcqres-glow {
+  0% { filter: drop-shadow(0 0 0 transparent) }
+  100% { filter: drop-shadow(0 0 22px var(--bcqres-light)) }
+}
+@keyframes bcqres-flipout {
+  from { transform: perspective(800px) rotateY(0) scale(1.05) }
+  to { transform: perspective(800px) rotateY(90deg) scale(1.08) }
+}
+@keyframes bcqres-flipin {
+  from { transform: perspective(800px) rotateY(-90deg) scale(1.08) }
+  70% { transform: perspective(800px) rotateY(8deg) scale(1.04) }
+  to { transform: perspective(800px) rotateY(0) scale(1) }
+}
+@keyframes bcqres-stamp {
+  0% { transform: translate(-50%, -50%) rotate(-12deg) scale(2.6); opacity: 0 }
+  22% { transform: translate(-50%, -50%) rotate(-12deg) scale(.92); opacity: 1 }
+  32% { transform: translate(-50%, -50%) rotate(-12deg) scale(1) }
+  80% { opacity: 1 }
+  100% { transform: translate(-50%, -50%) rotate(-12deg) scale(1); opacity: 0 }
+}

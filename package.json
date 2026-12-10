@@ -1,0 +1,52 @@
+{
+  "name": "botanic-card-quest",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Botanic Card Quest · เกมเดินสำรวจสวนพฤกษศาสตร์สมเด็จพระนางเจ้าสิริกิติ์",
+  "workspaces": [
+    "shared",
+    "web",
+    "server"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c green,cyan \"npm run dev -w server\" \"npm run dev -w web\"",
+    "dev:lan": "concurrently -k -n api,web -c green,cyan \"npm run dev -w server\" \"npm run dev:lan -w web\"",
+    "build": "npm run build -w shared && npm run build -w web && npm run build -w server",
+    "test": "npm test -w shared && npm test -w server && npm test -w web",
+    "typecheck": "npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w web",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "create-admin": "npm run create-admin -w server",
+    "e2e": "playwright test e2e/games",
+    "visual": "node e2e/visual/run-visual.mjs",
+    "visual:card": "node e2e/visual/run-visual.mjs --card",
+    "e2e:flows": "playwright test -c playwright.flows.config.ts"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
+    "concurrently": "^10.1.0",
+    "domhandler": "^6.0.1",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "htmlparser2": "^12.0.0",
+    "pixelmatch": "^8.0.0",
+    "pm2": "^7.1.4",
+    "pngjs": "^7.0.0",
+    "prettier": "^3.10.2",
+    "rollup": "npm:@rollup/wasm-node@^4.70.0",
+    "sharp": "^0.35.6",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "rollup": "npm:@rollup/wasm-node@^4.70.0"
+  }
+}

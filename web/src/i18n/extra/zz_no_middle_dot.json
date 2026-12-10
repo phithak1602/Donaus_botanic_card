@@ -1,0 +1,367 @@
+{
+  "arphoto_botanic_card_quest_season_1": [
+    "Botanic Card Quest ฤดูกาล 1",
+    "Botanic Card Quest, Season 1",
+    "Botanic Card Quest，第1赛季"
+  ],
+  "arphoto_drag_to_move_pinch_to_resize": [
+    "ลากเพื่อย้าย บีบเพื่อย่อ",
+    "Drag to move, pinch to resize",
+    "拖动移动，双指缩放"
+  ],
+  "carddetail_got_on_14_feb_level_9_10": [
+    "ได้เมื่อ 14 ก.พ. ขั้น 9/10",
+    "Got on 14 Feb, level 9/10",
+    "2月14日获得，等级 9/10"
+  ],
+  "carddetail_station_7_desert_plants": [
+    "สถานี 7 พืชทนแล้ง",
+    "Station 7, Desert plants",
+    "第7站，耐旱植物"
+  ],
+  "common_backup_game_station_10": [
+    "เกมสำรอง สถานี 10",
+    "Backup game, Station 10",
+    "备用游戏，第10站"
+  ],
+  "duelhistory_bot": [
+    "บอทยาก ไม่ได้ GP",
+    "Hard bot, no GP",
+    "困难机器人，无GP"
+  ],
+  "duelhistory_friend": [
+    "ห้องเพื่อน +10 GP",
+    "Friend room, +10 GP",
+    "好友房，+10 GP"
+  ],
+  "duelhistory_match": [
+    "สุ่มคู่ +10 GP",
+    "Random match, +10 GP",
+    "随机匹配，+10 GP"
+  ],
+  "duelhistory_sudden": [
+    "ดวลตัดสิน +10 GP",
+    "Tiebreak, +10 GP",
+    "加赛，+10 GP"
+  ],
+  "duelpick_rival_has_picked_time_out_random": [
+    "คู่แข่งเลือกแล้ว หมดเวลา = สุ่มให้",
+    "Rival has picked, time out = random",
+    "对手已出牌，超时将随机出牌"
+  ],
+  "duelroom_friend_joined_start": [
+    "เพื่อนเข้าแล้ว เริ่ม!",
+    "Friend joined, start!",
+    "好友已加入，开始！"
+  ],
+  "fbcamwater_backup_game_station_7": [
+    "เกมสำรอง สถานี 7",
+    "Backup game, Station 7",
+    "备用游戏，第7站"
+  ],
+  "fbcamwater_night_open_day_closed": [
+    "คืน = เปิด วัน = ปิด",
+    "Night = open, day = closed",
+    "夜晚开，白天关"
+  ],
+  "fborchidmatch_backup_game_station_9": [
+    "เกมสำรอง สถานี 9",
+    "Backup game, Station 9",
+    "备用游戏，第9站"
+  ],
+  "fbplanthome_backup_game_stations_4_5": [
+    "เกมสำรอง สถานี 4, 5",
+    "Backup game, Stations 4, 5",
+    "备用游戏，第4、5站"
+  ],
+  "fbquiz_backup_game_all_stations": [
+    "เกมสำรอง สถานี ทุกสถานี",
+    "Backup game, All stations",
+    "备用游戏，所有站点"
+  ],
+  "fbrainforest_backup_game_station_8": [
+    "เกมสำรอง สถานี 8",
+    "Backup game, Station 8",
+    "备用游戏，第8站"
+  ],
+  "fbspotdiff_backup_game_stations_2_9": [
+    "เกมสำรอง สถานี 2, 9",
+    "Backup game, Stations 2, 9",
+    "备用游戏，第2、9站"
+  ],
+  "g10butterfly_watch_your_step_don_t_touch_real": [
+    "ระวังทางเดิน ห้ามจับผีเสื้อจริง",
+    "Watch your step, don't touch real butterflies",
+    "注意脚下，不要碰真蝴蝶"
+  ],
+  "g2leafseeker_drag_to_rotate_tap_bugs": [
+    "ลากหมุน แตะแมลง",
+    "Drag to rotate, tap bugs",
+    "拖动旋转，点击虫子"
+  ],
+  "g3cottoncare_tap_fluff_catch_worms": [
+    "แตะปุย จับหนอน",
+    "Tap fluff, catch worms",
+    "点棉絮，抓虫"
+  ],
+  "gphistory_checkin": [
+    "เช็กอิน สถานี 9",
+    "Check-in, Station 9",
+    "签到，第9站"
+  ],
+  "gphistory_explore": [
+    "การ์ดสำรวจ หญ้าต้น",
+    "Explorer card, Grass tree",
+    "探索卡，草树"
+  ],
+  "gphistory_play": [
+    "ผลเกม สถานี 9",
+    "Game result, Station 9",
+    "游戏成绩，第9站"
+  ],
+  "gphistory_redeem": [
+    "ส่วนลด ร้านกาแฟเรือนกระจก",
+    "Discount, Greenhouse Café",
+    "折扣，温室咖啡馆"
+  ],
+  "gphistory_staff": [
+    "ปรับโดยพนักงาน ระบบล่ม",
+    "Staff adjustment, outage",
+    "工作人员调整，系统故障"
+  ],
+  "joingroup_medium_2_4": [
+    "★★☆ กลาง 2/4",
+    "★★☆ Medium, 2/4",
+    "★★☆ 中等，2/4"
+  ],
+  "login_no_account_start_new": [
+    "ยังไม่มีบัญชี เริ่มเล่นใหม่",
+    "No account? Start new",
+    "没有账号？开始新游戏"
+  ],
+  "main_have_an_account_sign_in": [
+    "มีบัญชีแล้ว เข้าสู่ระบบ",
+    "Have an account? Sign in",
+    "已有账号？登录"
+  ],
+  "mapscreen_9_orchids": [
+    "9 กล้วยไม้",
+    "9, Orchids",
+    "9，兰花"
+  ],
+  "payment_kind_school": [
+    "โรงเรียน 30 คน",
+    "School, 30 players",
+    "学校，30人"
+  ],
+  "payment_kind_solo": [
+    "คนเดียว ผู้ใหญ่",
+    "Solo, adult",
+    "单人，成人"
+  ],
+  "permissions_scan_qr_ar_games": [
+    "สแกน QR เกม AR",
+    "Scan QR, AR games",
+    "扫码，AR 游戏"
+  ],
+  "profile_runs_receipts": [
+    "ประวัติรอบ ใบเสร็จ",
+    "Runs & receipts",
+    "游戏记录，收据"
+  ],
+  "profile_today_team": [
+    "วันนี้ ทีม",
+    "Today's team",
+    "今日，队伍"
+  ],
+  "signscan_collect_only_not_for_duels": [
+    "สะสม ไม่ใช้ดวล",
+    "Collect only, not for duels",
+    "仅收藏，不可对战"
+  ],
+  "tutorial_scan_qr_play": [
+    "สแกน QR เล่นเกม",
+    "Scan QR, play",
+    "扫码，玩游戏"
+  ],
+  "app_update_ready": [
+    "มีเวอร์ชันใหม่ แตะเพื่อโหลด",
+    "New version available, tap to reload",
+    "有新版本，点击重新加载"
+  ],
+  "duel_live_offline": [
+    "เชื่อมต่อเกมดวลไม่ได้ ลองใหม่อีกครั้ง",
+    "Can't reach the duel server, try again",
+    "无法连接对战服务器，请重试"
+  ],
+  "duel_live_score_aria": [
+    "คะแนน คุณ {{me}} {{name}} {{opp}}",
+    "Score: you {{me}}, {{name}} {{opp}}",
+    "比分：你 {{me}}，{{name}} {{opp}}"
+  ],
+  "duel_live_leave_yes": [
+    "ออก ยอมแพ้",
+    "Leave, give up",
+    "退出，认输"
+  ],
+  "duel_live_opp_left": [
+    "คู่แข่งหลุดการเชื่อมต่อ รอ {{s}} วิ",
+    "Rival disconnected, waiting {{s}} s",
+    "对手已断线，等待 {{s}} 秒"
+  ],
+  "duel_live_opp_left_wait": [
+    "คู่แข่งหลุดการเชื่อมต่อ กำลังรอ",
+    "Rival disconnected, waiting",
+    "对手已断线，等待中"
+  ],
+  "duel_live_rival_picking": [
+    "คู่แข่งกำลังเลือก หมดเวลา = สุ่มให้",
+    "Rival is picking, time out = random",
+    "对手正在选牌，超时将随机出牌"
+  ],
+  "duel_live_get_ready": [
+    "เลือกการ์ดไว้ก่อน แล้วรอเริ่มตา",
+    "Pick a card now, the turn starts soon",
+    "先选好卡牌，回合即将开始"
+  ],
+  "duel_live_waiting_rival": [
+    "ลงแล้ว รอคู่แข่ง",
+    "Played, waiting for rival",
+    "已出牌，等待对手"
+  ],
+  "duel_live_you_random": [
+    "หมดเวลา ระบบสุ่มการ์ดให้คุณ",
+    "Time ran out, a random card was played",
+    "时间到，已为你随机出牌"
+  ],
+  "duel_live_next_card": [
+    "การ์ดตาถัดไป {{name}} ATK {{atk}} แตะเพื่อเปลี่ยน",
+    "Next card {{name}} ATK {{atk}}, tap to change",
+    "下一张 {{name}} ATK {{atk}}，点击更换"
+  ],
+  "duel_live_err_room_own": [
+    "นี่คือห้องของคุณเอง ให้เพื่อนเป็นคนใส่รหัส",
+    "This is your own room, let your friend enter the code",
+    "这是你自己的房间，请让好友输入房间号"
+  ],
+  "duel_live_err_rate": [
+    "ลองหลายครั้งเกินไป รอสักครู่แล้วลองใหม่",
+    "Too many tries, wait a moment",
+    "尝试次数过多，请稍后再试"
+  ],
+  "duel_live_err_generic": [
+    "มีบางอย่างผิดพลาด ลองใหม่อีกครั้ง",
+    "Something went wrong, try again",
+    "出错了，请重试"
+  ],
+  "duel_live_no_match_hint": [
+    "รอครบ {{s}} วินาทีแล้ว ลองดวลกับบอทไหม",
+    "No one found in {{s}} seconds, try a bot?",
+    "{{s}} 秒内未找到对手，试试机器人？"
+  ],
+  "duel_live_gp_aria": [
+    "ได้ {{gp}} GP GP ดวลวันนี้ {{earned}}/{{cap}}",
+    "+{{gp}} GP, duel GP today {{earned}}/{{cap}}",
+    "获得 {{gp}} GP，今日对战 GP {{earned}}/{{cap}}"
+  ],
+  "duellobby_gp_line": [
+    "ชนะคนได้ +{{gp}} GP วันนี้ {{earned}}/{{cap}}",
+    "Beat a player +{{gp}} GP, today {{earned}}/{{cap}}",
+    "战胜玩家 +{{gp}} GP，今日 {{earned}}/{{cap}}"
+  ],
+  "duelhistory_note": [
+    "{{a}} {{b}}",
+    "{{a}}, {{b}}",
+    "{{a}}，{{b}}"
+  ],
+  "g2leafseeker_keys": [
+    "ปุ่มลูกศรหมุนกอ + / − ซูม Enter แตะตรงกลาง",
+    "Arrow keys rotate, + / − zoom, Enter taps the centre",
+    "方向键旋转，+ / − 缩放，Enter 点击中心"
+  ],
+  "fbrainforest_backup_game_station_n": [
+    "เกมสำรอง สถานี {{n}}",
+    "Backup game, Station {{n}}",
+    "备用游戏，第{{n}}站"
+  ],
+  "joingroup_mode_seats_n": [
+    "{{stars}} {{mode}} {{used}}/{{seats}}",
+    "{{stars}} {{mode}}, {{used}}/{{seats}}",
+    "{{stars}} {{mode}}，{{used}}/{{seats}}"
+  ],
+  "permissions_denied": [
+    "ไม่ได้รับอนุญาต เปิดได้ในตั้งค่าเบราว์เซอร์",
+    "Not allowed, turn it on in browser settings",
+    "未获授权，可在浏览器设置中开启"
+  ],
+  "leaderboard_name_date": [
+    "{{name}} {{date}}",
+    "{{name}}, {{date}}",
+    "{{name}}，{{date}}"
+  ],
+  "leaderboard_row_aria": [
+    "อันดับ {{rank}} {{name}} {{score}} คะแนน แตะเพื่อรายงานชื่อ",
+    "Rank {{rank}}, {{name}}, {{score}} points, tap to report the name",
+    "第 {{rank}} 名 {{name}} {{score}} 分，点击举报名称"
+  ],
+  "me_when_kind": [
+    "{{when}} {{kind}}",
+    "{{when}}, {{kind}}",
+    "{{when}}，{{kind}}"
+  ],
+  "payment_kind_school_n": [
+    "โรงเรียน {{count}} คน",
+    "School, {{count}} players",
+    "学校，{{count}}人"
+  ],
+  "payment_kind_solo_child": [
+    "คนเดียว เด็ก",
+    "Solo, child",
+    "单人，儿童"
+  ],
+  "rewards_item_aria": [
+    "{{name}} {{gp}} GP",
+    "{{name}}, {{gp}} GP",
+    "{{name}}，{{gp}} GP"
+  ],
+  "rewards_item_locked_aria": [
+    "{{name}} {{gp}} GP ยังแลกไม่ได้",
+    "{{name}}, {{gp}} GP, not available yet",
+    "{{name}}，{{gp}} GP，暂不可兑换"
+  ],
+  "rewards_pending_qr": [
+    "QR ที่ยังไม่ได้ใช้ {{what}} ›",
+    "Unused QR, {{what}} ›",
+    "未使用的二维码，{{what}} ›"
+  ],
+  "redeemqr_gp_used_left": [
+    "ใช้ {{used}} GP เหลือ {{left}} GP",
+    "Used {{used}} GP, {{left}} GP left",
+    "已用 {{used}} GP，剩余 {{left}} GP"
+  ],
+  "gphistory_label": [
+    "{{what}} {{detail}}",
+    "{{what}}, {{detail}}",
+    "{{what}}，{{detail}}"
+  ],
+  "arphoto_season_n": [
+    "Botanic Card Quest ฤดูกาล {{n}}",
+    "Botanic Card Quest, Season {{n}}",
+    "Botanic Card Quest，第{{n}}赛季"
+  ],
+  "arphoto_share_text": [
+    "ถ่ายรูปกับน้องพฤกษ์ Botanic Card Quest",
+    "Photo with Pruk, Botanic Card Quest",
+    "和普鲁克合影，Botanic Card Quest"
+  ],
+  "station_best_n": [
+    "ดีที่สุด ขั้น {{n}}/10 {{tier}}",
+    "Best: level {{n}}/10, {{tier}}",
+    "最佳：等级 {{n}}/10，{{tier}}"
+  ],
+  "mapscreen_station_line": [
+    "{{n}} {{name}}",
+    "{{n}}, {{name}}",
+    "{{n}}，{{name}}"
+  ]
+}

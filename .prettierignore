@@ -1,0 +1,7 @@
+handoff/
+dist/
+node_modules/
+web/public/
+database/
+visual-report/
+*.md

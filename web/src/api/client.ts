@@ -1,0 +1,75 @@
+// REST client for /api. In ?fixture=design mode it answers from the design's sample data instead (no network).
+import { runtimeConfig } from '@/app/config';
+import { FIXTURE_MODE, LAB_ENABLED } from '@/app/env';
+
+export class ApiError extends Error {
+  constructor(
+    public code: string,
+    public status: number,
+    message?: string,
+    public details?: unknown,
+  ) {
+    super(message ?? code);
+  }
+}
+
+export const isApiError = (e: unknown, code?: string): e is ApiError =>
+  e instanceof ApiError && (code == null || e.code === code);
+
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+let fixtureResolver: null | ((m: Method, path: string, body?: unknown) => Promise<unknown>) = null;
+
+async function fixture(m: Method, path: string, body?: unknown) {
+  if (!fixtureResolver) {
+    const mod = await import('./fixtures');
+    fixtureResolver = mod.resolveFixture;
+  }
+  return fixtureResolver(m, path, body);
+}
+
+export const useFixtures = () => FIXTURE_MODE && LAB_ENABLED;
+
+async function request<T>(method: Method, path: string, body?: unknown, init?: RequestInit): Promise<T> {
+  if (FIXTURE_MODE && LAB_ENABLED) return (await fixture(method, path, body)) as T;
+  const url = runtimeConfig().apiBase.replace(/\/$/, '') + path;
+  const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method,
+      credentials: 'include',
+      headers: body != null && !isForm ? { 'Content-Type': 'application/json' } : undefined,
+      body: body == null ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
+      ...init,
+    });
+  } catch {
+    throw new ApiError('OFFLINE', 0, 'Network unavailable');
+  }
+  const text = await res.text();
+  let data: any = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = text;
+    }
+  }
+  if (!res.ok) {
+    const e = data?.error;
+    throw new ApiError(e?.code ?? `HTTP_${res.status}`, res.status, e?.message, e?.details);
+  }
+  return data as T;
+}
+
+export const api = {
+  get: <T>(path: string) => request<T>('GET', path),
+  post: <T>(path: string, body?: unknown) => request<T>('POST', path, body ?? {}),
+  put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body ?? {}),
+  patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body ?? {}),
+  del: <T>(path: string) => request<T>('DELETE', path),
+  upload: <T>(path: string, form: FormData) => request<T>('POST', path, form),
+};
+
+/** URL of a server file (PDF receipt, CSV, share image) honouring config.js apiBase. */
+export const apiUrl = (path: string) => runtimeConfig().apiBase.replace(/\/$/, '') + path;

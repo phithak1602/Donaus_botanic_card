@@ -1,0 +1,45 @@
+{
+  "leaderboard_rank_n": ["#{{n}}", "#{{n}}", "#{{n}}"],
+  "leaderboard_name_date": ["{{name}} · {{date}}", "{{name}} · {{date}}", "{{name}} · {{date}}"],
+  "leaderboard_under_review": ["รอเจ้าหน้าที่ตรวจ", "Under review", "审核中"],
+  "leaderboard_empty": ["ยังไม่มีใครขึ้นอันดับในช่วงนี้", "No one on this board yet", "该时段暂无排名"],
+  "leaderboard_row_aria": [
+    "อันดับ {{rank}} {{name}} {{score}} คะแนน · แตะเพื่อรายงานชื่อ",
+    "Rank {{rank}}, {{name}}, {{score}} points · tap to report the name",
+    "第 {{rank}} 名 {{name}} {{score}} 分 · 点击举报名称"
+  ],
+  "leaderboard_mine_aria": [
+    "อันดับของฉัน {{rank}} {{name}} {{score}} คะแนน",
+    "My rank {{rank}}, {{name}}, {{score}} points",
+    "我的排名 {{rank}} {{name}} {{score}} 分"
+  ],
+  "leaderboard_report_title": ["รายงานชื่อไม่เหมาะสม", "Report an improper name", "举报不当名称"],
+  "leaderboard_report_q": [
+    "รายงานชื่อ “{{name}}” ใช่ไหม ชื่อจะถูกซ่อนจากอันดับจนกว่าเจ้าหน้าที่จะตรวจ",
+    "Report “{{name}}”? The name is hidden from the ranks until staff check it",
+    "要举报“{{name}}”吗？工作人员审核前，该名称将从排行中隐藏"
+  ],
+  "leaderboard_report_send": ["รายงาน", "Report", "举报"],
+  "leaderboard_report_done": [
+    "ขอบคุณที่แจ้ง เจ้าหน้าที่จะตรวจชื่อนี้",
+    "Thanks for telling us. Staff will check this name",
+    "感谢反馈，工作人员将审核此名称"
+  ],
+  "leaderboard_report_login": [
+    "เข้าสู่ระบบก่อนจึงจะรายงานชื่อได้",
+    "Log in to report a name",
+    "登录后才能举报名称"
+  ],
+  "leaderboard_report_self": [
+    "รายงานชื่อของตัวเองหรือกลุ่มของตัวเองไม่ได้",
+    "You cannot report your own name or group",
+    "不能举报自己或自己队伍的名称"
+  ],
+  "leaderboard_report_failed": [
+    "ส่งรายงานไม่สำเร็จ ลองอีกครั้ง",
+    "Could not send the report. Try again",
+    "举报发送失败，请重试"
+  ],
+  "leaderboard_login": ["เข้าสู่ระบบ", "Log in", "登录"],
+  "leaderboard_close": ["ปิด", "Close", "关闭"]
+}

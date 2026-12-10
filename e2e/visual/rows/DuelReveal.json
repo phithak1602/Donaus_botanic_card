@@ -1,0 +1,1 @@
+{"name":"DuelReveal","route":"/duel/play/demo?state=reveal","wait":300,"masks":[{"x":120,"y":790,"width":150,"height":30}],"note":"masked: the \"ดูผลตา ▶\" prototype link (the reveal comes from the server); its slot holds the \"random card played for you\" note; rest = design font"}

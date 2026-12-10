@@ -1,0 +1,1 @@
+{ "name": "DuelHistory", "route": "/duel/history", "wait": 300, "designFont": "fallback", "note": "layout equal (tiles, trophies, rows and button edges match; line heights pinned to the design: labels 22, headings 33, rows 27/22, badges 23 px); rest = design font (not Prompt): fallback 4.33% vs Prompt 4.80%" }

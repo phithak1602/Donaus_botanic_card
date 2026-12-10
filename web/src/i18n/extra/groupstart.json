@@ -1,0 +1,47 @@
+{
+  "joingroup_mode_seats_n": [
+    "{{stars}} {{mode}} · {{used}}/{{seats}}",
+    "{{stars}} {{mode}} · {{used}}/{{seats}}",
+    "{{stars}} {{mode}} · {{used}}/{{seats}}"
+  ],
+  "joingroup_err_run_active": [
+    "วันนี้คุณมีรอบที่เล่นอยู่แล้ว",
+    "You already have a run in progress today",
+    "你今天已有进行中的回合"
+  ],
+  "grouphost_leader_n": [
+    "{{name}} (หัวหน้า)",
+    "{{name}} (leader)",
+    "{{name}}（队长）"
+  ],
+  "grouphost_copied": [
+    "คัดลอกลิงก์เชิญแล้ว ✓",
+    "Invite link copied ✓",
+    "邀请链接已复制 ✓"
+  ],
+  "tutorial_step_n": [
+    "หน้า {{n}} จาก {{total}}",
+    "Page {{n}} of {{total}}",
+    "页 {{n}} / {{total}}"
+  ],
+  "preload_size_n": [
+    "{{done}} / {{total}} MB",
+    "{{done}} / {{total}} MB",
+    "{{done}} / {{total}} MB"
+  ],
+  "preload_ios_hint": [
+    "แตะปุ่มแชร์ แล้วเลือก \"เพิ่มไปยังหน้าจอโฮม\"",
+    "Tap Share, then \"Add to Home Screen\"",
+    "点击“分享”，再选择“添加到主屏幕”"
+  ],
+  "permissions_denied": [
+    "ไม่ได้รับอนุญาต · เปิดได้ในตั้งค่าเบราว์เซอร์",
+    "Not allowed · turn it on in browser settings",
+    "未获授权 · 可在浏览器设置中开启"
+  ],
+  "grouphost_expires_at_midnight": [
+    "หมดอายุเที่ยงคืนวันนี้",
+    "Expires at midnight tonight",
+    "今晚午夜失效"
+  ]
+}

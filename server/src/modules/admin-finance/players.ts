@@ -1,0 +1,182 @@
+// AdminFinance players: search by phone / nickname (masked phone only, 09 PDPA), detail, manual GP change
+// (04 §5 "ปรับโดยพนักงาน ± ต้องมีเหตุผล": one gp_ledger row staff_adjust with the staff id + audit, one transaction),
+// and the pending name reports (the decision itself is made in AdminReview). Admin only.
+import { Router } from 'express';
+import { z } from 'zod';
+import type { AdminLedgerLine, AdminPlayerDetail, AdminPlayerRow, AdminReportedName } from '@bcq/shared';
+import { getPool, one, q, tx, type Db } from '../../db';
+import { audit } from '../../lib/audit';
+import { ah, bad, conflict, notFound } from '../../lib/errors';
+import { idParam, parse } from '../../lib/http';
+import { addGp, balance, lockUser } from '../../lib/ledger';
+import { maskPhone } from '../../lib/phone';
+import { settings } from '../../settings';
+import { staffSession } from '../admin/staff';
+import { ORDER_SELECT, adminCfg, iso, phoneTail, toOrderRow, type OrderDbRow } from './service';
+
+export const playersRouter = Router();
+
+const PLAYER_SELECT = `
+  SELECT u.id, u.nickname, u.nickname_status, u.phone, u.age_group, u.created_at, u.deleted_at,
+         (SELECT COUNT(*) FROM runs r WHERE r.user_id = u.id AND r.status <> 'refunded') AS runs,
+         (SELECT COALESCE(SUM(l.delta), 0) FROM gp_ledger l WHERE l.user_id = u.id) AS gp
+    FROM users u`;
+
+interface PlayerDbRow {
+  id: number;
+  nickname: string;
+  nickname_status: AdminPlayerRow['nickname_status'];
+  phone: string;
+  age_group: AdminPlayerRow['age_group'];
+  created_at: Date;
+  deleted_at: Date | null;
+  runs: number;
+  gp: number;
+}
+
+const toPlayer = (r: PlayerDbRow): AdminPlayerRow => ({
+  id: Number(r.id),
+  nickname: r.deleted_at ? 'ผู้เล่นที่ลบบัญชี' : r.nickname,
+  nickname_status: r.nickname_status,
+  phone_masked: maskPhone(r.phone ?? ''),
+  age_group: r.age_group,
+  created_at: iso(r.created_at)!,
+  runs: Number(r.runs),
+  gp: Number(r.gp),
+});
+
+const searchQuery = z.object({ q: z.string().trim().min(1).max(60) });
+
+playersRouter.get(
+  '/admin/players',
+  ...staffSession('admin'),
+  ah(async (req, res) => {
+    const { q: text } = parse(searchQuery, req.query);
+    const tail = phoneTail(text);
+    const like = `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    const rows = await q<PlayerDbRow>(
+      getPool(),
+      `${PLAYER_SELECT}
+        WHERE u.deleted_at IS NULL AND (u.nickname LIKE ?${tail ? ' OR u.phone LIKE ?' : ''}${/^\d+$/.test(text) ? ' OR u.id = ?' : ''})
+        ORDER BY (u.nickname = ?) DESC, u.created_at DESC
+        LIMIT 20`,
+      [like, ...(tail ? [`%${tail}`] : []), ...(/^\d+$/.test(text) ? [Number(text)] : []), text],
+    );
+    res.set('Cache-Control', 'no-store');
+    res.json({ q: text, rows: rows.map(toPlayer) });
+  }),
+);
+
+async function playerDetail(db: Db, id: number): Promise<AdminPlayerDetail> {
+  const r = await one<PlayerDbRow>(db, `${PLAYER_SELECT} WHERE u.id = ?`, [id]);
+  if (!r) throw notFound('PLAYER_NOT_FOUND');
+  const s = await settings();
+  const ledger = await q<{ id: number; delta: number; reason: string; note: string | null; staff: string | null; created_at: Date }>(
+    db,
+    `SELECT l.id, l.delta, l.reason, l.note, st.display_name AS staff, l.created_at
+       FROM gp_ledger l LEFT JOIN staff_users st ON st.id = l.staff_id
+      WHERE l.user_id = ? ORDER BY l.id DESC LIMIT 20`,
+    [id],
+  );
+  const orders = await q<OrderDbRow>(db, `${ORDER_SELECT} WHERE o.buyer_user_id = ? ORDER BY o.id DESC LIMIT 20`, [id]);
+  return {
+    ...toPlayer(r),
+    deleted: !!r.deleted_at,
+    ledger: ledger.map(
+      (l): AdminLedgerLine => ({ id: Number(l.id), delta: Number(l.delta), reason: l.reason, note: l.note, staff_name: l.staff, created_at: iso(l.created_at)! }),
+    ),
+    orders: orders.map((o) => toOrderRow(o, s)),
+  };
+}
+
+playersRouter.get(
+  '/admin/players/:id',
+  ...staffSession('admin'),
+  ah(async (req, res) => {
+    const { id } = parse(idParam, req.params);
+    res.set('Cache-Control', 'no-store');
+    res.json(await playerDetail(getPool(), id));
+  }),
+);
+
+const adjustBody = z
+  .object({
+    delta: z.number().int().refine((n) => n !== 0, { message: 'delta must not be 0' }),
+    reason: z.string().trim().min(3).max(255),
+  })
+  .strict();
+
+playersRouter.post(
+  '/admin/players/:id/gp-adjust',
+  ...staffSession('admin'),
+  ah(async (req, res) => {
+    const { id } = parse(idParam, req.params);
+    const body = parse(adjustBody, req.body);
+    const s = await settings();
+    const max = adminCfg(s).gp_adjust_max;
+    if (Math.abs(body.delta) > max) throw bad('GP_ADJUST_TOO_LARGE', `at most ±${max} GP at once`, { max });
+    const staffId = req.staff!.sub;
+    const ledgerId = await tx(async (conn) => {
+      const u = await one<{ id: number; deleted_at: Date | null }>(conn, 'SELECT id, deleted_at FROM users WHERE id = ?', [id]);
+      if (!u || u.deleted_at) throw notFound('PLAYER_NOT_FOUND');
+      await lockUser(conn, id);
+      const before = await balance(conn, id);
+      if (before + body.delta < 0) throw conflict('GP_NOT_ENOUGH', 'The balance would go below 0', { balance: before });
+      // the GP belongs to the live season (expiry 04 §5); null when no season is live
+      const season = await one<{ id: number }>(conn, "SELECT id FROM seasons WHERE status = 'live' ORDER BY starts_at DESC LIMIT 1");
+      const lid = await addGp(conn, {
+        userId: id,
+        delta: body.delta,
+        reason: 'staff_adjust',
+        refType: 'staff',
+        refId: staffId,
+        seasonId: season ? Number(season.id) : null,
+        staffId,
+        note: body.reason,
+      });
+      await audit(conn, {
+        actorType: 'staff',
+        actorId: staffId,
+        action: 'gp_adjust',
+        target: `user:${id}`,
+        payload: { delta: body.delta, reason: body.reason, balance_before: before, balance_after: before + body.delta, ledger_id: lid },
+      });
+      return lid;
+    });
+    const p = await one<PlayerDbRow>(getPool(), `${PLAYER_SELECT} WHERE u.id = ?`, [id]);
+    res.json({ player: toPlayer(p!), ledger_id: ledgerId });
+  }),
+);
+
+playersRouter.get(
+  '/admin/names/reported',
+  ...staffSession('admin'),
+  ah(async (_req, res) => {
+    const rows = await q<{ kind: 'user' | 'group'; id: number; name: string; reports: number; reason: string | null; first_at: Date }>(
+      getPool(),
+      `SELECT 'user' AS kind, u.id, u.nickname AS name, COUNT(nr.id) AS reports,
+              SUBSTRING_INDEX(GROUP_CONCAT(nr.reason ORDER BY nr.id SEPARATOR '\\n'), '\\n', 1) AS reason, MIN(nr.created_at) AS first_at
+         FROM users u JOIN name_reports nr ON nr.reported_user = u.id AND nr.status = 'pending'
+        WHERE u.nickname_status = 'reported' AND u.deleted_at IS NULL
+        GROUP BY u.id
+       UNION ALL
+       SELECT 'group' AS kind, g.id, g.group_name AS name, COUNT(nr.id) AS reports,
+              SUBSTRING_INDEX(GROUP_CONCAT(nr.reason ORDER BY nr.id SEPARATOR '\\n'), '\\n', 1) AS reason, MIN(nr.created_at) AS first_at
+         FROM player_groups g JOIN name_reports nr ON nr.reported_group = g.id AND nr.status = 'pending'
+        WHERE g.name_status = 'reported'
+        GROUP BY g.id
+       ORDER BY first_at
+       LIMIT 100`,
+    );
+    const out: AdminReportedName[] = rows.map((r) => ({
+      kind: r.kind,
+      id: Number(r.id),
+      name: r.name,
+      reports: Number(r.reports),
+      reason: r.reason ?? null,
+      first_at: iso(r.first_at)!,
+    }));
+    res.set('Cache-Control', 'no-store');
+    res.json(out);
+  }),
+);

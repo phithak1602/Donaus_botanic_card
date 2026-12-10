@@ -1,0 +1,682 @@
+{
+ "timezone": "Asia/Bangkok",
+ "max_players_per_phone": 5,
+ "park_hours": {
+  "open": "08:30",
+  "close": "16:30",
+  "always_open": true
+ },
+ "prices": {
+  "solo_adult": 120,
+  "solo_child": 80,
+  "team": 100,
+  "school": 60
+ },
+ "group_sizes": {
+  "team": {
+   "min": 2,
+   "max": 6
+  },
+  "school": {
+   "min": 10,
+   "max": null
+  }
+ },
+ "atk_table": {
+  "steps": [
+   "0-4",
+   "5",
+   "6",
+   "7",
+   "8",
+   "9",
+   "10"
+  ],
+  "easy": [
+   300,
+   500,
+   700,
+   900,
+   1100,
+   1300,
+   1500
+  ],
+  "medium": [
+   400,
+   750,
+   1000,
+   1250,
+   1500,
+   1750,
+   2000
+  ],
+  "hard": [
+   500,
+   1000,
+   1300,
+   1600,
+   1900,
+   2200,
+   2500
+  ]
+ },
+ "step_to_tier": {
+  "seedling": [
+   0,
+   4
+  ],
+  "common": [
+   5,
+   6
+  ],
+  "rare": [
+   7,
+   8
+  ],
+  "epic": [
+   9,
+   9
+  ],
+  "legend": [
+   10,
+   10
+  ]
+ },
+ "gp_sources": {
+  "checkin": 20,
+  "play_divisor": 10,
+  "explore_divisor": 20,
+  "explore_cap": 100,
+  "quiz": 20,
+  "scan": 5,
+  "complete_bonus": 200,
+  "set_bonus": 100,
+  "perfect_bonus": 300,
+  "duel_win": 10,
+  "duel_daily_cap": 30
+ },
+ "gp_rate": {
+  "gp": 100,
+  "baht": 2
+ },
+ "redeem": {
+  "min_gp": 500,
+  "step_gp": 100,
+  "max_bill_pct": 50,
+  "token_minutes": 5
+ },
+ "gp_expiry": {
+  "rule": "season_end"
+ },
+ "replays_per_day": 3,
+ "checkin_token_minutes": 30,
+ "qr_rotate_time": "00:00",
+ "explore_radius_m": 25,
+ "duel": {
+  "turns": 5,
+  "wins_needed": 3,
+  "pick_seconds": 10,
+  "habitat_bonus": true,
+  "bonus_pct": 20,
+  "match_atk_band_pct": 100,
+  "borrowed_atk": 300,
+  "disconnect_turn_seconds": 30
+ },
+ "languages": {
+  "enabled": [
+   "th",
+   "en",
+   "zh"
+  ],
+  "default": "th",
+  "fallback": "en"
+ },
+ "difficulty": {
+  "pitcher": {
+   "easy": {
+    "seconds": 75,
+    "bug_speed": "slow",
+    "bees": 0,
+    "lid": false
+   },
+   "medium": {
+    "seconds": 60,
+    "bug_speed": "normal",
+    "bees": "some",
+    "lid": false
+   },
+   "hard": {
+    "seconds": 60,
+    "bug_speed": "fast",
+    "bees": "many",
+    "lid": true
+   }
+  },
+  "leafseeker": {
+   "easy": {
+    "seconds": 120,
+    "bugs": 10,
+    "hint_after_s": 20,
+    "wrong_tap_penalty_s": 5
+   },
+   "medium": {
+    "seconds": 90,
+    "bugs": 10,
+    "hint_after_s": 45,
+    "wrong_tap_penalty_s": 5
+   },
+   "hard": {
+    "seconds": 75,
+    "bugs": 10,
+    "hint_after_s": null,
+    "camouflage": "strong",
+    "wrong_tap_penalty_s": 5
+   }
+  },
+  "cotton": {
+   "easy": {
+    "seconds": 120,
+    "seed": "easy",
+    "pests": "low"
+   },
+   "medium": {
+    "seconds": 120,
+    "seed": "standard",
+    "pests": "normal"
+   },
+   "hard": {
+    "seconds": 120,
+    "seed": "hard",
+    "pests": "high"
+   }
+  },
+  "folkswipe": {
+   "easy": {
+    "seconds": 90,
+    "categories": 3,
+    "items_for_max": 15
+   },
+   "medium": {
+    "seconds": 60,
+    "categories": 5,
+    "items_for_max": 15
+   },
+   "hard": {
+    "seconds": 45,
+    "categories": 5,
+    "items_for_max": 15
+   }
+  },
+  "pipes": {
+   "easy": {
+    "seconds": 90,
+    "levels": 5,
+    "grid_from": 3,
+    "grid_to": 3
+   },
+   "medium": {
+    "seconds": 60,
+    "levels": 5,
+    "grid_from": 3,
+    "grid_to": 4
+   },
+   "hard": {
+    "seconds": 60,
+    "levels": 5,
+    "grid_from": 4,
+    "grid_to": 5
+   }
+  },
+  "lotuspuzzle": {
+   "easy": {
+    "seconds": 180,
+    "grid": 3,
+    "numbers": true
+   },
+   "medium": {
+    "seconds": 180,
+    "grid": 3,
+    "numbers": false
+   },
+   "hard": {
+    "seconds": 180,
+    "grid": 4,
+    "numbers": false
+   }
+  },
+  "rootmaze": {
+   "easy": {
+    "seconds": 60,
+    "levels": 3,
+    "hearts": 5,
+    "guide_line": true
+   },
+   "medium": {
+    "seconds": 60,
+    "levels": 3,
+    "hearts": 3
+   },
+   "hard": {
+    "seconds": 45,
+    "levels": 3,
+    "hearts": 3,
+    "moving_obstacles": true
+   }
+  },
+  "rainforest_ar": {
+   "easy": {
+    "seconds": 120,
+    "pieces": 10,
+    "piece_size": "large",
+    "float": "long"
+   },
+   "medium": {
+    "seconds": 90,
+    "pieces": 10,
+    "piece_size": "normal"
+   },
+   "hard": {
+    "seconds": 90,
+    "pieces": 10,
+    "piece_size": "small",
+    "decoys": true
+   }
+  },
+  "pollinator": {
+   "easy": {
+    "seconds": 60,
+    "flowers": 10,
+    "lives": 5,
+    "speed": "slow"
+   },
+   "medium": {
+    "seconds": 60,
+    "flowers": 10,
+    "lives": 3,
+    "speed": "normal"
+   },
+   "hard": {
+    "seconds": 60,
+    "flowers": 10,
+    "lives": 3,
+    "speed": "fast",
+    "moving_vines": true
+   }
+  },
+  "butterfly_ar": {
+   "easy": {
+    "seconds": 60,
+    "targets": 10,
+    "species": 2,
+    "speed": "slow"
+   },
+   "medium": {
+    "seconds": 60,
+    "targets": 10,
+    "species": 3
+   },
+   "hard": {
+    "seconds": 60,
+    "targets": 10,
+    "species": 4,
+    "erratic": true
+   }
+  },
+  "explorer_lens": {
+   "easy": {
+    "frame": "wide",
+    "hold_s": 1,
+    "shots": 3
+   },
+   "medium": {
+    "frame": "standard",
+    "hold_s": 2,
+    "shots": 3
+   },
+   "hard": {
+    "frame": "narrow",
+    "hold_s": 3,
+    "shots": 3
+   }
+  },
+  "fb_quiz": {
+   "easy": {
+    "questions": 10,
+    "choices": 3,
+    "seconds_each": null
+   },
+   "medium": {
+    "questions": 10,
+    "choices": 4,
+    "seconds_each": 20
+   },
+   "hard": {
+    "questions": 10,
+    "choices": 4,
+    "seconds_each": 12
+   }
+  },
+  "fb_spotdiff": {
+   "easy": {
+    "seconds": 120,
+    "differences": 6
+   },
+   "medium": {
+    "seconds": 90,
+    "differences": 8
+   },
+   "hard": {
+    "seconds": 75,
+    "differences": 10
+   }
+  },
+  "fb_frog": {
+   "easy": {
+    "seconds": 60,
+    "target_pads": 12,
+    "sink_speed": "slow"
+   },
+   "medium": {
+    "seconds": 60,
+    "target_pads": 15
+   },
+   "hard": {
+    "seconds": 60,
+    "target_pads": 18,
+    "sink_speed": "fast"
+   }
+  },
+  "fb_camwater": {
+   "easy": {
+    "seconds": 60,
+    "cycle_s": 12
+   },
+   "medium": {
+    "seconds": 60,
+    "cycle_s": 9
+   },
+   "hard": {
+    "seconds": 60,
+    "cycle_s": 6
+   }
+  },
+  "fb_rainforest": {
+   "easy": {
+    "seconds": 120,
+    "items": 10,
+    "hints": true
+   },
+   "medium": {
+    "seconds": 90,
+    "items": 10
+   },
+   "hard": {
+    "seconds": 75,
+    "items": 10,
+    "decoys": true
+   }
+  },
+  "fb_orchidmatch": {
+   "easy": {
+    "seconds": 90,
+    "pairs": 6
+   },
+   "medium": {
+    "seconds": 75,
+    "pairs": 8
+   },
+   "hard": {
+    "seconds": 60,
+    "pairs": 10
+   }
+  },
+  "fb_lotusload": {
+   "easy": {
+    "seconds": 60,
+    "target_items": 8
+   },
+   "medium": {
+    "seconds": 60,
+    "target_items": 10
+   },
+   "hard": {
+    "seconds": 60,
+    "target_items": 12,
+    "wind": true
+   }
+  },
+  "fb_planthome": {
+   "easy": {
+    "seconds": 90,
+    "plants": 8,
+    "habitats": 3
+   },
+   "medium": {
+    "seconds": 60,
+    "plants": 10,
+    "habitats": 4
+   },
+   "hard": {
+    "seconds": 45,
+    "plants": 10,
+    "habitats": 4
+   }
+  }
+ },
+ "step_rules": {
+  "pitcher": {
+   "type": "thresholds",
+   "thresholds": {
+    "easy": [
+     200,
+     400,
+     600,
+     800,
+     1000,
+     1200,
+     1400,
+     1600,
+     1800,
+     2000
+    ],
+    "medium": [
+     200,
+     400,
+     600,
+     800,
+     1000,
+     1200,
+     1400,
+     1600,
+     1800,
+     2000
+    ],
+    "hard": [
+     200,
+     400,
+     600,
+     800,
+     1000,
+     1200,
+     1400,
+     1600,
+     1800,
+     2000
+    ]
+   },
+   "note": "raw score needed for steps 1..10; placeholder until playtests"
+  },
+  "leafseeker": {
+   "type": "count",
+   "max": 10
+  },
+  "rainforest_ar": {
+   "type": "count",
+   "max": 10
+  },
+  "pollinator": {
+   "type": "count",
+   "max": 10
+  },
+  "butterfly_ar": {
+   "type": "count",
+   "max": 10
+  },
+  "folkswipe": {
+   "type": "ratio",
+   "of": 15
+  },
+  "pipes": {
+   "type": "per_level",
+   "per_level": 2
+  },
+  "cotton": {
+   "type": "accuracy",
+   "note": "sum of stage accuracies (0..1) mapped to 0..10"
+  },
+  "lotuspuzzle": {
+   "type": "moves_time",
+   "par_moves": {
+    "3": 40,
+    "4": 120
+   },
+   "par_seconds": 120
+  },
+  "rootmaze": {
+   "type": "levels_hearts_time",
+   "weights": {
+    "levels": 6,
+    "hearts": 2,
+    "time": 2
+   }
+  },
+  "explorer_lens": {
+   "type": "steadiness",
+   "shots": 3
+  },
+  "fb_quiz": {
+   "type": "count",
+   "max": 10
+  },
+  "fb_rainforest": {
+   "type": "count",
+   "max": 10
+  },
+  "fb_spotdiff": {
+   "type": "ratio_of_param",
+   "param": "differences"
+  },
+  "fb_frog": {
+   "type": "ratio_of_param",
+   "param": "target_pads"
+  },
+  "fb_lotusload": {
+   "type": "ratio_of_param",
+   "param": "target_items"
+  },
+  "fb_planthome": {
+   "type": "ratio_of_param",
+   "param": "plants"
+  },
+  "fb_orchidmatch": {
+   "type": "moves_time"
+  },
+  "fb_camwater": {
+   "type": "in_range_ratio"
+  }
+ },
+ "rank_prizes": [
+  {
+   "board": "daily",
+   "ranks": "1",
+   "gp": 300,
+   "item": "ของที่ระลึกสวน"
+  },
+  {
+   "board": "season",
+   "ranks": "1",
+   "gp": 2000,
+   "item": "บัตรเข้าสวนครอบครัว"
+  }
+ ],
+ "legal_docs": {
+  "terms": {
+   "version": "0.0-placeholder",
+   "effective_date": "2026-12-01",
+   "placeholder": true,
+   "title": {
+    "th": "ข้อตกลงการใช้งาน",
+    "en": "Terms of use",
+    "zh": "使用条款"
+   },
+   "body": {
+    "th": "[ข้อความตัวอย่าง] รอข้อความจากฝ่ายกฎหมาย",
+    "en": "[Placeholder] Waiting for the text from the legal team",
+    "zh": "[占位文本] 等待法务部门提供文本"
+   }
+  },
+  "privacy": {
+   "version": "0.0-placeholder",
+   "effective_date": "2026-12-01",
+   "placeholder": true,
+   "title": {
+    "th": "นโยบายความเป็นส่วนตัว (PDPA)",
+    "en": "Privacy notice (PDPA)",
+    "zh": "隐私声明（PDPA）"
+   },
+   "body": {
+    "th": "[ข้อความตัวอย่าง] รอข้อความจากฝ่ายกฎหมาย",
+    "en": "[Placeholder] Waiting for the text from the legal team",
+    "zh": "[占位文本] 等待法务部门提供文本"
+   }
+  }
+ },
+ "receipt": {
+  "issuer_name": "องค์การสวนพฤกษศาสตร์",
+  "issuer_address": "",
+  "issuer_tax_id": "",
+  "vat_registered": false,
+  "vat_rate_pct": 7,
+  "footer_note": "",
+  "placeholder": true
+ },
+ "duel_live": {
+  "queue_wait_seconds": 30,
+  "reveal_seconds": 3,
+  "result_seconds": 4,
+  "room_ttl_minutes": 10,
+  "missed_turns_to_lose": 2,
+  "max_sudden_death_turns": 3,
+  "stickers": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "sticker_cooldown_ms": 1500,
+  "bot_think_seconds": [
+   1,
+   4
+  ],
+  "bot_atk_pct": {
+   "easy": 85,
+   "medium": 100,
+   "hard": 110
+  }
+ },
+ "admin": {
+  "busy_players": 25,
+  "bar_max_players": 40,
+  "camera_issue_pct": 20,
+  "camera_issue_min_plays": 5,
+  "gp_adjust_max": 5000,
+  "avg_step_min_plays": 20,
+  "avg_step_days": 30
+ },
+ "payment": {
+  "promptpay_qr_minutes": 10,
+  "card_pending_minutes": 30
+ }
+}

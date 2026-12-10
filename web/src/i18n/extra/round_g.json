@@ -1,0 +1,12 @@
+{
+  "g10butterfly_turn_to": ["หันไปทางนี้ มีผีเสื้อ{{color}}", "Turn this way for the {{color}} butterfly", "往这边转，有{{color}}蝴蝶"],
+  "g4folkswipe_item_cotton_boll": ["ปุยฝ้าย", "Cotton boll", "棉桃"],
+  "g4folkswipe_item_horsetail": ["หญ้าถอดปล้อง", "Horsetail", "木贼"],
+  "g4folkswipe_item_banana": ["ผลกล้วย", "Banana", "香蕉"],
+  "g4folkswipe_item_bamboo": ["ลำไม้ไผ่", "Bamboo stem", "竹竿"],
+  "g4folkswipe_item_kaffir_lime": ["ผลมะกรูด", "Kaffir lime", "泰国青柠"],
+  "g4folkswipe_item_indigo": ["ใบคราม", "Indigo leaves", "蓝靛叶"],
+  "g4folkswipe_item_aloe": ["ว่านหางจระเข้", "Aloe vera", "芦荟"],
+  "g4folkswipe_item_rice": ["รวงข้าว", "Rice ears", "稻穗"],
+  "g4folkswipe_item_coconut": ["ผลมะพร้าว", "Coconut", "椰子"]
+}

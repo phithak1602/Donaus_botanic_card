@@ -1,0 +1,10 @@
+{
+  "plantcard_step": ["ขั้น {{n}}/10", "Level {{n}}/10", "等级 {{n}}/10"],
+  "plantcard_back_traits": ["ลักษณะ", "Features", "特征"],
+  "plantcard_back_significance": ["ความสำคัญ", "Why it matters", "重要性"],
+  "plantcard_back_status": ["สถานภาพ", "Conservation status", "保护状况"],
+  "plantcard_back_location": ["จุดที่พบในสวน", "Where to find it", "园内位置"],
+  "carddetail_share_text": ["การ์ด {{name}} ของฉันใน Botanic Card Quest", "My {{name}} card in Botanic Card Quest", "我在 Botanic Card Quest 的{{name}}卡"],
+  "carddetail_link_copied": ["คัดลอกลิงก์แล้ว ✓", "Link copied ✓", "链接已复制 ✓"],
+  "carddetail_share_failed": ["แชร์ไม่สำเร็จ", "Couldn't share", "分享失败"]
+}

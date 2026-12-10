@@ -1,0 +1,1 @@
+{ "name": "FBFrog", "route": "/lab/fb_frog?mode=medium", "wait": 300, "note": "preset = design pads (scroll frozen at 0.6 s = −24 px), frog at the top of its hop, dashed arc, 12 pads, 2 of 3 hearts, 0:36; frame, pads, frog, chip, footer edges equal; rest = design font (not Prompt): HUD/chip/footer text" }

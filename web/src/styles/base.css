@@ -1,0 +1,189 @@
+@import './tokens.css';
+@import './keyframes.css';
+@import './keyframes-pages.css';
+
+/* No global box-sizing reset: the design files rely on the browser default (content-box) and set
+   box-sizing: border-box inline where they need it, so converted markup keeps the same sizes. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+/* Phone frame of the player and shop pages (app/FitScreen.tsx): the document itself never scrolls or bounces
+   (Safari's toolbars stay put); the page sits in .fit-frame, exactly the visible screen, and scrolls there only
+   when it cannot fit. The page root fills the frame: min-height = --fit-h (frame height in the page's zoomed
+   units) instead of its 100dvh. !important because the pages set min-height inline. */
+html.fit-shell,
+html.fit-shell body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+html.fit-shell #root {
+  height: 100%;
+}
+.fit-frame {
+  position: relative;
+  height: 100%;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  -webkit-overflow-scrolling: touch;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.fit-frame[data-fit='none'] {
+  padding: 0;
+}
+.fit-zoom > :first-child {
+  min-height: var(--fit-h, 100dvh) !important;
+}
+.fit-zoom.fit-measure > :first-child {
+  min-height: 0 !important;
+}
+/* a page root that hides its overflow (decorations sticking out) would also stop the sticky TabBar from staying
+   at the bottom of the frame; clip hides the same without making the root a scroll box */
+@supports (overflow: clip) {
+  .fit-zoom > :first-child[style*='overflow: hidden'] {
+    overflow: clip !important;
+  }
+}
+/* Rewards: the small coins falling behind the GP card, without the design's flip (owner: the spinning coins
+   did not look good, 2026-12-08); the coin images elsewhere no longer use the "coin" flip either */
+@keyframes coin-fall {
+  0% {
+    transform: translateY(-30px);
+  }
+  100% {
+    transform: translateY(150px);
+    opacity: 0;
+  }
+}
+/* a sideways strip without a visible scroll bar (Collection tabs; owner, 2026-12-08) */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+/* Scanner: the scan line runs the height of a frame whose size follows the screen (--scan-size) */
+@keyframes scanline__Scanner {
+  0% {
+    top: 16px;
+  }
+  100% {
+    top: calc(100% - 20px);
+  }
+}
+/* MapScreen: the dashed way from "you are here" to the picked station moves towards the station */
+@keyframes dash__MapScreen {
+  to {
+    stroke-dashoffset: -13;
+  }
+}
+/* MapScreen: the "tap a station" hint goes away after a while (it sat on the start sign painted in the park map) */
+@keyframes hint-out__MapScreen {
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+/* helmet css shared by the player designs */
+body {
+  margin: 0;
+  background: #0e2419;
+  font-family: var(--font-player);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+body.staff {
+  background: var(--staff-bg);
+  font-family: var(--font-staff);
+}
+a {
+  color: #2f7d4a;
+  text-decoration: none;
+}
+button {
+  cursor: pointer;
+  font-family: Prompt, 'Noto Sans SC', sans-serif;
+}
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+img {
+  -webkit-user-drag: none;
+}
+/* Player pages: a long press is part of the game, not "save / open the picture" or "copy the text" (owner,
+   2026-12-08: the biggest problem). No callout (iOS), no text selection, no drag; typing fields and anything marked
+   .selectable keep them. The context menu (Android long press, right click) is stopped in app/noLongPress.ts.
+   Staff pages (body.staff: admin, shop) keep the browser default. */
+body:not(.staff) {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+body:not(.staff) img,
+body:not(.staff) svg,
+body:not(.staff) a {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+}
+/* Decorations (aria-hidden spans: the big turning rays, glows, rings) never take a tap: the 760 px rays behind the
+   random-match search sat over the cancel button on shorter phones (owner, 2026-12-08: "cannot press cancel"). */
+span[aria-hidden='true'] {
+  pointer-events: none;
+}
+body:not(.staff) input,
+body:not(.staff) textarea,
+body:not(.staff) [contenteditable='true'],
+body:not(.staff) .selectable {
+  -webkit-touch-callout: default;
+  -webkit-user-select: text;
+  user-select: text;
+}
+:focus-visible {
+  outline: 3px solid #e8c95a;
+  outline-offset: 2px;
+}
+.sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* accessibility modes (Settings/Profile) */
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+html.text-lg {
+  zoom: 1.1;
+}
+html.text-xl {
+  zoom: 1.2;
+}
+html.high-contrast {
+  filter: contrast(1.25) saturate(1.1);
+}
+html.sun-mode {
+  filter: brightness(1.12) contrast(1.3);
+}

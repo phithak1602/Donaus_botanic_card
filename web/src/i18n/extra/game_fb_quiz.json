@@ -1,0 +1,4 @@
+{
+  "fbquiz_q_n": ["ข้อ {{n}}", "Q {{n}}", "第{{n}}题"],
+  "fbquiz_progress_question_n_of_total": ["ความคืบหน้า ข้อ {{n}} จาก {{total}}", "Progress: question {{n}} of {{total}}", "进度：第 {{n}}/{{total}} 题"]
+}

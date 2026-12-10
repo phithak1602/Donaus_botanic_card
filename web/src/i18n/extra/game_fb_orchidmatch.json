@@ -1,0 +1,4 @@
+{
+  "fborchidmatch_moves_n": ["{{n}} ครั้ง", "{{n}} moves", "{{n}} 步"],
+  "fborchidmatch_card_n": ["การ์ดใบที่ {{n}}", "Card {{n}}", "第 {{n}} 张卡牌"]
+}

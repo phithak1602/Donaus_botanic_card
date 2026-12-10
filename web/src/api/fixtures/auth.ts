@@ -1,0 +1,69 @@
+// Fixture: auth + session (Main, Login, LoginPick). Sample values from the designs:
+// Main "3/10 เล่นต่อ", Login phone 081-234-4521, LoginPick แม่มะลิ / น้องข้าวหอม / น้องข้าวปั้น.
+// POST /auth/verify answers "choose" (3 players) by default; code 000000 = wrong code, a phone ending in 0000 = new,
+// a phone ending in 1111 = one player signed in at once (session).
+import type { CurrentRunResponse, Me, OtpResponse, PlayerChoice, VerifyResponse } from '@bcq/shared';
+import { ApiError } from '../client';
+import type { FixtureRoute } from './index';
+
+const me: Me = {
+  id: 1,
+  nickname: 'นักสำรวจใบไม้',
+  age_group: 'adult',
+  locale: 'th',
+  prefs: {},
+  phone_masked: '081-xxx-4521',
+  gp_balance: 1940,
+};
+
+const players: PlayerChoice[] = [
+  { id: 11, nickname: 'แม่มะลิ', age_group: 'adult', run_today: null, cards: 12 },
+  { id: 12, nickname: 'น้องข้าวหอม', age_group: 'under15', run_today: { done: 3, total: 10 }, cards: 9 },
+  { id: 13, nickname: 'น้องข้าวปั้น', age_group: 'under15', run_today: null, cards: 0 },
+];
+
+const run: CurrentRunResponse = {
+  run: {
+    id: 101,
+    mode: 'medium',
+    status: 'active',
+    play_date: '2026-12-06',
+    valid_until: '2026-12-06T10:30:00Z',
+    run_score: 0,
+    group_id: null,
+    stations_done: 3,
+    stations_total: 10,
+    // MapScreen design: stations 7, 8 and 10 passed, the rest not checked in yet
+    stations: Array.from({ length: 10 }, (_, i) => {
+      const passed = [7, 8, 10].includes(i + 1);
+      return { station_id: i + 1, state: passed ? ('passed' as const) : ('locked' as const), best_step: passed ? 8 : null, plays_today: passed ? 1 : 0, plays_left: passed ? 2 : 3, checkin: null };
+    }),
+  },
+  gp_balance: 1940,
+};
+
+export const routes: FixtureRoute[] = [
+  ['GET', '/me', () => me],
+  ['GET', '/me/run/current', () => run],
+  ['POST', '/auth/otp', (): OtpResponse => ({ sent: true, expires_in: 300, resend_in: 42, dev_code: '482100' })],
+  [
+    'POST',
+    '/auth/verify',
+    (_p, body: { phone?: string; code?: string }): VerifyResponse => {
+      if (body?.code === '000000') throw new ApiError('OTP_INVALID', 400);
+      const phone = String(body?.phone ?? '').replace(/\D/g, '');
+      if (phone.endsWith('0000')) return { kind: 'new', existing: 0 };
+      if (phone.endsWith('1111')) return { kind: 'session', player: me };
+      return { kind: 'choose', players, can_add: true };
+    },
+  ],
+  [
+    'POST',
+    '/auth/select-player',
+    (_p, body: { player_id?: number }) => {
+      const p = players.find((x) => x.id === body?.player_id) ?? players[0];
+      return { player: { ...me, id: p.id, nickname: p.nickname, age_group: p.age_group } };
+    },
+  ],
+  ['POST', '/auth/logout', () => ({ ok: true })],
+];

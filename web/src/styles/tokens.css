@@ -1,0 +1,37 @@
+/* Colour and shape tokens from docs/10-design-system.md */
+:root {
+  --forest: #1b3b2b;
+  --ink: #0e2419;
+  --leaf: #2f7d4a;
+  --leaf-dark: #1b5a33;
+  --gold: #e8c95a;
+  --gold-deep: #c9a227;
+  --terracotta: #c8553d;
+  --cream: #f7f2e6;
+  --paper: #fffdf8;
+  --mint: #e4efe3;
+  --mint-2: #cfe0d2;
+  --sage: #55685c;
+  --sprout: #bfe3b4;
+  --sprout-2: #6fbf73;
+  --blush: #f6c9be;
+  --blush-2: #e8b4c8;
+  --water: #2b7fae;
+  --water-2: #5fa8d3;
+  --heritage: #8b5fbf;
+
+  /* shop + back office */
+  --staff-bg: #f3efe6;
+  --staff-card: #ffffff;
+  --staff-menu: #1b3b2b;
+  --staff-line: #e2dacb;
+  --staff-line-2: #d9d0be;
+  --staff-muted: #55685c;
+  --staff-danger: #a63e2a;
+
+  --font-player: Prompt, 'Noto Sans SC', sans-serif;
+  --font-staff: Sarabun, 'Noto Sans SC', sans-serif;
+
+  --tabbar-h: 84px;
+  --app-max: 480px;
+}

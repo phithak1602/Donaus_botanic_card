@@ -1,0 +1,1 @@
+{ "name": "ExplorerAlert", "route": "/map?explorer=1", "wait": 300, "note": "/map with ?explorer=<spotId> (forced open only under visual/fixture mode); distance = fixture spot E1 18 m from the map's sample position; card, circle, mascot, bubble, buttons equal; rest = design font (not Prompt): pill widths follow the text" }

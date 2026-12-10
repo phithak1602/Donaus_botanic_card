@@ -1,0 +1,124 @@
+// RunHistory (/me/runs) — design/screens/RunHistory.dc.html. Header from GET /me/stats (runs, best run score, solo
+// season rank); list from GET /me/runs (newest first): date (Bangkok), difficulty, run score, solo/team/school,
+// stations passed, and the receipt PDF of an order the player bought and paid (GET /me/runs/:id/receipt.pdf).
+// Joiners see who paid instead (teacher / team host). A finished run opens RunComplete (/run/complete?run=<id>).
+import type { CSSProperties } from 'react';
+import { Link, Navigate } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import type { MyRunItem } from '@bcq/shared';
+import { receiptUrl, useMyRuns, useMyStats } from '@/api/me';
+import { R } from '@/app/paths';
+import { TAB_BAR_STICKY, TabBar } from '@/components/TabBar';
+import { LANG_TAG, currentLang, fmtNum } from '@/i18n';
+import { routeForError } from '../Station/errors';
+import { KIND_KEY, MODE_BG, MODE_KEY, runDay } from '../Profile/format';
+import { BackButton, PAGE_HEADER_ROW, PAGE_TITLE } from '@/components/PageHeader';
+
+const INK = '#1B3B2B';
+const DARK = '#0E2419';
+
+export default function RunHistory() {
+  const { t } = useTranslation();
+  const lang = currentLang();
+  const stats = useMyStats();
+  const runs = useMyRuns();
+
+  const err = routeForError(runs.error ?? stats.error);
+  if (err && err !== R.ErrOffline) return <Navigate to={err} replace />;
+
+  const s = stats.data;
+  const tile = (gold: boolean): CSSProperties => ({ borderRadius: 18, background: gold ? '#E8C95A' : 'rgba(247, 242, 230, 0.12)', color: gold ? INK : undefined, border: `3px solid ${DARK}`, padding: '10px 6px', textAlign: 'center' });
+  const items = runs.data?.items ?? [];
+
+  return (
+    <div lang={LANG_TAG[lang]} style={{ width: '100%', maxWidth: 480, margin: '0 auto', minHeight: '100dvh', boxSizing: 'border-box', background: INK, fontFamily: "Prompt, 'Noto Sans SC', sans-serif", color: '#F7F2E6', display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden', padding: '16px 16px 0', gap: 12 }}>
+      <div style={PAGE_HEADER_ROW}>
+        <BackButton to={R.Profile} />
+        <h1 style={PAGE_TITLE}>{t('runhistory_run_history')}</h1>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+        <div style={tile(true)}>
+          <div style={{ fontWeight: 900, fontSize: 26, lineHeight: '30px' }}>{s ? fmtNum(s.runs) : '–'}</div>
+          <div style={{ fontWeight: 800, fontSize: 13, lineHeight: '22px' }}>{t('common_runs')}</div>
+        </div>
+        <div style={tile(false)}>
+          <div style={{ fontWeight: 900, fontSize: 26, lineHeight: '30px' }}>{s ? fmtNum(s.best_score) : '–'}</div>
+          <div style={{ fontWeight: 800, fontSize: 13, lineHeight: '22px', color: '#CFE0D2' }}>{t('runhistory_best')}</div>
+        </div>
+        <div style={tile(false)}>
+          <div style={{ fontWeight: 900, fontSize: 26, lineHeight: '30px' }}>{s?.season_rank ? t('me_rank_n', { rank: fmtNum(s.season_rank) }) : '–'}</div>
+          <div style={{ fontWeight: 800, fontSize: 13, lineHeight: '22px', color: '#CFE0D2' }}>{t('runhistory_season_rank')}</div>
+        </div>
+      </div>
+
+      <div role="list" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {items.map((r, i) => (
+          <RunCard key={r.id} r={r} delay={`${0.1 + i * 0.08}s`} />
+        ))}
+        {runs.data && items.length === 0 ? <p style={{ margin: '12px 0', textAlign: 'center', fontWeight: 700, fontSize: 16, color: '#CFE0D2' }}>{t('runhistory_empty')}</p> : null}
+        {runs.isPending ? <p style={{ margin: '12px 0', textAlign: 'center', fontWeight: 700, fontSize: 16, color: '#CFE0D2' }}>{t('me_loading')}</p> : null}
+        {runs.error && !runs.data ? (
+          <button type="button" onClick={() => runs.refetch()} style={{ height: 52, borderRadius: 18, border: `3px solid ${DARK}`, boxShadow: `0 4px 0 ${DARK}`, background: '#FFFDF8', color: INK, fontWeight: 900, fontSize: 17 }}>
+            {t('me_load_failed')} {t('common_try_again')}
+          </button>
+        ) : null}
+      </div>
+
+      <div style={{ marginTop: 'auto' }} />
+      <div style={{ margin: '0 -16px', ...TAB_BAR_STICKY }}>
+        <TabBar active="me" />
+      </div>
+    </div>
+  );
+}
+
+function RunCard({ r, delay }: { r: MyRunItem; delay: string }) {
+  const { t } = useTranslation();
+  const lang = currentLang();
+  const finished = r.status === 'completed' || r.stations_done >= r.stations_total;
+  const head = (
+    <>
+      <span style={{ fontWeight: 900, fontSize: 18 }}>{runDay(r.play_date, t, lang)}</span>
+      <span style={{ height: 28, padding: '0 10px', borderRadius: 999, background: MODE_BG[r.mode], border: `2px solid ${DARK}`, display: 'inline-flex', alignItems: 'center', fontWeight: 900, fontSize: 13 }}>{t(MODE_KEY[r.mode])}</span>
+      <span style={{ marginLeft: 'auto', fontWeight: 900, fontSize: 22 }}>{fmtNum(r.run_score)}</span>
+    </>
+  );
+  const headStyle: CSSProperties = { display: 'flex', alignItems: 'center', gap: 8 };
+  const chip: CSSProperties = { marginLeft: 'auto', height: 38, padding: '0 12px', borderRadius: 12, background: '#E4EFE3', border: `2px solid ${DARK}`, display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 900, fontSize: 14, color: INK, boxSizing: 'border-box' };
+  const icon = (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={INK} strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+      <path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6" />
+    </svg>
+  );
+  const payer = r.kind === 'school' ? t('runhistory_teacher_paid') : t('runhistory_host_paid');
+  const paidLabel = !r.is_buyer ? payer : r.amount_paid != null ? t('me_baht', { amount: fmtNum(r.amount_paid) }) : t('runhistory_unpaid');
+
+  return (
+    <div role="listitem" style={{ borderRadius: 22, background: '#FFFDF8', color: INK, border: `3px solid ${DARK}`, boxShadow: `0 5px 0 ${DARK}`, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8, animation: `rise .4s ease-out ${delay} both` }}>
+      {finished ? (
+        <Link to={`${R.RunComplete}?run=${r.id}`} aria-label={`${t('runhistory_view_result')} · ${runDay(r.play_date, t, lang)}`} style={{ ...headStyle, color: INK, margin: '-8px -14px', padding: '8px 14px' }}>
+          {head}
+        </Link>
+      ) : (
+        <div style={headStyle}>{head}</div>
+      )}
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 8px', fontWeight: 800, fontSize: 15, color: '#55685C', whiteSpace: 'nowrap' }}>
+        <span>{t(KIND_KEY[r.kind])}</span>
+        <span>{t('me_stations_n', { done: fmtNum(r.stations_done), total: fmtNum(r.stations_total) })}</span>
+        {r.order_status === 'refunded' ? <span style={{ color: '#C8553D' }}>{t('runhistory_refunded')}</span> : null}
+        {r.receipt_path ? (
+          <a href={receiptUrl(r.receipt_path)} download aria-label={t('runhistory_receipt_aria', { code: r.order_code ?? '' })} style={chip}>
+            {icon}
+            {t('runhistory_receipt')} {paidLabel}
+          </a>
+        ) : (
+          <span style={chip}>
+            {icon}
+            {t('runhistory_receipt')} {paidLabel}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}

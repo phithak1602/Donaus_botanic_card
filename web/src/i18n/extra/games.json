@@ -1,0 +1,4 @@
+{
+  "g5pipes_level": ["ด่าน {{n}}/{{total}}", "Level {{n}}/{{total}}", "关卡 {{n}}/{{total}}"],
+  "game_level_clear": ["ผ่านด่าน!", "Level clear!", "过关！"]
+}

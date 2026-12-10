@@ -1,0 +1,6 @@
+{
+  "fbcamwater_water_n": ["น้ำ {{n}}%", "Water {{n}}%", "水分 {{n}}%"],
+  "fbcamwater_plant_water_n_percent": ["น้ำในต้น {{n}} เปอร์เซ็นต์", "Plant water {{n}} percent", "植物水分 {{n}}%"],
+  "fbcamwater_time_of_day_day": ["ช่วงเวลา กลางวัน", "Time of day: day", "时段：白天"],
+  "fbcamwater_golden_barrel_cactus_pores_closed": ["ถังทอง ปากใบปิดอยู่", "Golden barrel cactus, pores closed", "金琥气孔已关闭"]
+}

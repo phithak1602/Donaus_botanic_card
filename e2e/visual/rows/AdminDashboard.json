@@ -1,0 +1,1 @@
+{"name": "AdminDashboard", "route": "/admin", "kind": "admin", "masks": [{"x": 92, "y": 340, "width": 36, "height": 20}], "note": "mask = the \"ตรวจสอบ\" queue badge (count from GET /admin/review/counts); the rest (~4.2%) is font rendering: project fonts Prompt/Sarabun vs the fallback serif in the design screenshot"}

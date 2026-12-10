@@ -1,0 +1,8 @@
+{
+  "collection_collected": ["สะสมแล้ว", "Collected", "已收集"],
+  "collection_species_of": ["{{n}}/{{total}} ชนิด", "{{n}}/{{total}} species", "{{n}}/{{total}} 种"],
+  "collection_tab_main": ["หลัก", "Main", "主卡"],
+  "collection_tab_explore": ["สำรวจ", "Explore", "探索卡"],
+  "collection_tab_knowledge": ["ความรู้", "Knowledge", "知识卡"],
+  "collection_tab_royal": ["เฉลิมฯ", "Royal", "皇家卡"]
+}

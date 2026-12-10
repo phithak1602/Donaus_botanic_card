@@ -1,0 +1,1 @@
+{"name":"DuelSuddenDeath","route":"/duel/play/demo?state=sudden","wait":300,"note":"fixture = 5 turns, 2-2, round 1; layout equal (header, swords, title, chips, deck row within 1 px, button); rest = design font (not Prompt): chip widths follow the text"}

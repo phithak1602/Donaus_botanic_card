@@ -1,0 +1,27 @@
+{
+  "g2leafseeker_hints_n": [
+    "คำใบ้ {{n}}",
+    "Hint {{n}}",
+    "提示 {{n}}"
+  ],
+  "g2leafseeker_minus_s": [
+    "-{{n}} วิ",
+    "−{{n}} s",
+    "−{{n}}秒"
+  ],
+  "g2leafseeker_hint_in_s": [
+    "คำใบ้ในอีก {{n}} วิ",
+    "Hint in {{n}} s",
+    "{{n}} 秒后可用提示"
+  ],
+  "g2leafseeker_found_n": [
+    "เจอแล้ว {{n}} จาก {{total}} ตัว",
+    "Found {{n}} of {{total}}",
+    "已找到 {{n}}/{{total}} 只"
+  ],
+  "g2leafseeker_keys": [
+    "ปุ่มลูกศรหมุนกอ · + / − ซูม · Enter แตะตรงกลาง",
+    "Arrow keys rotate · + / − zoom · Enter taps the centre",
+    "方向键旋转 · + / − 缩放 · Enter 点击中心"
+  ]
+}

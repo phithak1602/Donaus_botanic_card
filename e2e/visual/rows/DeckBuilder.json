@@ -1,0 +1,1 @@
+{ "name": "DeckBuilder", "route": "/duel/deck", "wait": 300, "note": "layout equal (slots, habitat chips, pool tiles, button edges match); rest = design font (not Prompt: looped Thai, Arial/serif digits in the tiles; ?designfont=fallback 3.46% vs Prompt 3.47%)" }

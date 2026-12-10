@@ -1,0 +1,10 @@
+{
+  "g10butterfly_mission_n": ["ภารกิจ {{n}}/{{total}}", "Mission {{n}}/{{total}}", "任务 {{n}}/{{total}}"],
+  "g10butterfly_blue": ["สีฟ้า", "Blue", "蓝色"],
+  "g10butterfly_yellow": ["สีเหลือง", "Yellow", "黄色"],
+  "g10butterfly_pink": ["สีชมพู", "Pink", "粉色"],
+  "g10butterfly_color_butterfly": ["ผีเสื้อ{{color}}", "{{color}} butterfly", "{{color}}蝴蝶"],
+  "g10butterfly_color_not_a_target": ["ผีเสื้อ{{color}} ไม่ใช่เป้าหมาย", "{{color}} butterfly, not a target", "{{color}}蝴蝶，不是目标"],
+  "g10butterfly_color_in_the_sights": ["ผีเสื้อ{{color}}ในวงเล็ง", "{{color}} butterfly in the sights", "准星中的{{color}}蝴蝶"],
+  "g10butterfly_caught_n": ["จับได้ {{n}} จาก {{total}} ตัว", "Caught {{n}} of {{total}}", "已捕捉 {{n}}/{{total}} 只"]
+}

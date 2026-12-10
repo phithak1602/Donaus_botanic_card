@@ -1,0 +1,41 @@
+{
+  "result_title_seedling": ["ได้การ์ดแล้ว!", "Card collected!", "获得卡牌！"],
+  "result_title_common": ["เก่งมาก!", "Well done!", "做得好！"],
+  "result_title_epic": ["สุดยอด!", "Amazing!", "太厉害了！"],
+  "result_title_legend": ["ระดับตำนาน!", "Legendary!", "传奇！"],
+  "result_level_n": ["ขั้น {{n}} จาก 10", "Level {{n}} of 10", "等级 {{n}}/10"],
+  "result_checkin_gp": ["+{{gp}} เช็กอิน", "+{{gp}} check-in", "+{{gp}} 签到"],
+  "result_bonus_question_gp": ["คำถามโบนัส +{{gp}}", "Bonus question +{{gp}}", "奖励题 +{{gp}}"],
+  "result_plays_left_n": ["เล่นได้อีก {{n}} ครั้ง", "{{n}} plays left", "还可玩 {{n}} 次"],
+  "result_upgraded_from_n": ["อัปเกรดจากขั้น {{n}}!", "Upgraded from level {{n}}!", "从等级 {{n}} 升级！"],
+  "result_kept_best_n": ["ผลเดิมดีกว่า เก็บการ์ดขั้น {{n}} ไว้", "Your best is still level {{n}}, card kept", "最佳成绩仍是等级 {{n}}，保留原卡"],
+  "result_flagged": [
+    "ผลนี้รอเจ้าหน้าที่ตรวจ ได้การ์ดและ GP แล้ว แต่ยังไม่ขึ้นอันดับ",
+    "This result is being checked. You keep the card and GP; it joins the ranking after review",
+    "该成绩待工作人员审核。卡牌和 GP 已保留，审核后计入排行榜"
+  ],
+  "result_waiting_title": ["รอส่งผล", "Waiting to send", "等待提交"],
+  "result_waiting_body": [
+    "ไม่มีเน็ต ผลเกมเก็บไว้ในเครื่องแล้ว จะส่งให้เองเมื่อออนไลน์",
+    "No internet. Your result is saved on this phone and will be sent when you are back online",
+    "没有网络。成绩已保存在手机上，联网后自动提交"
+  ],
+  "result_refused_title": ["ผลนี้ไม่นับ", "This play didn't count", "本次成绩未计入"],
+  "result_refused_body": [
+    "ระบบไม่รับผลครั้งนี้ สแกน QR สถานีแล้วเล่นใหม่ได้",
+    "This result wasn't accepted. Scan the station QR to play again",
+    "本次成绩未被接受。扫描站点二维码即可重玩"
+  ],
+  "result_bonus_complete_bonus": ["+{{gp}} ครบ 10 สถานี", "+{{gp}} all 10 stations", "+{{gp}} 完成10站"],
+  "result_bonus_perfect_bonus": ["+{{gp}} ขั้น 10 ทุกสถานี", "+{{gp}} level 10 everywhere", "+{{gp}} 全站满级"],
+  "result_bonus_set_bonus": ["+{{gp}} สะสมครบทุกชนิด", "+{{gp}} full collection", "+{{gp}} 集齐全套"],
+  "result_finish_run": ["ครบ 10 สถานีแล้ว! ไปต่อ ▶", "All 10 stations done! Continue ▶", "10站全部完成！继续 ▶"],
+  "bonusquiz_correct_gp": ["ถูกต้อง! +{{gp}}", "Correct! +{{gp}}", "答对了！+{{gp}}"],
+  "bonusquiz_so_close_it_is": ["เกือบแล้ว! คือ{{answer}}", "So close! It's {{answer}}", "差一点！答案是{{answer}}"],
+  "collection_main_n": ["หลัก {{n}}/{{total}}", "Main {{n}}/{{total}}", "主卡 {{n}}/{{total}}"],
+  "collection_explore_n": ["สำรวจ {{n}}/{{total}}", "Explore {{n}}/{{total}}", "探索卡 {{n}}/{{total}}"],
+  "collection_knowledge_n": ["ความรู้ {{n}}/{{total}}", "Knowledge {{n}}/{{total}}", "知识卡 {{n}}/{{total}}"],
+  "collection_royal_n": ["เฉลิมฯ {{n}}/{{total}}", "Royal {{n}}/{{total}}", "皇家卡 {{n}}/{{total}}"],
+  "collection_season_n": ["ฤดูกาล {{n}}", "Season {{n}}", "第{{n}}赛季"],
+  "carddetail_got_on_date": ["ได้เมื่อ {{date}}", "Got on {{date}}", "{{date}}获得"]
+}

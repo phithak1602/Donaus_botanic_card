@@ -1,0 +1,29 @@
+{
+  "loginpick_title_n": ["เบอร์นี้มีผู้เล่น {{count}} คน", "This number has {{count}} players", "此号码有{{count}}位玩家"],
+  "loginpick_title_n_one": ["เบอร์นี้มีผู้เล่น {{count}} คน", "This number has {{count}} player", "此号码有{{count}}位玩家"],
+  "loginpick_run_today": ["รอบวันนี้ {{done}}/{{total}}", "Today's run {{done}}/{{total}}", "今日进度 {{done}}/{{total}}"],
+  "loginpick_cards_n": ["{{count}} การ์ด", "{{count}} cards", "{{count}} 张卡牌"],
+  "loginpick_cards_n_one": ["{{count}} การ์ด", "{{count}} card", "{{count}} 张卡牌"],
+  "login_resend_in": ["ส่งใหม่ {{time}}", "Resend {{time}}", "重新发送 {{time}}"],
+  "login_resend": ["ส่งใหม่", "Resend", "重新发送"],
+  "login_err_phone_invalid": ["เบอร์โทรไม่ถูกต้อง", "Invalid phone number", "手机号无效"],
+  "login_err_otp_invalid": ["รหัส OTP ไม่ถูกต้อง", "Wrong OTP code", "验证码错误"],
+  "login_err_otp_expired": ["รหัส OTP หมดอายุ ขอรหัสใหม่", "OTP code expired. Get a new code", "验证码已过期，请重新获取"],
+  "login_err_too_many": [
+    "ลองผิดหลายครั้งเกินไป ขอรหัสใหม่",
+    "Too many wrong tries. Get a new code",
+    "错误次数过多，请重新获取验证码"
+  ],
+  "login_err_rate_limited": [
+    "ขอรหัสบ่อยเกินไป รอสักครู่แล้วลองใหม่",
+    "Too many requests. Wait a moment and try again",
+    "请求过于频繁，请稍后再试"
+  ],
+  "login_err_no_pending": [
+    "หมดเวลา ยืนยันเบอร์โทรอีกครั้ง",
+    "Time's up. Verify your number again",
+    "已超时，请重新验证手机号"
+  ],
+  "mode_price": ["{{price}}฿", "฿{{price}}", "฿{{price}}"],
+  "mode_price_person": ["{{price}}฿/คน", "฿{{price}}/person", "฿{{price}}/人"]
+}

@@ -1,0 +1,4 @@
+{
+  "gamepollinator_flowers_n": ["ผสมเกสรแล้ว {{n}} จาก {{total}} ดอก", "Pollinated {{n}} of {{total}} flowers", "已授粉 {{n}}/{{total}} 朵花"],
+  "gamepollinator_lives_left_n": ["ชีวิตเหลือ {{n}} จาก {{total}}", "{{n}} of {{total}} lives left", "剩余生命 {{n}}/{{total}}"]
+}

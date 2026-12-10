@@ -1,0 +1,1 @@
+{ "name": "FBQuiz", "route": "/lab/fb_quiz?mode=medium", "wait": 300, "note": "preset = question 4/10 (3 right), bromeliad answered right, 0:12 of 20 s, +1; layout equal (HUD, chip, dots, question card, time bar, 4 answer tiles, check badge, footer edges match); rest = design font (not Prompt: Leelawadee UI 3.54% is the best of tools/try-fonts, Prompt 3.58%)" }

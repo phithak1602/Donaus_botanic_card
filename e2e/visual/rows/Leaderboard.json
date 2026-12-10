@@ -1,0 +1,1 @@
+{ "name": "Leaderboard", "route": "/leaderboard", "wait": 300, "note": "layout equal (header, type/period tabs, podium columns/bars, rows 4-7, my-row bar edges match; rows/my bar pin the design line heights 25/27 px); rest = design font (not Prompt: Thai fallback + Arial digits; ?designfont=fallback gives 4.00% vs Prompt 4.08%)" }

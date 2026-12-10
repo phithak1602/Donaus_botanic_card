@@ -1,0 +1,102 @@
+{
+  "permissions_accept_all": [
+    "ยอมรับทั้งหมด",
+    "Allow all",
+    "全部允许"
+  ],
+  "scanner_target_n": [
+    "สแกน QR ที่จุด {{n}} {{name}}",
+    "Scan the QR at station {{n}}, {{name}}",
+    "扫描第{{n}}站（{{name}}）的二维码"
+  ],
+  "mapscreen_pick_station": [
+    "แตะเลขบนแผนที่เพื่อเลือกจุด",
+    "Tap a number on the map to choose a station",
+    "点击地图上的数字选择站点"
+  ],
+  "mapscreen_station_n": [
+    "สถานี {{n}}",
+    "Station {{n}}",
+    "第{{n}}站"
+  ],
+  "mapscreen_house": [
+    "โรงเรือน{{name}}",
+    "{{name}} greenhouse",
+    "{{name}}温室"
+  ],
+  "mapscreen_station_game": [
+    "เกม {{name}}",
+    "Game: {{name}}",
+    "游戏：{{name}}"
+  ],
+  "mapscreen_station_plant": [
+    "พืชเด่น {{name}}",
+    "Star plant: {{name}}",
+    "明星植物：{{name}}"
+  ],
+  "mapscreen_scan_here": [
+    "สแกน QR จุดนี้",
+    "Scan QR here",
+    "扫描此处二维码"
+  ],
+  "mapscreen_open_station": [
+    "เข้าสถานี",
+    "Open station",
+    "进入站点"
+  ],
+  "mapscreen_turn_on_location": [
+    "เปิดตำแหน่งเพื่อดูทางไป",
+    "Turn on location to see the way",
+    "开启定位查看路线"
+  ],
+  "mapscreen_direction_aria": [
+    "ทิศทางไปจุด {{n}} บนแผนที่",
+    "Direction to station {{n}} on the map",
+    "地图上前往第{{n}}站的方向"
+  ],
+  "mapscreen_badge_played": [
+    "เล่นแล้ว",
+    "Played",
+    "已玩"
+  ],
+  "mapscreen_badge_perfect": [
+    "สมบูรณ์",
+    "Perfect",
+    "满分"
+  ],
+  "mapscreen_badge_ready": [
+    "พร้อมเล่น",
+    "Ready",
+    "可以开始"
+  ],
+  "mapscreen_badge_closed": [
+    "ปิดชั่วคราว",
+    "Closed for now",
+    "暂时关闭"
+  ],
+  "duel_live_exit": [
+    "ออก",
+    "Leave",
+    "退出"
+  ],
+  "duel_live_leave_bot_q": [
+    "ออกจากการฝึกไหม แมตช์นี้จะไม่นับ",
+    "Leave practice? This match won't count.",
+    "退出练习吗？本场不计入记录。"
+  ],
+  "duel_live_leave_bot_yes": [
+    "ออกจากการฝึก",
+    "Leave practice",
+    "退出练习"
+  ],
+  "rewards_discount_title": [
+    "ส่วนลดที่ร้านในสวน",
+    "Discount at the park's shops",
+    "园内商店折扣"
+  ],
+  "rewards_items_title": [
+    "แลกของรางวัล",
+    "Redeem a prize",
+    "兑换奖品"
+  ]
+}

@@ -1,0 +1,1 @@
+{"name":"DuelLose","route":"/duel/play/demo/result?state=lose","wait":300,"note":"fakeDuelDetail lose 2-3; score row pinned to the 53-px design line box; layout equal (title, mascot, score, chips, tip card within 2 px, buttons); tip line uses settings bonus_pct (GET /me/deck); rest = design font (not Prompt)"}

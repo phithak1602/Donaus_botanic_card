@@ -1,0 +1,22 @@
+{
+  "explorerar_photo_n": ["ภาพ {{n}}/{{total}}", "Photo {{n}}/{{total}}", "照片 {{n}}/{{total}}"],
+  "explorerar_hold_still_n": ["นิ่ง… {{n}}", "Hold still… {{n}}", "保持不动… {{n}}"],
+  "explorerar_photos_saved_n": ["บันทึกภาพแล้ว {{n}} จาก {{total}}", "{{n}} of {{total}} photos saved", "已保存 {{n}}/{{total}} 张"],
+  "explorerar_plant_in_magnifier": ["{{name}}ในแว่นขยาย", "{{name}} in the magnifier", "放大镜中的{{name}}"],
+  "explorerar_aim_hint": ["เล็งแว่นให้พืชอยู่ในกรอบ", "Aim so the plant is in the lens", "移动放大镜，让植物进入框内"],
+  "explorerar_all_saved": ["ครบแล้ว!", "All done!", "完成！"],
+  "explorerar_steadiness_ok": ["ความนิ่ง พอใช้", "Steadiness: fair", "稳定度：一般"],
+  "explorerar_steadiness_low": ["ความนิ่ง ต้องนิ่งกว่านี้", "Steadiness: hold steadier", "稳定度：请再稳一点"],
+  "exploreralert_dist_m": ["{{m}} ม.", "{{m}} m", "{{m}} 米"],
+  "explore_too_far_title": ["ยังไกลจุดสำรวจ", "Not at the spot yet", "离探索点还有点远"],
+  "explore_too_far_body": ["อยู่ห่าง {{m}} ม. เดินเข้าไปใกล้อีกนิด (ไม่เกิน {{allowed}} ม.) แล้วลองใหม่", "You are {{m}} m away. Walk a little closer (within {{allowed}} m) and try again.", "距离 {{m}} 米。请再走近一点（{{allowed}} 米以内）后重试。"],
+  "explore_too_far_body_plain": ["เดินเข้าไปใกล้จุดสำรวจอีกนิด แล้วลองใหม่", "Walk a little closer to the spot and try again.", "请再走近探索点后重试。"],
+  "explore_gps_title": ["ต้องใช้ตำแหน่ง", "Location needed", "需要定位"],
+  "explore_gps_body": ["เปิดการระบุตำแหน่ง (GPS) แล้วลองส่งผลอีกครั้ง", "Turn on location (GPS) and send the result again.", "请开启定位（GPS）后再次发送结果。"],
+  "explore_not_found_title": ["ไม่พบจุดสำรวจนี้", "Explorer spot not found", "找不到这个探索点"],
+  "explore_not_found_body": ["จุดนี้อาจปิดอยู่ ลองดูจุดอื่นบนแผนที่", "This spot may be closed. Try another one on the map.", "这个探索点可能已关闭，请在地图上找其他探索点。"],
+  "explore_replay_title": ["วันนี้สำรวจจุดนี้ครบแล้ว", "Done here for today", "今天这个点已探索完"],
+  "explore_replay_body": ["เล่นได้วันละ {{n}} ครั้งต่อจุด เก็บใบที่ดีที่สุดให้แล้ว", "{{n}} plays per spot a day. Your best card is saved.", "每个探索点每天可玩 {{n}} 次，已保存最好的卡片。"],
+  "explore_result_title": ["ได้การ์ดสำรวจ!", "Explorer card!", "获得探索卡！"],
+  "explore_back_to_map": ["กลับแผนที่", "Back to map", "返回地图"]
+}

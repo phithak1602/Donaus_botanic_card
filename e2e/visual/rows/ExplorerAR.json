@@ -1,0 +1,1 @@
+{ "name": "ExplorerAR", "route": "/explore/1", "wait": 300, "note": "preset = photo 2/3, ring 2/3, steadiness 78 %, plant centred; no camera in visual mode = the design photo (bg_start); lens, ring, bar, slots, HUD box edges equal; rest = design font (not Prompt): HUD pill / button widths follow the text" }

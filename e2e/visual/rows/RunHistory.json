@@ -1,0 +1,1 @@
+{ "name": "RunHistory", "route": "/me/runs", "wait": 300, "designFont": "fallback", "note": "design font (not Prompt) → compared with the fallback font: tiles and run cards edges equal; receipt chips start a few px left (wider Arial digits); rest = glyph shapes" }

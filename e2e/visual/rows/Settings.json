@@ -1,0 +1,1 @@
+{ "name": "Settings", "route": "/me/settings", "wait": 300, "designFont": "fallback", "note": "design font (not Prompt) → compared with the fallback font: every row/card/switch edge equal; fixture shows the design sample state (size m, sound + vibration on) without applying it; rest = glyph shapes" }

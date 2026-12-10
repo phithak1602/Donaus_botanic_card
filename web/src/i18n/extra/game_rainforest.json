@@ -1,0 +1,9 @@
+{
+  "fbrainforest_backup_game_station_n": ["เกมสำรอง · สถานี {{n}}", "Backup game · Station {{n}}", "备用游戏 · 第{{n}}站"],
+  "fbrainforest_flowers_n": ["ดอก {{n}}/{{total}}", "Flowers {{n}}/{{total}}", "花 {{n}}/{{total}}"],
+  "fbrainforest_leaves_n": ["ใบ {{n}}/{{total}}", "Leaves {{n}}/{{total}}", "叶子 {{n}}/{{total}}"],
+  "fbrainforest_fruits_n": ["ผล {{n}}/{{total}}", "Fruits {{n}}/{{total}}", "果实 {{n}}/{{total}}"],
+  "fbrainforest_bracts_n": ["กาบ {{n}}/{{total}}", "Bracts {{n}}/{{total}}", "苞片 {{n}}/{{total}}"],
+  "gamear_decoy": ["ของหลอก", "Decoy", "诱饵"],
+  "fbrainforest_decoy": ["ของหลอก", "Decoy", "诱饵"]
+}

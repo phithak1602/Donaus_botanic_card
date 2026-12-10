@@ -1,0 +1,5 @@
+{
+  "g6lotuspuzzle_moves": ["{{n}} ครั้ง", "{{n}} moves", "{{n}} 步"],
+  "g6lotuspuzzle_piece_n": ["ชิ้นภาพ {{n}}", "Puzzle piece {{n}}", "拼图块 {{n}}"],
+  "g6lotuspuzzle_piece_in_place_n": ["ชิ้นที่ {{n}} ถูกที่", "Piece {{n}} in place", "拼块 {{n}} 位置正确"]
+}

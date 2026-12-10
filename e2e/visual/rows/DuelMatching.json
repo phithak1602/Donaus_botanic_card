@@ -1,0 +1,1 @@
+{"name":"DuelMatching","route":"/duel/match?state=searching","wait":300,"masks":[{"x":100,"y":708,"width":190,"height":34}],"note":"masked: the \"จำลอง: เจอคู่แล้ว ▶\" prototype link (docs/11 A); its slot holds the queue status line; fixture = 8 s in the queue, deck ATK 6,550, band from GET /me/deck; rest = design font (not Prompt)"}

@@ -1,0 +1,16 @@
+{
+  "fblotusload_next_item_x": ["ชิ้นถัดไป {{item}}", "Next item: {{item}}", "下一个：{{item}}"],
+  "fblotusload_item_pot": ["กระถาง", "a pot", "花盆"],
+  "fblotusload_item_rock": ["ก้อนหิน", "a rock", "石头"],
+  "fblotusload_item_cactus": ["กระบองเพชร", "a cactus", "仙人掌"],
+  "fblotusload_item_frog": ["กบ", "a frog", "青蛙"],
+  "fblotusload_item_thanaka": ["ท่อนทานาคา", "a thanaka log", "黄香楝木"],
+  "fblotusload_item_boll": ["ปุยฝ้าย", "a cotton boll", "棉桃"],
+  "fblotusload_balance_level": ["ความสมดุล ตรงพอดี", "Balance: level", "平衡：水平"],
+  "fblotusload_balance_tilting_left_a_little": ["ความสมดุล เอียงซ้ายเล็กน้อย", "Balance: tilting left a little", "平衡：略向左倾"],
+  "fblotusload_balance_tilting_left_a_lot": ["ความสมดุล เอียงซ้ายมาก", "Balance: tilting left a lot", "平衡：严重向左倾"],
+  "fblotusload_balance_tilting_right_a_lot": ["ความสมดุล เอียงขวามาก", "Balance: tilting right a lot", "平衡：严重向右倾"],
+  "fblotusload_wind_left": ["ลมพัดไปทางซ้าย", "Wind blowing left", "风向左吹"],
+  "fblotusload_wind_right": ["ลมพัดไปทางขวา", "Wind blowing right", "风向右吹"],
+  "fblotusload_landing_spot": ["จุดที่ของจะตก", "Where it will land", "落点"]
+}

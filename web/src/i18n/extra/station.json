@@ -1,0 +1,18 @@
+{
+  "station_no_n": ["สถานี {{n}}", "Station {{n}}", "第{{n}}站"],
+  "gameintro_station_n": ["สถานี {{n}}", "Station {{n}}", "站点 {{n}}"],
+  "station_time_s_n": ["{{n}} วิ", "{{n}} s", "{{n}}秒"],
+  "station_time_min_n": ["{{n}} นาที", "{{n}} min", "{{n}}分钟"],
+  "gameintro_s2_r2_n": ["หาแมลง {{n}} ตัว", "Find {{n}} bugs", "找出{{n}}只虫"],
+  "gameintro_s2_r3_n": ["แตะผิด −{{n}} วิ", "Wrong tap −{{n}} s", "点错 −{{n}}秒"],
+  "gameintro_s4_r3_n": ["ถูก {{n}} ชิ้น = เต็ม", "{{n}} right = top step", "答对{{n}}个=满级"],
+  "gameintro_s9_r2_n": ["ไปถึงดอก {{n}} ดอก", "Reach {{n}} orchids", "飞到{{n}}朵兰花"],
+  "station_best_n": ["ดีที่สุด ขั้น {{n}}/10 · {{tier}}", "Best: level {{n}}/10 · {{tier}}", "最佳：等级 {{n}}/10 · {{tier}}"],
+  "station_plays_left_n": ["เล่นได้อีก {{n}} จาก {{total}} ครั้งวันนี้", "{{n}} of {{total}} plays left today", "今天还可玩 {{n}}/{{total}} 次"],
+  "station_lives_n": ["ชีวิต {{n}}", "{{n}} lives", "{{n}}条命"],
+  "station_no_lives": ["ไม่จำกัดชีวิต", "No life limit", "不限生命"],
+  "station_checkin_left": ["เช็กอินเหลือเวลา {{time}}", "Check-in ends in {{time}}", "签到剩余 {{time}}"],
+  "station_scan_to_play": ["สแกน QR สถานีเพื่อเล่น", "Scan the station QR to play", "扫描站点二维码开始"],
+  "signscan_sign_n": ["ป้าย {{n}}/{{total}}", "Sign {{n}}/{{total}}", "标牌 {{n}}/{{total}}"],
+  "gameintro_countdown_n": ["เริ่มใน {{n}}", "Starting in {{n}}", "{{n}}秒后开始"]
+}

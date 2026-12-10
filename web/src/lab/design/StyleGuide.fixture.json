@@ -1,0 +1,91 @@
+{
+ "props": {},
+ "vals": {
+  "colors": [
+   {
+    "name": "Forest",
+    "hex": "#1B3B2B",
+    "use": "ตัวอักษร พื้นมืด"
+   },
+   {
+    "name": "Leaf",
+    "hex": "#2F7D4A",
+    "use": "ปุ่มหลัก"
+   },
+   {
+    "name": "Mint",
+    "hex": "#E4EFE3",
+    "use": "พื้นที่เลือก"
+   },
+   {
+    "name": "Cream",
+    "hex": "#F7F2E6",
+    "use": "พื้นหลัก"
+   },
+   {
+    "name": "Gold",
+    "hex": "#C9A227",
+    "use": "GP ระดับสูง"
+   },
+   {
+    "name": "Terracotta",
+    "hex": "#C8553D",
+    "use": "เตือน แพ้"
+   },
+   {
+    "name": "Water",
+    "hex": "#2B7FAE",
+    "use": "ช่อดอก ตำแหน่ง"
+   },
+   {
+    "name": "Heritage",
+    "hex": "#8B5FBF",
+    "use": "เฉลิมพระเกียรติ"
+   }
+  ],
+  "tiers": [
+   {
+    "name": "ต้นกล้า",
+    "symbols": "●",
+    "steps": "ขั้น 0–4",
+    "frame": "#B89B6A",
+    "sym": "#8A6F42"
+   },
+   {
+    "name": "ใบเขียว",
+    "symbols": "●●",
+    "steps": "ขั้น 5–6",
+    "frame": "#2F7D4A",
+    "sym": "#2F7D4A"
+   },
+   {
+    "name": "ช่อดอก",
+    "symbols": "◆◆◆",
+    "steps": "ขั้น 7–8",
+    "frame": "#2B7FAE",
+    "sym": "#2B7FAE"
+   },
+   {
+    "name": "บานสะพรั่ง",
+    "symbols": "★★★★",
+    "steps": "ขั้น 9 · ฟอยล์ทอง",
+    "frame": "#C9A227",
+    "sym": "#9A7A12"
+   },
+   {
+    "name": "ตำนานพฤกษ์",
+    "symbols": "✦✦✦✦✦",
+    "steps": "ขั้น 10 · โฮโลแกรม",
+    "frame": "linear-gradient(135deg, #C9A227, #7FC8A9, #8B5FBF, #E8B4C8, #C9A227)",
+    "sym": "#8B5FBF"
+   },
+   {
+    "name": "เฉลิมพระเกียรติ",
+    "symbols": "✿",
+    "steps": "สะสม · ไม่ใช้ดวล",
+    "frame": "linear-gradient(135deg, #8B5FBF, #C9A227)",
+    "sym": "#8B5FBF"
+   }
+  ]
+ }
+}

@@ -1,0 +1,1 @@
+{ "name": "Legal", "route": "/legal/terms", "wait": 300, "designFont": "fallback", "note": "design font (not Prompt) → compared with the fallback font: tabs, date line, 4 cards and the full-text button edges equal; rest = glyph shapes (Thai looped vs Tahoma, Latin Arial)" }

@@ -1,0 +1,14 @@
+{
+  "play_fb_title_gyro": ["ใช้ไจโรไม่ได้", "No motion sensor", "无法使用陀螺仪"],
+  "play_fb_title_3d": ["เล่น 3D ไม่ได้", "3D not supported", "无法运行 3D"],
+  "play_fb_title_staff": ["วันนี้ใช้เกมสำรอง", "Backup game today", "今天玩备用游戏"],
+  "play_fb_title_generic": ["ใช้เกมสำรองแทน", "Backup game", "改玩备用游戏"],
+  "play_fb_main_game": ["เกมหลัก", "Main game", "主游戏"],
+  "play_fb_still_no_camera": [
+    "ยังเปิดกล้องไม่ได้ อนุญาตกล้องในการตั้งค่าเบราว์เซอร์ หรือเล่นเกมสำรองได้เลย",
+    "Camera still blocked. Allow it in the browser settings, or play the backup game",
+    "仍无法开启相机。请在浏览器设置中允许，或直接玩备用游戏"
+  ],
+  "play_sending": ["กำลังส่งผล…", "Sending your result…", "正在提交成绩…"],
+  "play_send_failed": ["ส่งผลไม่สำเร็จ", "Could not send your result", "成绩提交失败"]
+}

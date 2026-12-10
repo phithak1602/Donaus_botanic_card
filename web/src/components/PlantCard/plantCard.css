@@ -1,0 +1,39 @@
+/* Effects on top of the template (docs/04 §2, PROMPTS ขั้นตอน C ข้อ 7). */
+.pc-shine { position: absolute; inset: 0; background-size: 100% 100%; mix-blend-mode: screen; opacity: 0.6; pointer-events: none; border-radius: 64px; }
+.pc-foil { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: 64px; }
+/* epic: a steady gold-rainbow sheen over the whole card plus a bright band that sweeps across every ~2.4 s */
+.pc-foil::after {
+  content: ''; position: absolute; inset: 0; mix-blend-mode: color-dodge; opacity: 0.32;
+  background: linear-gradient(125deg, rgba(255, 214, 102, 0.7) 0%, rgba(255, 170, 200, 0.5) 25%, rgba(140, 230, 255, 0.55) 50%, rgba(200, 255, 170, 0.5) 75%, rgba(255, 214, 102, 0.7) 100%);
+  background-size: 250% 250%; animation: pc-foil-sheen 5s ease-in-out infinite alternate;
+}
+.pc-foil::before {
+  content: ''; position: absolute; top: -30%; bottom: -30%; width: 46%; left: -60%; mix-blend-mode: screen;
+  background: linear-gradient(100deg, transparent 0%, rgba(255, 220, 120, 0.35) 22%, rgba(255, 255, 255, 0.8) 48%, rgba(255, 255, 255, 0.8) 52%, rgba(255, 220, 120, 0.35) 78%, transparent 100%);
+  transform: rotate(18deg); animation: pc-foil 2.4s ease-in-out infinite;
+}
+@keyframes pc-foil { 0%, 20% { left: -60%; } 100% { left: 140%; } }
+@keyframes pc-foil-sheen { from { background-position: 0% 0%; } to { background-position: 100% 100%; } }
+/* legend / heritage: rainbow that follows tilt (--mx/--my) plus its own slow drift and sweep, so it shimmers even without motion permission (iOS) */
+.pc-holo {
+  position: absolute; inset: 0; pointer-events: none; border-radius: 64px; mix-blend-mode: color-dodge; opacity: 0.5; overflow: hidden;
+  background:
+    repeating-linear-gradient(115deg, rgba(255, 0, 132, 0.55) 0%, rgba(252, 164, 0, 0.55) 8%, rgba(255, 255, 0, 0.55) 16%, rgba(0, 255, 138, 0.55) 24%, rgba(0, 207, 255, 0.55) 32%, rgba(204, 76, 250, 0.55) 40%, rgba(255, 0, 132, 0.55) 48%),
+    radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.7), transparent 45%);
+  background-size: 300% 300%, 100% 100%;
+  background-position: var(--mx, 50%) var(--my, 50%), center;
+  transition: background-position 0.12s linear;
+  animation: pc-holo 4s ease-in-out infinite;
+}
+.pc-holo::after {
+  content: ''; position: absolute; top: -30%; bottom: -30%; width: 50%; left: -70%; mix-blend-mode: screen; transform: rotate(18deg);
+  background: linear-gradient(100deg, transparent, rgba(255, 120, 200, 0.55) 25%, rgba(255, 255, 255, 0.85) 50%, rgba(120, 220, 255, 0.55) 75%, transparent);
+  animation: pc-foil 3s ease-in-out infinite;
+}
+@keyframes pc-holo { 0%, 100% { filter: hue-rotate(0deg); } 50% { filter: hue-rotate(90deg); } }
+.reduce-motion .pc-foil::before, .reduce-motion .pc-foil::after, .reduce-motion .pc-holo, .reduce-motion .pc-holo::after { animation: none; }
+.reduce-motion .pc-foil::before, .reduce-motion .pc-holo::after { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .pc-foil::before, .pc-foil::after, .pc-holo, .pc-holo::after { animation: none; }
+  .pc-foil::before, .pc-holo::after { display: none; }
+}

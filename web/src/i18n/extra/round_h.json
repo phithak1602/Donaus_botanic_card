@@ -1,0 +1,20 @@
+{
+  "rewards_detail_title": ["รายละเอียดของรางวัล", "Reward details", "奖品详情"],
+  "rewards_detail_cost": ["ใช้แต้ม", "Costs", "所需积分"],
+  "rewards_detail_you_have": ["แต้มที่ใช้ได้ {{gp}} GP", "You can use {{gp}} GP", "可用积分 {{gp}} GP"],
+  "rewards_detail_need_more": ["ยังขาดอีก {{gp}} GP", "You need {{gp}} GP more", "还差 {{gp}} GP"],
+  "rewards_detail_stock": ["เหลือ {{n}} ชิ้น", "{{n}} left", "剩余 {{n}} 件"],
+  "rewards_detail_out": ["ของหมดแล้ว", "Out of stock", "已兑完"],
+  "rewards_detail_how": ["วิธีใช้", "How to use", "使用方法"],
+  "rewards_detail_step1": ["กดยืนยันแลก จะได้ QR ของรางวัลชิ้นนี้", "Tap Confirm to get a QR code for this reward", "点击确认兑换，获得此奖品的二维码"],
+  "rewards_detail_step2": ["ไปที่ร้านที่ร่วมรายการ ให้พนักงานสแกน QR แล้วรับของ", "Go to a participating shop, let the staff scan the QR and collect your reward", "前往参与活动的商店，请店员扫描二维码后领取奖品"],
+  "rewards_detail_step3": ["แต้มถูกหักตอนพนักงานสแกนเท่านั้น", "Your GP is taken only when the staff scan the QR", "店员扫描后才会扣除积分"],
+  "rewards_detail_terms": ["เงื่อนไข", "Conditions", "使用条件"],
+  "rewards_detail_term_expiry": ["QR ใช้ได้ {{min}} นาทีหลังกดยืนยัน ถ้าหมดเวลา แต้มกลับมาเหมือนเดิมและกดแลกใหม่ได้", "The QR works for {{min}} minutes after you confirm. If time runs out, your GP comes back and you can redeem again", "确认后二维码 {{min}} 分钟内有效。过期后积分退回，可重新兑换"],
+  "rewards_detail_term_once": ["QR หนึ่งอันใช้ได้ครั้งเดียว แลกได้ 1 ชิ้น", "Each QR works once, for one item", "每个二维码只能使用一次，兑换一件"],
+  "rewards_detail_term_hold": ["ระหว่างที่ QR ยังใช้ได้ แต้มส่วนนี้ถูกกันไว้ ใช้แลกอย่างอื่นไม่ได้", "While the QR is valid, these GP are held and cannot be used for anything else", "二维码有效期间，这部分积分会被保留，不能用于其他兑换"],
+  "rewards_detail_where": ["ดูร้านที่ใช้ได้", "See where to use it", "查看可使用的商店"],
+  "rewards_detail_confirm": ["ยืนยันแลก {{gp}} GP", "Confirm and use {{gp}} GP", "确认兑换 {{gp}} GP"],
+  "profile_menu_settings": ["ตั้งค่า", "Settings", "设置"],
+  "carddetail_rotate_hint": ["ลากเพื่อหมุนการ์ด แตะเพื่อพลิก", "Drag to turn the card, tap to flip it", "拖动旋转卡片，点击翻面"]
+}

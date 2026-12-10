@@ -1,0 +1,74 @@
+// Phase 1 · players: GET/PATCH/DELETE /me.
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import request from 'supertest';
+import { createApp } from '../src/app';
+import { closePool, getPool, one, q } from '../src/db';
+import { otpVerify, resetClock, resetPlayerData, setBangkokTime, signUp, insertUser, newPhone } from './helpers';
+
+const app = createApp();
+
+beforeAll(resetPlayerData);
+beforeEach(() => setBangkokTime('10:00'));
+afterEach(resetClock);
+afterAll(() => closePool());
+
+describe('GET /me', () => {
+  it('401 NO_SESSION without a cookie or with a forged one', async () => {
+    expect((await request(app).get('/api/me').expect(401)).body.error.code).toBe('NO_SESSION');
+    const r = await request(app).get('/api/me').set('Cookie', 'bcq_player=abc.def.ghi').expect(401);
+    expect(r.body.error.code).toBe('NO_SESSION');
+  });
+
+  it('gp_balance is the ledger sum', async () => {
+    const { agent, me } = await signUp(app);
+    await getPool().query("INSERT INTO gp_ledger (user_id, delta, reason) VALUES (?, 20, 'checkin'), (?, 55, 'play')", [me.id, me.id]);
+    expect((await agent.get('/api/me').expect(200)).body.gp_balance).toBe(75);
+  });
+});
+
+describe('PATCH /me', () => {
+  it('changes nickname + locale and merges prefs', async () => {
+    const { agent } = await signUp(app, { nickname: 'ใบบัว' });
+    await agent.patch('/api/me').send({ prefs: { text_size: 'large', sound: false } }).expect(200);
+    const r = await agent.patch('/api/me').send({ nickname: 'บัวหลวง', locale: 'zh', prefs: { high_contrast: true } }).expect(200);
+    expect(r.body).toMatchObject({ nickname: 'บัวหลวง', locale: 'zh', prefs: { text_size: 'large', sound: false, high_contrast: true } });
+  });
+
+  it('re-checks the nickname and rejects unknown prefs', async () => {
+    const { agent } = await signUp(app);
+    expect((await agent.patch('/api/me').send({ nickname: 'shit happens' }).expect(400)).body.error.code).toBe('NICKNAME_NOT_ALLOWED');
+    expect((await agent.patch('/api/me').send({ prefs: { evil: 1 } }).expect(400)).body.error.code).toBe('VALIDATION');
+    expect((await agent.patch('/api/me').send({ locale: 'fr' }).expect(400)).body.error.code).toBe('VALIDATION');
+  });
+});
+
+describe('DELETE /me', () => {
+  it('anonymises personal data, keeps ledger rows, signs out', async () => {
+    const { agent, me, phone } = await signUp(app, { nickname: 'ลบฉัน' });
+    await getPool().query("INSERT INTO gp_ledger (user_id, delta, reason) VALUES (?, 20, 'checkin')", [me.id]);
+    await agent.patch('/api/me').send({ prefs: { sound: false } }).expect(200);
+    expect((await agent.delete('/api/me').expect(200)).body).toEqual({ ok: true });
+    await agent.get('/api/me').expect(401);
+    const row = await one<any>(getPool(), 'SELECT nickname, phone, prefs, deleted_at, phone_verified_at FROM users WHERE id = ?', [me.id]);
+    expect(row.nickname).toBe('ผู้เล่นที่ลบบัญชี');
+    expect(row.phone).toBe('');
+    expect(row.prefs).toBeNull();
+    expect(row.deleted_at).not.toBeNull();
+    expect(row.phone_verified_at).toBeNull();
+    expect(await q(getPool(), 'SELECT id FROM gp_ledger WHERE user_id = ?', [me.id])).toHaveLength(1);
+    expect(await q(getPool(), 'SELECT id FROM otp_codes WHERE phone = ?', [phone])).toHaveLength(0);
+    // the phone is free again: a new login finds nobody
+    const v = await otpVerify(request.agent(app), phone, 'login');
+    expect(v.body).toEqual({ kind: 'new', existing: 0 });
+  });
+
+  it('a deleted player is no longer offered on a shared phone', async () => {
+    const phone = newPhone();
+    await insertUser(phone, 'พี่');
+    const { agent, me } = await signUp(app, { phone, nickname: 'น้อง' });
+    await agent.delete('/api/me').expect(200);
+    const v = await otpVerify(request.agent(app), phone, 'login');
+    expect(v.body.kind).toBe('session');
+    expect(v.body.player.id).not.toBe(me.id);
+  });
+});

@@ -1,0 +1,10 @@
+{
+  "mapscreen_station_line": ["{{n}} · {{name}}", "{{n}} · {{name}}", "{{n}} · {{name}}"],
+  "mapscreen_off_map": ["คุณอยู่นอกพื้นที่แผนที่", "You are outside the map area", "您在地图范围之外"],
+  "mapscreen_dist_m": ["{{m}} ม.", "{{m}} m", "{{m}} 米"],
+  "mapscreen_dist_km": ["{{km}} กม.", "{{km}} km", "{{km}} 公里"],
+  "mapscreen_ready": ["พร้อมเล่น", ", ready to play", "，可以开始"],
+  "mapscreen_perfect": ["สมบูรณ์", ", perfect", "，满分"],
+  "mapscreen_closed": ["ปิดชั่วคราว", ", closed for now", "，暂时关闭"],
+  "scanner_checking": ["กำลังตรวจ QR…", "Checking the QR…", "正在检查二维码…"]
+}

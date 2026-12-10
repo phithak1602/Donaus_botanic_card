@@ -1,0 +1,1 @@
+{ "name": "FBLotusLoad", "route": "/lab/fb_lotusload?mode=medium", "wait": 300, "note": "preset = design load (6 items on the pad, pot swinging), 7, 3 of 3 hearts, 0:39, needle 58 %; rope, pot, pad stack, meter, footer equal; rest = design font (not Prompt) and the shared HUD timer pill width" }

@@ -1,0 +1,12 @@
+{
+  "app_update_ready": [
+    "มีเวอร์ชันใหม่ แตะเพื่อโหลด",
+    "New version available · tap to reload",
+    "有新版本 · 点击重新加载"
+  ],
+  "errcheckinexpired_s_n": [
+    "เกินเวลา {{min}} นาที สแกน QR สถานีอีกครั้ง",
+    "Over {{min}} minutes. Scan the station QR again",
+    "已超过{{min}}分钟，请重新扫描站点二维码"
+  ]
+}

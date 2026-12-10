@@ -364,8 +364,10 @@ describe('05 step formulas (all 19 games)', () => {
     expect(st('pipes', { finishedLevels: 3 })).toBe(6);
     expect(st('pipes', { finishedLevels: 5 })).toBe(10);
   });
-  it('cotton accuracy %', () => {
-    expect(st('cotton', { rawScore: 87 })).toBe(9);
+  it('cottoncatch points against the thresholds', () => {
+    expect(st('cottoncatch', { rawScore: 0 })).toBe(0);
+    expect(st('cottoncatch', { rawScore: 550 })).toBe(5);
+    expect(st('cottoncatch', { rawScore: 1400 })).toBe(10);
   });
   it('lotus puzzle solved at par = 10, slow = lower, unsolved ≤ 4', () => {
     expect(st('lotuspuzzle', { extra: { solved: 1, moves: 40, seconds: 100, correct: 1 } })).toBe(10);

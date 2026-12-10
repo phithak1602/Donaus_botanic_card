@@ -42,7 +42,7 @@ const AT = '2026-12-04T03:00:00.000Z';
 const STATIONS: { id: number; house: string; game: GameId; fb: GameId; change: PlantChange; options: GameId[] }[] = [
   { id: 1, house: 'พืชกินแมลง', game: 'pitcher', fb: 'fb_quiz', change: 'fixed', options: ['fb_quiz'] },
   { id: 2, house: 'ไม้ใบ', game: 'leafseeker', fb: 'fb_spotdiff', change: 'fixed', options: ['fb_quiz', 'fb_spotdiff'] },
-  { id: 3, house: 'พฤกษศาสตร์พื้นบ้าน', game: 'cotton', fb: 'fb_quiz', change: 'needs_art', options: ['fb_quiz'] },
+  { id: 3, house: 'พฤกษศาสตร์พื้นบ้าน', game: 'cottoncatch', fb: 'fb_quiz', change: 'needs_art', options: ['fb_quiz'] },
   {
     id: 4,
     house: 'พืชสมุนไพร',

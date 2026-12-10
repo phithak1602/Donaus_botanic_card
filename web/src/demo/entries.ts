@@ -18,7 +18,7 @@ export interface DemoGroup {
 const GAMES: [station: number, game: string, th: string][] = [
   [1, 'G1Pitcher', 'หม้อข้าวหม้อแกงลิงจับแมลง'],
   [2, 'G2LeafSeeker', 'ตามหาใบไม้'],
-  [3, 'G3CottonPlant', 'ปลูกฝ้าย'],
+  [3, 'G3CottonCatch', 'เก็บปุยฝ้าย'],
   [4, 'G4FolkSwipe', 'ปัดสมุนไพร'],
   [5, 'G5Pipes', 'ต่อท่อน้ำสับปะรดสี'],
   [6, 'G6LotusPuzzle', 'จิ๊กซอว์บัว'],

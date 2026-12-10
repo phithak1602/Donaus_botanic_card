@@ -22,7 +22,7 @@ export type AgeGroup = 'adult' | 'under15';
 export const STATION_GAMES = [
   'pitcher',
   'leafseeker',
-  'cotton',
+  'cottoncatch',
   'folkswipe',
   'pipes',
   'lotuspuzzle',

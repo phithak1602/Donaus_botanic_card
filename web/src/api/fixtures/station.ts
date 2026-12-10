@@ -20,7 +20,7 @@ interface FxStation {
 const STATIONS: Record<number, FxStation> = {
   1: { name: { th: 'พืชกินแมลง', en: 'Carnivorous Plants', zh: '食虫植物' }, game: 'pitcher', fallback: 'fb_quiz', mascot: 'pruk', plantId: 25 },
   2: { name: { th: 'ไม้ใบ', en: 'Foliage Plants', zh: '观叶植物' }, game: 'leafseeker', fallback: 'fb_spotdiff', mascot: 'pruk', plantId: 24 },
-  3: { name: { th: 'พฤกษศาสตร์พื้นบ้าน', en: 'Ethnobotany', zh: '民族植物' }, game: 'cotton', fallback: 'fb_quiz', mascot: 'cattleya', plantId: 23 },
+  3: { name: { th: 'พฤกษศาสตร์พื้นบ้าน', en: 'Ethnobotany', zh: '民族植物' }, game: 'cottoncatch', fallback: 'fb_quiz', mascot: 'cattleya', plantId: 23 },
   4: { name: { th: 'พืชสมุนไพร', en: 'Medicinal Plants', zh: '药用植物' }, game: 'folkswipe', fallback: 'fb_planthome', mascot: 'cattleya', plantId: 22 },
   5: { name: { th: 'วงศ์สับปะรด', en: 'Bromeliads', zh: '凤梨科' }, game: 'pipes', fallback: 'fb_planthome', mascot: 'chompu', plantId: 26 },
   6: { name: { th: 'บัว', en: 'Lotuses & Water Lilies', zh: '莲花' }, game: 'lotuspuzzle', fallback: 'fb_quiz', mascot: 'bua', plantId: 21 },

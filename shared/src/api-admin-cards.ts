@@ -158,7 +158,7 @@ export const GAME_ITEMS_MAX = 30;
  * Games whose own pictures are drawn by the graphics team and built into the game (GDD v0.3 §8 "ต้องมีภาพครบชุด" /
  * "คงที่"): nothing to upload here, the editor lists them so staff know what a plant change needs.
  */
-export const STUDIO_ASSET_GAMES: readonly GameId[] = ['pitcher', 'leafseeker', 'cotton', 'pipes', 'rootmaze', 'pollinator', 'butterfly_ar', 'fb_camwater', 'fb_frog', 'fb_orchidmatch', 'fb_lotusload'];
+export const STUDIO_ASSET_GAMES: readonly GameId[] = ['pitcher', 'leafseeker', 'cottoncatch', 'pipes', 'rootmaze', 'pollinator', 'butterfly_ar', 'fb_camwater', 'fb_frog', 'fb_orchidmatch', 'fb_lotusload'];
 
 export interface AdminPlant {
   id: number;

@@ -31,7 +31,7 @@ const at = (hhmm: string, day = TODAY) => {
 // ── dashboard ──
 
 const NAMES = ['พืชกินแมลง', 'ไม้ใบ', 'พื้นบ้าน', 'สมุนไพร', 'สับปะรดสี', 'บัว', 'ทนแล้ง', 'ป่าดิบชื้น', 'กล้วยไม้', 'ไม้น้ำและผีเสื้อ'];
-const GAMES = ['pitcher', 'leafseeker', 'cotton', 'folkswipe', 'pipes', 'lotuspuzzle', 'rootmaze', 'rainforest_ar', 'pollinator', 'butterfly_ar'] as const;
+const GAMES = ['pitcher', 'leafseeker', 'cottoncatch', 'folkswipe', 'pipes', 'lotuspuzzle', 'rootmaze', 'rainforest_ar', 'pollinator', 'butterfly_ar'] as const;
 const NOW = [12, 8, 21, 9, 6, 14, 31, 18, 11, 24];
 
 const dashboard = (): AdminDashboard => ({

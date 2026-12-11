@@ -1,4 +1,5 @@
 {
+  "gamear_tap_to_start": ["แตะหน้าจอเพื่อเริ่ม แล้วหันมือถือมองไปรอบตัว", "Tap the screen to start, then turn your phone to look around", "轻触屏幕开始，然后转动手机环顾四周"],
   "fbrainforest_backup_game_station_n": ["เกมสำรอง · สถานี {{n}}", "Backup game · Station {{n}}", "备用游戏 · 第{{n}}站"],
   "fbrainforest_flowers_n": ["ดอก {{n}}/{{total}}", "Flowers {{n}}/{{total}}", "花 {{n}}/{{total}}"],
   "fbrainforest_leaves_n": ["ใบ {{n}}/{{total}}", "Leaves {{n}}/{{total}}", "叶子 {{n}}/{{total}}"],

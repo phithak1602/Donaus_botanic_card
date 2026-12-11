@@ -45,7 +45,7 @@ const CARD_GAP = 8;
 export default function MapScreen() {
   const { t, i18n } = useTranslation();
   const lang = (LANGS.includes(i18n.language as Lang) ? i18n.language : 'th') as Lang;
-  const current = useCurrentRun();
+  const current = useCurrentRun(true, true);
   const [qs] = useSearchParams();
   const stationsQ = useStations();
   const { pos } = useGeo();
@@ -88,7 +88,7 @@ export default function MapScreen() {
   const list = useMemo(() => mapStations(stationsQ.data, run?.stations, IDS), [stationsQ.data, run?.stations]);
   const nearest = useMemo(() => nearestStation(list, pos), [list, pos]);
 
-  if (current.isSuccess && !run) return <Navigate to={R.Mode} replace />;
+  if (current.isSuccess && !current.isFetching && !run) return <Navigate to={R.Mode} replace />;
   if (run?.status === 'expired') return <Navigate to={R.ErrRunExpired} replace />;
   if (run?.status === 'refunded') return <Navigate to={R.Mode} replace />;
 

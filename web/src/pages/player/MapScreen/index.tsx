@@ -29,6 +29,7 @@ import { useMockStationQrs, useStations } from '@/api/walk';
 import { useScanSubmit } from '../Scanner/useScanSubmit';
 import { PreloadPopup } from './PreloadPopup';
 import { StationCard } from './StationCard';
+import { HeadingLayer } from './HeadingLayer';
 import { ART_BOX, DESIGN_BOX, LANDMARKS, MAP_CALIBRATION, MARKER, PARKING_PX, STATION_IDS, mapView, markerSize, pickText, stationCentre } from './mapGeo';
 import { distanceM } from './mapGeo';
 import { isDone, mapStations, nearestStation, type MapStation } from './stations';
@@ -210,6 +211,7 @@ export default function MapScreen() {
             ▼
           </span>
         )}
+        <HeadingLayer me={me} enabled={!VISUAL_MODE} showButton={!(shown && popupAtTop)} />
         {me && (
           <>
             {me.r * 2 > 24 && (

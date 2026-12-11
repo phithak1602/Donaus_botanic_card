@@ -173,21 +173,30 @@
     "wrong_tap_penalty_s": 5
    }
   },
-  "cotton": {
+  "cottoncatch": {
    "easy": {
-    "seconds": 120,
-    "seed": "easy",
-    "pests": "low"
+    "seconds": 60,
+    "fall_speed": "slow",
+    "worms": "few",
+    "green": "few",
+    "lives": 5,
+    "events": "none"
    },
    "medium": {
-    "seconds": 120,
-    "seed": "standard",
-    "pests": "normal"
+    "seconds": 60,
+    "fall_speed": "normal",
+    "worms": "some",
+    "green": "some",
+    "lives": 3,
+    "events": "some"
    },
    "hard": {
-    "seconds": 120,
-    "seed": "hard",
-    "pests": "high"
+    "seconds": 60,
+    "fall_speed": "fast",
+    "worms": "many",
+    "green": "some",
+    "lives": 3,
+    "events": "many"
    }
   },
   "folkswipe": {
@@ -530,9 +539,47 @@
    "type": "per_level",
    "per_level": 2
   },
-  "cotton": {
-   "type": "accuracy",
-   "note": "sum of stage accuracies (0..1) mapped to 0..10"
+  "cottoncatch": {
+   "type": "thresholds",
+   "thresholds": {
+    "easy": [
+     100,
+     200,
+     300,
+     400,
+     550,
+     700,
+     850,
+     1000,
+     1200,
+     1400
+    ],
+    "medium": [
+     100,
+     200,
+     300,
+     400,
+     550,
+     700,
+     850,
+     1000,
+     1200,
+     1400
+    ],
+    "hard": [
+     100,
+     200,
+     300,
+     400,
+     550,
+     700,
+     850,
+     1000,
+     1200,
+     1400
+    ]
+   },
+   "note": "raw score needed for steps 1..10; placeholder until playtests"
   },
   "lotuspuzzle": {
    "type": "moves_time",

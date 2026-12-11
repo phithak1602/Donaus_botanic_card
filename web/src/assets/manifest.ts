@@ -24,6 +24,7 @@ export const IMG = {
   bg_rootsoil: img('bg_rootsoil'),
   bg_spotdiff: img('bg_spotdiff'),
   bg_start: img('bg_start'),
+  basket: img('basket'),
   boll_closed: img('boll_closed'),
   boll_open: img('boll_open'),
   bolt: img('bolt'),
@@ -90,7 +91,6 @@ export const IMG = {
   swords: img('swords'),
   thanaka: img('thanaka'),
   trophy: img('trophy'),
-  wateringcan: img('wateringcan'),
   weed: img('weed'),
   worm: img('worm'),
 } as const;

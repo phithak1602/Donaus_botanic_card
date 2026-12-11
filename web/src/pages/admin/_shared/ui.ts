@@ -75,7 +75,7 @@ export const btnOutline: CSSProperties = {
 export const GAME_TH: Record<GameId, string> = {
   pitcher: 'ตีแมลงลงหม้อ',
   leafseeker: 'ส่องใบหาแมลง 3D',
-  cotton: 'ปลูกฝ้าย',
+  cottoncatch: 'เก็บปุยฝ้าย',
   folkswipe: 'ภูมิปัญญาพื้นบ้าน',
   pipes: 'ต่อท่อน้ำ',
   lotuspuzzle: 'เรียงภาพบัว',

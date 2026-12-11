@@ -18,7 +18,7 @@ export interface GameContent {
   /** prefix of the design keys gameintro_<s>_title / _tip */
   s: string;
   rules: [IntroRule, IntroRule, IntroRule];
-  /** the design writes these games' time in minutes (cotton 2 min, lotus 3 min) */
+  /** the design writes these games' time in minutes (lotus 3 min) */
   timeUnit: 's' | 'min';
   /** Station hero background */
   bg: ImageName;
@@ -53,10 +53,14 @@ export const GAME_CONTENT: Partial<Record<GameId, GameContent>> = {
     icon: 'horsetail',
     tint: '#CFE8C4',
   },
-  cotton: {
-    s: 's3',
-    rules: [{ img: 'wateringcan', key: 'gameintro_s3_r1' }, { img: 'worm', key: 'gameintro_s3_r2' }, { img: 'boll_open', key: 'gameintro_s3_r3' }],
-    timeUnit: 'min',
+  cottoncatch: {
+    s: 's3catch',
+    rules: [
+      { img: 'boll_open', key: 'gameintro_s3catch_r1' },
+      { img: 'worm', key: 'gameintro_s3catch_r2', no: true },
+      { img: 'boll_closed', key: 'gameintro_s3catch_r3', no: true },
+    ],
+    timeUnit: 's',
     bg: 'bg_cottonsoil',
     needs: [],
     icon: 'boll_open',

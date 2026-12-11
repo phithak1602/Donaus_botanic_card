@@ -88,7 +88,7 @@ export const needFilled = (n: GameAssetNeed, slots: Record<string, string>) => n
 export const STUDIO_LABEL: Partial<Record<GameId, string>> = {
   pitcher: 'ภาพหม้อและแมลง',
   leafseeker: 'โมเดล 3D กอหญ้าและแมลง',
-  cotton: 'ภาพการเติบโต 4 ระยะ',
+  cottoncatch: 'ภาพปุยฝ้าย หนอน และตะกร้า',
   pipes: 'ภาพท่อและต้นสับปะรดสี',
   rootmaze: 'ภาพรากและเขาวงกต',
   pollinator: 'ภาพดอกและผึ้ง',

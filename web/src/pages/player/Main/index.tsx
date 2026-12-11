@@ -16,6 +16,7 @@ import { plantCardProps } from '@/pages/player/CardDetail/cardProps';
 import { usePublicSettings } from '@/api/settings';
 import { usePrefsSync } from '@/api/me';
 import { getPrefs, savePrefs } from '@/app/prefs';
+import { runInUse } from '@/app/runInUse';
 import { playSound, unlockAudio } from '@/games/_shared/sound';
 
 const FONT = "Prompt, 'Noto Sans SC', sans-serif";
@@ -54,7 +55,7 @@ export default function Main() {
   const me = useMe();
   const signedIn = !!me.data;
   const current = useCurrentRun(signedIn);
-  const run = signedIn && current.data?.run?.status === 'active' ? current.data.run : null;
+  const run = signedIn && runInUse(current.data?.run) ? current.data?.run ?? null : null;
   // two real cards of the season beside the mascot (owner, 2026-12-08), drawn with the card template
   const showcase = useShowcase().data?.cards.slice(0, 2) ?? [];
   const enabled = settings.data?.languages?.enabled?.length

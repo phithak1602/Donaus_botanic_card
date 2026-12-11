@@ -2,7 +2,7 @@ import type { GameId, Mode, RawResult, Settings } from '../../types';
 import type { StepFn } from './types';
 import { pitcher } from './pitcher';
 import { leafseeker } from './leafseeker';
-import { cotton } from './cotton';
+import { cottoncatch } from './cottoncatch';
 import { folkswipe } from './folkswipe';
 import { pipes } from './pipes';
 import { lotuspuzzle } from './lotuspuzzle';
@@ -23,7 +23,7 @@ import { fb_planthome } from './fb_planthome';
 export const STEP_FNS: Record<GameId, StepFn> = {
   pitcher,
   leafseeker,
-  cotton,
+  cottoncatch,
   folkswipe,
   pipes,
   lotuspuzzle,

@@ -10,6 +10,7 @@ import { IMG } from '@/assets/manifest';
 import { GameImage } from '@/components/GameImage';
 import { R } from '@/app/paths';
 import { getFlow, setFlow } from '@/app/flow';
+import { useLeaveStartIfRunInUse } from '@/app/runInUse';
 import { LANG_TAG, currentLang } from '@/i18n';
 import { useFixtures } from '@/api/client';
 import { usePublicSettings } from '@/api/settings';
@@ -80,6 +81,7 @@ export default function Mode() {
   const demo = useFixtures();
   // "มีบัญชีแล้ว เข้าสู่ระบบ" lives here now (owner, 2026-12-08: off the first page); only when signed out
   const signedOut = !useMe().data;
+  const leaving = useLeaveStartIfRunInUse();
   // default = the design's constructor (medium, team, 4); a previous choice in this tab wins (back from Register)
   const [init] = useState(() => {
     const f = demo ? {} : getFlow();
@@ -122,6 +124,8 @@ export default function Mode() {
     color: '#1B3B2B',
     lineHeight: 1,
   };
+
+  if (leaving) return null;
 
   return (
     <div

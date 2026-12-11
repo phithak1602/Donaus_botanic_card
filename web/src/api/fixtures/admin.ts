@@ -93,7 +93,7 @@ const SEED: Seed[] = [
   [
     3,
     ['พฤกษศาสตร์พื้นบ้าน', 'Ethnobotany', '民族植物'],
-    'cotton',
+    'cottoncatch',
     'fb_quiz',
     false,
     9,

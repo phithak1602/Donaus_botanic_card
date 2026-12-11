@@ -12,7 +12,7 @@ type Row = [id: number, th: string, en: string, zh: string, game: GameId, fallba
 const ROWS: Row[] = [
   [1, 'พืชกินแมลง', 'Carnivorous Plants', '食虫植物', 'pitcher', 'fb_quiz', 'pruk', [25, 'เขนงนายพราน (หม้อข้าวหม้อแกงลิง)', 'Tropical pitcher plant', null, 'Nepenthes mirabilis']],
   [2, 'ไม้ใบ', 'Foliage Plants', '观叶植物', 'leafseeker', 'fb_spotdiff', 'pruk', [24, 'หญ้าถอดบ้อง', 'Horsetail', null, 'Equisetum diffusum']],
-  [3, 'พฤกษศาสตร์พื้นบ้าน', 'Ethnobotany', '民族植物', 'cotton', 'fb_quiz', 'cattleya', [23, 'ฝ้าย', 'Cotton', '棉花', 'Gossypium herbaceum']],
+  [3, 'พฤกษศาสตร์พื้นบ้าน', 'Ethnobotany', '民族植物', 'cottoncatch', 'fb_quiz', 'cattleya', [23, 'ฝ้าย', 'Cotton', '棉花', 'Gossypium herbaceum']],
   [4, 'พืชสมุนไพร', 'Medicinal Plants', '药用植物', 'folkswipe', 'fb_planthome', 'cattleya', [22, 'กระแจะ (ทานาคา)', 'Thanaka', null, 'Naringi crenulata']],
   [5, 'วงศ์สับปะรด', 'Bromeliads', '凤梨科', 'pipes', 'fb_planthome', 'chompu', [26, 'สับปะรดสี', 'Bromeliad', '凤梨', 'Bromeliaceae (species to be chosen)']],
   [6, 'บัว', 'Lotuses & Water Lilies', '莲花', 'lotuspuzzle', 'fb_quiz', 'bua', [21, 'บัวควีนสิริกิติ์', 'Queen Sirikit water lily', '诗丽吉王后睡莲', "Nymphaea 'Queen Sirikit'"]],

@@ -15,6 +15,7 @@ import { api } from '@/api/client';
 import { useMe } from '@/api/onboarding';
 import { FIXTURE_MODE, VISUAL_MODE } from './env';
 import { R } from './paths';
+import { runInUse } from './runInUse';
 import { isIos, isStandalone } from '@/offline/installPrompt';
 
 type AppRouter = Pick<ReturnType<typeof createBrowserRouter>, 'navigate'>;
@@ -74,7 +75,7 @@ export async function redeemHandoff(qc: QueryClient, router: AppRouter, code: st
       /* no run info: the pages ask again */
     }
     dropParam();
-    await router.navigate(cur?.run?.status === 'active' ? R.MapScreen : R.Mode, { replace: true });
+    await router.navigate(runInUse(cur?.run) ? R.MapScreen : R.Mode, { replace: true });
   } catch {
     dropParam();
   }

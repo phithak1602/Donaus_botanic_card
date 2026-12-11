@@ -1,0 +1,27 @@
+{
+  "gameintro_s3catch_title": ["เก็บปุยฝ้าย", "Cotton Catch", "接棉花"],
+  "gameintro_s3catch_tip": [
+    "ลากตะกร้ารับปุยขาว ระวังหนอน!",
+    "Drag the basket to catch white puffs. Watch out for worms!",
+    "拖动篮子接住白棉絮，小心虫子！"
+  ],
+  "gameintro_s3catch_r1": ["รับปุยฝ้ายขาว", "Catch white puffs", "接住白棉絮"],
+  "gameintro_s3catch_r2": ["หลบหนอน", "Dodge the worms", "躲开虫子"],
+  "gameintro_s3catch_r3": ["ลูกยังเขียว", "Green bolls", "青棉铃"],
+  "g3catch_drag_basket": ["ลากตะกร้าซ้ายขวา", "Drag the basket", "左右拖动篮子"],
+  "g3catch_field_aria": [
+    "แปลงฝ้าย ลากหรือกดลูกศรซ้ายขวาเพื่อเลื่อนตะกร้า",
+    "Cotton field. Drag or use the left and right arrow keys to move the basket",
+    "棉田，拖动或按左右方向键移动篮子"
+  ],
+  "g3catch_not_ripe": ["ยังไม่สุก", "Not ripe", "还没熟"],
+  "g3catch_ouch": ["โดนหนอน", "Worm!", "被虫咬"],
+  "g3catch_dodged": ["หลบได้หมด", "All dodged", "全部躲开"],
+  "g3catch_ev_double": ["คะแนน x2", "Score x2", "分数 x2"],
+  "g3catch_ev_swarm": ["หนอนบุก! หลบให้หมด", "Worm swarm! Dodge them all", "虫群来袭！全部躲开"],
+  "g3catch_ev_burst": ["ฝ้ายแตกพร้อมกัน", "Cotton burst", "棉花齐开"],
+  "g3catch_ev_wind": ["ลมแรง", "Strong wind", "大风"],
+  "g3catch_ev_big": ["ตะกร้าใหญ่", "Big basket", "大篮子"],
+  "g3catch_ev_left": ["{{name}} อีก {{n}} วิ", "{{name}} {{n}}s left", "{{name}} 剩 {{n}} 秒"],
+  "g3catch_ev_soon": ["เตรียมตัว: {{name}}", "Get ready: {{name}}", "准备：{{name}}"]
+}

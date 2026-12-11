@@ -27,7 +27,7 @@ const plant = (plantId: number, name: string, scientific: string, element: Plant
 export const LAB_STATIONS: LabStation[] = [
   { station: 1, game: 'pitcher', fallback: 'fb_quiz', kind: 'hero', plant: plant(25, 'เขนงนายพราน', 'Nepenthes mirabilis', 'water', null) },
   { station: 2, game: 'leafseeker', fallback: 'fb_spotdiff', kind: 'hero', plant: plant(24, 'หญ้าถอดบ้อง', 'Equisetum diffusum', 'water', null) },
-  { station: 3, game: 'cotton', fallback: 'fb_quiz', kind: 'hero', plant: plant(23, 'ฝ้าย', 'Gossypium herbaceum', 'dry', null) },
+  { station: 3, game: 'cottoncatch', fallback: 'fb_quiz', kind: 'hero', plant: plant(23, 'ฝ้าย', 'Gossypium herbaceum', 'dry', null) },
   { station: 4, game: 'folkswipe', fallback: 'fb_planthome', kind: 'hero', plant: plant(22, 'กระแจะ (ทานาคา)', 'Naringi crenulata', 'forest', null) },
   { station: 5, game: 'pipes', fallback: 'fb_planthome', kind: 'hero', plant: plant(26, 'สับปะรดสี', 'Bromeliaceae', 'forest', null) },
   { station: 6, game: 'lotuspuzzle', fallback: 'fb_quiz', kind: 'heritage', plant: plant(21, 'บัวควีนสิริกิติ์', "Nymphaea 'Queen Sirikit'", null, null) },

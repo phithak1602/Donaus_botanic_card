@@ -83,15 +83,15 @@
 
 ลำดับ:
 1. **test:** `npm ci` → โหลด schema + seed ลง MySQL 8 ชั่วคราว → ลองรัน migration ล่าสุด → typecheck → lint → test ทั้ง shared, server, web → build → ตรวจว่าไม่มีไฟล์ `.map` ในเว็บ
-2. **deploy** (ทำเมื่อ test ผ่านเท่านั้น): สำรองฐานข้อมูลไว้ที่ `/var/www/botanic-card-quest/backend/backups/` (เก็บ 14 ไฟล์ล่าสุด) → รัน `tools/apply-migrations.sh` → อัป `dist/server.js` → `pm2 reload bcq-api` → รอ `/api/health` ตอบ `"db":true` ภายใน 30 วินาที ไม่ผ่านถือว่า deploy ล้มเหลว → อัป `web/dist/` ไป `/var/www/botanic-card-quest/frontend/dist/` → ตรวจว่าเว็บจริงเสิร์ฟ build ใหม่แล้ว
+2. **deploy** (ทำเมื่อ test ผ่านเท่านั้น): สำรองฐานข้อมูลไว้ที่ `/var/www/botanic-card-quest/backend/backups/` (เก็บ 14 ไฟล์ล่าสุด) → รัน `tools/apply-migrations.sh` → อัป `server.js` (+ `.map`) ไปไว้ที่ `backend/` โดยตรง → `pm2 reload bcq-api` → รอ `/api/health` ตอบ `"db":true` ภายใน 30 วินาที ไม่ผ่านถือว่า deploy ล้มเหลว → อัปเนื้อหาใน `web/dist/` ไป `/var/www/botanic-card-quest/frontend/` (ไม่มีโฟลเดอร์ dist ซ้อน) → ตรวจว่าเว็บจริงเสิร์ฟ build ใหม่แล้ว
 - ไม่ส่ง `.env` และไม่ทับ `config.js` บน server (แก้ที่ server ได้ตามเดิม)
 - rsync ไม่ใช้ `--delete`: ไฟล์ assets เก่ายังอยู่ ผู้เล่นที่เปิดแอปเวอร์ชันเก่าค้างไว้จึงไม่เจอไฟล์หาย
 
 **ตั้งค่าครั้งแรก**
 - [ ] GitHub → Settings → Secrets and variables → Actions → Secrets: `SERVER_HOST`, `SERVER_USER`, `SERVER_SSH_KEY` (private key ทั้งไฟล์) · ต้องเป็นคนที่มีสิทธิ์ admin ของ repo ตั้ง
 - [ ] Variables (ไม่บังคับ): `SSH_PORT` (ค่าเริ่ม 222), `SITE_URL` (ค่าเริ่ม `https://botanic.donaus-dev.net`)
-- [ ] ผู้ใช้ `SERVER_USER` บน server เขียน `/var/www/botanic-card-quest/backend/` และ `/var/www/botanic-card-quest/frontend/dist/` ได้ เป็นผู้ใช้เดียวกับที่รัน pm2 · สำรองและ migration ใช้ผู้ใช้ฐานข้อมูลจาก `backend/.env` (DB_USER/DB_PASSWORD เขียนลงไฟล์ชั่วคราวสิทธิ์ 600 แล้วลบทิ้ง) ผู้ใช้นี้ต้องมีสิทธิ์ SELECT/UPDATE/INSERT และ LOCK TABLES พอสำหรับ mysqldump · migration ที่เปลี่ยนโครงสร้างตาราง (ALTER/CREATE) ยังต้องรันเองด้วยผู้ใช้ root
-- [ ] `server.js` อยู่ที่ `/var/www/botanic-card-quest/backend/dist/server.js` และ `.env` อยู่ที่ `/var/www/botanic-card-quest/backend/.env` (ตรวจบน server จริง 11 ธ.ค. 2569) (ตาม `ecosystem.config.cjs`)
+- [ ] ผู้ใช้ `SERVER_USER` บน server เขียน `/var/www/botanic-card-quest/backend/` และ `/var/www/botanic-card-quest/frontend/` ได้ เป็นผู้ใช้เดียวกับที่รัน pm2 · สำรองและ migration ใช้ผู้ใช้ฐานข้อมูลจาก `backend/.env` (DB_USER/DB_PASSWORD เขียนลงไฟล์ชั่วคราวสิทธิ์ 600 แล้วลบทิ้ง) ผู้ใช้นี้ต้องมีสิทธิ์ SELECT/UPDATE/INSERT และ LOCK TABLES พอสำหรับ mysqldump · migration ที่เปลี่ยนโครงสร้างตาราง (ALTER/CREATE) ยังต้องรันเองด้วยผู้ใช้ root
+- [ ] โครงบน server แบนแล้ว (11 ธ.ค. 2569): `backend/server.js` + `backend/.env` + `backend/ecosystem.config.cjs` (script `./server.js`, interpreter `/opt/node24/bin/node`) และหน้าเว็บอยู่ที่ `frontend/` ตรง ๆ ซึ่งเป็น `root` ของ nginx · `ecosystem.config.cjs` บน server เป็นของ server เอง workflow ไม่อัปทับ
 
 **ย้อนกลับ (rollback)**
 - โค้ด: GitHub → Actions → Test and deploy → เลือก run ที่ผ่านก่อนหน้า → Re-run jobs (ใช้ build เดิมของ run นั้น เก็บไว้ 7 วัน) หรือ revert commit แล้ว push

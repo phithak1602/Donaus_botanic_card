@@ -6,6 +6,7 @@ import { useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { GroupMemberView, Mode } from '@bcq/shared';
 import { useCurrentRun, useGroup } from '@/api/onboarding';
+import { runInUse } from '@/app/runInUse';
 import { usePublicSettings } from '@/api/settings';
 import { isApiError } from '@/api/client';
 import { QrImage } from '@/components/QrImage';
@@ -79,7 +80,7 @@ export default function GroupHost() {
   }, [q.error, nav]);
 
   const g = q.data;
-  const back = run.data?.run?.status === 'active' || run.data?.run?.status === 'completed' ? '/map' : '/';
+  const back = runInUse(run.data?.run) ? '/map' : '/';
   const inviteUrl = g ? `${location.origin}/join?code=${encodeURIComponent(g.join_code)}` : '';
 
   const rows: Row[] = [];

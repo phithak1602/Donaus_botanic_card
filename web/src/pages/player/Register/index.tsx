@@ -9,6 +9,7 @@ import { checkNickname, type AgeGroup, type OrderKind } from '@bcq/shared';
 import { IMG } from '@/assets/manifest';
 import { P, R } from '@/app/paths';
 import { clearFlow, getFlow, setFlow } from '@/app/flow';
+import { useLeaveStartIfRunInUse } from '@/app/runInUse';
 import { VISUAL_MODE } from '@/app/env';
 import { DemoSlot } from '@/demo';
 import { currentLang, LANG_TAG } from '@/i18n';
@@ -84,6 +85,7 @@ export default function Register() {
   const lang = currentLang();
   const fixtures = useFixtures();
   const flow = useMemo(getFlow, []);
+  const leaving = useLeaveStartIfRunInUse();
   const join = flow.join;
 
   // design prop `mode`: from the flow; ?mode= only in fixture mode (design comparison)
@@ -232,6 +234,8 @@ export default function Register() {
   const errId = 'register-error';
   const errFor = (f: NonNullable<typeof error>['field']) =>
     error?.field === f ? { 'aria-invalid': true, 'aria-describedby': errId } : {};
+
+  if (leaving) return null;
 
   return (
     <div

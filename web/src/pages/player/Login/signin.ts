@@ -3,6 +3,7 @@ import type { useNavigate } from 'react-router';
 import type { useQueryClient } from '@tanstack/react-query';
 import type { CurrentRunResponse } from '@bcq/shared';
 import { R } from '@/app/paths';
+import { runInUse } from '@/app/runInUse';
 import { api, isApiError } from '@/api/client';
 
 const KEYS: Record<string, string> = {
@@ -32,5 +33,5 @@ export async function goAfterSignIn(qc: ReturnType<typeof useQueryClient>, nav: 
   } catch {
     /* no run info: start a new one */
   }
-  nav(cur?.run?.status === 'active' ? R.MapScreen : R.Mode, { replace: true });
+  nav(runInUse(cur?.run) ? R.MapScreen : R.Mode, { replace: true });
 }

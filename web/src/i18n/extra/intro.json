@@ -1,0 +1,6 @@
+{
+  "intro_aria": ["วิดีโอเปิดเกม", "Opening video", "开场视频"],
+  "intro_tap_to_start": ["แตะเพื่อเริ่ม", "Tap to start", "轻触开始"],
+  "intro_tap_to_resume": ["แตะเพื่อดูต่อ", "Tap to keep watching", "轻触继续观看"],
+  "intro_skip": ["ข้าม", "Skip", "跳过"]
+}

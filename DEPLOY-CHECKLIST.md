@@ -64,6 +64,7 @@
 | 011_card_art_stations_1_6.sql | 1.0.10 | ภาพการ์ด สถานี 1–6 (เฉพาะการ์ดที่ยังไม่มีภาพ) |
 | 012_random_match_any_atk.sql | 1.0.11 | ดวลสุ่มคู่จับกับใครก็ได้ (duel.match_atk_band_pct = 100) |
 | 013_greenhouse_map_positions.sql | 1.0.12 | พิกัดและชื่อโรงเรือน 10 สถานีตามเอกสารสรุปโรงเรือน (แผนที่จริง) แก้ข้อมูลอย่างเดียว |
+| 014_cotton_catch.sql | 1.0.13 | สถานี 3 เปลี่ยนเป็นเกมเก็บปุยฝ้าย (stations.game_type และค่า difficulty/step_rules) แก้ข้อมูลอย่างเดียว |
 
 ## 4. ขึ้น API และเว็บ
 
@@ -75,6 +76,26 @@
 - [ ] `pm2 install pm2-logrotate`
 - [ ] อัปทุกไฟล์ใน `web/dist/` ไป web root · ไม่ต้องลบโฟลเดอร์ uploads
 - [ ] `sw.js`, `config.js`, `index.html`, `/locales/` ส่ง `Cache-Control: no-cache` (มีในไฟล์ตั้งค่าตัวอย่างแล้ว)
+
+## 4.1 Deploy อัตโนมัติ (GitHub Actions)
+
+ไฟล์ `.github/workflows/deploy.yml` ทำข้อ 3 (อัปเดต) และข้อ 4 ให้เองทุกครั้งที่ push เข้า `main` (ยกเว้นแก้แค่ไฟล์ `.md`) หรือกด Run workflow ในแท็บ Actions
+
+ลำดับ:
+1. **test:** `npm ci` → โหลด schema + seed ลง MySQL 8 ชั่วคราว → ลองรัน migration ล่าสุด → typecheck → lint → test ทั้ง shared, server, web → build → ตรวจว่าไม่มีไฟล์ `.map` ในเว็บ
+2. **deploy** (ทำเมื่อ test ผ่านเท่านั้น): สำรองฐานข้อมูลไว้ที่ `/var/www/botanic-card-quest/backend/backups/` (เก็บ 14 ไฟล์ล่าสุด) → รัน `tools/apply-migrations.sh` → อัป `dist/server.js` → `pm2 reload bcq-api` → รอ `/api/health` ตอบ `"db":true` ภายใน 30 วินาที ไม่ผ่านถือว่า deploy ล้มเหลว → อัป `web/dist/` ไป `/var/www/botanic-card-quest/frontend/dist/` → ตรวจว่าเว็บจริงเสิร์ฟ build ใหม่แล้ว
+- ไม่ส่ง `.env` และไม่ทับ `config.js` บน server (แก้ที่ server ได้ตามเดิม)
+- rsync ไม่ใช้ `--delete`: ไฟล์ assets เก่ายังอยู่ ผู้เล่นที่เปิดแอปเวอร์ชันเก่าค้างไว้จึงไม่เจอไฟล์หาย
+
+**ตั้งค่าครั้งแรก**
+- [ ] GitHub → Settings → Secrets and variables → Actions → Secrets: `SERVER_HOST`, `SERVER_USER`, `SERVER_SSH_KEY` (private key ทั้งไฟล์) · ต้องเป็นคนที่มีสิทธิ์ admin ของ repo ตั้ง
+- [ ] Variables (ไม่บังคับ): `SSH_PORT` (ค่าเริ่ม 222), `SITE_URL` (ค่าเริ่ม `https://botanic.donaus-dev.net`)
+- [ ] ผู้ใช้ `SERVER_USER` บน server เขียน `/var/www/botanic-card-quest/backend/` และ `/var/www/botanic-card-quest/frontend/dist/` ได้ เป็นผู้ใช้เดียวกับที่รัน pm2 · สำรองและ migration ใช้ผู้ใช้ฐานข้อมูลจาก `backend/.env` (DB_USER/DB_PASSWORD เขียนลงไฟล์ชั่วคราวสิทธิ์ 600 แล้วลบทิ้ง) ผู้ใช้นี้ต้องมีสิทธิ์ SELECT/UPDATE/INSERT และ LOCK TABLES พอสำหรับ mysqldump · migration ที่เปลี่ยนโครงสร้างตาราง (ALTER/CREATE) ยังต้องรันเองด้วยผู้ใช้ root
+- [ ] `server.js` อยู่ที่ `/var/www/botanic-card-quest/backend/dist/server.js` และ `.env` อยู่ที่ `/var/www/botanic-card-quest/backend/.env` (ตรวจบน server จริง 11 ธ.ค. 2569) (ตาม `ecosystem.config.cjs`)
+
+**ย้อนกลับ (rollback)**
+- โค้ด: GitHub → Actions → Test and deploy → เลือก run ที่ผ่านก่อนหน้า → Re-run jobs (ใช้ build เดิมของ run นั้น เก็บไว้ 7 วัน) หรือ revert commit แล้ว push
+- ฐานข้อมูล (เมื่อ migration ทำข้อมูลเสีย): `gunzip -c /var/www/botanic-card-quest/backend/backups/<ไฟล์>.sql.gz | mysql <DB_NAME>` ข้อมูลที่เกิดหลังเวลาสำรองจะหาย
 
 ## 5. ตรวจหลังขึ้น (smoke test บนมือถือจริง ผ่าน HTTPS)
 

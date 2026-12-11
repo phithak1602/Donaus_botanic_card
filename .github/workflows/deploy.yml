@@ -1,0 +1,161 @@
+name: Test and deploy
+
+# Push to main: typecheck, lint, all tests (server tests on a throwaway MySQL 8), build once.
+# Deploy runs only when every test passed: back up the database, apply new migrations,
+# reload the API, wait for /api/health, then copy the web build. See DEPLOY-CHECKLIST.md
+# section "Deploy อัตโนมัติ" for the server setup and the GitHub secrets this needs.
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**/*.md'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  API_DIR: /var/www/botanic-card-quest/backend
+  WEB_DIR: /var/www/botanic-card-quest/frontend/dist
+  SSH_PORT: ${{ vars.SSH_PORT || '222' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+          MYSQL_DATABASE: botanic_card_quest_test
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Load schema and seed into the test database
+        run: |
+          db="mysql -h 127.0.0.1 -uroot --default-character-set=utf8mb4 botanic_card_quest_test"
+          $db < database/schema.sql
+          $db < database/seed.sql
+
+      - name: Latest migration runs on MySQL 8
+        run: |
+          latest="$(ls database/migrations/[0-9][0-9][0-9]_*.sql | tail -1)"
+          v="$(grep -oiE "schema_version[^;]*VALUES *\('[^']+'\)" "$latest" | sed -E "s/.*\('([^']+)'\).*/\1/" | tail -1)"
+          mysql -h 127.0.0.1 -uroot botanic_card_quest_test -e "DELETE FROM schema_version WHERE version = '$v'"
+          bash tools/apply-migrations.sh botanic_card_quest_test -h 127.0.0.1 -uroot
+
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+
+      - run: npm run build
+
+      - name: No source maps in the web build
+        run: |
+          if ls web/dist/assets/*.map >/dev/null 2>&1; then echo "web/dist has .map files"; exit 1; fi
+          if grep -l "sourceMappingURL" web/dist/assets/*.js; then echo "bundle points to a source map"; exit 1; fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          retention-days: 7
+          path: |
+            web/dist/
+            server/dist/server.js
+            server/dist/server.js.map
+            server/ecosystem.config.cjs
+            database/migrations/
+            tools/apply-migrations.sh
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: release
+
+      - name: SSH key
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SERVER_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$SSH_PORT" "$SERVER_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          echo "SSH=ssh -i $HOME/.ssh/deploy_key -p $SSH_PORT" >> "$GITHUB_ENV"
+          echo "TARGET=${{ secrets.SERVER_USER }}@$SERVER_HOST" >> "$GITHUB_ENV"
+
+      - name: Copy migrations
+        run: |
+          rsync -az -e "$SSH" release/database/migrations/ "$TARGET:$API_DIR/database/migrations/"
+          rsync -az -e "$SSH" release/tools/apply-migrations.sh "$TARGET:$API_DIR/tools/"
+
+      - name: Back up the database and apply new migrations
+        run: |
+          $SSH "$TARGET" "API_DIR=$API_DIR bash -ls" <<'EOF'
+          set -euo pipefail
+          cd "$API_DIR"
+          test -f .env || { echo "$API_DIR/.env not found"; exit 1; }
+          v() { grep -E "^$1=" .env | head -1 | cut -d= -f2- | tr -d '\r"'; }
+          DB_NAME="$(v DB_NAME)"
+          test -n "$DB_NAME" || { echo "DB_NAME missing in .env"; exit 1; }
+          cnf="$(mktemp)"; chmod 600 "$cnf"; trap 'rm -f "$cnf"' EXIT
+          printf '[client]\nuser=%s\npassword=%s\nhost=%s\nport=%s\ndefault-character-set=utf8mb4\n' "$(v DB_USER)" "$(v DB_PASSWORD)" "$(v DB_HOST)" "$(v DB_PORT)" > "$cnf"
+          mkdir -p backups
+          f="backups/${DB_NAME}-$(date -u +%Y%m%d-%H%M%S).sql.gz"
+          mysqldump --defaults-extra-file="$cnf" --single-transaction --no-tablespaces "$DB_NAME" | gzip > "$f"
+          echo "backup: $API_DIR/$f"
+          ls -1t backups/*.sql.gz | tail -n +15 | xargs -r rm --
+          bash tools/apply-migrations.sh "$DB_NAME" --defaults-extra-file="$cnf"
+          EOF
+
+      - name: Upload the API and reload it
+        run: |
+          rsync -az -e "$SSH" release/server/dist/ "$TARGET:$API_DIR/dist/"
+          $SSH "$TARGET" "API_DIR=$API_DIR bash -ls" <<'EOF'
+          set -euo pipefail
+          cd "$API_DIR"
+          pm2 reload bcq-api
+          PORT="$(grep -E '^PORT=' .env | cut -d= -f2- | tr -d '\r"')"
+          for i in $(seq 1 30); do
+            if curl -fsS "http://127.0.0.1:${PORT:-4000}/api/health" | grep -q '"db":true'; then
+              echo "API healthy after ${i}s"; exit 0
+            fi
+            sleep 1
+          done
+          echo "API did not answer /api/health with db:true within 30s"
+          pm2 logs bcq-api --lines 40 --nostream || true
+          exit 1
+          EOF
+
+      - name: Upload the web build
+        run: rsync -az --exclude='/config.js' -e "$SSH" release/web/dist/ "$TARGET:$WEB_DIR/"
+
+      - name: Live site serves this build
+        run: |
+          want="$(grep -o 'assets/index-[A-Za-z0-9_-]*\.js' release/web/dist/index.html)"
+          host="${{ vars.SITE_URL || 'https://botanic.donaus-dev.net' }}"
+          got="$(curl -fsS "$host/" | grep -o 'assets/index-[A-Za-z0-9_-]*\.js')"
+          echo "want $want, live $got"
+          test "$want" = "$got"
+
+      - name: Remove the SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

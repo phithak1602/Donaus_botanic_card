@@ -1058,6 +1058,7 @@
  "g1pitcher_combo": "连击 x{{n}}",
  "gamepollinator_flowers_n": "已授粉 {{n}}/{{total}} 朵花",
  "gamepollinator_lives_left_n": "剩余生命 {{n}}/{{total}}",
+ "gamear_tap_to_start": "轻触屏幕开始，然后转动手机环顾四周",
  "fbrainforest_backup_game_station_n": "备用游戏，第{{n}}站",
  "fbrainforest_flowers_n": "花 {{n}}/{{total}}",
  "fbrainforest_leaves_n": "叶子 {{n}}/{{total}}",
@@ -1077,6 +1078,10 @@
  "preload_ios_hint": "点击“分享”，再选择“添加到主屏幕”",
  "permissions_denied": "未获授权，可在浏览器设置中开启",
  "grouphost_expires_at_midnight": "今晚午夜失效",
+ "intro_aria": "开场视频",
+ "intro_tap_to_start": "轻触开始",
+ "intro_tap_to_resume": "轻触继续观看",
+ "intro_skip": "跳过",
  "leaderboard_rank_n": "#{{n}}",
  "leaderboard_name_date": "{{name}}，{{date}}",
  "leaderboard_under_review": "审核中",
@@ -1315,5 +1320,6 @@
  "mapscreen_ready": "，可以开始",
  "mapscreen_perfect": "，满分",
  "mapscreen_closed": "，暂时关闭",
- "scanner_checking": "正在检查二维码…"
+ "scanner_checking": "正在检查二维码…",
+ "mapscreen_compass_on": "轻触查看你面向的方向"
 }

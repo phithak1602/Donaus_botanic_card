@@ -5,6 +5,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { useQueryClient } from '@tanstack/react-query';
 import { playSound } from '@/games/_shared/sound';
 import type { GroupMemberView } from '@bcq/shared';
 import { IMG } from '@/assets/manifest';
@@ -100,6 +101,11 @@ function PaySuccessPage({ id }: { id: number }) {
   useEffect(() => {
     if (paid) playSound('success');
   }, [paid]);
+  const qc = useQueryClient();
+  const runMade = paid || o?.status === 'invoiced';
+  useEffect(() => {
+    if (runMade) void qc.invalidateQueries({ queryKey: ['run'] });
+  }, [runMade, qc]);
 
   const inviteUrl = useMemo(
     () => (group ? `${location.origin}/join?code=${encodeURIComponent(group.join_code)}` : ''),

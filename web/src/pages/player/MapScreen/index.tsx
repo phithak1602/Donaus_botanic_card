@@ -29,6 +29,7 @@ import { useMockStationQrs, useStations } from '@/api/walk';
 import { useScanSubmit } from '../Scanner/useScanSubmit';
 import { PreloadPopup } from './PreloadPopup';
 import { StationCard } from './StationCard';
+import { HeadingLayer } from './HeadingLayer';
 import { ART_BOX, DESIGN_BOX, LANDMARKS, MAP_CALIBRATION, MARKER, PARKING_PX, STATION_IDS, mapView, markerSize, pickText, stationCentre } from './mapGeo';
 import { distanceM } from './mapGeo';
 import { isDone, mapStations, nearestStation, type MapStation } from './stations';
@@ -45,7 +46,7 @@ const CARD_GAP = 8;
 export default function MapScreen() {
   const { t, i18n } = useTranslation();
   const lang = (LANGS.includes(i18n.language as Lang) ? i18n.language : 'th') as Lang;
-  const current = useCurrentRun();
+  const current = useCurrentRun(true, true);
   const [qs] = useSearchParams();
   const stationsQ = useStations();
   const { pos } = useGeo();
@@ -88,7 +89,7 @@ export default function MapScreen() {
   const list = useMemo(() => mapStations(stationsQ.data, run?.stations, IDS), [stationsQ.data, run?.stations]);
   const nearest = useMemo(() => nearestStation(list, pos), [list, pos]);
 
-  if (current.isSuccess && !run) return <Navigate to={R.Mode} replace />;
+  if (current.isSuccess && !current.isFetching && !run) return <Navigate to={R.Mode} replace />;
   if (run?.status === 'expired') return <Navigate to={R.ErrRunExpired} replace />;
   if (run?.status === 'refunded') return <Navigate to={R.Mode} replace />;
 
@@ -210,6 +211,7 @@ export default function MapScreen() {
             ▼
           </span>
         )}
+        <HeadingLayer me={me} enabled={!VISUAL_MODE} showButton={!(shown && popupAtTop)} />
         {me && (
           <>
             {me.r * 2 > 24 && (

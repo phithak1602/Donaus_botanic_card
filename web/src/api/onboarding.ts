@@ -36,7 +36,7 @@ export const useMe = () =>
     retry: noAuthRetry,
   });
 
-export const useCurrentRun = (enabled = true) =>
+export const useCurrentRun = (enabled = true, freshOnMount = false) =>
   useQuery({
     queryKey: ['run', 'current'],
     queryFn: async () => {
@@ -49,6 +49,7 @@ export const useCurrentRun = (enabled = true) =>
     },
     enabled,
     staleTime: 15_000,
+    refetchOnMount: freshOnMount ? 'always' : true,
   });
 
 export const requestOtp = (phone: string) => api.post<OtpResponse>('/auth/otp', { phone });
@@ -110,5 +111,13 @@ export const useOrder = (id: number | null | undefined) =>
 // ── groups ──
 export const groupByCode = (code: string) => api.get<GroupByCode>(`/groups/by-code/${encodeURIComponent(code.toUpperCase())}`);
 export const joinGroup = (groupId: number, code: string) => api.post<JoinGroupResponse>(`/groups/${groupId}/join`, { code });
+
+export function useJoinGroup() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ groupId, code }: { groupId: number; code: string }) => joinGroup(groupId, code),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['run'], refetchType: 'none' }),
+  });
+}
 export const useGroup = (id: number | null | undefined) =>
   useQuery({ queryKey: ['group', id], queryFn: () => api.get<GroupView>(`/groups/${id}`), enabled: !!id, refetchInterval: 10_000 });

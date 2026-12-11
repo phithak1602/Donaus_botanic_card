@@ -14,7 +14,7 @@ import { VISUAL_MODE } from '@/app/env';
 import { DemoSlot } from '@/demo';
 import { currentLang, LANG_TAG } from '@/i18n';
 import { isApiError, useFixtures } from '@/api/client';
-import { joinGroup, requestOtp, useCreateUser, verifyOtp } from '@/api/onboarding';
+import { requestOtp, useCreateUser, useJoinGroup, verifyOtp } from '@/api/onboarding';
 import { OtpInput, type OtpInputHandle } from '@/components/OtpInput';
 import { MainButton, PageHeader, StepBar, errorTextStyle, purchaseErrorKey } from '@/components/PurchaseUi';
 import { DESIGN_SAMPLE } from './designSample';
@@ -121,6 +121,7 @@ export default function Register() {
   const phoneRef = useRef<HTMLInputElement>(null);
   const otpRef = useRef<OtpInputHandle>(null);
   const createUser = useCreateUser();
+  const joinMut = useJoinGroup();
   const resendLeft = useCountdown(resendUntil);
 
   const isKid = age === 'under15';
@@ -194,7 +195,7 @@ export default function Register() {
         created.current = true;
       }
       if (join) {
-        await joinGroup(join.groupId, join.code);
+        await joinMut.mutateAsync({ groupId: join.groupId, code: join.code });
         clearFlow();
         nav(R.Tutorial, { replace: true });
       } else {

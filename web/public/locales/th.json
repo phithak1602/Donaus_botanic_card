@@ -1058,6 +1058,7 @@
  "g1pitcher_combo": "คอมโบ x{{n}}",
  "gamepollinator_flowers_n": "ผสมเกสรแล้ว {{n}} จาก {{total}} ดอก",
  "gamepollinator_lives_left_n": "ชีวิตเหลือ {{n}} จาก {{total}}",
+ "gamear_tap_to_start": "แตะหน้าจอเพื่อเริ่ม แล้วหันมือถือมองไปรอบตัว",
  "fbrainforest_backup_game_station_n": "เกมสำรอง สถานี {{n}}",
  "fbrainforest_flowers_n": "ดอก {{n}}/{{total}}",
  "fbrainforest_leaves_n": "ใบ {{n}}/{{total}}",
@@ -1077,6 +1078,10 @@
  "preload_ios_hint": "แตะปุ่มแชร์ แล้วเลือก \"เพิ่มไปยังหน้าจอโฮม\"",
  "permissions_denied": "ไม่ได้รับอนุญาต เปิดได้ในตั้งค่าเบราว์เซอร์",
  "grouphost_expires_at_midnight": "หมดอายุเที่ยงคืนวันนี้",
+ "intro_aria": "วิดีโอเปิดเกม",
+ "intro_tap_to_start": "แตะเพื่อเริ่ม",
+ "intro_tap_to_resume": "แตะเพื่อดูต่อ",
+ "intro_skip": "ข้าม",
  "leaderboard_rank_n": "#{{n}}",
  "leaderboard_name_date": "{{name}} {{date}}",
  "leaderboard_under_review": "รอเจ้าหน้าที่ตรวจ",
@@ -1315,5 +1320,6 @@
  "mapscreen_ready": "พร้อมเล่น",
  "mapscreen_perfect": "สมบูรณ์",
  "mapscreen_closed": "ปิดชั่วคราว",
- "scanner_checking": "กำลังตรวจ QR…"
+ "scanner_checking": "กำลังตรวจ QR…",
+ "mapscreen_compass_on": "แตะเพื่อดูว่าหันไปทางไหน"
 }

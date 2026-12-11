@@ -223,7 +223,7 @@ export function ButterflyArGame(p: GameProps) {
 
   // camera + gyro (real game)
   const gyro = useRef<GyroHandle | null>(null);
-  const needTap = useRef(false);
+  const [askMotion, setAskMotion] = useState(false);
   const beginGyro = () => {
     if (gyro.current || !alive.current) return;
     gyro.current = startGyro(
@@ -248,8 +248,7 @@ export function ButterflyArGame(p: GameProps) {
         const ok = await requestGyro();
         if (!on) return;
         if (ok) beginGyro();
-        else if (ios)
-          needTap.current = true; // iOS asks only from a tap: the first tap on the screen asks
+        else if (ios) setAskMotion(true);
         else leave('missing:gyro');
       })
       .catch((e) => on && leave(cameraFallbackReason(mapCameraError(e))));
@@ -348,14 +347,14 @@ export function ButterflyArGame(p: GameProps) {
   }, []);
 
   // pointer: iOS motion permission on the first tap; Lab = drag to look around
+  const askMotionNow = () => {
+    setAskMotion(false);
+    void requestGyro().then((ok) => (ok ? beginGyro() : leave('missing:gyro')));
+  };
   const drag = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
   const swallowClick = useRef(false);
   const onPointerDown = (e: ReactPointerEvent) => {
     swallowClick.current = false;
-    if (needTap.current) {
-      needTap.current = false;
-      void requestGyro().then((ok) => (ok ? beginGyro() : leave('missing:gyro')));
-    }
     if (sim) drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
   };
   const onPointerMove = (e: ReactPointerEvent) => {
@@ -771,6 +770,18 @@ export function ButterflyArGame(p: GameProps) {
           </button>
         </div>
       </div>
+      {askMotion ? (
+        <button
+          type="button"
+          data-testid="ar-ask-motion"
+          onClick={askMotionNow}
+          style={{ position: 'absolute', inset: 0, zIndex: 30, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, background: 'rgba(14, 36, 25, 0.55)', border: 'none' }}
+        >
+          <span style={{ maxWidth: 300, padding: '14px 22px', borderRadius: 20, background: '#FFFDF8', color: '#1B3B2B', border: '3px solid #0E2419', boxShadow: '0 5px 0 #0E2419', fontWeight: 900, fontSize: 20, lineHeight: 1.6, textAlign: 'center' }}>
+            {t('gamear_tap_to_start')}
+          </span>
+        </button>
+      ) : null}
     </div>
   );
 }

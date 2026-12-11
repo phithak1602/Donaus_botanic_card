@@ -6,5 +6,6 @@
   "mapscreen_ready": ["พร้อมเล่น", ", ready to play", "，可以开始"],
   "mapscreen_perfect": ["สมบูรณ์", ", perfect", "，满分"],
   "mapscreen_closed": ["ปิดชั่วคราว", ", closed for now", "，暂时关闭"],
-  "scanner_checking": ["กำลังตรวจ QR…", "Checking the QR…", "正在检查二维码…"]
+  "scanner_checking": ["กำลังตรวจ QR…", "Checking the QR…", "正在检查二维码…"],
+  "mapscreen_compass_on": ["แตะเพื่อดูว่าหันไปทางไหน", "Tap to see which way you face", "轻触查看你面向的方向"]
 }

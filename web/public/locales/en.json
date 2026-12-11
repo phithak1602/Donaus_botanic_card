@@ -1058,6 +1058,7 @@
  "g1pitcher_combo": "Combo x{{n}}",
  "gamepollinator_flowers_n": "Pollinated {{n}} of {{total}} flowers",
  "gamepollinator_lives_left_n": "{{n}} of {{total}} lives left",
+ "gamear_tap_to_start": "Tap the screen to start, then turn your phone to look around",
  "fbrainforest_backup_game_station_n": "Backup game, Station {{n}}",
  "fbrainforest_flowers_n": "Flowers {{n}}/{{total}}",
  "fbrainforest_leaves_n": "Leaves {{n}}/{{total}}",
@@ -1077,6 +1078,10 @@
  "preload_ios_hint": "Tap Share, then \"Add to Home Screen\"",
  "permissions_denied": "Not allowed, turn it on in browser settings",
  "grouphost_expires_at_midnight": "Expires at midnight tonight",
+ "intro_aria": "Opening video",
+ "intro_tap_to_start": "Tap to start",
+ "intro_tap_to_resume": "Tap to keep watching",
+ "intro_skip": "Skip",
  "leaderboard_rank_n": "#{{n}}",
  "leaderboard_name_date": "{{name}}, {{date}}",
  "leaderboard_under_review": "Under review",
@@ -1315,5 +1320,6 @@
  "mapscreen_ready": ", ready to play",
  "mapscreen_perfect": ", perfect",
  "mapscreen_closed": ", closed for now",
- "scanner_checking": "Checking the QR…"
+ "scanner_checking": "Checking the QR…",
+ "mapscreen_compass_on": "Tap to see which way you face"
 }

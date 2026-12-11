@@ -122,7 +122,7 @@ describe('admin stations', () => {
     const a = (await auditRows('station_update')).at(-1)!;
     expect(a).toMatchObject({ actor_type: 'staff', target: 'station:3' });
     expect(json<any>(a.payload, {})).toEqual({
-      before: { active: true, closed_reason: null, lat: null, lng: null, force_fallback: false },
+      before: { active: true, closed_reason: null, lat: 18.887255, lng: 98.861785, force_fallback: false },
       after: { active: false, closed_reason: 'ซ่อมหลังคา', lat: 18.9, lng: 98.86, force_fallback: true },
     });
 
@@ -156,7 +156,7 @@ describe('QR print + rotation', () => {
       expect(verifyQrSignature(sec.get(r.station_id)!, r.station_id, (p as any).sig)).toBe(true);
       expect(r.qr).toBe(await stationQr(r.station_id));
     }
-    expect(rows[0].name).toEqual({ th: 'พืชกินแมลง', en: 'Carnivorous', zh: '食虫植物' });
+    expect(rows[0].name).toEqual({ th: 'พืชกินแมลง', en: 'Carnivorous Plants', zh: '食虫植物' });
 
     // the next day the codes are the same
     setBangkokTime('09:00', addDays(TEST_DAY, 1));

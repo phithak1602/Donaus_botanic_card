@@ -45,8 +45,8 @@ describe('GET /stations', () => {
     expect(st9).toEqual({
       id: 9,
       name: { th: 'กล้วยไม้', en: 'Orchids', zh: '兰花' },
-      lat: null,
-      lng: null,
+      lat: 18.88785,
+      lng: 98.861904,
       active: true,
       closed_reason: null,
       game: 'pollinator',
@@ -127,6 +127,7 @@ describe('POST /checkins · station QR', () => {
 
   it('closed station → 409 STATION_CLOSED with the nearest open station (null without coordinates)', async () => {
     const { agent } = await paidSolo(app);
+    await getPool().query('UPDATE stations SET lat = NULL, lng = NULL');
     await getPool().query("UPDATE stations SET active = 0, closed_reason = 'ซ่อมบำรุง' WHERE id = 3");
     const noCoords = await agent.post('/api/checkins').send({ qr: await stationQr(3) }).expect(409);
     expect(noCoords.body.error).toMatchObject({ code: 'STATION_CLOSED', details: { station_id: 3, nearest_open: null } });

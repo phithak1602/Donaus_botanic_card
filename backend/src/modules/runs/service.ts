@@ -21,13 +21,16 @@ export interface RunRow {
 const RUN_COLS =
   "id, user_id, order_id, group_id, season_id, play_mode, DATE_FORMAT(play_date, '%Y-%m-%d') AS play_date, valid_until, run_score, status";
 
-/** The player's usable run (active or completed, before valid_until), newest first. */
+/**
+ * The player's usable run (active or completed, before valid_until). Normally there is one; a second only comes from a
+ * duplicate payment, which AdminFinance lists for a refund: the run already played (check-ins) wins, else the first one.
+ */
 export async function usableRun(db: Db, userId: number, at: Date): Promise<RunRow | null> {
   return one<RunRow>(
     db,
-    `SELECT ${RUN_COLS} FROM runs
+    `SELECT ${RUN_COLS} FROM runs r
       WHERE user_id = ? AND status IN ('active','completed') AND valid_until > ?
-      ORDER BY id DESC LIMIT 1`,
+      ORDER BY EXISTS (SELECT 1 FROM checkins c WHERE c.run_id = r.id) DESC, id ASC LIMIT 1`,
     [userId, at],
   );
 }

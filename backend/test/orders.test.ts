@@ -6,6 +6,7 @@ import { config, loadConfig, setConfigForTests } from '../src/config';
 import { closePool, getPool, one, q } from '../src/db';
 import { signPayload } from '../src/lib/payment';
 import { paymentCfg } from '../src/modules/admin-finance/service';
+import { refundCandidates } from '../src/modules/admin-finance/refunds';
 import { reloadSettings, settings } from '../src/settings';
 import { buy, parkCloseIso, resetClock, resetPlayerData, setBangkokTime, signUp, TEST_DAY, webhook } from './helpers';
 
@@ -113,6 +114,38 @@ describe('payment → fulfilment', () => {
     expect((await agent.get('/api/me/run/current').expect(200)).body.run).toBeNull();
     // a new order can be made after a failure
     expect((await buy(agent, {})).status).toBe(201);
+  });
+
+  it('a late payment of a failed order while the player already plays another run: the played run stays the current one, the late order waits for a refund', async () => {
+    const { agent, me } = await signUp(app);
+    const first = (await buy(agent, {})).body.order;
+    await webhook(app, first.order_code, 'failed').expect(200);
+    const second = (await buy(agent, {})).body.order;
+    await webhook(app, second.order_code, 'paid').expect(200);
+    const runA = (await agent.get(`/api/orders/${second.id}`).expect(200)).body.run_id;
+    await getPool().query('INSERT INTO checkins (user_id, run_id, station_id, token, expires_at, first_of_run, created_at) VALUES (?, ?, 1, ?, NOW(3), 1, NOW(3))', [
+      me.id,
+      runA,
+      `dup${Date.now()}`.padEnd(43, 'x'),
+    ]);
+
+    await webhook(app, first.order_code, 'paid').expect(200);
+    expect((await agent.get('/api/me/run/current').expect(200)).body.run.id).toBe(runA);
+    const todo = await refundCandidates(getPool(), await settings());
+    expect(todo.find((c) => c.order.id === first.id)).toMatchObject({ why: 'duplicate' });
+    expect(todo.find((c) => c.order.id === second.id)).toBeUndefined();
+  });
+
+  it('two pending orders both paid before any play: the first run is the current one, the second order waits for a refund', async () => {
+    const { agent } = await signUp(app);
+    const o1 = (await buy(agent, {})).body.order;
+    const o2 = (await buy(agent, {})).body.order;
+    await webhook(app, o1.order_code, 'paid').expect(200);
+    await webhook(app, o2.order_code, 'paid').expect(200);
+    const run1 = (await agent.get(`/api/orders/${o1.id}`).expect(200)).body.run_id;
+    expect((await agent.get('/api/me/run/current').expect(200)).body.run.id).toBe(run1);
+    const todo = await refundCandidates(getPool(), await settings());
+    expect(todo.find((c) => c.order.id === o2.id)).toMatchObject({ why: 'duplicate' });
   });
 
   it('webhook: unknown order → 404 (event still stored); amount mismatch → 400', async () => {

@@ -10,7 +10,7 @@
 import { useEffect, useState } from 'react';
 import type { createBrowserRouter } from 'react-router';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { HANDOFF_PARAM, type CurrentRunResponse, type HandoffResponse, type Me } from '@bcq/shared';
+import { HANDOFF_PARAM, TRANSFER_PARAM, type CurrentRunResponse, type HandoffResponse, type Me } from '@bcq/shared';
 import { api } from '@/api/client';
 import { useMe } from '@/api/onboarding';
 import { FIXTURE_MODE, VISUAL_MODE } from './env';
@@ -56,10 +56,10 @@ export function handoffCodeInUrl(search = location.search): string | null {
 }
 
 /** the URL without ?handoff=… (history only, no navigation) */
-function dropParam() {
+function dropParam(name: string = HANDOFF_PARAM) {
   const u = new URL(location.href);
-  if (!u.searchParams.has(HANDOFF_PARAM)) return;
-  u.searchParams.delete(HANDOFF_PARAM);
+  if (!u.searchParams.has(name)) return;
+  u.searchParams.delete(name);
   history.replaceState(history.state, '', `${u.pathname}${u.search}${u.hash}`);
 }
 
@@ -81,6 +81,34 @@ export async function redeemHandoff(qc: QueryClient, router: AppRouter, code: st
   }
 }
 
+export function transferCodeInUrl(search = location.search): string | null {
+  return new URLSearchParams(search).get(TRANSFER_PARAM);
+}
+
+const transfersTried = new Set<string>();
+
+export async function redeemTransfer(qc: QueryClient, router: AppRouter, code: string) {
+  if (transfersTried.has(code)) return;
+  transfersTried.add(code);
+  try {
+    const r = await api.post<{ player: Me }>('/auth/transfer/redeem', { code });
+    qc.removeQueries();
+    qc.setQueryData(['me'], r.player);
+    let cur: CurrentRunResponse | null = null;
+    try {
+      cur = await api.get<CurrentRunResponse>('/me/run/current');
+      qc.setQueryData(['run', 'current'], cur);
+    } catch {
+      cur = null;
+    }
+    dropParam(TRANSFER_PARAM);
+    await router.navigate(runInUse(cur?.run) ? R.MapScreen : R.Mode, { replace: true });
+  } catch {
+    dropParam(TRANSFER_PARAM);
+    await router.navigate(R.Login, { replace: true, state: { transfer: 'failed' } });
+  }
+}
+
 /** mounted once in App */
 export function HomeScreenHandoff({ router }: { router: AppRouter }) {
   const qc = useQueryClient();
@@ -93,6 +121,8 @@ export function HomeScreenHandoff({ router }: { router: AppRouter }) {
     if (off) return;
     const code = handoffCodeInUrl();
     if (code && isStandalone()) void redeemHandoff(qc, router, code);
+    const transfer = transferCodeInUrl();
+    if (transfer) void redeemTransfer(qc, router, transfer);
   }, [off, qc, router]);
 
   // signed in on iPhone Safari: keep a fresh code in the manifest

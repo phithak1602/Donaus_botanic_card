@@ -5,19 +5,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { checkNickname, type AgeGroup, type OrderKind } from '@bcq/shared';
+import { useQueryClient } from '@tanstack/react-query';
+import { checkNickname, type AgeGroup, type CurrentRunResponse, type OrderKind, type PlayerChoice } from '@bcq/shared';
 import { IMG } from '@/assets/manifest';
 import { P, R } from '@/app/paths';
 import { clearFlow, getFlow, setFlow } from '@/app/flow';
-import { useLeaveStartIfRunInUse } from '@/app/runInUse';
+import { runInUse, useLeaveStartIfRunInUse } from '@/app/runInUse';
 import { VISUAL_MODE } from '@/app/env';
 import { DemoSlot } from '@/demo';
 import { currentLang, LANG_TAG } from '@/i18n';
-import { isApiError, useFixtures } from '@/api/client';
-import { requestOtp, useCreateUser, useJoinGroup, verifyOtp } from '@/api/onboarding';
+import { api, isApiError, useFixtures } from '@/api/client';
+import { requestOtp, useCreateUser, useJoinGroup, useSelectPlayer, verifyOtp } from '@/api/onboarding';
 import { OtpInput, type OtpInputHandle } from '@/components/OtpInput';
 import { MainButton, PageHeader, StepBar, errorTextStyle, purchaseErrorKey } from '@/components/PurchaseUi';
 import { DESIGN_SAMPLE } from './designSample';
+import { ExistingAccounts } from './ExistingAccounts';
 
 const INK = '#1B3B2B';
 const OTP_LEN = 6;
@@ -98,7 +100,9 @@ export default function Register() {
   const [groupName, setGroupName] = useState(
     join?.name ?? flow.groupName ?? (sample ? sample.groupName[mode === 'school' ? 'school' : 'team'] : ''),
   );
-  const [phone, setPhone] = useState(sample?.phone ?? '');
+  const [phone, setPhone] = useState(() =>
+    flow.phoneVerified ? formatPhone(flow.phoneVerified) : (sample?.phone ?? ''),
+  );
   const [otp, setOtp] = useState<string[]>(() => sample?.otp ?? Array(OTP_LEN).fill(''));
   const [sentTo, setSentTo] = useState<string | null>(sample ? sample.phone.replace(/\D/g, '') : null);
   /** SMS_PROVIDER=mock: the code the server did not send (shown on screen for testing on a phone) */
@@ -115,6 +119,13 @@ export default function Register() {
   );
   const [busy, setBusy] = useState(false);
   const created = useRef(false);
+  const [existing, setExisting] = useState<{ players: PlayerChoice[]; canAdd: boolean; fromSubmit: boolean } | null>(
+    null,
+  );
+  const [checking, setChecking] = useState(false);
+  const [existingError, setExistingError] = useState('');
+  const selectPlayer = useSelectPlayer();
+  const qc = useQueryClient();
 
   const nickRef = useRef<HTMLInputElement>(null);
   const groupRef = useRef<HTMLInputElement>(null);
@@ -155,8 +166,97 @@ export default function Register() {
     }
   }
 
+  function forgetVerified() {
+    setVerified(null);
+    setSentTo(null);
+    setFlow({ phoneVerified: undefined });
+  }
+
+  function changePhone() {
+    forgetVerified();
+    setResendUntil(null);
+    setOtp(Array(OTP_LEN).fill(''));
+    setError(null);
+    requestAnimationFrame(() => phoneRef.current?.focus());
+  }
+
+  const isOtpError = (e: unknown) =>
+    isApiError(e, 'OTP_INVALID') || isApiError(e, 'OTP_EXPIRED') || isApiError(e, 'OTP_TOO_MANY_ATTEMPTS');
+
+  async function verifyNow(to: string, code: string) {
+    setChecking(true);
+    setError(null);
+    try {
+      const r = await verifyOtp({ phone: to, code, intent: 'register' });
+      setVerified(to);
+      setFlow({ phoneVerified: to });
+      if (r.kind === 'choose') {
+        setExistingError('');
+        setExisting({ players: r.players, canAdd: r.can_add, fromSubmit: false });
+      }
+    } catch (e) {
+      if (isOtpError(e)) setOtp(Array(OTP_LEN).fill(''));
+      fail(purchaseErrorKey(e), isOtpError(e) ? 'otp' : isApiError(e, 'PHONE_INVALID') ? 'phone' : undefined);
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  useEffect(() => {
+    if (fixtures || verified || checking || !sentTo) return;
+    const code = otp.join('');
+    if (code.length === OTP_LEN) void verifyNow(sentTo, code);
+  }, [otp, sentTo, verified, fixtures]);
+
+  async function proceed() {
+    if (join) {
+      await joinMut.mutateAsync({ groupId: join.groupId, code: join.code });
+      clearFlow();
+      nav(R.Tutorial, { replace: true });
+    } else {
+      setFlow({ phoneVerified: undefined, groupName: isGroup ? groupName.trim() : undefined });
+      nav(R.Payment);
+    }
+  }
+
+  async function chooseExisting(p: PlayerChoice) {
+    setExistingError('');
+    try {
+      await selectPlayer.mutateAsync(p.id);
+      setFlow({ phoneVerified: undefined });
+      let cur: CurrentRunResponse | null = null;
+      try {
+        cur = await api.get<CurrentRunResponse>('/me/run/current');
+        qc.setQueryData(['run', 'current'], cur);
+      } catch {
+        cur = null;
+      }
+      if (runInUse(cur?.run)) {
+        clearFlow();
+        nav(R.MapScreen, { replace: true });
+        return;
+      }
+      await proceed();
+    } catch (e) {
+      if (isApiError(e, 'GROUP_CODE_INVALID')) return nav(R.ErrGroupCode, { replace: true });
+      if (isApiError(e, 'NO_PENDING')) {
+        forgetVerified();
+        setExisting(null);
+        return fail(purchaseErrorKey(e), 'phone');
+      }
+      setExistingError(t(purchaseErrorKey(e)));
+    }
+  }
+
+  function createAnyway() {
+    const fromSubmit = existing?.fromSubmit ?? false;
+    setExisting(null);
+    if (fromSubmit) void submit();
+    else if (!nickname.trim()) requestAnimationFrame(() => nickRef.current?.focus());
+  }
+
   async function submit() {
-    if (busy) return;
+    if (busy || checking) return;
     setError(null);
     const nick = checkNickname(nickname);
     if (!nick.ok)
@@ -180,9 +280,14 @@ export default function Register() {
     setBusy(true);
     try {
       if (!verified) {
-        await verifyOtp({ phone: sentTo!, code, intent: 'register' });
+        const r = await verifyOtp({ phone: sentTo!, code, intent: 'register' });
         setVerified(sentTo);
         setFlow({ phoneVerified: sentTo! });
+        if (r.kind === 'choose') {
+          setExistingError('');
+          setExisting({ players: r.players, canAdd: r.can_add, fromSubmit: true });
+          return;
+        }
       }
       if (!created.current) {
         await createUser.mutateAsync({
@@ -194,24 +299,11 @@ export default function Register() {
         });
         created.current = true;
       }
-      if (join) {
-        await joinMut.mutateAsync({ groupId: join.groupId, code: join.code });
-        clearFlow();
-        nav(R.Tutorial, { replace: true });
-      } else {
-        setFlow({ phoneVerified: undefined, groupName: isGroup ? groupName.trim() : undefined });
-        nav(R.Payment);
-      }
+      await proceed();
     } catch (e) {
       if (isApiError(e, 'GROUP_CODE_INVALID')) return nav(R.ErrGroupCode, { replace: true });
-      if (isApiError(e, 'NO_PENDING')) {
-        // the 10-minute verification ran out: ask for a new OTP
-        setVerified(null);
-        setSentTo(null);
-        setFlow({ phoneVerified: undefined });
-      }
-      const otpErr =
-        isApiError(e, 'OTP_INVALID') || isApiError(e, 'OTP_EXPIRED') || isApiError(e, 'OTP_TOO_MANY_ATTEMPTS');
+      if (isApiError(e, 'NO_PENDING')) forgetVerified();
+      const otpErr = isOtpError(e);
       if (otpErr) setOtp(Array(OTP_LEN).fill(''));
       fail(
         purchaseErrorKey(e),
@@ -296,76 +388,114 @@ export default function Register() {
         </label>
       ) : null}
 
-      {verified ? null : (
-        <>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <label htmlFor="phone" style={{ fontWeight: 800, fontSize: 18 }}>
-              {t('common_phone')}
-            </label>
-            <div style={{ display: 'flex', gap: 10 }}>
-              <input
-                ref={phoneRef}
-                id="phone"
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel-national"
-                value={phone}
-                onChange={(e) => {
-                  setPhone(formatPhone(e.target.value));
-                  if (sentTo && e.target.value.replace(/\D/g, '') !== sentTo) {
-                    // another number: the code sent to the old one must not stay in the boxes
-                    setSentTo(null);
-                    setResendUntil(null);
-                    setOtp(Array(OTP_LEN).fill(''));
-                  }
-                }}
-                {...errFor('phone')}
-                style={{ ...inputStyle, flex: 1, minWidth: 0 }}
-              />
-              <button
-                type="button"
-                onClick={sendOtp}
-                disabled={sending || resendLeft > 0}
-                aria-busy={sending || undefined}
-                style={{
-                  height: 60,
-                  margin: 0,
-                  padding: '0 16px',
-                  borderRadius: 18,
-                  border: `3px solid ${INK}`,
-                  background: '#E8C95A',
-                  color: INK,
-                  fontFamily: "Prompt, 'Noto Sans SC'",
-                  fontWeight: 900,
-                  fontSize: 18,
-                  boxShadow: `0 4px 0 ${INK}`,
-                  flexShrink: 0,
-                  cursor: sending || resendLeft > 0 ? 'default' : 'pointer',
-                }}
-              >
-                {t('register_send_otp')}
-              </button>
-            </div>
+      <>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <label htmlFor="phone" style={{ fontWeight: 800, fontSize: 18 }}>
+            {t('common_phone')}
+          </label>
+          <div style={{ display: 'flex', gap: 10 }}>
+            <input
+              ref={phoneRef}
+              id="phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel-national"
+              value={phone}
+              readOnly={!!verified}
+              onChange={(e) => {
+                setPhone(formatPhone(e.target.value));
+                if (sentTo && e.target.value.replace(/\D/g, '') !== sentTo) {
+                  // another number: the code sent to the old one must not stay in the boxes
+                  setSentTo(null);
+                  setResendUntil(null);
+                  setOtp(Array(OTP_LEN).fill(''));
+                }
+              }}
+              {...errFor('phone')}
+              style={{ ...inputStyle, flex: 1, minWidth: 0 }}
+            />
+            <button
+              type="button"
+              data-testid={verified ? 'register-change-phone' : 'register-send-otp'}
+              onClick={verified ? changePhone : sendOtp}
+              disabled={!verified && (sending || checking || resendLeft > 0)}
+              aria-busy={sending || undefined}
+              style={{
+                height: 60,
+                minWidth: 132,
+                margin: 0,
+                padding: '0 16px',
+                borderRadius: 18,
+                border: `3px solid ${INK}`,
+                background: '#E8C95A',
+                color: INK,
+                fontFamily: "Prompt, 'Noto Sans SC'",
+                fontWeight: 900,
+                fontSize: 18,
+                boxShadow: `0 4px 0 ${INK}`,
+                flexShrink: 0,
+                cursor: !verified && (sending || resendLeft > 0) ? 'default' : 'pointer',
+              }}
+            >
+              {verified ? t('register_change_phone') : t('register_send_otp')}
+            </button>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <span style={{ fontWeight: 800, fontSize: 18 }}>OTP</span>
-              {resendLeft > 0 ? (
-                <span role="timer" style={{ fontWeight: 800, fontSize: 16, color: '#C8553D' }}>
-                  {mmss(resendLeft)}
-                </span>
-              ) : null}
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+            <span style={{ fontWeight: 800, fontSize: 18 }}>OTP</span>
+            {resendLeft > 0 && !verified ? (
+              <span role="timer" style={{ fontWeight: 800, fontSize: 16, color: '#C8553D' }}>
+                {mmss(resendLeft)}
+              </span>
+            ) : null}
+          </div>
+          {verified ? (
+            <div
+              role="status"
+              data-testid="register-phone-verified"
+              style={{
+                height: 62,
+                boxSizing: 'border-box',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                padding: '0 16px',
+                borderRadius: 18,
+                border: `3px solid ${INK}`,
+                background: '#E3F0DC',
+                fontWeight: 800,
+                fontSize: 18,
+                lineHeight: 1.6,
+              }}
+            >
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#2F7D4A"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 12l5 5 9-10" />
+              </svg>
+              {t('register_phone_verified')}
             </div>
+          ) : (
             <OtpInput
               ref={otpRef}
               value={otp}
               onChange={setOtp}
+              disabled={checking}
               labelPrefix={t('register_otp_digit')}
               invalid={error?.field === 'otp'}
             />
-          </div>
-        </>
-      )}
+          )}
+        </div>
+      </>
 
       <div
         role="radiogroup"
@@ -485,6 +615,18 @@ export default function Register() {
       <MainButton onClick={submit} disabled={!consentsOk} busy={busy}>
         {t('common_next')}
       </MainButton>
+      {existing ? (
+        <ExistingAccounts
+          players={existing.players}
+          canAdd={existing.canAdd}
+          nickname={nickname.trim()}
+          busyId={selectPlayer.isPending ? (selectPlayer.variables ?? null) : null}
+          creating={busy}
+          error={existingError}
+          onChoose={(p) => void chooseExisting(p)}
+          onCreate={createAnyway}
+        />
+      ) : null}
       <DemoSlot
         page="register"
         api={{

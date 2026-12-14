@@ -59,6 +59,25 @@ test('watching to the end opens the first page and remembers it', async ({ page 
   expect(await seenFlag(page)).toBe('1');
 });
 
+test('while the video plays, the bands above and below follow the picture', async ({ page }) => {
+  await asPlayer(page, { playable: true });
+  await page.goto('/?lang=th');
+  const ambient = page.getByTestId('intro-ambient');
+  await expect(ambient).not.toHaveAttribute('data-live', 'true');
+  await page.getByTestId('intro-start').click();
+  await expect(ambient).toHaveAttribute('data-live', 'true');
+});
+
+test('with reduced motion the bands stay as the still poster', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await asPlayer(page, { playable: true });
+  await page.goto('/?lang=th');
+  await page.getByTestId('intro-start').click();
+  await expect(page.getByTestId('intro')).toHaveAttribute('data-phase', 'playing');
+  await page.waitForTimeout(600);
+  await expect(page.getByTestId('intro-ambient')).not.toHaveAttribute('data-live', 'true');
+});
+
 test('a video that cannot load opens the first page by itself and tries again next time', async ({ page }) => {
   await page.route('**/intro/intro.mp4', (r) => r.fulfill({ status: 404, body: '' }));
   await asPlayer(page, { playable: false });

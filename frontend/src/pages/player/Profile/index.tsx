@@ -18,6 +18,8 @@ import { HomeButton } from '@/components/HomeButton';
 import { PAGE_HEADER_ROW, PAGE_TITLE } from '@/components/PageHeader';
 import { LANG_TAG, currentLang, fmtNum } from '@/i18n';
 import { KIND_KEY, MODE_KEY, STARS, runDay } from './format';
+import { SwitchPlayer } from './SwitchPlayer';
+import { TransferDevice } from './TransferDevice';
 
 const INK = '#1B3B2B';
 const DARK = '#0E2419';
@@ -60,6 +62,7 @@ export default function Profile() {
   const [name, setName] = useState('');
   const [nameMsg, setNameMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const [sheet, setSheet] = useState<'switch' | 'transfer' | null>(null);
 
   if (logout.isSuccess) return <Navigate to={R.Main} replace />;
   if (me.data === null) return <Navigate to={R.Login} replace />;
@@ -99,6 +102,8 @@ export default function Profile() {
   const recent = runs.data?.items.slice(0, 2) ?? [];
   const panel: CSSProperties = { background: '#FFFDF8', border: `3px solid ${INK}`, boxShadow: `0 4px 0 ${INK}`, borderRadius: 20, display: 'flex', flexDirection: 'column' };
   const menuRow: CSSProperties = { minHeight: 54, display: 'flex', alignItems: 'center', gap: 12, padding: '0 14px', color: INK, textDecoration: 'none', fontWeight: 800, fontSize: 17 };
+  const menuButton: CSSProperties = { ...menuRow, width: '100%', background: 'none', border: 'none', borderBottom: '2px solid #ECE6D8', fontFamily: FONT, textAlign: 'left', cursor: 'pointer' };
+  const nickname = me.data?.nickname ?? '';
 
   return (
     <div lang={LANG_TAG[lang]} style={{ width: '100%', maxWidth: 480, margin: '0 auto', minHeight: '100dvh', boxSizing: 'border-box', background: '#F7F2E6', fontFamily: FONT, color: INK, display: 'flex', flexDirection: 'column' }}>
@@ -195,6 +200,16 @@ export default function Profile() {
             <span style={{ flex: 1 }}>{t('profile_runs_receipts')}</span>
             <Chevron />
           </Link>
+          <button type="button" data-testid="me-switch-player" onClick={() => setSheet('switch')} style={menuButton}>
+            <MenuIcon d="M16 3l4 4-4 4M20 7H8M8 21l-4-4 4-4M4 17h12" />
+            <span style={{ flex: 1 }}>{t('profile_switch_player')}</span>
+            <Chevron />
+          </button>
+          <button type="button" data-testid="me-transfer" onClick={() => setSheet('transfer')} style={menuButton}>
+            <MenuIcon d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM9 7h2v2H9zM13 7h2v2h-2zM9 11h2v2H9zM13 11h2v2h-2zM11 18h2" />
+            <span style={{ flex: 1 }}>{t('profile_transfer')}</span>
+            <Chevron />
+          </button>
           <Link to={R.Settings} data-testid="me-settings" style={menuRow}>
             <MenuIcon d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
             <span style={{ flex: 1 }}>{t('profile_menu_settings')}</span>
@@ -216,6 +231,8 @@ export default function Profile() {
       </div>
       <div style={{ flex: 1 }} />
       <TabBar active="me" />
+      {sheet === 'switch' && <SwitchPlayer nickname={nickname} onClose={() => setSheet(null)} />}
+      {sheet === 'transfer' && <TransferDevice nickname={nickname} onClose={() => setSheet(null)} />}
     </div>
   );
 }

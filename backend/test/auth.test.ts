@@ -5,6 +5,7 @@ import { createApp } from '../src/app';
 import { closePool, getPool, one } from '../src/db';
 import { normalisePhone, maskPhone } from '../src/lib/phone';
 import { sign } from '../src/lib/auth';
+import { claimTransfer } from '../src/modules/auth';
 import { addMinutes, now, setClockOffsetForTests } from '../src/lib/time';
 import { insertUser, newPhone, otpVerify, resetClock, resetPlayerData, setBangkokTime, signUp } from './helpers';
 
@@ -166,12 +167,20 @@ describe('POST /auth/verify', () => {
 });
 
 describe('register → POST /users', () => {
-  it('register intent on a phone with a player → new (existing 1) → create a second player', async () => {
+  it('register intent on a new phone → new (existing 0)', async () => {
+    const v = await otpVerify(request.agent(app), newPhone(), 'register');
+    expect(v.body).toEqual({ kind: 'new', existing: 0 });
+  });
+
+  it('register intent on a phone with a player → choose (the old account offered, not signed in) → create a second player', async () => {
     const phone = newPhone();
-    await insertUser(phone, 'แม่');
+    const old = await insertUser(phone, 'แม่');
     const agent = request.agent(app);
     const v = await otpVerify(agent, phone, 'register');
-    expect(v.body).toEqual({ kind: 'new', existing: 1 });
+    expect(v.body.kind).toBe('choose');
+    expect(v.body.can_add).toBe(true);
+    expect(v.body.players.map((p: { id: number }) => p.id)).toEqual([old]);
+    await agent.get('/api/me').expect(401);
     const r = await agent
       .post('/api/users')
       .send({ nickname: '  น้อง   ฝ้าย ', age_group: 'under15', guardian_consent: true, consent: true, locale: 'en' })
@@ -214,19 +223,31 @@ describe('register → POST /users', () => {
     expect(r.body.error.code).toBe('NO_PENDING');
   });
 
-  it('max_players_per_phone: register intent → 409, POST /users → 409', async () => {
+  it('register intent on a phone with a player → choose → select the old account signs in as it', async () => {
+    const phone = newPhone();
+    const old = await insertUser(phone, 'แม่');
+    const agent = request.agent(app);
+    await otpVerify(agent, phone, 'register');
+    await agent.post('/api/auth/select-player').send({ player_id: old }).expect(200);
+    expect((await agent.get('/api/me').expect(200)).body.id).toBe(old);
+  });
+
+  it('max_players_per_phone: register intent on a full phone → choose with can_add false, POST /users → 409', async () => {
     const phone = newPhone();
     for (let i = 0; i < 4; i++) await insertUser(phone, `คน${i}`);
     const agent = request.agent(app);
     const v = await otpVerify(agent, phone, 'register');
-    expect(v.body).toEqual({ kind: 'new', existing: 4 });
+    expect(v.body.kind).toBe('choose');
+    expect(v.body.can_add).toBe(true);
     await agent.post('/api/users').send({ nickname: 'คนที่ห้า', age_group: 'adult', guardian_consent: false, consent: true }).expect(201);
     // the pending cookie is still valid, but the phone is now full
     const r = await agent.post('/api/users').send({ nickname: 'คนที่หก', age_group: 'adult', guardian_consent: false, consent: true }).expect(409);
     expect(r.body.error.code).toBe('PHONE_PLAYER_LIMIT');
     const again = await otpVerify(request.agent(app), phone, 'register');
-    expect(again.status).toBe(409);
-    expect(again.body.error.code).toBe('PHONE_PLAYER_LIMIT');
+    expect(again.status).toBe(200);
+    expect(again.body.kind).toBe('choose');
+    expect(again.body.can_add).toBe(false);
+    expect(again.body.players).toHaveLength(5);
   });
 
   it('logout clears both cookies', async () => {
@@ -266,5 +287,57 @@ describe('sign-in hand-off to the home-screen app (iOS keeps its cookies apart f
     expect((await request(app).post('/api/auth/handoff/redeem').send({ code: 'x'.repeat(40) }).expect(400)).body.error.code).toBe('HANDOFF_INVALID');
     const session = sign({ aud: 'player', sub: me.id });
     expect((await request(app).post('/api/auth/handoff/redeem').send({ code: session }).expect(400)).body.error.code).toBe('HANDOFF_INVALID');
+  });
+});
+
+describe('switch between the players of one phone', () => {
+  it('lists the players of the signed-in phone and switches without a new OTP', async () => {
+    const { agent, phone, me } = await signUp(app);
+    const kid = await insertUser(phone, 'น้องฝ้าย', 'under15');
+    await insertUser(newPhone(), 'คนอื่น');
+    const list = (await agent.get('/api/auth/players').expect(200)).body;
+    expect(list.current).toBe(me.id);
+    expect(list.players.map((p: { id: number }) => p.id)).toEqual([me.id, kid]);
+    const r = await agent.post('/api/auth/switch').send({ player_id: kid }).expect(200);
+    expect(r.body.player.id).toBe(kid);
+    expect((await agent.get('/api/me').expect(200)).body.id).toBe(kid);
+  });
+
+  it('refuses a player of another phone, and needs a session', async () => {
+    const { agent } = await signUp(app);
+    const other = await insertUser(newPhone(), 'คนอื่น');
+    expect((await agent.post('/api/auth/switch').send({ player_id: other }).expect(404)).body.error.code).toBe('PLAYER_NOT_FOUND');
+    await request(app).get('/api/auth/players').expect(401);
+    await request(app).post('/api/auth/switch').send({ player_id: other }).expect(401);
+  });
+});
+
+describe('move to another device with a QR code', () => {
+  it('a code signs a fresh device in as the same player, once', async () => {
+    const { agent, me } = await signUp(app);
+    await request(app).post('/api/auth/transfer').expect(401);
+    const t = (await agent.post('/api/auth/transfer').send({}).expect(200)).body;
+    expect(t.expires_in).toBe(300);
+    const device = request.agent(app);
+    const r = await device.post('/api/auth/transfer/redeem').send({ code: t.code }).expect(200);
+    expect(r.body.player.id).toBe(me.id);
+    expect((await device.get('/api/me').expect(200)).body.id).toBe(me.id);
+    const again = await request(app).post('/api/auth/transfer/redeem').send({ code: t.code }).expect(400);
+    expect(again.body.error.code).toBe('TRANSFER_INVALID');
+  });
+
+  it('a hand-off code or a session token is not a transfer code', async () => {
+    const { agent, me } = await signUp(app);
+    const h = (await agent.post('/api/auth/handoff').send({}).expect(200)).body;
+    expect((await request(app).post('/api/auth/transfer/redeem').send({ code: h.code }).expect(400)).body.error.code).toBe('TRANSFER_INVALID');
+    const session = sign({ aud: 'player', sub: me.id });
+    expect((await request(app).post('/api/auth/transfer/redeem').send({ code: session }).expect(400)).body.error.code).toBe('TRANSFER_INVALID');
+  });
+
+  it('claimTransfer: one use per code, forgets codes that ran out', () => {
+    expect(claimTransfer('a', 2_000, 1_000)).toBe(true);
+    expect(claimTransfer('a', 2_000, 1_500)).toBe(false);
+    expect(claimTransfer('b', 3_000, 2_500)).toBe(true);
+    expect(claimTransfer('a', 4_000, 2_500)).toBe(true);
   });
 });

@@ -97,6 +97,8 @@ export interface RegisterOpts {
   parentConsent?: boolean;
   /** stop before pressing Next */
   noSubmit?: boolean;
+  /** the phone already has players: pick one by name (signs in, leaves Register) or make a new one */
+  existing?: string | { create: true };
 }
 
 /** Fill the Register page (/start/register): names, phone, real OTP, age, consents, then Next. */
@@ -112,11 +114,22 @@ export async function fillRegister(page: Page, o: RegisterOpts) {
     await page.getByLabel(t(kindKey), { exact: true }).fill(o.groupName);
   }
   await page.getByLabel(t('common_phone'), { exact: true }).fill(o.phone);
+  const verifying = page.waitForResponse((r) => r.url().includes('/api/auth/verify') && r.request().method() === 'POST');
   const code = await sendOtp(page, t('register_send_otp'));
-  // the boxes spread a whole code typed into the first one (SMS autofill)
-  await page.getByLabel(`${t('register_otp_digit')} 1`, { exact: true }).fill(code);
-  for (let i = 0; i < 6; i++)
-    await expect(page.getByLabel(`${t('register_otp_digit')} ${i + 1}`, { exact: true })).toHaveValue(code[i]);
+  const first = page.getByLabel(`${t('register_otp_digit')} 1`, { exact: true });
+  if ((await first.count()) && (await first.inputValue()) === '') await first.fill(code);
+  await verifying;
+  await expect(page.getByTestId('register-phone-verified')).toBeVisible();
+  const dialog = page.getByTestId('existing-accounts');
+  if (await dialog.count()) {
+    if (o.existing === undefined) throw new Error(`phone ${o.phone} already has players: pass "existing"`);
+    if (typeof o.existing === 'string') {
+      await dialog.getByTestId('player-choice').filter({ hasText: o.existing }).click();
+      return;
+    }
+    await dialog.getByTestId('existing-create').click();
+    await expect(dialog).toHaveCount(0);
+  }
   await page
     .getByRole('radio', { name: t(o.age === 'adult' ? 'register_15_or_older' : 'register_under_15'), exact: true })
     .click();

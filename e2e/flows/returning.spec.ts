@@ -46,6 +46,7 @@ for (const kind of ['solo', 'team'] as const) {
       nickname: 'ผู้เล่นเดิม',
       phone,
       age: 'adult',
+      existing: 'ผู้เล่นเดิม',
       groupName: kind === 'team' ? 'ทีมทดสอบ' : undefined,
     });
     await expect(page).toHaveURL(/\/start\/pay$/);

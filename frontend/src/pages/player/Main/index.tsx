@@ -349,6 +349,29 @@ export default function Main() {
             </Link>
           ) : null}
         </div>
+        <div style={{ minHeight: 48, display: 'flex', justifyContent: 'center' }}>
+          {me.isFetched && !signedIn ? (
+            <Link
+              to={R.Login}
+              data-testid="main-sign-in"
+              style={{
+                minHeight: 48,
+                display: 'flex',
+                alignItems: 'center',
+                padding: '0 18px',
+                borderRadius: 999,
+                background: 'rgba(255, 253, 248, 0.9)',
+                color: '#1B3B2B',
+                fontWeight: 800,
+                fontSize: 17,
+                lineHeight: 1.6,
+                textDecoration: 'underline',
+              }}
+            >
+              {t('main_have_an_account_sign_in')}
+            </Link>
+          ) : null}
+        </div>
       </div>
     </div>
   );

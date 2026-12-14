@@ -3,7 +3,7 @@
 //   session → /map if the run is still active, else /start/mode · choose → /login/pick · new → /start/mode.
 // The design's dashed "ต้นแบบ:" chip is not built (docs/11); its slot holds the error line so the layout does not jump.
 import { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { IMG } from '@/assets/manifest';
@@ -36,7 +36,8 @@ export default function Login() {
   const [now, setNow] = useState(() => Date.now());
   const [focused, setFocused] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const routeState = useLocation().state as { transfer?: string } | null;
+  const [error, setError] = useState(() => (routeState?.transfer === 'failed' ? t('login_transfer_failed') : ''));
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
 
   const left = Math.max(0, Math.ceil((resendAt - now) / 1000));

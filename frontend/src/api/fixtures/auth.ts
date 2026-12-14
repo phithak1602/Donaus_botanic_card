@@ -1,8 +1,17 @@
 // Fixture: auth + session (Main, Login, LoginPick). Sample values from the designs:
 // Main "3/10 เล่นต่อ", Login phone 081-234-4521, LoginPick แม่มะลิ / น้องข้าวหอม / น้องข้าวปั้น.
 // POST /auth/verify answers "choose" (3 players) by default; code 000000 = wrong code, a phone ending in 0000 = new,
-// a phone ending in 1111 = one player signed in at once (session).
-import type { CurrentRunResponse, Me, OtpResponse, PlayerChoice, VerifyResponse } from '@bcq/shared';
+// a phone ending in 1111 = one player signed in at once (session). Register (intent register) answers "new", except a
+// phone ending in 2222, which already has the 3 players.
+import type {
+  CurrentRunResponse,
+  Me,
+  OtpResponse,
+  PlayerChoice,
+  PlayersResponse,
+  TransferResponse,
+  VerifyResponse,
+} from '@bcq/shared';
 import { ApiError } from '../client';
 import type { FixtureRoute } from './index';
 
@@ -36,7 +45,14 @@ const run: CurrentRunResponse = {
     // MapScreen design: stations 7, 8 and 10 passed, the rest not checked in yet
     stations: Array.from({ length: 10 }, (_, i) => {
       const passed = [7, 8, 10].includes(i + 1);
-      return { station_id: i + 1, state: passed ? ('passed' as const) : ('locked' as const), best_step: passed ? 8 : null, plays_today: passed ? 1 : 0, plays_left: passed ? 2 : 3, checkin: null };
+      return {
+        station_id: i + 1,
+        state: passed ? ('passed' as const) : ('locked' as const),
+        best_step: passed ? 8 : null,
+        plays_today: passed ? 1 : 0,
+        plays_left: passed ? 2 : 3,
+        checkin: null,
+      };
     }),
   },
   gp_balance: 1940,
@@ -49,9 +65,10 @@ export const routes: FixtureRoute[] = [
   [
     'POST',
     '/auth/verify',
-    (_p, body: { phone?: string; code?: string }): VerifyResponse => {
+    (_p, body: { phone?: string; code?: string; intent?: string }): VerifyResponse => {
       if (body?.code === '000000') throw new ApiError('OTP_INVALID', 400);
       const phone = String(body?.phone ?? '').replace(/\D/g, '');
+      if (body?.intent === 'register' && !phone.endsWith('2222')) return { kind: 'new', existing: 0 };
       if (phone.endsWith('0000')) return { kind: 'new', existing: 0 };
       if (phone.endsWith('1111')) return { kind: 'session', player: me };
       return { kind: 'choose', players, can_add: true };
@@ -66,4 +83,25 @@ export const routes: FixtureRoute[] = [
     },
   ],
   ['POST', '/auth/logout', () => ({ ok: true })],
+  [
+    'GET',
+    '/auth/players',
+    (): PlayersResponse => ({
+      players: [
+        { id: me.id, nickname: me.nickname, age_group: me.age_group, run_today: { done: 3, total: 10 }, cards: 24 },
+        ...players,
+      ],
+      current: me.id,
+    }),
+  ],
+  [
+    'POST',
+    '/auth/switch',
+    (_p, body: { player_id?: number }) => {
+      const p = players.find((x) => x.id === body?.player_id) ?? players[0];
+      return { player: { ...me, id: p.id, nickname: p.nickname, age_group: p.age_group } };
+    },
+  ],
+  ['POST', '/auth/transfer', (): TransferResponse => ({ code: 'design-transfer-code', expires_in: 300 })],
+  ['POST', '/auth/transfer/redeem', () => ({ player: me })],
 ];

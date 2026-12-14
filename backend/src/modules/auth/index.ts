@@ -1,14 +1,14 @@
 // Phone + OTP sign-in (04 §7.1, 07). One phone may hold several players (children use a parent's number).
 import { Router } from 'express';
-import { randomInt } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { ipKeyGenerator } from 'express-rate-limit';
 import { z } from 'zod';
-import { HANDOFF_PARAM, WEB_MANIFEST, type HandoffResponse, type OtpResponse, type PlayerChoice, type VerifyResponse } from '@bcq/shared';
+import { HANDOFF_PARAM, WEB_MANIFEST, type HandoffResponse, type OtpResponse, type PlayerChoice, type PlayersResponse, type TransferResponse, type VerifyResponse } from '@bcq/shared';
 import { config, testShortcuts } from '../../config';
 import { exec, getPool, one, q, tx } from '../../db';
-import { HANDOFF_TTL_SECONDS, clearPending, clearSession, requirePending, requirePlayer, setPending, setSession, sign, verify, type HandoffClaims } from '../../lib/auth';
-import { ah, bad, conflict, notFound } from '../../lib/errors';
+import { HANDOFF_TTL_SECONDS, TRANSFER_TTL_SECONDS, clearPending, clearSession, requirePending, requirePlayer, setPending, setSession, sign, verify, type HandoffClaims, type TransferClaims } from '../../lib/auth';
+import { ah, bad, notFound } from '../../lib/errors';
 import { limiter, parse } from '../../lib/http';
 import { normalisePhone } from '../../lib/phone';
 import { smsProvider } from '../../lib/sms';
@@ -140,14 +140,10 @@ authRouter.post(
     const users = await usersByPhone(db, phone);
     const max = s.max_players_per_phone;
     let out: VerifyResponse;
-    if (body.intent === 'register') {
-      if (users.length >= max) throw conflict('PHONE_PLAYER_LIMIT', `This phone already has ${max} players`, { max });
-      setPending(res, phone);
-      out = { kind: 'new', existing: users.length };
-    } else if (users.length === 0) {
+    if (users.length === 0) {
       setPending(res, phone);
       out = { kind: 'new', existing: 0 };
-    } else if (users.length === 1) {
+    } else if (users.length === 1 && body.intent === 'login') {
       out = { kind: 'session', player: await startSession(res, users[0]) };
     } else {
       setPending(res, phone);
@@ -208,6 +204,74 @@ authRouter.post(
     const u = await getUser(getPool(), claims.sub);
     if (!u) throw bad('HANDOFF_INVALID', 'The sign-in link is not valid any more');
     res.json({ player: await startSession(res, u) });
+  }),
+);
+
+authRouter.get(
+  '/auth/players',
+  requirePlayer,
+  ah(async (req, res) => {
+    const db = getPool();
+    const u = await getUser(db, Number(req.player!.sub));
+    if (!u) throw notFound('PLAYER_NOT_FOUND');
+    const out: PlayersResponse = { players: await choices(await usersByPhone(db, u.phone)), current: Number(u.id) };
+    res.json(out);
+  }),
+);
+
+authRouter.post(
+  '/auth/switch',
+  requirePlayer,
+  ah(async (req, res) => {
+    const body = parse(z.object({ player_id: z.coerce.number().int().positive() }), req.body);
+    const db = getPool();
+    const from = await getUser(db, Number(req.player!.sub));
+    const to = await getUser(db, body.player_id);
+    if (!from || !to || to.phone !== from.phone) throw notFound('PLAYER_NOT_FOUND');
+    setSession(res, { aud: 'player', sub: Number(to.id) });
+    res.json({ player: await toMe(db, to) });
+  }),
+);
+
+const TRANSFER_SEEN_MAX = 10_000;
+const transfersUsed = new Map<string, number>();
+
+export function claimTransfer(jti: string, expiresAtMs: number, nowMs = Date.now()): boolean {
+  for (const [k, until] of transfersUsed) if (until <= nowMs) transfersUsed.delete(k);
+  if (transfersUsed.has(jti) || transfersUsed.size >= TRANSFER_SEEN_MAX) return false;
+  transfersUsed.set(jti, expiresAtMs);
+  return true;
+}
+
+authRouter.post(
+  '/auth/transfer',
+  requirePlayer,
+  limiter({ windowMs: 10 * 60_000, limit: 10, key: (req) => `transfer:${req.player?.sub ?? ipKey(req)}` }),
+  ah(async (req, res) => {
+    const u = await getUser(getPool(), Number(req.player!.sub));
+    if (!u) throw notFound('PLAYER_NOT_FOUND');
+    const out: TransferResponse = {
+      code: sign({ aud: 'transfer', sub: Number(u.id), jti: randomUUID() }),
+      expires_in: TRANSFER_TTL_SECONDS,
+    };
+    res.json(out);
+  }),
+);
+
+authRouter.post(
+  '/auth/transfer/redeem',
+  limiter({ windowMs: 10 * 60_000, limit: 20, key: (req) => `transfer-redeem:${ipKey(req)}` }),
+  ah(async (req, res) => {
+    const { code } = parse(z.object({ code: z.string().min(10).max(1000) }), req.body);
+    const claims = verify<TransferClaims>(code, 'transfer');
+    if (!claims?.jti) throw bad('TRANSFER_INVALID', 'The QR code is not valid any more');
+    const db = getPool();
+    const u = await getUser(db, claims.sub);
+    if (!u) throw bad('TRANSFER_INVALID', 'The QR code is not valid any more');
+    const until = (claims.exp ?? Math.floor(Date.now() / 1000) + TRANSFER_TTL_SECONDS) * 1000;
+    if (!claimTransfer(claims.jti, until)) throw bad('TRANSFER_INVALID', 'The QR code was used already');
+    setSession(res, { aud: 'player', sub: Number(u.id) });
+    res.json({ player: await toMe(db, u) });
   }),
 );
 

@@ -11,6 +11,8 @@ import type {
   Me,
   OrderView,
   OtpResponse,
+  PlayersResponse,
+  TransferResponse,
   UpdateMeRequest,
   VerifyRequest,
   VerifyResponse,
@@ -66,6 +68,28 @@ export function useSelectPlayer() {
   });
 }
 
+export const usePlayersOfPhone = (enabled: boolean) =>
+  useQuery({
+    queryKey: ['auth', 'players'],
+    queryFn: () => api.get<PlayersResponse>('/auth/players'),
+    enabled,
+    staleTime: 0,
+    retry: noAuthRetry,
+  });
+
+export function useSwitchPlayer() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (player_id: number) => api.post<{ player: Me }>('/auth/switch', { player_id }),
+    onSuccess: (r) => {
+      qc.removeQueries();
+      qc.setQueryData(['me'], r.player);
+    },
+  });
+}
+
+export const requestTransfer = () => api.post<TransferResponse>('/auth/transfer', {});
+
 export function useCreateUser() {
   const qc = useQueryClient();
   return useMutation({
@@ -90,8 +114,8 @@ export function useLogout() {
   return useMutation({
     mutationFn: () => api.post<{ ok: true }>('/auth/logout'),
     onSuccess: () => {
+      qc.removeQueries();
       qc.setQueryData(['me'], null);
-      qc.removeQueries({ queryKey: ['run'] });
     },
   });
 }

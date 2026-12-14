@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { reducedMotion } from '@/app/prefs';
 import { markIntroSeen, stalled } from './intro';
 
 const SRC = `${import.meta.env.BASE_URL}intro/intro.mp4`;
@@ -7,6 +8,14 @@ const POSTER = `${import.meta.env.BASE_URL}intro/intro-poster.webp`;
 const INK = '#1B3B2B';
 const STALL_MS = 8000;
 const LOAD_MS = 5000;
+const AMBIENT_MS = 160;
+const BACKDROP = {
+  position: 'absolute',
+  inset: -40,
+  width: 'calc(100% + 80px)',
+  height: 'calc(100% + 80px)',
+  filter: 'blur(24px) brightness(0.6)',
+} as const;
 
 type Phase = 'ready' | 'playing' | 'paused';
 
@@ -17,6 +26,7 @@ interface IntroVideoProps {
 export function IntroVideo({ onDone }: IntroVideoProps) {
   const { t } = useTranslation();
   const video = useRef<HTMLVideoElement>(null);
+  const ambient = useRef<HTMLCanvasElement>(null);
   const [phase, setPhase] = useState<Phase>('ready');
   const lastTime = useRef(0);
   const lastMove = useRef(0);
@@ -70,6 +80,25 @@ export function IntroVideo({ onDone }: IntroVideoProps) {
   }, [phase]);
 
   useEffect(() => {
+    if (phase !== 'playing' || reducedMotion()) return;
+    const el = video.current;
+    const canvas = ambient.current;
+    const paint = canvas?.getContext('2d');
+    if (!el || !canvas || !paint) return;
+    paint.globalAlpha = 0.35;
+    const timer = setInterval(() => {
+      if (document.hidden || el.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
+      try {
+        paint.drawImage(el, 0, 0, canvas.width, canvas.height);
+        canvas.dataset.live = 'true';
+      } catch {
+        clearInterval(timer);
+      }
+    }, AMBIENT_MS);
+    return () => clearInterval(timer);
+  }, [phase]);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') finishRef.current(true);
     };
@@ -91,19 +120,8 @@ export function IntroVideo({ onDone }: IntroVideoProps) {
       data-phase={phase}
       style={{ position: 'fixed', inset: 0, zIndex: 1000, background: '#0E2419', overflow: 'hidden' }}
     >
-      <img
-        src={POSTER}
-        alt=""
-        aria-hidden="true"
-        style={{
-          position: 'absolute',
-          inset: -40,
-          width: 'calc(100% + 80px)',
-          height: 'calc(100% + 80px)',
-          objectFit: 'cover',
-          filter: 'blur(24px) brightness(0.6)',
-        }}
-      />
+      <img src={POSTER} alt="" aria-hidden="true" style={{ ...BACKDROP, objectFit: 'cover' }} />
+      <canvas ref={ambient} data-testid="intro-ambient" width={18} height={32} aria-hidden="true" style={BACKDROP} />
       <video
         ref={video}
         src={SRC}

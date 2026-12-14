@@ -5,13 +5,14 @@ import jwt from 'jsonwebtoken';
 import { config } from '../config';
 import { forbidden, unauthorized } from './errors';
 
-export type Audience = 'player' | 'shop' | 'staff' | 'pending' | 'handoff';
+export type Audience = 'player' | 'shop' | 'staff' | 'pending' | 'handoff' | 'transfer';
 
 /** how long a hand-off code works: long enough to read the iOS hint and add the app, short for a code in a URL */
 export const HANDOFF_TTL_SECONDS = 2 * 3600;
+export const TRANSFER_TTL_SECONDS = 5 * 60;
 
 export const COOKIE = { player: 'bcq_player', shop: 'bcq_shop', staff: 'bcq_staff' } as const;
-const TTL_SECONDS = { player: 30 * 24 * 3600, shop: 12 * 3600, staff: 8 * 3600, pending: 10 * 60, handoff: HANDOFF_TTL_SECONDS } as const;
+const TTL_SECONDS = { player: 30 * 24 * 3600, shop: 12 * 3600, staff: 8 * 3600, pending: 10 * 60, handoff: HANDOFF_TTL_SECONDS, transfer: TRANSFER_TTL_SECONDS } as const;
 
 export interface PlayerClaims {
   aud: 'player';
@@ -34,13 +35,19 @@ export interface HandoffClaims {
   aud: 'handoff';
   sub: number;
 }
+export interface TransferClaims {
+  aud: 'transfer';
+  sub: number;
+  jti: string;
+  exp?: number;
+}
 /** Short token after OTP: lets the phone owner pick or create a player without a new OTP (10 min). */
 export interface PendingClaims {
   aud: 'pending';
   phone: string;
 }
 
-type Claims = PlayerClaims | ShopClaims | StaffClaims | PendingClaims | HandoffClaims;
+type Claims = PlayerClaims | ShopClaims | StaffClaims | PendingClaims | HandoffClaims | TransferClaims;
 
 export function sign(c: Claims): string {
   const { aud, ...rest } = c as any;
@@ -62,7 +69,7 @@ export function verify<T extends Claims>(token: string, aud: Audience): T | null
   }
 }
 
-export function cookieOptions(aud: Exclude<Audience, 'pending' | 'handoff'>): CookieOptions {
+export function cookieOptions(aud: Exclude<Audience, 'pending' | 'handoff' | 'transfer'>): CookieOptions {
   const c = config();
   return {
     httpOnly: true,
@@ -78,7 +85,7 @@ export function setSession(res: Response, claims: PlayerClaims | ShopClaims | St
   res.cookie(COOKIE[claims.aud], sign(claims), cookieOptions(claims.aud));
 }
 
-export function clearSession(res: Response, aud: Exclude<Audience, 'pending' | 'handoff'>) {
+export function clearSession(res: Response, aud: Exclude<Audience, 'pending' | 'handoff' | 'transfer'>) {
   const { maxAge: _m, ...opts } = cookieOptions(aud);
   res.clearCookie(COOKIE[aud], opts);
 }

@@ -6,7 +6,8 @@ import '@fontsource/sarabun/400.css';
 import '@fontsource/sarabun/500.css';
 import '@fontsource/sarabun/600.css';
 import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import { R } from '@/app/paths';
 import { IMG } from '@/assets/manifest';
 import { useFixtures } from '@/api/client';
 import { useStaffLogin } from '@/api/walk';
@@ -163,8 +164,14 @@ export default function AdminLogin() {
         >
           เข้าสู่ระบบ
         </button>
-        <p style={{ margin: 0, fontSize: 13.5, color: C.muted, lineHeight: 1.5 }}>
-          ลืมรหัสผ่าน ติดต่อผู้ดูแลระบบ บัญชีร้านค้าใช้หน้าเข้าสู่ระบบของร้าน
+        <p style={{ margin: 0, fontSize: 13.5, color: C.muted, lineHeight: 1.6 }}>
+          ลืมรหัสผ่าน ติดต่อผู้ดูแลระบบ
+        </p>
+        <p style={{ margin: 0, fontSize: 14, color: C.muted, lineHeight: 1.6 }}>
+          พนักงานร้านค้า{' '}
+          <Link to={R.ShopLogin} style={{ color: C.ink, fontWeight: 600 }}>
+            เข้าสู่ระบบร้านค้า
+          </Link>
         </p>
         <DemoSlot page="adminLogin" api={{ login: signIn }} />
       </form>

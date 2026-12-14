@@ -1,6 +1,6 @@
 // Testing the real flow on a phone without SMS / payment gateways (SMS_PROVIDER=mock, PAYMENT_PROVIDER=mock):
 // the OTP the server did not send goes straight into the boxes (no box on screen, owner 2026-12-08), the Payment
-// page shows "จำลอง: จ่ายเงินสำเร็จ / จ่ายไม่สำเร็จ" (web/src/components/MockService.tsx; the order is paid only
+// page shows "จำลอง: จ่ายเงินสำเร็จ / จ่ายไม่สำเร็จ" (frontend/src/components/MockService.tsx; the order is paid only
 // by the button), and the map's station card has "จำลองสแกนจุด N".
 import { expect, type Page } from '@playwright/test';
 import { db, resetPlayers } from './db';

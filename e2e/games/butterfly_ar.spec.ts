@@ -4,8 +4,8 @@
 // nearest butterfly of the mission colour, and catches it with the "จับ" button, Space, or a tap on the butterfly.
 import { expect, test, type Page } from '@playwright/test';
 import defaults from '../../shared/src/defaults.generated.json' with { type: 'json' };
-import { configFor } from '../../web/src/games/butterfly_ar/logic';
-import { angleDiff } from '../../web/src/games/_shared/gyro';
+import { configFor } from '../../frontend/src/games/butterfly_ar/logic';
+import { angleDiff } from '../../frontend/src/games/_shared/gyro';
 
 const SEED = 4242;
 type Mode = 'easy' | 'medium' | 'hard';

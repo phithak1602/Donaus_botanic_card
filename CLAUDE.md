@@ -6,9 +6,9 @@
 
 ## Tech stack (กำหนดแล้ว ห้ามเปลี่ยนเอง)
 
-- **Frontend**: React + TypeScript + Vite → build เป็น `web/dist` (อัปขึ้น server แค่ dist) · React Router (SPA) · PWA
-- **เกม**: หนึ่งเกมหนึ่งโฟลเดอร์ใน `web/src/games/<gameId>/` ทดสอบทีละเกมได้ใน Game Lab `/lab/<gameId>` โดยไม่ต้องมี backend
-- **Backend**: Node.js (LTS) + TypeScript + Express + Socket.IO → bundle ด้วย esbuild เป็น `server/dist/server.js` · รันด้วย **pm2** (`ecosystem.config.cjs`, process เดียว) · ค่าตั้งทั้งหมด (IP, port, DB, คีย์) อยู่ใน **`.env`**
+- **Frontend**: React + TypeScript + Vite → build เป็น `frontend/dist` (อัปขึ้น server แค่ dist) · React Router (SPA) · PWA
+- **เกม**: หนึ่งเกมหนึ่งโฟลเดอร์ใน `frontend/src/games/<gameId>/` ทดสอบทีละเกมได้ใน Game Lab `/lab/<gameId>` โดยไม่ต้องมี backend
+- **Backend**: Node.js (LTS) + TypeScript + Express + Socket.IO → bundle ด้วย esbuild เป็น `backend/dist/server.js` · รันด้วย **pm2** (`ecosystem.config.cjs`, process เดียว) · ค่าตั้งทั้งหมด (IP, port, DB, คีย์) อยู่ใน **`.env`**
 - **Database**: **MySQL** · dev ใช้ **XAMPP** · ขึ้น server ด้วยการ export `.sql` แล้ว import · ใช้ `database/schema.sql` + `database/seed.sql` ที่ให้มา (ทดสอบแล้วกับ MariaDB และ MySQL 8) · เขียน SQL ให้ใช้ได้ทั้ง MariaDB 10.4+ และ MySQL 8.0.16+
 - ไม่ใช้ Redis, ไม่ใช้ ORM ที่ต้องมี migration engine ของตัวเอง (ใช้ `mysql2` + SQL ตรง หรือ query builder เบา ๆ อย่าง Kysely ได้)
 
@@ -37,8 +37,8 @@
   - `class Component` = state และพฤติกรรม UI ข้อมูลในนั้นเป็นข้อมูลตัวอย่าง ให้ดึงจาก API แทน
   - `<dc-import name="X" a-b="...">` = ใช้คอมโพเนนต์ X (prop kebab-case → camelCase)
 - **การ์ดพืช: ใช้ template ของเจ้าของโปรเจกต์ใน `handoff/card-template/` แทน PlantCard ในดีไซน์** (หน้าตาการ์ดยึด template, ตำแหน่ง/ขนาด/แอนิเมชันรอบการ์ดยึดดีไซน์) ดูขั้นตอน C ใน `PROMPTS.md`
-- `assets/images/*.webp` ภาพทั้งหมด → `web/public/assets/images/` · **ภาพไหนเป็นตัวชั่วคราวหรือยังไม่มี ดู `assets/ASSETS-STATUS.md`** ห้ามเว้นช่องภาพว่าง ใช้ตัวแทนตามตารางนั้น และอ้างภาพผ่าน `web/src/assets/manifest.ts` ที่เดียว
-- ข้อความ UI มาจาก `i18n/{th,en,zh}.json` เท่านั้น (→ `web/public/locales/`) ยกเว้นหน้าร้านค้าและหลังบ้านที่เป็นภาษาไทยอย่างเดียว
+- `assets/images/*.webp` ภาพทั้งหมด → `frontend/public/assets/images/` · **ภาพไหนเป็นตัวชั่วคราวหรือยังไม่มี ดู `assets/ASSETS-STATUS.md`** ห้ามเว้นช่องภาพว่าง ใช้ตัวแทนตามตารางนั้น และอ้างภาพผ่าน `frontend/src/assets/manifest.ts` ที่เดียว
+- ข้อความ UI มาจาก `i18n/{th,en,zh}.json` เท่านั้น (→ `frontend/public/locales/`) ยกเว้นหน้าร้านค้าและหลังบ้านที่เป็นภาษาไทยอย่างเดียว
 - คีย์ที่ `strings.csv` คอลัมน์ `sample_values` = `number` มีตัวเลขตัวอย่างในประโยค ให้ทำเป็นคีย์ที่มีตัวแปร `{{...}}` ครบ 3 ภาษา ส่วน `user_data` เป็นข้อมูลผู้ใช้ ให้ดึงจาก API (ดู docs/09)
 
 ## หลักที่ห้ามพลาด

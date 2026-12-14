@@ -4,9 +4,9 @@
 // camera/gyro: the test turns the view by dragging toward each piece's sector (logic.ts) and taps it.
 import { expect, test, type Page } from '@playwright/test';
 import defaults from '../../shared/src/defaults.generated.json' with { type: 'json' };
-import { baseXform, configFor as fbConfig, makeScene, toScreen } from '../../web/src/games/fb_rainforest/logic';
-import { V_FOV, configFor as arConfig, makeLayout, type ArObject } from '../../web/src/games/rainforest_ar/logic';
-import { angleDiff } from '../../web/src/games/_shared/gyro';
+import { baseXform, configFor as fbConfig, makeScene, toScreen } from '../../frontend/src/games/fb_rainforest/logic';
+import { V_FOV, configFor as arConfig, makeLayout, type ArObject } from '../../frontend/src/games/rainforest_ar/logic';
+import { angleDiff } from '../../frontend/src/games/_shared/gyro';
 
 const SEED = 4242;
 type Mode = 'easy' | 'medium' | 'hard';

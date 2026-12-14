@@ -19,7 +19,7 @@ export default defineConfig({
     timezoneId: 'Asia/Bangkok',
   },
   webServer: {
-    command: `npm run dev -w web -- --port ${PORT} --strictPort`,
+    command: `npm run dev -w frontend -- --port ${PORT} --strictPort`,
     url: `http://localhost:${PORT}/lab`,
     reuseExistingServer: true,
     timeout: 120_000,

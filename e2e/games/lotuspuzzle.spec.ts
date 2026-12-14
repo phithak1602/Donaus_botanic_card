@@ -3,7 +3,7 @@
 // slides the pieces back along the scramble's undo path (taps on medium/hard, arrow keys on easy).
 import { expect, test, type Page } from '@playwright/test';
 import defaults from '../../shared/src/defaults.generated.json' with { type: 'json' };
-import { correctRatio, gapOf, gridOf, makePuzzle, newPlay, scrambleOf, tap, type Play } from '../../web/src/games/lotuspuzzle/logic';
+import { correctRatio, gapOf, gridOf, makePuzzle, newPlay, scrambleOf, tap, type Play } from '../../frontend/src/games/lotuspuzzle/logic';
 
 const SEED = 4242;
 type Mode = 'easy' | 'medium' | 'hard';

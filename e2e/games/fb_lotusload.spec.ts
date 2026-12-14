@@ -6,7 +6,7 @@
 // The poor run taps as soon as an item is on the hook.
 import { expect, test, type Page } from '@playwright/test';
 import defaults from '../../shared/src/defaults.generated.json' with { type: 'json' };
-import { ITEMS, TILT_PER_TORQUE, configFor } from '../../web/src/games/fb_lotusload/logic';
+import { ITEMS, TILT_PER_TORQUE, configFor } from '../../frontend/src/games/fb_lotusload/logic';
 
 const SEED = 1;
 type Mode = 'easy' | 'medium' | 'hard';

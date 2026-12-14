@@ -8,11 +8,11 @@ export default tseslint.config(
       'handoff/**',
       '**/dist/**',
       '**/node_modules/**',
-      'web/public/**',
+      'frontend/public/**',
       'visual-report/**',
       'test-results/**',
       'playwright-report/**',
-      'web/dev-dist/**',
+      'frontend/dev-dist/**',
     ],
   },
   js.configs.recommended,
@@ -26,7 +26,7 @@ export default tseslint.config(
   },
   { files: ['tools/**/*.mjs', 'e2e/**/*.mjs'], languageOptions: { globals: { document: 'readonly', window: 'readonly' } } },
   {
-    files: ['web/src/**/*.{ts,tsx}'],
+    files: ['frontend/src/**/*.{ts,tsx}'],
     plugins: { 'react-hooks': reactHooks },
     rules: {
       'react-hooks/rules-of-hooks': 'error',

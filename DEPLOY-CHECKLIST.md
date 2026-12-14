@@ -12,8 +12,8 @@
 - [ ] `npm run typecheck` ไม่มี error
 - [ ] `npm test` ผ่านทั้งหมด (shared + server + web) · server test ใช้ฐาน `botanic_card_quest_test` (สร้างจาก `database/schema.sql` + `seed.sql`)
 - [ ] `npm run e2e` (Game Lab 19 เกม × 3 ระดับ) และ `npm run e2e:flows` (เส้นทางผู้เล่น รอบเต็ม 10 สถานี ร้านค้า ดวล) ผ่าน
-- [ ] `npm run build` → ได้ `web/dist/` และ `server/dist/server.js` (+ `.map`)
-- [ ] ตรวจว่า `web/dist/config.js` ไม่มี URL ของเครื่อง dev (ค่าเริ่ม = ใช้โดเมนเดียวกับหน้าเว็บ)
+- [ ] `npm run build` → ได้ `frontend/dist/` และ `backend/dist/server.js` (+ `.map`)
+- [ ] ตรวจว่า `frontend/dist/config.js` ไม่มี URL ของเครื่อง dev (ค่าเริ่ม = ใช้โดเมนเดียวกับหน้าเว็บ)
 
 ## 2. เตรียม server ครั้งแรก
 
@@ -22,15 +22,15 @@
   - ภาพแชร์การ์ด/รอบ อยู่ที่ `/api/share/...` จึงผ่าน `/api` อยู่แล้ว ไม่ต้องตั้งเพิ่ม
 - [ ] ฐานข้อมูล + ผู้ใช้ของแอป `bcq_app` สิทธิ์แค่ SELECT/INSERT/UPDATE/DELETE (ตาม 13 ข้อ C2) · การรัน migration ใช้ผู้ใช้ที่มีสิทธิ์ ALTER/CREATE (เช่น root) แยกต่างหาก
   - migration 003 และ 007 สร้างและลบ stored procedure ชั่วคราว ต้องมีสิทธิ์ CREATE ROUTINE/ALTER ROUTINE ตอนรัน
-- [ ] โฟลเดอร์ `/opt/botanic-card-quest/api/`, `/var/www/botanic-card-quest/`, `/var/botanic-card-quest/uploads/` (เจ้าของ = ผู้ใช้ที่รัน pm2 เขียนได้)
-- [ ] `.env` สร้างบน server จาก `server/.env.example` **ห้ามอัปจากเครื่อง dev**
+- [ ] โฟลเดอร์ `/var/www/botanic-card-quest/backend/`, `/var/www/botanic-card-quest/frontend/`, `/var/botanic-card-quest/uploads/` (เจ้าของ = ผู้ใช้ที่รัน pm2 เขียนได้)
+- [ ] `.env` สร้างบน server จาก `backend/.env.example` **ห้ามอัปจากเครื่อง dev**
   - [ ] `JWT_SECRET` สุ่มใหม่ยาว ≥ 48 byte
   - [ ] `PUBLIC_BASE_URL`, `CORS_ORIGINS` = โดเมนจริง (https) · `COOKIE_SECURE=true` · `TRUST_PROXY=1`
   - [ ] `SMS_PROVIDER` และ `PAYMENT_PROVIDER` เป็นผู้ให้บริการจริง **ไม่ใช่ mock** (mock แสดง OTP ใน log และจ่ายเงินให้เอง)
   - [ ] `TEST_MODE=false` (หรือไม่มีบรรทัดนี้) · true = OTP เติมให้เองและมีปุ่มจำลองสแกน ใช้เฉพาะช่วงทดลองบน server
   - [ ] `UPLOAD_DIR` อยู่นอกโฟลเดอร์ dist
   - [ ] `ADMIN_ALLOWED_IPS` ถ้าต้องการจำกัดเครื่องที่เข้าหลังบ้าน
-- [ ] **sharp (ย่อภาพ/ภาพแชร์)**: เป็นไลบรารี native จึงไม่อยู่ใน bundle ใน `/opt/botanic-card-quest/api/` รัน `npm i sharp@0.35.6 --omit=dev` ครั้งเดียว (ข้อยกเว้นของ "ไม่ต้อง npm install บน server" ใน 13)
+- [ ] **sharp (ย่อภาพ/ภาพแชร์)**: เป็นไลบรารี native จึงไม่อยู่ใน bundle ใน `/var/www/botanic-card-quest/backend/` รัน `npm i sharp@0.35.6 --omit=dev` ครั้งเดียว (ข้อยกเว้นของ "ไม่ต้อง npm install บน server" ใน 13)
   - ถ้าไม่ติดตั้ง: แอปยังทำงาน แต่ภาพแชร์ตอบ 503 และภาพที่พนักงานอัปโหลดจะไม่ถูกย่อ/แปลงเป็น WebP
 - [ ] ฟอนต์ไทยและจีนบน Linux สำหรับภาพแชร์ (ภาพแชร์วาดตัวอักษรด้วยฟอนต์ของเครื่องผ่าน fontconfig): ติดตั้ง Prompt ถ้ามี ไม่งั้น Noto Sans Thai + Noto Sans CJK เช่น `apt install fonts-noto-core fonts-noto-cjk` แล้ว `fc-cache -f`
 
@@ -68,13 +68,13 @@
 
 ## 4. ขึ้น API และเว็บ
 
-- [ ] อัป `server/dist/server.js`, `server.js.map`, `server/ecosystem.config.cjs` ไป `/opt/botanic-card-quest/api/`
+- [ ] อัป `backend/dist/server.js`, `server.js.map`, `backend/ecosystem.config.cjs` ไป `/var/www/botanic-card-quest/backend/`
 - [ ] ครั้งแรก: `node dist/server.js --create-admin` สร้างแอดมินจริง (ใช้รหัสผ่านยาว)
 - [ ] `pm2 start ecosystem.config.cjs` (ครั้งแรก) หรือ `pm2 reload bcq-api` (อัปเดต) · `pm2 save && pm2 startup`
 - [ ] **process เดียวเท่านั้น** (ห้องดวล คิวจับคู่ และงานตามเวลาอยู่ในหน่วยความจำ) ห้ามเปลี่ยนเป็น cluster
 - [ ] `curl -s http://127.0.0.1:4000/api/health` ได้ `{"ok":true,"db":true,...}`
 - [ ] `pm2 install pm2-logrotate`
-- [ ] อัปทุกไฟล์ใน `web/dist/` ไป web root · ไม่ต้องลบโฟลเดอร์ uploads
+- [ ] อัปทุกไฟล์ใน `frontend/dist/` ไป `/var/www/botanic-card-quest/frontend/` · ไม่ต้องลบโฟลเดอร์ uploads
 - [ ] `sw.js`, `config.js`, `index.html`, `/locales/` ส่ง `Cache-Control: no-cache` (มีในไฟล์ตั้งค่าตัวอย่างแล้ว)
 
 ## 4.1 Deploy อัตโนมัติ (GitHub Actions)

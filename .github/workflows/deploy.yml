@@ -65,18 +65,18 @@ jobs:
 
       - name: No source maps in the web build
         run: |
-          if ls web/dist/assets/*.map >/dev/null 2>&1; then echo "web/dist has .map files"; exit 1; fi
-          if grep -l "sourceMappingURL" web/dist/assets/*.js; then echo "bundle points to a source map"; exit 1; fi
+          if ls frontend/dist/assets/*.map >/dev/null 2>&1; then echo "frontend/dist has .map files"; exit 1; fi
+          if grep -l "sourceMappingURL" frontend/dist/assets/*.js; then echo "bundle points to a source map"; exit 1; fi
 
       - uses: actions/upload-artifact@v4
         with:
           name: release
           retention-days: 7
           path: |
-            web/dist/
-            server/dist/server.js
-            server/dist/server.js.map
-            server/ecosystem.config.cjs
+            frontend/dist/
+            backend/dist/server.js
+            backend/dist/server.js.map
+            backend/ecosystem.config.cjs
             database/migrations/
             tools/apply-migrations.sh
 
@@ -128,7 +128,7 @@ jobs:
 
       - name: Upload the API and reload it
         run: |
-          rsync -az -e "$SSH" release/server/dist/ "$TARGET:$API_DIR/"
+          rsync -az -e "$SSH" release/backend/dist/ "$TARGET:$API_DIR/"
           $SSH "$TARGET" "API_DIR=$API_DIR bash -ls" <<'EOF'
           set -euo pipefail
           cd "$API_DIR"
@@ -146,11 +146,11 @@ jobs:
           EOF
 
       - name: Upload the web build
-        run: rsync -az --exclude='/config.js' -e "$SSH" release/web/dist/ "$TARGET:$WEB_DIR/"
+        run: rsync -az --exclude='/config.js' -e "$SSH" release/frontend/dist/ "$TARGET:$WEB_DIR/"
 
       - name: Live site serves this build
         run: |
-          want="$(grep -o 'assets/index-[A-Za-z0-9_-]*\.js' release/web/dist/index.html)"
+          want="$(grep -o 'assets/index-[A-Za-z0-9_-]*\.js' release/frontend/dist/index.html)"
           host="${{ vars.SITE_URL || 'https://botanic.donaus-dev.net' }}"
           got="$(curl -fsS "$host/" | grep -o 'assets/index-[A-Za-z0-9_-]*\.js')"
           echo "want $want, live $got"

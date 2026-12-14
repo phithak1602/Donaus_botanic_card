@@ -3,7 +3,7 @@
 // (real clicks on the card buttons); the poor run turns only different pictures and stops early.
 import { expect, test, type Page } from '@playwright/test';
 import defaults from '../../shared/src/defaults.generated.json' with { type: 'json' };
-import { configFor, deal } from '../../web/src/games/fb_orchidmatch/logic';
+import { configFor, deal } from '../../frontend/src/games/fb_orchidmatch/logic';
 
 const SEED = 1357;
 type Mode = 'easy' | 'medium' | 'hard';

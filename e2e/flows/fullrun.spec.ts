@@ -19,8 +19,8 @@ import type { GameId, Mode, RawResult, Settings } from '../../shared/src/types';
 import { atkFor } from '../../shared/src/rules/atk';
 import { exploreGp, playGp } from '../../shared/src/rules/gp';
 import { computeStep } from '../../shared/src/rules/steps/index';
-import { E, N, S, W, dstCol, flow, openings, srcCol, type Kind, type Puzzle, type Tile } from '../../web/src/games/pipes/logic';
-import { CATCH } from '../../web/src/games/fb_frog/logic';
+import { E, N, S, W, dstCol, flow, openings, srcCol, type Kind, type Puzzle, type Tile } from '../../frontend/src/games/pipes/logic';
+import { CATCH } from '../../frontend/src/games/fb_frog/logic';
 import { db, resetPlayers } from './db';
 import { apiPlayer, guard, newPhone, test, texts } from './helpers';
 
@@ -73,7 +73,7 @@ test.beforeEach(async () => {
 
 const station = (id: number) => stations.find((s) => s.id === id)!;
 
-/** the fixed printed code of a station: BCQ:S:<id>:<sig> (server/src/modules/checkins/qr.ts) */
+/** the fixed printed code of a station: BCQ:S:<id>:<sig> (backend/src/modules/checkins/qr.ts) */
 function stationQr(id: number): string {
   const sig = createHmac('sha256', station(id).qr_secret).update(`S${id}`).digest('base64url').slice(0, 16);
   return `BCQ:S:${id}:${sig}`;

@@ -4,7 +4,7 @@
 // The poor run taps without looking, so the frog keeps splashing until its lives run out.
 import { expect, test, type Page } from '@playwright/test';
 import defaults from '../../shared/src/defaults.generated.json' with { type: 'json' };
-import { CATCH, configFor } from '../../web/src/games/fb_frog/logic';
+import { CATCH, configFor } from '../../frontend/src/games/fb_frog/logic';
 
 const SEED = 2468;
 type Mode = 'easy' | 'medium' | 'hard';

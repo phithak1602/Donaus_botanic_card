@@ -18,7 +18,7 @@ type Dict = Record<string, string>;
 const dicts: Partial<Record<Lang, Dict>> = {};
 function dict(lang: Lang): Dict {
   return (dicts[lang] ??= JSON.parse(
-    readFileSync(new URL(`../../web/public/locales/${lang}.json`, import.meta.url), 'utf8'),
+    readFileSync(new URL(`../../frontend/public/locales/${lang}.json`, import.meta.url), 'utf8'),
   ));
 }
 

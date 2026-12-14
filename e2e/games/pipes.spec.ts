@@ -3,7 +3,7 @@
 // and taps the tile the hint points at until the water reaches the cup.
 import { expect, test } from '@playwright/test';
 import defaults from '../../shared/src/defaults.generated.json' with { type: 'json' };
-import { flow, gridForLevel, hintTile, makePuzzle, tap } from '../../web/src/games/pipes/logic';
+import { flow, gridForLevel, hintTile, makePuzzle, tap } from '../../frontend/src/games/pipes/logic';
 
 const SEED = 4242;
 type Mode = 'easy' | 'medium' | 'hard';

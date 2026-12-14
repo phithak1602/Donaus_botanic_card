@@ -1,5 +1,5 @@
 // GamePlay page (/station/:id/play) end to end in fixture mode (?fixture=design: the API client answers from
-// web/src/api/fixtures, no backend): station 5 = pipes. Finishing with "ดูผล ▶" sends POST /plays and goes to
+// frontend/src/api/fixtures, no backend): station 5 = pipes. Finishing with "ดูผล ▶" sends POST /plays and goes to
 // /station/5/result with the answer in the router state; offline, the result is queued in IndexedDB instead and the
 // player still gets to the Result page. Exit from the pause menu = the play does not count (back to the station).
 import { expect, test, type Page } from '@playwright/test';

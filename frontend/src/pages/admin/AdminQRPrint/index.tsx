@@ -35,7 +35,7 @@ function QrPrint() {
 
   useEffect(() => {
     const prev = document.title;
-    document.title = 'พิมพ์ QR สถานี · Botanic Card Quest';
+    document.title = 'พิมพ์ QR สถานี Botanic Card Quest';
     return () => {
       document.title = prev;
     };

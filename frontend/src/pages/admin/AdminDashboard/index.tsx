@@ -65,7 +65,7 @@ function Dashboard() {
       { id, patch: { force_fallback: true } },
       {
         onSuccess: () => {
-          showToast('ok', `สถานี ${id} ใช้เกมสำรองกับทุกคนแล้ว · ปิดได้ที่หน้าสถานีและ QR`);
+          showToast('ok', `สถานี ${id} ใช้เกมสำรองกับทุกคนแล้ว ปิดได้ที่หน้าสถานีและ QR`);
           void qc.invalidateQueries({ queryKey: ['admin', 'dashboard'] });
         },
         onError: (e) => showToast('err', `สถานี ${id}: ${errorText(e)}`),
@@ -78,7 +78,7 @@ function Dashboard() {
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
         <h1 style={{ margin: 0, fontFamily: HEAD, fontWeight: 600, fontSize: 26, lineHeight: '41px' }}>ภาพรวมวันนี้</h1>
         <span style={{ fontSize: 13.5, color: C.muted }} aria-live="polite">
-          {data ? `ข้อมูลวันนี้ · อัปเดต ${bkkTime(data.generated_at)} น.` : d.isError ? '' : 'กำลังโหลด…'}
+          {data ? `ข้อมูลวันนี้ อัปเดต ${bkkTime(data.generated_at)} น.` : d.isError ? '' : 'กำลังโหลด…'}
         </span>
       </div>
       {d.isError ? (
@@ -109,7 +109,7 @@ function Kpis({ d }: { d: Dash }) {
     {
       label: 'ผู้เล่นวันนี้',
       value: fmt(d.players.total),
-      sub: `คนเดียว ${fmt(d.players.solo)} · ทีม ${fmt(d.players.team)} · โรงเรียน ${fmt(d.players.school)}`,
+      sub: `คนเดียว ${fmt(d.players.solo)} ทีม ${fmt(d.players.team)} โรงเรียน ${fmt(d.players.school)}`,
     },
   ];
   if (d.sales) items.push({ label: 'รายได้วันนี้', value: `${money(d.sales.net)} บาท`, sub: `คืนเงินแล้ว ${money(d.sales.refunded)} บาท` });
@@ -155,7 +155,7 @@ function Stations({ d }: { d: Dash }) {
             <div
               key={s.id}
               style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 14, lineHeight: '22px', flexWrap: 'wrap' }}
-              title={`เช็กอินวันนี้ ${fmt(s.checkins_today)} ครั้ง · เล่น ${fmt(s.plays_today)} ครั้ง (เกมสำรอง ${fmt(s.fallback_plays_today)})`}
+              title={`เช็กอินวันนี้ ${fmt(s.checkins_today)} ครั้ง เล่น ${fmt(s.plays_today)} ครั้ง (เกมสำรอง ${fmt(s.fallback_plays_today)})`}
             >
               <span style={{ width: 170, fontWeight: 600 }}>
                 {s.id} {s.name}
@@ -171,7 +171,7 @@ function Stations({ d }: { d: Dash }) {
                 <span style={{ display: 'block', height: '100%', width: `${w}%`, background: bar }} />
               </span>
               <span style={{ width: 56, textAlign: 'right', fontFamily: HEAD, fontWeight: 600 }}>{fmt(s.now)} คน</span>
-              <span style={{ width: 130, fontSize: 13, color }}>{s.status === 'closed' && s.closed_reason ? `ปิด · ${s.closed_reason}` : label}</span>
+              <span style={{ width: 130, fontSize: 13, color }}>{s.status === 'closed' && s.closed_reason ? `ปิด ${s.closed_reason}` : label}</span>
             </div>
           );
         })}
@@ -296,7 +296,7 @@ function Shops({ d, isAdmin }: { d: Dash; isAdmin: boolean }) {
             {d.shops.length === 0 ? (
               <tr>
                 <td colSpan={5} style={{ padding: '12px 6px', color: C.muted }}>
-                  ยังไม่มีร้านค้า · เพิ่มได้ที่หน้าร้านค้า
+                  ยังไม่มีร้านค้า เพิ่มได้ที่หน้าร้านค้า
                 </td>
               </tr>
             ) : null}

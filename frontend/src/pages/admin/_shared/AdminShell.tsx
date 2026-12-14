@@ -125,7 +125,7 @@ function Menu({ me, active, reviewCount }: { me: StaffMe; active: AdminSection; 
           color: C.menuSub,
         }}
       >
-        {me.display_name} · {ROLE_TH[me.role] ?? me.role}
+        {me.display_name} {ROLE_TH[me.role] ?? me.role}
         <br />
         <button
           type="button"
@@ -213,7 +213,7 @@ export function RequireStaff({ role, children }: { role?: 'admin'; children: (me
     return (
       <Blank>
         <div role="alert" style={{ textAlign: 'center', fontSize: 16 }}>
-          หน้านี้สำหรับผู้ดูแลระบบเท่านั้น · <Link to="/admin">กลับหน้าภาพรวม</Link>
+          หน้านี้สำหรับผู้ดูแลระบบเท่านั้น <Link to="/admin">กลับหน้าภาพรวม</Link>
         </div>
       </Blank>
     );
@@ -239,7 +239,7 @@ export function AdminShell({
 }) {
   useEffect(() => {
     const prev = document.title;
-    document.title = `${title} · Botanic Card Quest`;
+    document.title = `${title} Botanic Card Quest`;
     return () => {
       document.title = prev;
     };

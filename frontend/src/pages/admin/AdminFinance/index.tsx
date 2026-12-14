@@ -4,7 +4,7 @@
 // opens the refund form: full or unused seats), refunds (to do + done), names on the boards (reported, decided in
 // AdminReview) · aside: player search by phone / nickname (masked phone) + manual GP change with a reason.
 // Reports never count pending orders as sales (server).
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { AdminCsvType, AdminOrderRow, FinanceRange, OrderFilter } from '@bcq/shared';
 import {
@@ -18,7 +18,8 @@ import {
 } from '@/api/adminFinance';
 import { AdminShell, ErrorLine, useSessionExpired } from '../_shared/AdminShell';
 import { Toast, useToast } from '../_shared/Toast';
-import { C, HEAD, SANS, btnOutline, field } from '../_shared/ui';
+import Choice from '../_shared/Choice';
+import { C, HEAD, btnOutline, field } from '../_shared/ui';
 import { METHOD_TH, STATUS_PILL, bkkDate, bkkDateTime, buyerName, fmt, money, orderKind } from './format';
 import { OrderDialog, RefundDialog } from './OrderDialogs';
 import { PlayerPanel } from './PlayerPanel';
@@ -42,7 +43,6 @@ const PERIOD_LABEL: Record<Period, [menu: string, kpi: string]> = {
   month: ['เดือนนี้', 'เดือนนี้'],
 };
 
-const PERIOD_MENU = Object.fromEntries(Object.entries(PERIOD_LABEL).map(([k, v]) => [k, v[0]])) as Record<Period, string>;
 const asPeriod = (v: string | null): Period => (v != null && v in PERIOD_LABEL ? (v as Period) : 'today');
 const asFilter = (v: string | null): OrderFilter => (v != null && v in FILTER_LABEL ? (v as OrderFilter) : 'all');
 
@@ -119,7 +119,7 @@ function Finance() {
           'รอชำระ',
           `${fmt(s.awaiting.count)} รายการ`,
           s.awaiting.count
-            ? s.awaiting.methods.map((m) => METHOD_TH[m]).join(' · ') + (s.awaiting.overdue_invoices ? ` · เกินกำหนด ${s.awaiting.overdue_invoices}` : '')
+            ? s.awaiting.methods.map((m) => METHOD_TH[m]).join(', ') + (s.awaiting.overdue_invoices ? ` เกินกำหนด ${s.awaiting.overdue_invoices}` : '')
             : 'ไม่มี',
         ],
       ]
@@ -130,7 +130,7 @@ function Finance() {
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
         <h1 style={{ margin: 0, fontFamily: HEAD, fontWeight: 600, fontSize: 26, lineHeight: '42px' }}>การเงินและผู้เล่น</h1>
         <div style={{ display: 'flex', gap: 8 }}>
-          <MenuSelect value={period} options={PERIOD_MENU} onChange={setPeriod} label="ช่วงเวลา" />
+          <Choice label="ช่วงเวลา" value={period} onChange={setPeriod} style={{ ...headBtn, width: 160 }} options={(Object.keys(PERIOD_LABEL) as Period[]).map((p) => ({ value: p, label: PERIOD_LABEL[p][0] }))} />
           <a href={csvUrl(csvType, range)} download style={headBtn} title={tab === 'refunds' ? 'ส่งออกรายการคืนเงินของช่วงนี้' : 'ส่งออกคำสั่งซื้อของช่วงนี้'}>
             ส่งออก CSV
           </a>
@@ -185,7 +185,7 @@ function Finance() {
                   aria-label="ค้นหาคำสั่งซื้อ"
                   style={{ ...field, width: 220 }}
                 />
-                <MenuSelect value={status} options={FILTER_LABEL} onChange={setStatus} label="สถานะคำสั่งซื้อ" width={130} />
+                <Choice label="สถานะคำสั่งซื้อ" value={status} onChange={setStatus} style={{ width: 150 }} options={(Object.keys(FILTER_LABEL) as OrderFilter[]).map((f) => ({ value: f, label: FILTER_LABEL[f] }))} />
               </div>
             ) : null}
           </div>
@@ -218,81 +218,6 @@ function Finance() {
   );
 }
 
-function MenuSelect<T extends string>({ value, options, onChange, label, width }: { value: T; options: Record<T, string>; onChange: (v: T) => void; label: string; width?: number }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const esc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('mousedown', close);
-    document.addEventListener('keydown', esc);
-    return () => {
-      document.removeEventListener('mousedown', close);
-      document.removeEventListener('keydown', esc);
-    };
-  }, [open]);
-  return (
-    <div ref={ref} style={{ position: 'relative' }}>
-      <button type="button" aria-haspopup="listbox" aria-expanded={open} aria-label={`${label}: ${options[value]}`} onClick={() => setOpen((o) => !o)} style={{ ...headBtn, width, justifyContent: 'space-between', gap: 6 }}>
-        <span>{options[value]}</span>
-        <span aria-hidden="true">▾</span>
-      </button>
-      {open ? (
-        <ul
-          role="listbox"
-          aria-label={label}
-          style={{
-            position: 'absolute',
-            right: 0,
-            top: 46,
-            zIndex: 20,
-            margin: 0,
-            padding: 6,
-            listStyle: 'none',
-            background: '#FFFFFF',
-            borderRadius: 12,
-            boxShadow: '0 10px 30px rgba(27, 59, 43, 0.18)',
-            minWidth: 160,
-          }}
-        >
-          {(Object.keys(options) as T[]).map((p) => (
-            <li key={p}>
-              <button
-                type="button"
-                role="option"
-                aria-selected={p === value}
-                onClick={() => {
-                  onChange(p);
-                  setOpen(false);
-                }}
-                style={{
-                  width: '100%',
-                  minHeight: 40,
-                  textAlign: 'left',
-                  border: 0,
-                  borderRadius: 8,
-                  padding: '0 12px',
-                  background: p === value ? C.okBg : 'transparent',
-                  fontFamily: SANS,
-                  fontSize: 15,
-                  color: C.ink,
-                }}
-              >
-                {options[p]}
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
-  );
-}
-
 function StatusPill({ o }: { o: AdminOrderRow }) {
   const [label, bg] = STATUS_PILL[o.status];
   return (
@@ -301,7 +226,7 @@ function StatusPill({ o }: { o: AdminOrderRow }) {
       title={o.invoice_overdue ? `เกินกำหนดชำระ ${o.invoice_due}` : undefined}
     >
       {label}
-      {o.invoice_overdue ? ' · เกินกำหนด' : ''}
+      {o.invoice_overdue ? ' เกินกำหนด' : ''}
     </span>
   );
 }
@@ -425,7 +350,7 @@ function Orders({
             ‹ ก่อนหน้า
           </button>
           <span>
-            หน้า {page}/{pages} · {fmt(list.data?.total)} รายการ
+            หน้า {page}/{pages} จากทั้งหมด {fmt(list.data?.total)} รายการ
           </span>
           <button type="button" disabled={page >= pages} onClick={() => onPage(page + 1)} style={smallBtn}>
             ถัดไป ›
@@ -447,7 +372,7 @@ function Refunds({ range, onOpen, onRefund }: { range: Partial<FinanceRange>; on
       <div>
         <h2 style={{ margin: '0 0 6px', fontFamily: HEAD, fontWeight: 600, fontSize: 16 }}>รอคืนเงิน</h2>
         <p style={{ margin: '0 0 8px', fontSize: 13.5, color: C.muted }}>
-          รอบที่จ่ายแล้วแต่ใช้ไม่ได้และยังไม่มีใครเช็กอิน คืนเต็มจำนวนได้ · ที่นั่งกลุ่มที่ไม่ได้ใช้คืนได้จากปุ่มคืนเงินของคำสั่งซื้อ
+          รอบที่จ่ายแล้วแต่ใช้ไม่ได้และยังไม่มีใครเช็กอิน คืนเต็มจำนวนได้ ที่นั่งกลุ่มที่ไม่ได้ใช้คืนได้จากปุ่มคืนเงินของคำสั่งซื้อ
         </p>
         {todo.isError ? <ErrorLine error={todo.error} /> : null}
         {todo.data?.length ? (
@@ -458,7 +383,7 @@ function Refunds({ range, onOpen, onRefund }: { range: Partial<FinanceRange>; on
                 style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, border: `1px solid ${C.line}`, borderRadius: 10, padding: '8px 10px', fontSize: 14 }}
               >
                 <button type="button" onClick={() => onOpen(c.order.id)} style={{ border: 0, padding: 0, background: 'none', font: 'inherit', color: 'inherit', textAlign: 'left' }}>
-                  <b style={{ fontFamily: HEAD, fontWeight: 600 }}>{buyerName(c.order)}</b> · {orderKind(c.order)} · {money(c.order.amount)} ฿ ·{' '}
+                  <b style={{ fontFamily: HEAD, fontWeight: 600 }}>{buyerName(c.order)}</b> {orderKind(c.order)} {money(c.order.amount)} ฿{' '}
                   <span style={{ color: C.danger }}>{WHY_TH[c.why]}</span>
                 </button>
                 <button type="button" onClick={() => onRefund(c.order)} style={smallBtn}>
@@ -492,15 +417,15 @@ function Refunds({ range, onOpen, onRefund }: { range: Partial<FinanceRange>; on
                   <td style={{ padding: '10px 6px' }}>{bkkDateTime(f.created_at)}</td>
                   <td>
                     <button type="button" onClick={() => onOpen(f.order_id)} style={{ border: 0, padding: 0, background: 'none', font: 'inherit', color: 'inherit', textAlign: 'left' }}>
-                      {f.buyer_nickname} · {f.order_code}
+                      {f.buyer_nickname} {f.order_code}
                     </button>
                   </td>
                   <td>
                     {f.kind === 'full' ? 'เต็มจำนวน' : `${fmt(f.seats)} ที่นั่ง`}
-                    {f.outage ? ' · ระบบล่ม' : ''}
+                    {f.outage ? ' ระบบล่ม' : ''}
                   </td>
                   <td style={{ fontWeight: 600 }}>
-                    {money(f.amount)} ฿{f.gp_reversed ? <span style={{ fontWeight: 400, color: C.muted }}> · {fmt(f.gp_reversed)} GP</span> : null}
+                    {money(f.amount)} ฿{f.gp_reversed ? <span style={{ fontWeight: 400, color: C.muted }}> {fmt(f.gp_reversed)} GP</span> : null}
                   </td>
                   <td style={{ maxWidth: 220 }}>{f.reason}</td>
                   <td>{f.staff_name}</td>
@@ -522,7 +447,7 @@ function Refunds({ range, onOpen, onRefund }: { range: Partial<FinanceRange>; on
 }
 
 function reportLine(n: { kind: 'user' | 'group'; id: number; reason: string | null }) {
-  return `${n.kind === 'user' ? 'ชื่อเล่น' : 'ชื่อกลุ่ม'} #${n.id} · ${n.reason?.trim() || 'ไม่ระบุเหตุผล'}`;
+  return `${n.kind === 'user' ? 'ชื่อเล่น' : 'ชื่อกลุ่ม'} #${n.id} ${n.reason?.trim() || 'ไม่ระบุเหตุผล'}`;
 }
 
 function Names() {
@@ -530,13 +455,13 @@ function Names() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 14 }}>
       <p style={{ margin: 0, color: C.muted, fontSize: 13.5 }}>
-        ชื่อที่ถูกรายงานซ่อนจากกระดานคะแนนทันทีระหว่างรอตรวจ · ตัดสินใช้ได้/เปลี่ยนเป็นชื่อสุ่มที่หน้าตรวจสอบ
+        ชื่อที่ถูกรายงานซ่อนจากกระดานคะแนนทันทีระหว่างรอตรวจ ตัดสินใช้ได้/เปลี่ยนเป็นชื่อสุ่มที่หน้าตรวจสอบ
       </p>
       {names.isError ? <ErrorLine error={names.error} /> : null}
       {(names.data ?? []).map((n) => (
         <div key={`${n.kind}${n.id}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, border: `1px solid ${C.line}`, borderRadius: 10, padding: '8px 10px' }}>
           <span>
-            <b style={{ fontFamily: HEAD, fontWeight: 600 }}>{n.name}</b> · {reportLine(n)} · รายงาน {fmt(n.reports)} ครั้ง
+            <b style={{ fontFamily: HEAD, fontWeight: 600 }}>{n.name}</b> {reportLine(n)} รายงาน {fmt(n.reports)} ครั้ง
           </span>
           <Link to="/admin/review" style={{ fontFamily: HEAD, fontWeight: 600 }}>
             ตรวจ
@@ -567,7 +492,7 @@ function ReportedAside() {
             to="/admin/review"
             style={{ ...smallBtn, display: 'inline-flex', alignItems: 'center', boxSizing: 'border-box', borderColor: C.issue, color: C.issue }}
           >
-            ซ่อนอยู่ · ตรวจ
+            ซ่อนอยู่: ตรวจ
           </Link>
         </div>
       ))}

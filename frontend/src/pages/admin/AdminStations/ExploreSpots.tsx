@@ -9,7 +9,8 @@ import type { AdminExploreSpot, AdminExploreSpotPatch, AdminExploreSpotsResponse
 import { isApiError } from '@/api/client';
 import { Dialog, DialogActions } from '../_shared/Dialog';
 import { ErrorLine } from '../_shared/AdminShell';
-import { C, GAME_TH, HEAD, btnOutline, btnPrimary, errorText, field } from '../_shared/ui';
+import Choice from '../_shared/Choice';
+import { C, GAME_TH, HEAD, btnOutline, btnPrimary, errorText } from '../_shared/ui';
 
 export type SpotPatch = (id: number, p: AdminExploreSpotPatch, ok: string) => Promise<boolean>;
 
@@ -48,7 +49,7 @@ function issueOf(spots: AdminExploreSpot[]): string {
   if (noPlace) out.push(`ยังไม่มีพิกัด ${noPlace} จุด`);
   const noCard = spots.filter((s) => s.active && !s.card).length;
   if (noCard) out.push(`ไม่มีการ์ดฤดูกาลนี้ ${noCard} จุด`);
-  return out.join(' · ');
+  return out.join(', ');
 }
 
 export function LensRow({ data, busy, onOpen }: { data: AdminExploreSpotsResponse; busy: boolean; onOpen: () => void }) {
@@ -61,28 +62,15 @@ export function LensRow({ data, busy, onOpen }: { data: AdminExploreSpotsRespons
       <td style={{ padding: '10px 6px', fontWeight: 600, lineHeight: '16px' }}>◇</td>
       <td>{GAME_TH.explorer_lens}</td>
       <td>
-        {/* no fallback game (it plays on a picture without a camera): the design's select/switch, shown disabled */}
-        <select
+        <Choice
           disabled
-          aria-label="เกมสำรองแว่นขยาย (ไม่มี: เล่นได้โดยไม่ใช้กล้อง)"
+          label="เกมสำรองแว่นขยาย (ไม่มี: เล่นได้โดยไม่ใช้กล้อง)"
           title="แว่นขยายเล่นได้โดยไม่ใช้กล้อง (เล็งบนภาพแทน) จึงไม่มีเกมสำรอง"
           value="none"
-          style={{
-            padding: '0 12px',
-            borderRadius: 10,
-            border: `1.5px solid ${C.field}`,
-            background: '#FFFFFF',
-            color: C.muted,
-            boxSizing: 'border-box',
-            width: 168,
-            height: 34,
-            fontSize: 13.5,
-            opacity: 1,
-            cursor: 'not-allowed',
-          }}
-        >
-          <option value="none">ไม่มี</option>
-        </select>
+          onChange={() => undefined}
+          style={{ width: 168, height: 34, fontSize: 13.5 }}
+          options={[{ value: 'none', label: 'ไม่มี' }]}
+        />
       </td>
       <td>
         <button
@@ -107,14 +95,14 @@ export function LensRow({ data, busy, onOpen }: { data: AdminExploreSpotsRespons
           <span style={{ position: 'absolute', top: 3, left: 3, width: 18, height: 18, borderRadius: '50%', background: '#FFFFFF' }} />
         </button>
       </td>
-      <td title={`ผู้เล่นที่เล่นแว่นขยายในช่วงเวลาเดียวกับอายุเช็กอินสถานี · วันนี้เล่น ${plays} ครั้ง`}>{data.players_now}</td>
+      <td title={`ผู้เล่นที่เล่นแว่นขยายในช่วงเวลาเดียวกับอายุเช็กอินสถานี วันนี้เล่น ${plays} ครั้ง`}>{data.players_now}</td>
       <td style={{ color: issue ? C.issue : C.muted }}>{issue || '–'}</td>
       <td>
         <button
           type="button"
           onClick={onOpen}
           aria-haspopup="dialog"
-          aria-label={`แว่นขยาย ${st.text} · เปิด/ปิดและเลือกพืชของจุดสำรวจ`}
+          aria-label={`แว่นขยาย ${st.text} เปิด/ปิดและเลือกพืชของจุดสำรวจ`}
           style={{
             border: 0,
             fontFamily: HEAD,
@@ -149,7 +137,7 @@ export function ExploreDialog({
   return (
     <Dialog open onClose={onClose} title={`◇ ${GAME_TH.explorer_lens}`}>
       <div style={{ fontSize: 14, color: C.muted, lineHeight: 1.6 }}>
-        จุดสำรวจกลางแจ้งใช้ตำแหน่ง ไม่ใช้ QR · แต่ละจุดให้การ์ดนักสำรวจของพืชที่เลือก (ฤดูกาลปัจจุบัน) · แก้พิกัดและรัศมีในตาราง
+        จุดสำรวจกลางแจ้งใช้ตำแหน่ง ไม่ใช้ QR แต่ละจุดให้การ์ดนักสำรวจของพืชที่เลือก (ฤดูกาลปัจจุบัน) แก้พิกัดและรัศมีในตาราง
         &quot;พิกัดโรงเรือนและจุดสำรวจ&quot;
       </div>
       {data.spots.map((s) => (
@@ -196,7 +184,7 @@ function SpotPanel({
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <h3 id={head} style={{ margin: 0, fontFamily: HEAD, fontWeight: 600, fontSize: 16 }}>
-          {s.code} · {s.plant.name_th}
+          {s.code} {s.plant.name_th}
         </h3>
         <button
           type="button"
@@ -229,40 +217,34 @@ function SpotPanel({
         </button>
       </div>
       <div style={{ fontSize: 13.5, color: C.muted, lineHeight: 1.6 }}>
-        {s.card ? `การ์ด ${s.card.card_no} · ${REVIEW_TH[s.card.review_status]}` : 'ไม่มีการ์ดนักสำรวจของพืชนี้ในฤดูกาลปัจจุบัน: ผู้เล่นไม่เห็นจุดนี้'}
+        {s.card ? `การ์ด ${s.card.card_no} ${REVIEW_TH[s.card.review_status]}` : 'ไม่มีการ์ดนักสำรวจของพืชนี้ในฤดูกาลปัจจุบัน: ผู้เล่นไม่เห็นจุดนี้'}
         <br />
-        {s.lat == null || s.lng == null ? 'ยังไม่มีพิกัด (ไม่แจ้งเตือนผู้เล่น ไม่ตรวจระยะ)' : `พิกัด ${s.lat}, ${s.lng}`} · แจ้งเตือนในรัศมี{' '}
+        {s.lat == null || s.lng == null ? 'ยังไม่มีพิกัด (ไม่แจ้งเตือนผู้เล่น ไม่ตรวจระยะ)' : `พิกัด ${s.lat}, ${s.lng}`} แจ้งเตือนในรัศมี{' '}
         {s.effective_radius_m} ม.{s.effective_radius_m > s.radius_m ? ` (ค่าตั้งขั้นต่ำ ${data.min_radius_m} ม.)` : ''}
         <br />
-        อยู่ตอนนี้ {s.players_now} คน · เล่นวันนี้ {s.plays_today} ครั้ง · ผู้เล่น {s.players_today} คน
+        อยู่ตอนนี้ {s.players_now} คน เล่นวันนี้ {s.plays_today} ครั้ง ผู้เล่น {s.players_today} คน
       </div>
       <label style={{ display: 'flex', flexDirection: 'column', gap: 6, fontFamily: HEAD, fontWeight: 500, fontSize: 13.5, color: C.label }}>
         พืชของจุดนี้
-        <select
-          value={plantId ?? s.plant.id}
+        <Choice
+          label="พืชของจุดนี้"
+          value={String(plantId ?? s.plant.id)}
           disabled={busy}
-          onChange={(e) => {
-            const v = Number(e.target.value);
+          onChange={(x) => {
+            const v = Number(x);
             setPlantId(v === s.plant.id ? null : v);
           }}
-          style={field}
-        >
-          {options.map((p) => {
+          options={options.map((p) => {
             const elsewhere = p.spot_id != null && p.spot_id !== s.id;
             const where = elsewhere ? data.spots.find((x) => x.id === p.spot_id)?.code : null;
-            return (
-              <option key={p.id} value={p.id} disabled={elsewhere}>
-                {p.card_no} · {p.name_th}
-                {elsewhere ? ` (อยู่ที่ ${where ?? 'จุดอื่น'})` : ''}
-              </option>
-            );
+            return { value: String(p.id), label: `${p.card_no} ${p.name_th}${elsewhere ? ` (อยู่ที่ ${where ?? 'จุดอื่น'})` : ''}`, disabled: elsewhere };
           })}
-        </select>
+        />
       </label>
       {picked ? (
         <div role="group" aria-label={`ยืนยันเปลี่ยนพืช ${s.code}`} style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 12, borderRadius: 12, background: C.offRow }}>
           <div style={{ fontSize: 14, color: C.label, lineHeight: 1.5 }}>
-            เปลี่ยน {s.code} เป็น{picked.name_th}? ผู้เล่นที่มาจุดนี้จะได้การ์ด {picked.card_no} แทน · การ์ดที่ผู้เล่นได้ไปแล้วยังอยู่ ·
+            เปลี่ยน {s.code} เป็น{picked.name_th}? ผู้เล่นที่มาจุดนี้จะได้การ์ด {picked.card_no} แทน การ์ดที่ผู้เล่นได้ไปแล้วยังอยู่
             ตรวจป้ายและพิกัดให้ตรงต้นจริงด้วย
           </div>
           <DialogActions>

@@ -15,9 +15,9 @@ const ORDER: GameId[] = [...FIRST, ...STATION_GAMES.filter((g) => !FIRST.include
 
 export function gameName(g: GameId): string {
   const i = (STATION_GAMES as readonly string[]).indexOf(g);
-  if (i >= 0) return `${i + 1} · ${GAME_TH[g]}`;
-  if (g === 'explorer_lens') return `◇ · ${GAME_TH[g]}`;
-  return `เกมสำรอง · ${GAME_TH[g]}`;
+  if (i >= 0) return `${i + 1} ${GAME_TH[g]}`;
+  if (g === 'explorer_lens') return `◇ ${GAME_TH[g]}`;
+  return `เกมสำรอง ${GAME_TH[g]}`;
 }
 
 // Thai words of the parameter values
@@ -175,13 +175,13 @@ export function summary(levels: Record<Mode, DifficultyParams>, mode: Mode): str
     const s = phrase(k, p[k]);
     if (s) out.push(s);
   }
-  return out.join(' · ') || 'ค่าเดียวกันทุกระดับ';
+  return out.join(', ') || 'ค่าเดียวกันทุกระดับ';
 }
 
 function avgText(stat: Partial<Record<Mode, DifficultyStat>> | undefined): { text: string; title: string } {
   const plays = MODES.reduce((n, m) => n + (stat?.[m]?.plays ?? 0), 0);
   const parts = MODES.filter((m) => stat?.[m]?.avg != null).map((m) => `${MODE_TH[m]} ${stat![m]!.avg!.toFixed(1)}`);
-  return parts.length ? { text: parts.join(' · '), title: `เล่นจริง ${plays} ครั้ง` } : { text: 'รอข้อมูล', title: `เล่นจริง ${plays} ครั้ง (ยังน้อยเกินไป)` };
+  return parts.length ? { text: parts.join(', '), title: `เล่นจริง ${plays} ครั้ง` } : { text: 'รอข้อมูล', title: `เล่นจริง ${plays} ครั้ง (ยังน้อยเกินไป)` };
 }
 
 export function DifficultyTable({
@@ -211,7 +211,7 @@ export function DifficultyTable({
           </colgroup>
           <thead>
             <tr style={theadRow}>
-              <th style={th}>สถานี · เกม</th>
+              <th style={th}>สถานีและเกม</th>
               <th style={th}>ง่าย</th>
               <th style={th}>ปานกลาง</th>
               <th style={th}>ยาก</th>
@@ -280,7 +280,7 @@ export function DifficultyDialog({
   const bad = draft ? MODES.some((m) => Object.values(draft[m] ?? {}).some((v) => typeof v === 'number' && !Number.isFinite(v))) : false;
 
   return (
-    <Dialog open={game != null} onClose={onClose} title={game ? `ค่าความยาก · ${gameName(game)}` : 'ค่าความยาก'} labelledBy="set-diff-title">
+    <Dialog open={game != null} onClose={onClose} title={game ? `ค่าความยาก ${gameName(game)}` : 'ค่าความยาก'} labelledBy="set-diff-title">
       {draft && game ? (
         <>
           <div style={{ maxHeight: '55vh', overflow: 'auto' }}>
@@ -329,7 +329,7 @@ export function DifficultyDialog({
             </table>
           </div>
           <div style={{ fontSize: 13, color: C.muted }}>
-            มีผลกับเกมที่เริ่มหลังกดเผยแพร่ · คำในช่องข้อความเป็นค่าที่เกมรู้จัก (เช่น slow / normal / fast) อย่าเปลี่ยนเป็นคำใหม่
+            มีผลกับเกมที่เริ่มหลังกดเผยแพร่ คำในช่องข้อความเป็นค่าที่เกมรู้จัก (เช่น slow / normal / fast) อย่าเปลี่ยนเป็นคำใหม่
           </div>
           <DialogActions>
             <button type="button" onClick={onClose} style={btnOutline}>

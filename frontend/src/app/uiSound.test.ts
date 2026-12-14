@@ -26,6 +26,14 @@ describe('button sounds', () => {
     expect(soundForTap(q('#bogus'))).toBe('click');
   });
 
+  it('the back office is silent', () => {
+    const q = dom('<button id="b">save</button><a id="a" href="/admin/finance">finance</a>');
+    expect(soundForTap(q('#b'), '/admin/finance')).toBeNull();
+    expect(soundForTap(q('#a'), '/admin')).toBeNull();
+    expect(soundForTap(q('#b'), '/administrator')).toBe('click');
+    expect(soundForTap(q('#b'), '/map')).toBe('click');
+  });
+
   it('switches get "toggle"; disabled controls are silent', () => {
     const q = dom('<button id="s" aria-pressed="true">s</button><input id="c" type="checkbox"><button id="d" disabled>d</button><button id="ad" aria-disabled="true">d</button>');
     expect(soundForTap(q('#s'))).toBe('toggle');

@@ -20,7 +20,7 @@ export const KEY_TH: Record<string, string> = {
   group_sizes: 'ขนาดกลุ่ม',
   park_hours: 'เวลาเปิดสวน',
   legal_docs: 'ข้อตกลงและนโยบายความเป็นส่วนตัว',
-  receipt: 'ใบเสร็จ (ผู้ออก · VAT)',
+  receipt: 'ใบเสร็จ (ผู้ออก VAT)',
 };
 
 /** long texts (legal documents) are cut in the history line */
@@ -42,7 +42,7 @@ export function changeText(oldV: unknown, newV: unknown): string {
   const keys = [...new Set([...a.keys(), ...b.keys()])].filter((k) => a.get(k) !== b.get(k));
   const show = (t: string | undefined) => (t === undefined ? '–' : cut(t.replace(/\s+/g, ' ')));
   const parts = keys.slice(0, 4).map((k) => `${k || 'ค่า'} ${show(a.get(k))} → ${show(b.get(k))}`);
-  return parts.join(' · ') + (keys.length > 4 ? ` · และอีก ${keys.length - 4} ค่า` : '') || 'ไม่มีความต่าง';
+  return parts.join(', ') + (keys.length > 4 ? ` และอีก ${keys.length - 4} ค่า` : '') || 'ไม่มีความต่าง';
 }
 
 export function SettingsHistory() {

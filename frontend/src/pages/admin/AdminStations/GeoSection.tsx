@@ -87,7 +87,7 @@ export function GeoSection({
       .map(
         (r): Place => ({
           key: `s${r.id}`,
-          name: `${r.id} · ${r.name.th ?? ''}`,
+          name: `${r.id} ${r.name.th ?? ''}`,
           label: `สถานี ${r.id}`,
           kind: 'สถานี',
           lat: r.lat,
@@ -192,7 +192,7 @@ export function GeoSection({
           พิกัดโรงเรือนและจุดสำรวจ
         </h2>
         <span style={{ fontSize: 13.5, color: C.danger, fontWeight: 600 }}>
-          {missing ? `ยังไม่มีพิกัด ${missing} จุด · ใส่พิกัดจริงก่อนเปิด` : 'ค่าตัวอย่าง · ใส่พิกัดจริงก่อนเปิด'}
+          {missing ? `ยังไม่มีพิกัด ${missing} จุด ใส่พิกัดจริงก่อนเปิด` : 'ค่าตัวอย่าง ใส่พิกัดจริงก่อนเปิด'}
         </span>
       </div>
       <p style={{ margin: '0 0 10px', fontSize: 14, lineHeight: '22px', color: C.muted }}>

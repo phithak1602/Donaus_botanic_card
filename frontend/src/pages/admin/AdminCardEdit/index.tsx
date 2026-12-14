@@ -15,6 +15,7 @@ import { useCardImage, useCardTemplate, useMarkTranslation, usePatchCard, useRem
 import { useReviewBadge } from '@/api/adminFinance';
 import { AdminShell, ErrorLine, RequireStaff, useSessionExpired } from '../_shared/AdminShell';
 import { Toast, useToast } from '../_shared/Toast';
+import Choice from '../_shared/Choice';
 import { C, HEAD, SANS, btnOutline, btnPrimary, field } from '../_shared/ui';
 import {
   CATEGORY_TH,
@@ -224,7 +225,7 @@ function Form({ t, me }: { t: AdminCardTemplate; me: StaffMe }) {
       const fresh = fromTemplate(next);
       setInitial(fresh);
       setD(fresh);
-      if (!quiet) showToast('ok', t.review_status === 'approved' && next.review_status !== 'approved' ? 'บันทึกแล้ว · การ์ดต้องอนุมัติใหม่' : 'บันทึกร่างแล้ว');
+      if (!quiet) showToast('ok', t.review_status === 'approved' && next.review_status !== 'approved' ? 'บันทึกแล้ว การ์ดต้องอนุมัติใหม่' : 'บันทึกร่างแล้ว');
       return true;
     } catch (e) {
       showToast('err', cardErrorText(e));
@@ -252,7 +253,7 @@ function Form({ t, me }: { t: AdminCardTemplate; me: StaffMe }) {
     }
   }
 
-  const title = t.station ? `สถานี ${t.station.id} · ${t.plant.name_th}` : `${t.card_no} · ${t.plant.name_th}`;
+  const title = t.station ? `สถานี ${t.station.id} ${t.plant.name_th}` : `${t.card_no} ${t.plant.name_th}`;
   const [pill, pillBg] = REVIEW_PILL[t.review_status];
 
   return (
@@ -266,7 +267,7 @@ function Form({ t, me }: { t: AdminCardTemplate; me: StaffMe }) {
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
           <span style={{ height: 32, padding: '0 12px', borderRadius: 999, background: pillBg, display: 'inline-flex', alignItems: 'center', fontFamily: HEAD, fontSize: 13 }}>
-            {dirty ? `${pill} · ยังไม่บันทึก` : pill}
+            {dirty ? `${pill} ยังไม่บันทึก` : pill}
           </span>
           <button type="button" disabled={busy || locked} onClick={() => void save()} style={btnOutline}>
             บันทึกร่าง
@@ -296,7 +297,7 @@ function Form({ t, me }: { t: AdminCardTemplate; me: StaffMe }) {
                 </label>
                 <label style={labelStyle}>
                   สถานภาพ IUCN / CITES
-                  <input value={d.status} placeholder="เช่น EN · CITES II" onChange={(e) => set('status', e.target.value)} style={input} />
+                  <input value={d.status} placeholder="เช่น EN CITES II" onChange={(e) => set('status', e.target.value)} style={input} />
                 </label>
                 <div style={labelStyle}>
                   <span>ธาตุ</span>
@@ -376,10 +377,10 @@ function Form({ t, me }: { t: AdminCardTemplate; me: StaffMe }) {
               </div>
               <LangPanel d={d} t={t} tab={tab} setD={setD} setLang={setLang} initial={initial} />
               <p style={note}>
-                ช่องที่ยังไม่แปล ผู้เล่นจะเห็นภาษาสำรองแทน (ตั้งได้ในตั้งค่าเกม) · ข้อความหน้าการ์ดยาวไม่เกิน {FRONT_FACT_MAX} ตัวอักษรทุกภาษา
+                ช่องที่ยังไม่แปล ผู้เล่นจะเห็นภาษาสำรองแทน (ตั้งได้ในตั้งค่าเกม) ข้อความหน้าการ์ดยาวไม่เกิน {FRONT_FACT_MAX} ตัวอักษรทุกภาษา
                 {tab !== 'th' && missing[tab] === 0 && !dirty ? (
                   <>
-                    {' · '}
+                    {' '}
                     <button
                       type="button"
                       disabled={busy}
@@ -446,9 +447,9 @@ function Form({ t, me }: { t: AdminCardTemplate; me: StaffMe }) {
             </div>
             <p style={{ ...note, fontSize: 13 }}>
               {t.review.approved_at
-                ? `อนุมัติแล้ว ${new Date(t.review.approved_at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })} · โดย ${t.review.approved_by ?? '–'} · ผู้ตรวจ ${t.review.botanist_reviewer ?? '–'}`
-                : 'ยังไม่อนุมัติ = เผยแพร่ไม่ได้ · บันทึกชื่อผู้อนุมัติและวันที่'}
-              {!isAdmin ? ' · อนุมัติ/ส่งกลับได้เฉพาะผู้ดูแลระบบ' : ''}
+                ? `อนุมัติแล้ว ${new Date(t.review.approved_at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' })} โดย ${t.review.approved_by ?? '–'} ผู้ตรวจ ${t.review.botanist_reviewer ?? '–'}`
+                : 'ยังไม่อนุมัติ = เผยแพร่ไม่ได้ บันทึกชื่อผู้อนุมัติและวันที่'}
+              {!isAdmin ? ' อนุมัติ/ส่งกลับได้เฉพาะผู้ดูแลระบบ' : ''}
             </p>
           </section>
         </aside>
@@ -507,7 +508,7 @@ function LangPanel({
         <textarea rows={2} value={front} placeholder={miss} aria-invalid={tooLong || undefined} onChange={(e) => setC('front_fact', e.target.value)} style={{ ...ar, borderColor: tooLong ? C.issue : C.field }} />
         {tooLong ? (
           <span role="alert" style={{ fontFamily: SANS, color: C.danger, fontSize: 13 }}>
-            {frontLen}/{FRONT_FACT_MAX} ตัวอักษร · ยาวเกิน
+            {frontLen}/{FRONT_FACT_MAX} ตัวอักษร ยาวเกิน
           </span>
         ) : null}
       </label>
@@ -572,18 +573,12 @@ function Preview({ t, d, tab }: { t: AdminCardTemplate; d: Draft; tab: Lang }) {
   return (
     <section style={{ ...sectionStyle, gap: 12, alignItems: 'center' }} aria-labelledby="sec-preview">
       <h2 id="sec-preview" style={{ ...h2, alignSelf: 'flex-start' }}>
-        ตัวอย่างการ์ด · {LANG_TAB[tab].label}
+        ตัวอย่างการ์ด {LANG_TAB[tab].label}
       </h2>
       <div style={{ width: 240, height: 336 }}>{ready ? <PlantCard {...props} side={side} width={240} /> : null}</div>
       <span style={{ display: 'flex', gap: 6, marginTop: -6 }}>
         {t.kind !== 'heritage' && t.kind !== 'knowledge' && t.kind !== 'secret' ? (
-          <select aria-label="ระดับของตัวอย่าง" title="ATK ตัวอย่าง · ของจริงมาจากผลเกม" value={tier} onChange={(e) => setTier(e.target.value as Tier)} style={small}>
-            {TIERS.map((x) => (
-              <option key={x} value={x}>
-                {TIER_TH[x]}
-              </option>
-            ))}
-          </select>
+          <Choice<Tier> label="ระดับของตัวอย่าง" title="ATK ตัวอย่าง ของจริงมาจากผลเกม" value={tier} onChange={setTier} style={{ ...small, width: 'auto' }} options={TIERS.map((x) => ({ value: x, label: TIER_TH[x] }))} />
         ) : null}
         <button type="button" aria-pressed={side === 'back'} onClick={() => setSide((s) => (s === 'front' ? 'back' : 'front'))} style={small}>
           {side === 'front' ? 'ดูหลังการ์ด' : 'ดูหน้าการ์ด'}
@@ -687,12 +682,12 @@ function Pictures({
             </FilePick>
             <div style={{ padding: '8px 10px', fontSize: 13.5, lineHeight: '22px' }}>
               ภาพวาดการ์ด
-              {size ? (size[0] === 1024 && size[1] === 1024 ? ' · 1024×1024 ✓' : ` · ${size[0]}×${size[1]} (ควรเป็น 1024×1024)`) : ''} · ห้ามมีตัวอักษรในภาพ
+              {size ? (size[0] === 1024 && size[1] === 1024 ? ' 1024×1024 ✓' : ` ${size[0]}×${size[1]} (ควรเป็น 1024×1024)`) : ''} ห้ามมีตัวอักษรในภาพ
             </div>
           </div>
         ) : (
           <FilePick label="อัปโหลดภาพวาดการ์ด" disabled={locked || busy} onFile={(f) => upload('art', f)} style={dashed}>
-            + ภาพวาดการ์ด<span style={sub}>1024×1024 · ห้ามมีตัวอักษรในภาพ</span>
+            + ภาพวาดการ์ด<span style={sub}>1024×1024 ห้ามมีตัวอักษรในภาพ</span>
           </FilePick>
         )}
         {needs.map((n) =>
@@ -705,7 +700,7 @@ function Pictures({
         {studio.map((g) => (
           <div key={g} style={{ ...dashed, cursor: 'default' }}>
             {STUDIO_LABEL[g]}
-            <span style={sub}>{t.station && g === t.station.game ? `เกมสถานี ${t.station.id} · ทีมกราฟิกทำในตัวเกม` : `${gameName(g)} · ทีมกราฟิกทำในตัวเกม`}</span>
+            <span style={sub}>{t.station && g === t.station.game ? `เกมสถานี ${t.station.id} ทีมกราฟิกทำในตัวเกม` : `${gameName(g)} ทีมกราฟิกทำในตัวเกม`}</span>
           </div>
         ))}
       </div>
@@ -723,7 +718,7 @@ function SlotCell({ n, t, where, busy, locked, onFile, onRemove }: { n: GameAsse
         + {label}
         <span style={sub}>
           {where}
-          {hint ? ` · ${hint}` : ''}
+          {hint ? ` ${hint}` : ''}
         </span>
       </FilePick>
     );
@@ -748,7 +743,7 @@ function SpotPicker({ t, spots, onChange, disabled }: { t: AdminCardTemplate; sp
   if (!src)
     return (
       <div style={{ ...dashed, cursor: 'default' }}>
-        จับผิดภาพ · จุดที่ต่าง<span style={sub}>อัปโหลดภาพต้นฉบับและภาพที่แก้แล้วก่อน</span>
+        จับผิดภาพ จุดที่ต่าง<span style={sub}>อัปโหลดภาพต้นฉบับและภาพที่แก้แล้วก่อน</span>
       </div>
     );
   return (
@@ -781,7 +776,7 @@ function SpotPicker({ t, spots, onChange, disabled }: { t: AdminCardTemplate; sp
           </button>
         ))}
       </div>
-      <div style={{ padding: '8px 10px', fontSize: 13.5, lineHeight: '22px' }}>จุดที่ต่าง {spots.length} จุด · แตะภาพเพื่อเพิ่ม แตะจุดเพื่อลบ</div>
+      <div style={{ padding: '8px 10px', fontSize: 13.5, lineHeight: '22px' }}>จุดที่ต่าง {spots.length} จุด แตะภาพเพื่อเพิ่ม แตะจุดเพื่อลบ</div>
     </div>
   );
 }
@@ -807,8 +802,8 @@ function ItemsEditor({
   const small: CSSProperties = { ...input, height: 38, fontSize: 14 };
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <h3 style={{ margin: 0, fontFamily: HEAD, fontWeight: 600, fontSize: 15 }}>รายการในเกม ({cats.map(([g]) => gameName(g)).join(' · ')})</h3>
-      <p style={{ ...note, fontSize: 13 }}>แต่ละเกมใช้เฉพาะรายการในหมวดของตัวเอง · ไม่มีภาพ = ใช้ภาพวาดการ์ด · บันทึกด้วยปุ่ม &quot;บันทึกร่าง&quot;</p>
+      <h3 style={{ margin: 0, fontFamily: HEAD, fontWeight: 600, fontSize: 15 }}>รายการในเกม ({cats.map(([g]) => gameName(g)).join(', ')})</h3>
+      <p style={{ ...note, fontSize: 13 }}>แต่ละเกมใช้เฉพาะรายการในหมวดของตัวเอง ไม่มีภาพ = ใช้ภาพวาดการ์ด บันทึกด้วยปุ่ม &quot;บันทึกร่าง&quot;</p>
       {items.map((it, i) => (
         <div key={it.id} style={{ display: 'grid', gridTemplateColumns: '64px repeat(3, minmax(0, 1fr)) 150px auto', gap: 8, alignItems: 'end' }}>
           <FilePick
@@ -833,17 +828,14 @@ function ItemsEditor({
           ))}
           <label style={{ ...labelStyle, fontSize: 12.5 }}>
             หมวด
-            <select value={it.category} disabled={locked} onChange={(e) => upd(i, { category: e.target.value })} style={small}>
-              {cats.map(([g, list]) => (
-                <optgroup key={g} label={gameName(g)}>
-                  {list.map((c) => (
-                    <option key={c} value={c}>
-                      {CATEGORY_TH[c] ?? c}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
+            <Choice
+              label="หมวด"
+              value={it.category}
+              disabled={locked}
+              onChange={(c) => upd(i, { category: c })}
+              style={small}
+              options={cats.flatMap(([g, list]) => list.map((c) => ({ value: c, label: CATEGORY_TH[c] ?? c, group: gameName(g) })))}
+            />
           </label>
           <button type="button" disabled={locked} onClick={() => setItems(items.filter((_, j) => j !== i))} style={{ ...btnOutline, height: 38, borderColor: C.issue, color: C.issue }} aria-label={`ลบรายการ ${it.label.th}`}>
             ลบ

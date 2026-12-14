@@ -8,6 +8,7 @@ import { isApiError } from '@/api/client';
 import { useAdminPlants, useCreatePlant, useCreateSeason, usePatchSeason, usePutSeasonStation } from '@/api/adminCards';
 import { Dialog, DialogActions } from '../_shared/Dialog';
 import { ErrorLine } from '../_shared/AdminShell';
+import Choice from '../_shared/Choice';
 import { C, HEAD, btnOutline, btnPrimary, field, thaiDate } from '../_shared/ui';
 import { CHANGE_LABEL, MASCOT_TH, cardErrorText, gameName } from './cardUi';
 
@@ -68,17 +69,16 @@ export function CreateSeasonDialog({ open, seasons, onClose, onCreated }: { open
         </div>
         <label style={label}>
           เริ่มจากพืชและการ์ดของ
-          <select value={from} onChange={(e) => setFrom(e.target.value)} style={field}>
-            {newest ? <option value="newest">{newest.name_th} (ล่าสุด)</option> : null}
-            {seasons
-              .filter((s) => s.id !== newest?.id)
-              .map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name_th}
-                </option>
-              ))}
-            <option value="none">ว่างเปล่า (เลือกพืชเองทุกสถานี)</option>
-          </select>
+          <Choice
+            label="เริ่มจากพืชและการ์ดของ"
+            value={from}
+            onChange={setFrom}
+            options={[
+              ...(newest ? [{ value: 'newest', label: `${newest.name_th} (ล่าสุด)` }] : []),
+              ...seasons.filter((s) => s.id !== newest?.id).map((s) => ({ value: String(s.id), label: s.name_th })),
+              { value: 'none', label: 'ว่างเปล่า (เลือกพืชเองทุกสถานี)' },
+            ]}
+          />
         </label>
         <p style={note}>คัดลอกพืชประจำสถานีและเนื้อหาการ์ดทั้งหมด (ข้อความ ภาพ คำถาม) การอนุมัติต้องทำใหม่ทุกใบ</p>
         <ErrorLine error={err || (create.error ? cardErrorText(create.error) : '')} />
@@ -162,13 +162,13 @@ export function ManageSeasonDialog({
         </div>
         {s.status === 'draft' ? (
           <p style={note}>
-            {s.blockers.length ? `ยังเผยแพร่ไม่ได้: ${s.blockers.map((b) => BLOCKER_TH[b] ?? b).join(' · ')}` : 'การ์ดอนุมัติครบแล้ว พร้อมเผยแพร่'}
-            {' · '}เผยแพร่แล้วฤดูกาลเริ่มทันที (ถ้าวันเริ่มยังไม่ถึง) และเปลี่ยนพืช/เลขการ์ดไม่ได้อีก
+            {s.blockers.length ? `ยังเผยแพร่ไม่ได้: ${s.blockers.map((b) => BLOCKER_TH[b] ?? b).join(', ')}` : 'การ์ดอนุมัติครบแล้ว พร้อมเผยแพร่'}
+            {' '}เผยแพร่แล้วฤดูกาลเริ่มทันที (ถ้าวันเริ่มยังไม่ถึง) และเปลี่ยนพืช/เลขการ์ดไม่ได้อีก
           </p>
         ) : s.status === 'live' ? (
-          <p style={note}>เผยแพร่อยู่ · ปิดฤดูกาลแล้วการ์ดของฤดูกาลนี้แก้ไขไม่ได้อีก</p>
+          <p style={note}>เผยแพร่อยู่ ปิดฤดูกาลแล้วการ์ดของฤดูกาลนี้แก้ไขไม่ได้อีก</p>
         ) : (
-          <p style={note}>จบเมื่อ {thaiDate(s.end_date)} · อ่านอย่างเดียว</p>
+          <p style={note}>จบเมื่อ {thaiDate(s.end_date)} อ่านอย่างเดียว</p>
         )}
         {confirm ? (
           <div role="alertdialog" aria-label="ยืนยัน" style={{ background: '#FBE9E4', borderRadius: 10, padding: 12, fontSize: 14, lineHeight: 1.5 }}>
@@ -246,24 +246,23 @@ export function PlantDialog({ season, row, onClose, onDone }: { season: AdminSea
   }
 
   return (
-    <Dialog open onClose={onClose} title={`พืชของสถานี ${row.station_id} · ${season.name_th}`}>
+    <Dialog open onClose={onClose} title={`พืชของสถานี ${row.station_id} ${season.name_th}`}>
       <div style={col}>
         <p style={note}>
-          เกม {gameName(row.game)} · กลุ่ม &quot;{group}&quot;
-          {row.plant_change === 'needs_art' ? ' · เปลี่ยนได้เมื่อทีมกราฟิกทำภาพเฉพาะของเกมให้พืชใหม่ครบแล้ว' : ''}
-          {row.plant_change === 'fixed' ? ' · เกมสร้างจากพืชชนิดนี้ เปลี่ยนพืชไม่ได้' : ''}
+          เกม {gameName(row.game)} กลุ่ม &quot;{group}&quot;
+          {row.plant_change === 'needs_art' ? ' เปลี่ยนได้เมื่อทีมกราฟิกทำภาพเฉพาะของเกมให้พืชใหม่ครบแล้ว' : ''}
+          {row.plant_change === 'fixed' ? ' เกมสร้างจากพืชชนิดนี้ เปลี่ยนพืชไม่ได้' : ''}
         </p>
         {!adding ? (
           <label style={label}>
             พืช
-            <select value={plantId} disabled={row.plant_change === 'fixed'} onChange={(e) => setPlantId(e.target.value)} style={field}>
-              <option value="">เลือกพืช</option>
-              {(plants.data ?? []).map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.id}. {p.name_th} ({p.scientific})
-                </option>
-              ))}
-            </select>
+            <Choice
+              label="พืช"
+              value={plantId}
+              disabled={row.plant_change === 'fixed'}
+              onChange={setPlantId}
+              options={[{ value: '', label: 'เลือกพืช' }, ...(plants.data ?? []).map((p) => ({ value: String(p.id), label: `${p.id}. ${p.name_th} (${p.scientific})` }))]}
+            />
           </label>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
@@ -290,13 +289,7 @@ export function PlantDialog({ season, row, onClose, onDone }: { season: AdminSea
         ) : null}
         <label style={label}>
           มาสคอตประจำสถานี
-          <select value={mascot} onChange={(e) => setMascot(e.target.value as MascotId)} style={field}>
-            {MASCOT_IDS.map((m) => (
-              <option key={m} value={m}>
-                {MASCOT_TH[m]}
-              </option>
-            ))}
-          </select>
+          <Choice<MascotId> label="มาสคอตประจำสถานี" value={mascot} onChange={setMascot} options={MASCOT_IDS.map((m) => ({ value: m, label: MASCOT_TH[m] }))} />
         </label>
         {changing || adding ? <p style={note}>การ์ดเดิมของสถานีนี้จะถูกแทนด้วยการ์ดของพืชใหม่ (เนื้อหาเริ่มว่าง ต้องกรอกและอนุมัติใหม่)</p> : null}
         <ErrorLine error={err} />

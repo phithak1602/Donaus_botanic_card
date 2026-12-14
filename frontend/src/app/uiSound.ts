@@ -13,8 +13,9 @@ const TAPPABLE = 'button, a[href], [role="button"], [role="option"], [role="tab"
 const NAMES: ReadonlySet<string> = new Set<SoundName>(['click', 'nav', 'open', 'close', 'toggle', 'coin', 'card', 'success', 'error', 'count', 'go', 'fanfare', 'lose', 'scan', 'hit', 'star', 'tap', 'good', 'bad', 'level', 'timeup', 'win']);
 
 /** The sound for a tap on `target`, or null (not a control, disabled, inside a game, data-sfx="none"). */
-export function soundForTap(target: EventTarget | null): SoundName | null {
+export function soundForTap(target: EventTarget | null, path = typeof location === 'undefined' ? '' : location.pathname): SoundName | null {
   if (!(target instanceof Element)) return null;
+  if (/^\/admin(\/|$)/.test(path)) return null;
   const el = target.closest(TAPPABLE);
   if (!el) return null;
   if ((el as HTMLButtonElement).disabled || el.getAttribute('aria-disabled') === 'true') return null;

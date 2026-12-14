@@ -55,25 +55,25 @@ export const MASCOT_TH: Record<MascotId, string> = { pruk: 'น้องพฤ�
 export const LANG_TAB: Record<Lang, { label: string; tag: string }> = { th: { label: 'ไทย', tag: 'th' }, en: { label: 'English', tag: 'en' }, zh: { label: '中文', tag: 'zh-Hans' } };
 
 export function seasonButtonLabel(s: { name_th: string; status: SeasonStatus; end_date: string }) {
-  if (s.status === 'live') return `${s.name_th} · เปิดใช้ถึง ${thaiDate(s.end_date)}`;
-  if (s.status === 'ended') return `${s.name_th} · จบแล้ว`;
-  return `${s.name_th} · ฉบับร่าง`;
+  if (s.status === 'live') return `${s.name_th} เปิดใช้ถึง ${thaiDate(s.end_date)}`;
+  if (s.status === 'ended') return `${s.name_th} จบแล้ว`;
+  return `${s.name_th} ฉบับร่าง`;
 }
 
 /** Thai label + hint of the pictures a game reads (shared GAME_ASSET_NEEDS keys). */
 const NEED_LABEL: Record<string, [string, string]> = {
   'lotuspuzzle:puzzle': ['ภาพสำหรับเรียงภาพ', 'ภาพสี่เหลี่ยมจัตุรัส'],
-  'rainforest_ar:leaf': ['AR · ใบ', 'PNG โปร่งใส'],
-  'rainforest_ar:flower': ['AR · ดอก', 'PNG โปร่งใส'],
-  'rainforest_ar:fruit': ['AR · ผล', 'PNG โปร่งใส'],
-  'fb_rainforest:flower': ['ป่าฝน · ดอก', 'PNG โปร่งใส'],
-  'fb_rainforest:leaf': ['ป่าฝน · ใบ', 'PNG โปร่งใส'],
-  'fb_rainforest:fruit': ['ป่าฝน · ผล', 'PNG โปร่งใส'],
-  'fb_rainforest:bract': ['ป่าฝน · ใบประดับ', 'PNG โปร่งใส'],
-  'fb_spotdiff:spotdiff_original': ['จับผิดภาพ · ภาพต้นฉบับ', 'ภาพเดียวกัน ขนาดเท่ากัน'],
-  'fb_spotdiff:spotdiff_edited': ['จับผิดภาพ · ภาพที่แก้แล้ว', 'ภาพเดียวกัน ขนาดเท่ากัน'],
-  'fb_spotdiff:spotdiff_spots': ['จับผิดภาพ · จุดที่ต่าง', 'แตะภาพเพื่อวางจุด'],
-  'explorer_lens:lens': ['ภาพพืชตัดพื้นหลัง', 'แว่นขยาย · PNG โปร่งใส'],
+  'rainforest_ar:leaf': ['AR ใบ', 'PNG โปร่งใส'],
+  'rainforest_ar:flower': ['AR ดอก', 'PNG โปร่งใส'],
+  'rainforest_ar:fruit': ['AR ผล', 'PNG โปร่งใส'],
+  'fb_rainforest:flower': ['ป่าฝน ดอก', 'PNG โปร่งใส'],
+  'fb_rainforest:leaf': ['ป่าฝน ใบ', 'PNG โปร่งใส'],
+  'fb_rainforest:fruit': ['ป่าฝน ผล', 'PNG โปร่งใส'],
+  'fb_rainforest:bract': ['ป่าฝน ใบประดับ', 'PNG โปร่งใส'],
+  'fb_spotdiff:spotdiff_original': ['จับผิดภาพ ภาพต้นฉบับ', 'ภาพเดียวกัน ขนาดเท่ากัน'],
+  'fb_spotdiff:spotdiff_edited': ['จับผิดภาพ ภาพที่แก้แล้ว', 'ภาพเดียวกัน ขนาดเท่ากัน'],
+  'fb_spotdiff:spotdiff_spots': ['จับผิดภาพ จุดที่ต่าง', 'แตะภาพเพื่อวางจุด'],
+  'explorer_lens:lens': ['ภาพพืชตัดพื้นหลัง', 'แว่นขยาย PNG โปร่งใส'],
 };
 export const needLabel = (n: GameAssetNeed): [string, string] => NEED_LABEL[`${n.game}:${n.key}`] ?? [n.key, ''];
 
@@ -114,16 +114,13 @@ export const CATEGORY_TH: Record<string, string> = {
 export const gameName = (g: GameId) => GAME_TH[g] ?? g;
 
 /** "EN · CITES II" ⇄ status_iucn + cites (one field in the design) */
-export const statusText = (p: Pick<AdminPlant, 'status_iucn' | 'cites'>) => [p.status_iucn, p.cites ? `CITES ${p.cites}` : null].filter(Boolean).join(' · ');
+export const statusText = (p: Pick<AdminPlant, 'status_iucn' | 'cites'>) => [p.status_iucn, p.cites ? `CITES ${p.cites}` : null].filter(Boolean).join(' ');
 export function parseStatus(s: string): { status_iucn: string | null; cites: string | null } {
-  let status: string | null = null;
-  let cites: string | null = null;
-  for (const part of s.split(/[·,]/).map((x) => x.trim()).filter(Boolean)) {
-    const m = /^CITES\s*(.*)$/i.exec(part);
-    if (m) cites = m[1].trim() || null;
-    else status = status ? `${status} ${part}` : part;
-  }
-  return { status_iucn: status, cites };
+  const m = /(?:^|[\s·,])CITES\b\s*(.*)$/i.exec(s);
+  const head = m ? s.slice(0, m.index) : s;
+  const status = head.split(/[\s·,]+/).filter(Boolean).join(' ');
+  const cites = m ? m[1].split(/[·,]/)[0].trim() : '';
+  return { status_iucn: status || null, cites: cites || null };
 }
 
 /** sample ATK of the preview per tier (medium row of the ATK table: steps 4/6/8/9/10) */
@@ -211,8 +208,8 @@ export const CARD_ERRORS: Record<string, string> = {
 export function cardErrorText(e: unknown): string {
   if (isApiError(e) && CARD_ERRORS[e.code]) {
     const d = e.details as { lang?: string; missing?: Record<string, number> } | undefined;
-    if (e.code === 'QUIZ_INCOMPLETE' && d?.lang) return `${CARD_ERRORS[e.code]} · ${LANG_TAB[d.lang as Lang]?.label ?? d.lang}`;
-    if (e.code === 'FRONT_FACT_TOO_LONG' && d?.lang) return `${CARD_ERRORS[e.code]} · ${LANG_TAB[d.lang as Lang]?.label ?? d.lang}`;
+    if (e.code === 'QUIZ_INCOMPLETE' && d?.lang) return `${CARD_ERRORS[e.code]} ${LANG_TAB[d.lang as Lang]?.label ?? d.lang}`;
+    if (e.code === 'FRONT_FACT_TOO_LONG' && d?.lang) return `${CARD_ERRORS[e.code]} ${LANG_TAB[d.lang as Lang]?.label ?? d.lang}`;
     if (e.code === 'CONTENT_INCOMPLETE' && d?.missing) return `${CARD_ERRORS[e.code]} (ขาด ${d.missing.th} ช่อง)`;
     return CARD_ERRORS[e.code];
   }

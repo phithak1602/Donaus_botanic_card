@@ -6,6 +6,7 @@ import { REWARD_KINDS, type AdminRewardRow, type RewardKind } from '@bcq/shared'
 import { useAdminRewards, useCreateReward, usePatchReward, useRewardImage } from '@/api/adminShops';
 import { ErrorLine } from '../_shared/AdminShell';
 import { Dialog, DialogActions } from '../_shared/Dialog';
+import Choice from '../_shared/Choice';
 import { C, HEAD, btnOutline, btnPrimary, field } from '../_shared/ui';
 import { REWARD_KIND_TH, shopErrorText } from './format';
 import { Field, SubmitRow } from './ShopDialogs';
@@ -45,8 +46,8 @@ export function RewardsDialog({
       ) : (
         <>
           <p style={{ margin: 0, fontSize: 14, color: C.muted, lineHeight: 1.5 }}>
-            ผู้เล่นแลกด้วย GP ในหน้าของรางวัล แล้วให้ร้านสแกน QR · สต็อกว่าง = ไม่จำกัด
-            {canEdit ? '' : ' · แก้ไขได้เฉพาะผู้ดูแลระบบ'}
+            ผู้เล่นแลกด้วย GP ในหน้าของรางวัล แล้วให้ร้านสแกน QR สต็อกว่าง = ไม่จำกัด
+            {canEdit ? '' : ' แก้ไขได้เฉพาะผู้ดูแลระบบ'}
           </p>
           <ErrorLine error={list.error} />
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6, maxHeight: '55dvh', overflowY: 'auto' }}>
@@ -67,9 +68,9 @@ export function RewardsDialog({
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontWeight: 600, fontSize: 14, color: w.active ? C.ink : C.muted }}>{w.name_th}</div>
                   <div style={{ fontSize: 13, color: C.muted }}>
-                    {w.cost_gp.toLocaleString('en-US')} GP · {w.stock == null ? 'ไม่จำกัด' : `เหลือ ${w.stock.toLocaleString('en-US')}`} · แลกแล้ว{' '}
+                    {w.cost_gp.toLocaleString('en-US')} GP {w.stock == null ? 'ไม่จำกัด' : `เหลือ ${w.stock.toLocaleString('en-US')}`} แลกแล้ว{' '}
                     {w.redeemed.toLocaleString('en-US')}
-                    {w.active ? '' : ' · ปิดแลก'}
+                    {w.active ? '' : ' ปิดแลก'}
                   </div>
                 </div>
                 {canEdit ? (
@@ -159,14 +160,12 @@ function RewardForm({ reward, onBack, onSaved }: { reward: AdminRewardRow | null
         </div>
       </div>
       <Field title="ไอคอนบนหน้าของรางวัล">
-        <select value={v.kind} onChange={(e) => setV((x) => ({ ...x, kind: e.target.value as RewardKind | '' }))} style={field}>
-          <option value="">อัตโนมัติจากชื่อ</option>
-          {REWARD_KINDS.map((k) => (
-            <option key={k} value={k}>
-              {REWARD_KIND_TH[k]}
-            </option>
-          ))}
-        </select>
+        <Choice<RewardKind | ''>
+          label="ไอคอนบนหน้าของรางวัล"
+          value={v.kind}
+          onChange={(kind) => setV((x) => ({ ...x, kind }))}
+          options={[{ value: '', label: 'อัตโนมัติจากชื่อ' }, ...REWARD_KINDS.map((k) => ({ value: k, label: REWARD_KIND_TH[k] }))]}
+        />
       </Field>
       <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 15, minHeight: 32 }}>
         <input type="checkbox" checked={v.active} onChange={(e) => setV((x) => ({ ...x, active: e.target.checked }))} style={{ width: 20, height: 20 }} />
@@ -175,11 +174,12 @@ function RewardForm({ reward, onBack, onSaved }: { reward: AdminRewardRow | null
       {reward ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           {reward.image ? <img src={reward.image} alt={`ภาพ ${reward.name_th}`} style={{ width: 56, height: 56, objectFit: 'contain', borderRadius: 8, border: `1px solid ${C.line}` }} /> : null}
-          <label style={{ ...btnOutline, display: 'inline-flex', alignItems: 'center', boxSizing: 'border-box', cursor: 'pointer', fontFamily: HEAD }}>
-            {image.isPending ? 'กำลังอัปโหลด…' : reward.image ? 'เปลี่ยนภาพ' : 'อัปโหลดภาพ'}
+          <label aria-busy={image.isPending} style={{ ...btnOutline, display: 'inline-flex', alignItems: 'center', boxSizing: 'border-box', cursor: image.isPending ? 'default' : 'pointer', opacity: image.isPending ? 0.6 : 1, fontFamily: HEAD }}>
+            {reward.image ? 'เปลี่ยนภาพ' : 'อัปโหลดภาพ'}
             <input
               type="file"
               accept="image/jpeg,image/png,image/webp"
+              disabled={image.isPending}
               style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }}
               onChange={(e) => {
                 const f = e.target.files?.[0];
@@ -193,7 +193,7 @@ function RewardForm({ reward, onBack, onSaved }: { reward: AdminRewardRow | null
               ลบภาพ
             </button>
           ) : null}
-          <span style={{ fontSize: 13, color: C.muted }}>JPEG / PNG / WebP ไม่เกิน 5 MB · ไม่มีภาพ = ใช้ไอคอน</span>
+          <span style={{ fontSize: 13, color: C.muted }}>JPEG / PNG / WebP ไม่เกิน 5 MB ไม่มีภาพ = ใช้ไอคอน</span>
         </div>
       ) : null}
       <ErrorLine error={error || (m.error ? shopErrorText(m.error) : image.error ? shopErrorText(image.error) : null)} />

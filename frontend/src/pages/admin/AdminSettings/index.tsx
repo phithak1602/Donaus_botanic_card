@@ -30,6 +30,7 @@ import { isApiError } from '@/api/client';
 import { AdminShell, ErrorLine, useSessionExpired } from '../_shared/AdminShell';
 import { ConfirmDialog } from '../_shared/Dialog';
 import { Toast, useToast } from '../_shared/Toast';
+import Choice from '../_shared/Choice';
 import { C, HEAD, btnOutline, errorText, field } from '../_shared/ui';
 import { fmt, money } from '../AdminFinance/format';
 import { DifficultyDialog, DifficultyTable, MODE_TH } from './Difficulty';
@@ -166,7 +167,7 @@ function SettingsPage() {
     setNoteText('');
     setAtkEdit(false);
     if (failed.length) showToast('err', `บันทึกค่าเกมแล้ว แต่ของรางวัล ${failed.length} รายการยังไม่ถูกบันทึก ลองเผยแพร่อีกครั้ง`);
-    else showToast('ok', 'เผยแพร่แล้ว · มีผลกับรอบที่ซื้อจากนี้');
+    else showToast('ok', 'เผยแพร่แล้ว มีผลกับรอบที่ซื้อจากนี้');
   };
 
   const prices = v<Prices>('prices');
@@ -363,7 +364,7 @@ function SettingsPage() {
       <Section
         title="ค่าความยากของมินิเกม"
         labelId="set-diff"
-        right={<span style={{ fontSize: 13.5, color: C.danger, fontWeight: 600 }}>ร่างแรก · ต้องปรับหลังทดสอบเล่น</span>}
+        right={<span style={{ fontSize: 13.5, color: C.danger, fontWeight: 600 }}>ร่างแรก ต้องปรับหลังทดสอบเล่น</span>}
       >
         <DifficultyTable
           table={difficulty}
@@ -394,7 +395,7 @@ function SettingsPage() {
         title="เผยแพร่การเปลี่ยนแปลง"
         body={
           <>
-            <div>เปลี่ยน {count} รายการ · มีผลกับรอบที่ซื้อจากนี้ (รอบที่เล่นอยู่ใช้ค่าเดิม)</div>
+            <div>เปลี่ยน {count} รายการ มีผลกับรอบที่ซื้อจากนี้ (รอบที่เล่นอยู่ใช้ค่าเดิม)</div>
             <ul style={{ margin: '6px 0', paddingLeft: 20 }}>
               {dirtyKeys.map((k) => (
                 <li key={k}>{KEY_TH[k] ?? k}</li>
@@ -449,8 +450,8 @@ const card: CSSProperties = { ...panel, display: 'flex', flexDirection: 'column'
 
 function PricesCard({ prices, groups, onChange }: { prices: Prices; groups: GroupSizes | undefined; onChange: (p: Prices) => void }) {
   const rows: [keyof Prices, string][] = [
-    ['solo_adult', 'คนเดียว · ผู้ใหญ่'],
-    ['solo_child', 'คนเดียว · เด็ก'],
+    ['solo_adult', 'คนเดียว ผู้ใหญ่'],
+    ['solo_child', 'คนเดียว เด็ก'],
     ['team', 'ทีม'],
     ['school', 'โรงเรียน'],
   ];
@@ -467,7 +468,7 @@ function PricesCard({ prices, groups, onChange }: { prices: Prices; groups: Grou
       ))}
       {groups ? (
         <div style={{ ...note, lineHeight: '20px' }}>
-          ทีม {groups.team.min}–{groups.team.max ?? 'ไม่จำกัด'} คน · โรงเรียนขั้นต่ำ {groups.school.min} คน · เด็กต่ำกว่า 15 ปี
+          ทีม {groups.team.min}–{groups.team.max ?? 'ไม่จำกัด'} คน โรงเรียนขั้นต่ำ {groups.school.min} คน เด็กต่ำกว่า 15 ปี
         </div>
       ) : null}
     </section>
@@ -495,30 +496,25 @@ function LanguagesCard({ lang, onChange }: { lang: Languages; onChange: (l: Lang
       </div>
       <label style={rowLabel}>
         ภาษาเริ่มต้น
-        <select
+        <Choice<Lang | 'auto'>
+          label="ภาษาเริ่มต้น"
           value={lang.auto_detect ? 'auto' : lang.default}
-          onChange={(e) => onChange(e.target.value === 'auto' ? { ...lang, auto_detect: true } : { ...lang, auto_detect: false, default: e.target.value as Lang })}
+          onChange={(v) => onChange(v === 'auto' ? { ...lang, auto_detect: true } : { ...lang, auto_detect: false, default: v })}
           style={select}
-        >
-          <option value="auto">ตามภาษาเครื่อง</option>
-          {lang.enabled.map((l) => (
-            <option key={l} value={l}>
-              {LANG_TH[l]}
-            </option>
-          ))}
-        </select>
+          options={[{ value: 'auto', label: 'ตามภาษาเครื่อง' }, ...lang.enabled.map((l) => ({ value: l, label: LANG_TH[l] }))]}
+        />
       </label>
       <label style={rowLabel}>
         ภาษาสำรองเมื่อยังไม่แปล
-        <select value={lang.fallback} onChange={(e) => onChange({ ...lang, fallback: e.target.value as Lang })} style={select}>
-          {(['en', 'th', 'zh'] as Lang[]).filter((l) => lang.enabled.includes(l)).map((l) => (
-            <option key={l} value={l}>
-              {LANG_TH[l]}
-            </option>
-          ))}
-        </select>
+        <Choice<Lang>
+          label="ภาษาสำรองเมื่อยังไม่แปล"
+          value={lang.fallback}
+          onChange={(fallback) => onChange({ ...lang, fallback })}
+          style={select}
+          options={(['en', 'th', 'zh'] as Lang[]).filter((l) => lang.enabled.includes(l)).map((l) => ({ value: l, label: LANG_TH[l] }))}
+        />
       </label>
-      <div style={note}>ภาษาไทยปิดไม่ได้ · ผู้เล่นเปลี่ยนภาษาเองได้ที่หน้าแรกและหน้าตั้งค่า</div>
+      <div style={note}>ภาษาไทยปิดไม่ได้ ผู้เล่นเปลี่ยนภาษาเองได้ที่หน้าแรกและหน้าตั้งค่า</div>
     </section>
   );
 }
@@ -568,7 +564,7 @@ function GpCard({
         <NumField label="ส่วนลดสูงสุดต่อบิล (%)" value={redeem.max_bill_pct} onChange={(n) => onRedeem({ ...redeem, max_bill_pct: n ?? NaN })} style={bigBox} />
       </label>
       <div
-        title="ประมาณจากการเล่นทั่วไป (ขั้น 7 ทุกสถานี การ์ดสำรวจ 2 ใบ ตอบถูก 7 ข้อ สแกน 5 ป้าย) เทียบราคาผู้ใหญ่ · GDD v0.3 ข้อ 6"
+        title="ประมาณจากการเล่นทั่วไป (ขั้น 7 ทุกสถานี การ์ดสำรวจ 2 ใบ ตอบถูก 7 ข้อ สแกน 5 ป้าย) เทียบราคาผู้ใหญ่ GDD v0.3 ข้อ 6"
         style={{ background: '#F6EDCF', borderRadius: 10, padding: '10px 12px', fontSize: 13.5, lineHeight: 1.5 }}
       >
         {text ?? 'ใส่ตัวเลขให้ครบเพื่อดูค่าประมาณ'}
@@ -741,7 +737,7 @@ function BackOffice({
         </label>
       </div>
       {park ? <ParkHoursRow park={park} onChange={onPark} /> : null}
-      <div style={{ ...note, marginTop: 10 }}>ค่าอื่น (ขนาดกลุ่ม การดวล ฯลฯ) แก้ผ่าน API ของผู้ดูแลระบบ · ทุกการเปลี่ยนลงประวัติด้านล่าง</div>
+      <div style={{ ...note, marginTop: 10 }}>ค่าอื่น (ขนาดกลุ่ม การดวล ฯลฯ) แก้ผ่าน API ของผู้ดูแลระบบ ทุกการเปลี่ยนลงประวัติด้านล่าง</div>
     </Section>
   );
 }
@@ -778,7 +774,7 @@ function ParkHoursRow({ park, onChange }: { park: ParkHours; onChange: (h: ParkH
       {time('ปิด', 'close')}
       <span style={{ ...note, flexBasis: '100%' }}>
         {allDay
-          ? 'ซื้อรอบได้ทุกเวลา รอบเล่นและรหัสกลุ่มหมดอายุเที่ยงคืน (เวลาไทย) · เอาติ๊กออกเพื่อกลับไปใช้เวลาเปิด–ปิด'
+          ? 'ซื้อรอบได้ทุกเวลา รอบเล่นและรหัสกลุ่มหมดอายุเที่ยงคืน (เวลาไทย) เอาติ๊กออกเพื่อกลับไปใช้เวลาเปิด–ปิด'
           : 'หลังเวลาปิดซื้อรอบไม่ได้ รอบเล่นและรหัสกลุ่มหมดอายุเมื่อสวนปิด'}
       </span>
       {bad ? <span role="alert" style={{ flexBasis: '100%', fontSize: 13, fontWeight: 600, color: C.danger }}>เวลาเปิดต้องก่อนเวลาปิด</span> : null}

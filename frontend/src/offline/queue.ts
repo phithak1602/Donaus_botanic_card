@@ -1,10 +1,13 @@
 // Offline queue (docs/03 · "ถ้าออฟไลน์ตอนจบเกม"): game results are stored in IndexedDB and sent when online.
 // Each entry carries a client id so the server can ignore a duplicate if a send succeeded but the reply was lost.
 import { openDB, type IDBPDatabase } from 'idb';
+import type { Me } from '@bcq/shared';
+import { queryClient } from '@/app/queryClient';
 
 export interface QueuedPlay {
   id: string; // client_play_id (uuid)
   path: string; // '/plays' or '/explore/:spot/plays'
+  user_id?: number;
   body: Record<string, unknown>;
   created_at: number;
   tries: number;
@@ -25,13 +28,17 @@ const db = () =>
     },
   }));
 
+export const currentPlayerId = (): number | undefined => queryClient.getQueryData<Me | null>(['me'])?.id;
+
+export const belongsTo = (item: QueuedPlay, playerId: number | undefined) => item.user_id === undefined || item.user_id === playerId;
+
 export const newClientId = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 
-export async function enqueuePlay(path: string, body: Record<string, unknown>, id = newClientId()): Promise<QueuedPlay> {
-  const item: QueuedPlay = { id, path, body: { ...body, client_play_id: id }, created_at: Date.now(), tries: 0 };
+export async function enqueuePlay(path: string, body: Record<string, unknown>, id = newClientId(), userId = currentPlayerId()): Promise<QueuedPlay> {
+  const item: QueuedPlay = { id, path, body: { ...body, client_play_id: id }, created_at: Date.now(), tries: 0, user_id: userId };
   await (await db()).put(STORE, item);
   notify();
   return item;

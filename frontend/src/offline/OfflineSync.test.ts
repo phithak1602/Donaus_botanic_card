@@ -3,6 +3,7 @@ import type { QueuedPlay } from './queue';
 
 const store = new Map<string, QueuedPlay>();
 const post = vi.fn();
+let player: number | undefined = 7;
 
 vi.mock('@/api/client', async () => {
   class ApiError extends Error {
@@ -21,6 +22,8 @@ vi.mock('./queue', () => ({
   updateQueued: async (p: QueuedPlay) => void store.set(p.id, p),
   removeQueued: async (id: string) => void store.delete(id),
   onQueueChange: () => () => undefined,
+  currentPlayerId: () => player,
+  belongsTo: (p: QueuedPlay, id: number | undefined) => p.user_id === undefined || p.user_id === id,
 }));
 
 const { flushQueue, backoffMs } = await import('./OfflineSync');
@@ -32,6 +35,25 @@ describe('flushQueue', () => {
   beforeEach(() => {
     store.clear();
     post.mockReset();
+    player = 7;
+  });
+
+  it("sends only the signed-in player's plays and keeps another player's queued", async () => {
+    store.set('mine', { ...item('mine', 1), user_id: 7 });
+    store.set('theirs', { ...item('theirs', 2), user_id: 8 });
+    store.set('old', item('old', 3));
+    post.mockResolvedValue({ play_id: 1 });
+    expect(await flushQueue()).toBe(2);
+    expect(post.mock.calls.map((c) => (c[1] as { client_play_id: string }).client_play_id)).toEqual(['mine', 'old']);
+    expect(store.get('theirs')?.result).toBeUndefined();
+    expect(store.get('theirs')?.tries).toBe(0);
+  });
+
+  it('keeps every tagged play queued while nobody is signed in', async () => {
+    player = undefined;
+    store.set('mine', { ...item('mine', 1), user_id: 7 });
+    expect(await flushQueue()).toBe(0);
+    expect(post).not.toHaveBeenCalled();
   });
 
   it('stores the answer of a play that went through', async () => {

@@ -39,8 +39,8 @@ export function monthTh(month: string): string {
   return m ? `${MONTHS[Number(m[2]) - 1]} ${Number(m[1]) + 543}` : month;
 }
 
-/** 9860 → '9,860 ฿' (satang shown only when there are some) */
-export const baht = (n: number) => `${n.toLocaleString('en-US', { maximumFractionDigits: 2 })} ฿`;
+/** 9860 → '9,860.00 ฿' */
+export const baht = (n: number) => `${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ฿`;
 
 /** Thai message for an AdminShops API error. */
 export function shopErrorText(e: unknown): string {

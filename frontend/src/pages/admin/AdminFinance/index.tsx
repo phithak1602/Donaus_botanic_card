@@ -4,7 +4,7 @@
 // opens the refund form: full or unused seats), refunds (to do + done), names on the boards (reported, decided in
 // AdminReview) · aside: player search by phone / nickname (masked phone) + manual GP change with a reason.
 // Reports never count pending orders as sales (server).
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { AdminCsvType, AdminOrderRow, FinanceRange, OrderFilter } from '@bcq/shared';
 import {
@@ -19,7 +19,7 @@ import {
 import { AdminShell, ErrorLine, useSessionExpired } from '../_shared/AdminShell';
 import { Toast, useToast } from '../_shared/Toast';
 import { C, HEAD, SANS, btnOutline, field } from '../_shared/ui';
-import { METHOD_TH, STATUS_PILL, bkkDate, bkkTime, buyerName, fmt, orderKind } from './format';
+import { METHOD_TH, STATUS_PILL, bkkDate, bkkDateTime, buyerName, fmt, money, orderKind } from './format';
 import { OrderDialog, RefundDialog } from './OrderDialogs';
 import { PlayerPanel } from './PlayerPanel';
 
@@ -42,6 +42,10 @@ const PERIOD_LABEL: Record<Period, [menu: string, kpi: string]> = {
   month: ['เดือนนี้', 'เดือนนี้'],
 };
 
+const PERIOD_MENU = Object.fromEntries(Object.entries(PERIOD_LABEL).map(([k, v]) => [k, v[0]])) as Record<Period, string>;
+const asPeriod = (v: string | null): Period => (v != null && v in PERIOD_LABEL ? (v as Period) : 'today');
+const asFilter = (v: string | null): OrderFilter => (v != null && v in FILTER_LABEL ? (v as OrderFilter) : 'all');
+
 function addDays(ymd: string, n: number) {
   const [y, m, d] = ymd.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
@@ -63,16 +67,44 @@ const smallBtn: CSSProperties = { ...btnOutline, height: 32, fontSize: 13 };
 function Finance() {
   const [params, setParams] = useSearchParams();
   const tab: Tab = params.get('tab') === 'refunds' ? 'refunds' : params.get('tab') === 'names' ? 'names' : 'orders';
-  const setTab = (t: Tab) => setParams(t === 'orders' ? {} : { tab: t }, { replace: true });
-  const [period, setPeriod] = useState<Period>('today');
+  const setFilters = useCallback(
+    (next: Record<string, string | null>) =>
+      setParams(
+        (prev) => {
+          const out = new URLSearchParams(prev);
+          for (const [k, v] of Object.entries(next)) {
+            if (v == null || v === '') out.delete(k);
+            else out.set(k, v);
+          }
+          return out;
+        },
+        { replace: true },
+      ),
+    [setParams],
+  );
+  const setTab = (t: Tab) => {
+    setText('');
+    setFilters({ tab: t === 'orders' ? null : t, status: null, q: null, page: null });
+  };
+  const period = asPeriod(params.get('period'));
+  const setPeriod = (p: Period) => setFilters({ period: p === 'today' ? null : p, page: null });
   const range = useMemo(() => rangeOf(period), [period]);
   const summary = useFinanceSummary(range);
   useSessionExpired(summary.error);
   const [toast, showToast, clearToast] = useToast();
   const [openId, setOpenId] = useState<number | null>(null);
   const [refundFor, setRefundFor] = useState<AdminOrderRow | null>(null);
-  const [status, setStatus] = useState<OrderFilter>('all');
-  const [text, setText] = useState('');
+  const status = asFilter(params.get('status'));
+  const setStatus = (f: OrderFilter) => setFilters({ status: f === 'all' ? null : f, page: null });
+  const q = params.get('q') ?? '';
+  const page = Math.max(1, Math.floor(Number(params.get('page'))) || 1);
+  const [text, setText] = useState(q);
+  useEffect(() => {
+    const t = setTimeout(() => {
+      if (text.trim() !== q) setFilters({ q: text.trim() || null, page: null });
+    }, 300);
+    return () => clearTimeout(t);
+  }, [text, q, setFilters]);
 
   const s = summary.data;
   const kpiLabel = PERIOD_LABEL[period][1];
@@ -80,9 +112,9 @@ function Finance() {
 
   const kpis: [string, string, string][] = s
     ? [
-        [`ยอดขาย${kpiLabel}`, `${fmt(s.sales.amount)} ฿`, `${fmt(s.sales.seats)} รอบ`],
-        ['คืนเงิน', `${fmt(s.refunds.count)} รายการ`, `${fmt(s.refunds.amount)} ฿`],
-        ['ส่วนลดที่ร้านใช้', `${fmt(s.discounts.baht)} ฿`, `${fmt(s.discounts.gp)} GP`],
+        [`ยอดขาย${kpiLabel}`, `${money(s.sales.amount)} ฿`, `${fmt(s.sales.seats)} รอบ`],
+        ['คืนเงิน', `${fmt(s.refunds.count)} รายการ`, `${money(s.refunds.amount)} ฿`],
+        ['ส่วนลดที่ร้านใช้', `${money(s.discounts.baht)} ฿`, `${fmt(s.discounts.gp)} GP`],
         [
           'รอชำระ',
           `${fmt(s.awaiting.count)} รายการ`,
@@ -98,7 +130,7 @@ function Finance() {
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
         <h1 style={{ margin: 0, fontFamily: HEAD, fontWeight: 600, fontSize: 26, lineHeight: '42px' }}>การเงินและผู้เล่น</h1>
         <div style={{ display: 'flex', gap: 8 }}>
-          <PeriodMenu value={period} onChange={setPeriod} />
+          <MenuSelect value={period} options={PERIOD_MENU} onChange={setPeriod} label="ช่วงเวลา" />
           <a href={csvUrl(csvType, range)} download style={headBtn} title={tab === 'refunds' ? 'ส่งออกรายการคืนเงินของช่วงนี้' : 'ส่งออกคำสั่งซื้อของช่วงนี้'}>
             ส่งออก CSV
           </a>
@@ -153,18 +185,12 @@ function Finance() {
                   aria-label="ค้นหาคำสั่งซื้อ"
                   style={{ ...field, width: 220 }}
                 />
-                <select value={status} onChange={(e) => setStatus(e.target.value as OrderFilter)} aria-label="สถานะคำสั่งซื้อ" style={{ ...field, width: 130 }}>
-                  {(Object.keys(FILTER_LABEL) as OrderFilter[]).map((f) => (
-                    <option key={f} value={f}>
-                      {FILTER_LABEL[f]}
-                    </option>
-                  ))}
-                </select>
+                <MenuSelect value={status} options={FILTER_LABEL} onChange={setStatus} label="สถานะคำสั่งซื้อ" width={130} />
               </div>
             ) : null}
           </div>
           {tab === 'orders' ? (
-            <Orders key={`${status}-${period}`} range={range} status={status} text={text} onOpen={setOpenId} onRefund={setRefundFor} />
+            <Orders range={range} status={status} q={q} page={page} onPage={(p) => setFilters({ page: p > 1 ? String(p) : null })} onOpen={setOpenId} onRefund={setRefundFor} />
           ) : tab === 'refunds' ? (
             <Refunds range={range} onOpen={setOpenId} onRefund={setRefundFor} />
           ) : (
@@ -192,7 +218,7 @@ function Finance() {
   );
 }
 
-function PeriodMenu({ value, onChange }: { value: Period; onChange: (p: Period) => void }) {
+function MenuSelect<T extends string>({ value, options, onChange, label, width }: { value: T; options: Record<T, string>; onChange: (v: T) => void; label: string; width?: number }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -200,18 +226,26 @@ function PeriodMenu({ value, onChange }: { value: Period; onChange: (p: Period) 
     const close = (e: MouseEvent) => {
       if (!ref.current?.contains(e.target as Node)) setOpen(false);
     };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
     document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', esc);
+    };
   }, [open]);
   return (
     <div ref={ref} style={{ position: 'relative' }}>
-      <button type="button" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((o) => !o)} style={headBtn}>
-        {PERIOD_LABEL[value][0]} ▾
+      <button type="button" aria-haspopup="listbox" aria-expanded={open} aria-label={`${label}: ${options[value]}`} onClick={() => setOpen((o) => !o)} style={{ ...headBtn, width, justifyContent: 'space-between', gap: 6 }}>
+        <span>{options[value]}</span>
+        <span aria-hidden="true">▾</span>
       </button>
       {open ? (
         <ul
           role="listbox"
-          aria-label="ช่วงเวลา"
+          aria-label={label}
           style={{
             position: 'absolute',
             right: 0,
@@ -226,7 +260,7 @@ function PeriodMenu({ value, onChange }: { value: Period; onChange: (p: Period) 
             minWidth: 160,
           }}
         >
-          {(Object.keys(PERIOD_LABEL) as Period[]).map((p) => (
+          {(Object.keys(options) as T[]).map((p) => (
             <li key={p}>
               <button
                 type="button"
@@ -249,7 +283,7 @@ function PeriodMenu({ value, onChange }: { value: Period; onChange: (p: Period) 
                   color: C.ink,
                 }}
               >
-                {PERIOD_LABEL[p][0]}
+                {options[p]}
               </button>
             </li>
           ))}
@@ -288,7 +322,7 @@ function OrderTable({
       <table style={{ width: '100%', minWidth: 640, borderCollapse: 'collapse', fontSize: 14, lineHeight: '16px' }}>
         <thead>
           <tr style={{ textAlign: 'left', color: C.muted, fontSize: 13, borderBottom: `1px solid ${C.line}` }}>
-            <th style={th}>เวลา</th>
+            <th style={th}>วันที่ เวลา</th>
             <th style={th}>ผู้ซื้อ</th>
             <th style={th}>ประเภท</th>
             <th style={th}>ยอด</th>
@@ -302,8 +336,8 @@ function OrderTable({
         <tbody>
           {rows.map((o) => (
             <tr key={o.id} style={{ borderBottom: `1px solid ${C.rowLine}`, height: 37 }}>
-              <td style={{ padding: '10px 6px' }} title={bkkDate(o.created_at)}>
-                {bkkTime(o.created_at)}
+              <td style={{ padding: '10px 6px' }}>
+                {bkkDateTime(o.created_at)}
               </td>
               <td>
                 <button
@@ -317,7 +351,7 @@ function OrderTable({
               </td>
               <td>{orderKind(o)}</td>
               <td style={{ fontWeight: 600 }}>
-                {fmt(o.amount)} ฿
+                {money(o.amount)} ฿
                 {o.refunded_amount > 0 && o.status === 'partially_refunded' ? (
                   <span style={{ fontWeight: 400, color: C.muted, fontSize: 12.5 }}> (คืน {fmt(o.refunded_amount)})</span>
                 ) : null}
@@ -359,26 +393,20 @@ const FILTER_LABEL: Record<OrderFilter, string> = {
 function Orders({
   range,
   status,
-  text,
+  q,
+  page,
+  onPage,
   onOpen,
   onRefund,
 }: {
   range: Partial<FinanceRange>;
   status: OrderFilter;
-  text: string;
+  q: string;
+  page: number;
+  onPage: (p: number) => void;
   onOpen: (id: number) => void;
   onRefund: (o: AdminOrderRow) => void;
 }) {
-  // keyed by status + period in the parent: a new filter starts again at page 1
-  const [q, setQ] = useState(text.trim());
-  const [page, setPage] = useState(1);
-  useEffect(() => {
-    const t = setTimeout(() => {
-      setQ(text.trim());
-      setPage(1);
-    }, 300);
-    return () => clearTimeout(t);
-  }, [text]);
   const list = useAdminOrders({ ...range, status, q, page });
   useSessionExpired(list.error);
   const pages = list.data ? Math.max(1, Math.ceil(list.data.total / list.data.per_page)) : 1;
@@ -393,13 +421,13 @@ function Orders({
       />
       {pages > 1 ? (
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'flex-end', marginTop: 10, fontSize: 14 }}>
-          <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} style={smallBtn}>
+          <button type="button" disabled={page <= 1} onClick={() => onPage(page - 1)} style={smallBtn}>
             ‹ ก่อนหน้า
           </button>
           <span>
             หน้า {page}/{pages} · {fmt(list.data?.total)} รายการ
           </span>
-          <button type="button" disabled={page >= pages} onClick={() => setPage((p) => p + 1)} style={smallBtn}>
+          <button type="button" disabled={page >= pages} onClick={() => onPage(page + 1)} style={smallBtn}>
             ถัดไป ›
           </button>
         </div>
@@ -430,7 +458,7 @@ function Refunds({ range, onOpen, onRefund }: { range: Partial<FinanceRange>; on
                 style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, border: `1px solid ${C.line}`, borderRadius: 10, padding: '8px 10px', fontSize: 14 }}
               >
                 <button type="button" onClick={() => onOpen(c.order.id)} style={{ border: 0, padding: 0, background: 'none', font: 'inherit', color: 'inherit', textAlign: 'left' }}>
-                  <b style={{ fontFamily: HEAD, fontWeight: 600 }}>{buyerName(c.order)}</b> · {orderKind(c.order)} · {fmt(c.order.amount)} ฿ ·{' '}
+                  <b style={{ fontFamily: HEAD, fontWeight: 600 }}>{buyerName(c.order)}</b> · {orderKind(c.order)} · {money(c.order.amount)} ฿ ·{' '}
                   <span style={{ color: C.danger }}>{WHY_TH[c.why]}</span>
                 </button>
                 <button type="button" onClick={() => onRefund(c.order)} style={smallBtn}>
@@ -450,7 +478,7 @@ function Refunds({ range, onOpen, onRefund }: { range: Partial<FinanceRange>; on
           <table style={{ width: '100%', minWidth: 640, borderCollapse: 'collapse', fontSize: 14 }}>
             <thead>
               <tr style={{ textAlign: 'left', color: C.muted, fontSize: 13, borderBottom: `1px solid ${C.line}` }}>
-                <th style={th}>เวลา</th>
+                <th style={th}>วันที่ เวลา</th>
                 <th style={th}>คำสั่งซื้อ</th>
                 <th style={th}>แบบ</th>
                 <th style={th}>ยอด</th>
@@ -461,7 +489,7 @@ function Refunds({ range, onOpen, onRefund }: { range: Partial<FinanceRange>; on
             <tbody>
               {(done.data?.rows ?? []).map((f) => (
                 <tr key={f.id} style={{ borderBottom: `1px solid ${C.rowLine}` }}>
-                  <td style={{ padding: '10px 6px' }}>{bkkTime(f.created_at)}</td>
+                  <td style={{ padding: '10px 6px' }}>{bkkDateTime(f.created_at)}</td>
                   <td>
                     <button type="button" onClick={() => onOpen(f.order_id)} style={{ border: 0, padding: 0, background: 'none', font: 'inherit', color: 'inherit', textAlign: 'left' }}>
                       {f.buyer_nickname} · {f.order_code}
@@ -472,7 +500,7 @@ function Refunds({ range, onOpen, onRefund }: { range: Partial<FinanceRange>; on
                     {f.outage ? ' · ระบบล่ม' : ''}
                   </td>
                   <td style={{ fontWeight: 600 }}>
-                    {fmt(f.amount)} ฿{f.gp_reversed ? <span style={{ fontWeight: 400, color: C.muted }}> · {fmt(f.gp_reversed)} GP</span> : null}
+                    {money(f.amount)} ฿{f.gp_reversed ? <span style={{ fontWeight: 400, color: C.muted }}> · {fmt(f.gp_reversed)} GP</span> : null}
                   </td>
                   <td style={{ maxWidth: 220 }}>{f.reason}</td>
                   <td>{f.staff_name}</td>

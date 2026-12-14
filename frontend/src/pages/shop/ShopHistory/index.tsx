@@ -7,7 +7,7 @@ import { useSearchParams } from 'react-router';
 import type { ShopHistoryRow } from '@bcq/shared';
 import { shopHistoryCsvUrl, useShopHistory } from '@/api/shop';
 import { RequireShop, useShopSessionExpired } from '../_shared/RequireShop';
-import { BackHeader, C, HEAD, HitArea, bkkTime, bkkToday, errorText, num, pageStyle, thaiDay, useShopPage } from '../_shared/ui';
+import { BackHeader, C, HEAD, HitArea, bkkTime, bkkToday, errorText, money, num, pageStyle, thaiDay, useShopPage } from '../_shared/ui';
 
 export default function ShopHistoryPage() {
   useShopPage('ประวัติรายการ');
@@ -84,7 +84,7 @@ function ShopHistory() {
         </div>
         <div style={{ background: C.cream, borderRadius: 14, padding: 12 }}>
           <div style={{ fontSize: 13, lineHeight: '20px', color: C.label }}>ส่วนลดรวม</div>
-          <div style={{ fontFamily: HEAD, fontWeight: 600, fontSize: 24, lineHeight: '39px' }}>{h.data ? `${num(h.data.totals.discount_baht)} ฿` : '–'}</div>
+          <div style={{ fontFamily: HEAD, fontWeight: 600, fontSize: 24, lineHeight: '39px' }}>{h.data ? `${money(h.data.totals.discount_baht)} ฿` : '–'}</div>
         </div>
       </div>
 
@@ -132,7 +132,7 @@ function ShopHistory() {
 function Row({ r }: { r: ShopHistoryRow }) {
   const sub =
     r.kind === 'discount'
-      ? `บิล ${num(r.bill_amount ?? 0)} บาท ใช้ ${num(r.gp_used)} GP โดย ${r.staff_name}`
+      ? `บิล ${money(r.bill_amount ?? 0)} บาท ใช้ ${num(r.gp_used)} GP โดย ${r.staff_name}`
       : `${r.reward_name ?? 'ของรางวัล'} ใช้ ${num(r.gp_used)} GP โดย ${r.staff_name}`;
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 2px', borderBottom: `1px solid ${C.rowLine}`, fontSize: 14, flexShrink: 0 }}>
@@ -142,7 +142,7 @@ function Row({ r }: { r: ShopHistoryRow }) {
         <span style={{ display: 'block', fontSize: 12.5, lineHeight: '19px', color: C.muted }}>{sub}</span>
       </span>
       <span style={{ fontFamily: HEAD, fontWeight: 600, color: C.green, flexShrink: 0 }}>
-        {r.kind === 'discount' ? `−${num(r.discount_baht ?? 0)} ฿` : 'ของรางวัล'}
+        {r.kind === 'discount' ? `−${money(r.discount_baht ?? 0)} ฿` : 'ของรางวัล'}
       </span>
     </div>
   );

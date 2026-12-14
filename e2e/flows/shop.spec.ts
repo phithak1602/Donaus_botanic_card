@@ -73,7 +73,7 @@ test('shop: sign in → type the short code → bill → confirm → GP deducted
   await expect(page).toHaveURL(/\/shop\/scan$/);
   await expect(page.getByRole('heading', { name: SHOP_NAME })).toBeVisible();
   await expect(page.getByText(`พนักงาน: ${STAFF_NAME}`)).toBeVisible();
-  await expect(page.getByRole('region', { name: 'รายการวันนี้' })).toContainText('0 รายการ ลด 0 บาท');
+  await expect(page.getByRole('region', { name: 'รายการวันนี้' })).toContainText('0 รายการ ลด 0.00 บาท');
 
   // ── an unknown code → ShopError "not found"
   const box = page.getByRole('textbox', { name: 'กรอกรหัสแลกแทนการสแกน' });
@@ -90,19 +90,19 @@ test('shop: sign in → type the short code → bill → confirm → GP deducted
   await expect(page).toHaveURL(new RegExp(`/shop/confirm/${code}$`));
   await expect(page.getByRole('heading', { name: 'ยืนยันส่วนลด' })).toBeVisible();
   await expect(page.getByText(nickname, { exact: true })).toBeVisible();
-  await expect(page.getByText('ใช้ 1,500 GP ลดได้สูงสุด 30 บาท')).toBeVisible();
+  await expect(page.getByText('ใช้ 1,500 GP ลดได้สูงสุด 30.00 บาท')).toBeVisible();
   await expect(page.getByText(/QR ถูกต้อง ใช้ได้อีก [0-5]:\d\d/)).toBeVisible();
   const confirm = page.getByRole('button', { name: 'ยืนยันและหัก GP' });
   await expect(confirm).toBeDisabled();
 
   // bill 45 ฿ → at most half = 22 ฿ → 1,100 GP used, 400 GP stay with the player, pays 23 ฿
   await page.getByLabel('ยอดบิลก่อนลด (บาท)').fill('45');
-  await expect(page.getByText('−22 บาท')).toBeVisible();
-  await expect(page.getByText('23 บาท', { exact: true })).toBeVisible();
+  await expect(page.getByText('−22.00 บาท')).toBeVisible();
+  await expect(page.getByText('23.00 บาท', { exact: true })).toBeVisible();
   await expect(page.getByText('หัก 1,100 GP คืนลูกค้า 400 GP')).toBeVisible();
   // a bill under the minimum exchange (500 GP = 10 ฿ → bill ≥ 20 ฿) cannot be confirmed
   await page.getByLabel('ยอดบิลก่อนลด (บาท)').fill('15');
-  await expect(page.getByText(/ส่วนลดต้องอย่างน้อย 10 บาท/)).toBeVisible();
+  await expect(page.getByText(/ส่วนลดต้องอย่างน้อย 10.00 บาท/)).toBeVisible();
   await expect(confirm).toBeDisabled();
   await page.getByLabel('ยอดบิลก่อนลด (บาท)').fill('45');
 
@@ -126,7 +126,7 @@ test('shop: sign in → type the short code → bill → confirm → GP deducted
   await page.getByRole('link', { name: 'สแกนลูกค้าถัดไป' }).click();
   await expect(page).toHaveURL(/\/shop\/scan$/);
   const today = page.getByRole('region', { name: 'รายการวันนี้' });
-  await expect(today).toContainText('1 รายการ ลด 22 บาท');
+  await expect(today).toContainText('1 รายการ ลด 22.00 บาท');
   await expect(today).toContainText(` ${nickname}`);
   await box.fill(code);
   await page.getByRole('button', { name: 'ตรวจรหัส' }).click();
@@ -136,8 +136,8 @@ test('shop: sign in → type the short code → bill → confirm → GP deducted
   // ── history of today + its CSV
   await page.goto('/shop/history');
   await expect(page.getByRole('heading', { name: 'ประวัติวันนี้' })).toBeVisible();
-  await expect(page.getByText(`บิล 45 บาท ใช้ 1,100 GP โดย ${STAFF_NAME}`)).toBeVisible();
-  await expect(page.getByText('−22 ฿')).toBeVisible();
+  await expect(page.getByText(`บิล 45.00 บาท ใช้ 1,100 GP โดย ${STAFF_NAME}`)).toBeVisible();
+  await expect(page.getByText('−22.00 ฿')).toBeVisible();
   const csvHref = await page.getByRole('link', { name: 'ส่งออก CSV' }).getAttribute('href');
   expect(csvHref).toMatch(/\/api\/shop\/history\.csv\?date=\d{4}-\d{2}-\d{2}$/);
   const csv = await page.request.get(csvHref!);

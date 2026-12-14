@@ -4,10 +4,17 @@ import type { AdminOrderRow, OrderStatus, PayMethod } from '@bcq/shared';
 /** 38160 → "38,160" (the design writes numbers with a thousands comma) */
 export const fmt = (n: number | null | undefined) => (n == null ? '–' : Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }));
 
+export const money = (n: number | null | undefined) => (n == null ? '–' : Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+
 const TZ = 'Asia/Bangkok';
 /** ISO → "14:35" Bangkok */
 export const bkkTime = (iso: string) =>
   new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso));
+const MONTHS_TH = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+export const bkkDateTime = (iso: string) => {
+  const [y, m, d] = bkkDate(iso).split('-').map(Number);
+  return `${d} ${MONTHS_TH[m - 1]} ${y + 543} ${bkkTime(iso)}`;
+};
 /** ISO → "YYYY-MM-DD" Bangkok */
 export const bkkDate = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(iso));
 

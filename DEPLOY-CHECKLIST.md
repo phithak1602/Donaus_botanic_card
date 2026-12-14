@@ -77,6 +77,30 @@
 - [ ] อัปทุกไฟล์ใน `frontend/dist/` ไป `/var/www/botanic-card-quest/frontend/` · ไม่ต้องลบโฟลเดอร์ uploads
 - [ ] `sw.js`, `config.js`, `index.html`, `/locales/` ส่ง `Cache-Control: no-cache` (มีในไฟล์ตั้งค่าตัวอย่างแล้ว)
 
+## 4.2 nginx: บีบอัดไฟล์และ cache (คนที่มี SSH เข้า server ทำครั้งเดียว)
+
+ตรวจเว็บจริงเมื่อ 14 ธ.ค. 2569 พบว่า nginx บีบอัดแค่ HTML ส่วน JS 465 KB, CSS, `locales/*.json` และ `sw.js` ส่งแบบไม่บีบอัด ผู้เล่นเปิดครั้งแรกโหลดราว 956 KB แทนที่จะเป็นราว 330 KB และ `manifest.webmanifest` ส่งเป็น `application/octet-stream` ไฟล์ `deploy/nginx-site.conf` มีค่าที่ถูกแล้ว ให้คัดลอกเฉพาะส่วนต่อไปนี้ไปใส่ใน server block ของ `botanic.donaus-dev.net` บน server
+
+- [ ] สำรองไฟล์เดิมก่อน: `sudo cp /etc/nginx/sites-available/<ไฟล์ของเว็บนี้> ~/nginx-botanic.bak`
+- [ ] ใส่บล็อก `gzip ...` ทั้ง 6 บรรทัด
+- [ ] ใส่ `location = /manifest.webmanifest { ... }`
+- [ ] `/assets/` ใช้ `public, max-age=31536000, immutable` (ตอนนี้บน server เป็นค่านี้อยู่แล้ว ไม่ต้องแก้ถ้าตรง)
+- [ ] `/assets/images/` ใช้ `public, max-age=3600, must-revalidate` แทน 7 วันที่ server ใช้อยู่ ภาพในโฟลเดอร์นี้ชื่อไม่เปลี่ยนเมื่อแทนที่ (เช่นแผนที่ใหม่) ถ้า cache 7 วัน ผู้เล่นที่ไม่ได้ติดตั้งแอปจะเห็นภาพเก่าไปอีกหนึ่งสัปดาห์
+- [ ] `sudo nginx -t` ต้องขึ้น `syntax is ok` และ `test is successful` ถ้าไม่ผ่าน อย่า reload ให้คืนไฟล์จาก `~/nginx-botanic.bak`
+- [ ] `sudo systemctl reload nginx` (reload ไม่ตัดผู้เล่นที่เชื่อมต่ออยู่)
+- [ ] ตรวจจากเครื่องไหนก็ได้ (เปลี่ยนชื่อไฟล์ JS ตามที่ `index.html` อ้าง):
+  ```bash
+  curl -sI -H 'Accept-Encoding: gzip' https://botanic.donaus-dev.net/assets/index-<hash>.js | grep -iE 'content-encoding|cache-control'
+  # ต้องได้ Content-Encoding: gzip และ Cache-Control: public, max-age=31536000, immutable
+  curl -sI -H 'Accept-Encoding: gzip' https://botanic.donaus-dev.net/locales/th.json | grep -iE 'content-encoding|cache-control'
+  # ต้องได้ Content-Encoding: gzip และ Cache-Control: no-cache
+  curl -sI https://botanic.donaus-dev.net/manifest.webmanifest | grep -i content-type
+  # ต้องได้ application/manifest+json
+  curl -sI https://botanic.donaus-dev.net/assets/images/map_greenhouse.webp | grep -i cache-control
+  # ต้องได้ public, max-age=3600, must-revalidate
+  ```
+- [ ] ย้อนกลับ: `sudo cp ~/nginx-botanic.bak /etc/nginx/sites-available/<ไฟล์ของเว็บนี้> && sudo nginx -t && sudo systemctl reload nginx`
+
 ## 4.1 Deploy อัตโนมัติ (GitHub Actions)
 
 ไฟล์ `.github/workflows/deploy.yml` ทำข้อ 3 (อัปเดต) และข้อ 4 ให้เองทุกครั้งที่ push เข้า `main` (ยกเว้นแก้แค่ไฟล์ `.md`) หรือกด Run workflow ในแท็บ Actions

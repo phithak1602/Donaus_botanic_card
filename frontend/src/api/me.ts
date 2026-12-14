@@ -6,6 +6,7 @@ import type { Lang, LegalDoc, LegalDocId, Me, MyRunsResponse, MyStats, PlayerPre
 import { getPrefs, savePrefs, type Prefs } from '@/app/prefs';
 import { setLang } from '@/i18n';
 import { api, apiUrl, isApiError, useFixtures } from './client';
+import { becomePlayer } from './session';
 
 export const useMyRuns = () =>
   useQuery({ queryKey: ['me', 'runs'], queryFn: () => api.get<MyRunsResponse>('/me/runs') });
@@ -28,8 +29,7 @@ export function useDeleteMe() {
     mutationFn: () => api.del<{ ok: true }>('/me'),
     onSuccess: () => {
       localStorage.removeItem(PENDING_KEY);
-      qc.removeQueries(); // every cached answer belonged to the deleted player
-      qc.setQueryData(['me'], null);
+      becomePlayer(qc, null);
     },
   });
 }

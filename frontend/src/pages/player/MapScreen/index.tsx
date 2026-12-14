@@ -79,9 +79,11 @@ export default function MapScreen() {
   const install = useInstallState();
   const handoff = useHandoffCode();
   useEffect(() => {
-    if (install !== 'ios' || !handoff) return;
+    if (install !== 'ios') return;
     const u = new URL(location.href);
-    u.searchParams.set(HANDOFF_PARAM, handoff);
+    if (handoff) u.searchParams.set(HANDOFF_PARAM, handoff);
+    else if (u.searchParams.has(HANDOFF_PARAM)) u.searchParams.delete(HANDOFF_PARAM);
+    else return;
     history.replaceState(history.state, '', `${u.pathname}${u.search}${u.hash}`);
   }, [install, handoff]);
 

@@ -351,7 +351,8 @@ export async function decidePlay(
       season_id: number;
       play_mode: Mode;
       completed_at: Date | null;
-    }>(conn, 'SELECT id, user_id, season_id, play_mode, completed_at FROM runs WHERE id = ? FOR UPDATE', [head.run_id]);
+      status: string;
+    }>(conn, 'SELECT id, user_id, season_id, play_mode, completed_at, status FROM runs WHERE id = ? FOR UPDATE', [head.run_id]);
     const p = await one<{
       id: number;
       user_id: number;
@@ -432,6 +433,7 @@ export async function decidePlay(
 
     // GP: the play's own GP, then the bonuses no longer due; never below a 0 balance
     await lockUser(conn, userId);
+    const refunded = run.status === 'refunded';
     let room = Math.max(0, await balance(conn, userId));
     let reversed = 0;
     let uncollected = 0;
@@ -443,7 +445,7 @@ export async function decidePlay(
       uncollected += want - got;
       return got;
     };
-    const playBack = take(Math.max(0, Number(p.gp_awarded)));
+    const playBack = refunded ? 0 : take(Math.max(0, Number(p.gp_awarded)));
     if (playBack > 0) {
       await addGp(conn, {
         userId,
@@ -457,7 +459,7 @@ export async function decidePlay(
       });
     }
     const bonusesReversed: ('complete_bonus' | 'perfect_bonus')[] = [];
-    for (const b of due) {
+    for (const b of refunded ? [] : due) {
       const got = take(b.delta);
       // nothing to take (balance 0): no ledger row; the audit row still lists the bonus as no longer due
       if (got > 0) {

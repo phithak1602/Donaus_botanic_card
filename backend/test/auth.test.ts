@@ -280,6 +280,9 @@ describe('sign-in hand-off to the home-screen app (iOS keeps its cookies apart f
     const r = await app2.post('/api/auth/handoff/redeem').send({ code: h.code }).expect(200);
     expect(r.body.player.id).toBe(me.id);
     expect((await app2.get('/api/me').expect(200)).body.id).toBe(me.id);
+
+    const r2 = await request(app).post('/api/auth/handoff/redeem').send({ code: h.code }).expect(400);
+    expect(r2.body.error.code).toBe('HANDOFF_INVALID');
   });
 
   it('a wrong code, or a player session token used as a code, is refused', async () => {

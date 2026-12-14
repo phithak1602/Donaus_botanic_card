@@ -101,6 +101,27 @@
   ```
 - [ ] ย้อนกลับ: `sudo cp ~/nginx-botanic.bak /etc/nginx/sites-available/<ไฟล์ของเว็บนี้> && sudo nginx -t && sudo systemctl reload nginx`
 
+## 4.3 โดเมนพนักงาน: หลังบ้านและร้านค้า (คนที่มี SSH เข้า server ทำครั้งเดียว)
+
+หลังบ้าน (`/admin`) กับแอปร้านค้า (`/shop`) ย้ายไปอยู่ที่ `https://staff.botanic.donaus-dev.net` ใช้ไฟล์เว็บชุดเดียวกันและ API ตัวเดียวกับเกม ไม่ต้อง build เพิ่ม ไม่ต้องแก้ `.env` ไม่ต้องพิมพ์ป้าย QR ใหม่ (QR สถานีเป็นข้อความ `BCQ:S:...` ไม่ผูกกับโดเมน) ถ้าจะใช้ชื่ออื่น ให้เปลี่ยนชื่อใน `deploy/nginx-staff.conf` และบรรทัด redirect ใน `deploy/nginx-site.conf` ให้ตรงกัน
+
+- [ ] DNS: เพิ่ม A record `staff.botanic` ชี้ไป IP เดียวกับ `botanic` (ถ้ามี wildcard ที่ครอบชื่อนี้อยู่แล้ว ข้ามได้) ตรวจด้วย `dig +short staff.botanic.donaus-dev.net` ต้องได้ IP ของ server
+- [ ] ใบรับรอง HTTPS: `sudo certbot certonly --nginx -d staff.botanic.donaus-dev.net` ไฟล์จะอยู่ที่ `/etc/letsencrypt/live/staff.botanic.donaus-dev.net/` ตามที่ config อ้าง
+- [ ] คัดลอก `deploy/nginx-staff.conf` ไปที่ `/etc/nginx/sites-available/botanic-staff` แล้ว `sudo ln -s /etc/nginx/sites-available/botanic-staff /etc/nginx/sites-enabled/` ถ้า nginx เป็นรุ่น 1.25.1 ขึ้นไป ให้แก้บรรทัด `listen` ตามหมายเหตุในไฟล์
+- [ ] `sudo nginx -t` ผ่านแล้วจึง `sudo systemctl reload nginx`
+- [ ] ตรวจโดเมนใหม่:
+  ```bash
+  curl -sI https://staff.botanic.donaus-dev.net/ | grep -i location          # ต้องได้ /admin/login
+  curl -s -o /dev/null -w '%{http_code}\n' https://staff.botanic.donaus-dev.net/admin/login   # 200
+  curl -s -o /dev/null -w '%{http_code}\n' https://staff.botanic.donaus-dev.net/shop/login    # 200
+  curl -s -o /dev/null -w '%{http_code}\n' https://staff.botanic.donaus-dev.net/api/me        # 401
+  curl -sI https://staff.botanic.donaus-dev.net/map | grep -i location       # ต้องได้ https://botanic.donaus-dev.net/map
+  ```
+  แล้วเข้าสู่ระบบหลังบ้านด้วยเบราว์เซอร์จริงหนึ่งครั้ง และลองสแกนส่วนลดด้วยบัญชีร้านค้าหนึ่งครั้ง (แอปร้านค้าใช้กล้อง ต้องเป็น HTTPS)
+- [ ] เมื่อโดเมนใหม่ใช้ได้แล้ว จึงเพิ่มบรรทัด `location ~ ^/(admin|shop)(/|$) { return 302 ...; }` จาก `deploy/nginx-site.conf` ลงใน server block ของ `botanic.donaus-dev.net` (สำรองไฟล์ก่อนเหมือนข้อ 4.2) แล้ว `nginx -t` และ reload ลิงก์หรือ bookmark เก่าจะพาไปโดเมนใหม่เอง ตรวจ: `curl -sI https://botanic.donaus-dev.net/admin/login | grep -i location` ต้องได้ `https://staff.botanic.donaus-dev.net/admin/login`
+- [ ] แจ้งพนักงานหลังบ้านและพนักงานร้านว่าต้องเข้าสู่ระบบใหม่หนึ่งครั้ง (cookie แยกตามโดเมน) ผู้เล่นไม่ต้องทำอะไร
+- [ ] ย้อนกลับ: ลบบรรทัด redirect ออกจาก server block ของเกม แล้ว `sudo rm /etc/nginx/sites-enabled/botanic-staff && sudo nginx -t && sudo systemctl reload nginx` หลังบ้านกลับไปใช้ที่ `botanic.donaus-dev.net/admin` ได้ทันที
+
 ## 4.1 Deploy อัตโนมัติ (GitHub Actions)
 
 ไฟล์ `.github/workflows/deploy.yml` ทำข้อ 3 (อัปเดต) และข้อ 4 ให้เองทุกครั้งที่ push เข้า `main` (ยกเว้นแก้แค่ไฟล์ `.md`) หรือกด Run workflow ในแท็บ Actions

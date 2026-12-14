@@ -1,8 +1,8 @@
 // Map picture of the map page (owner, 2026-12-09: "use the real map", style B = drawn in the game's colours).
 // Draws the glasshouse area from OpenStreetMap data (tools/data/greenhouse-osm.json, © OpenStreetMap contributors,
-// ODbL) inside BOUNDS, north up, Web Mercator, and writes web/public/assets/images/map_greenhouse.webp.
+// ODbL) inside BOUNDS, north up, Web Mercator, and writes frontend/public/assets/images/map_greenhouse.webp.
 // No words on the picture (station names come from the database in the player's language; the © line is shown
-// by the page). BOUNDS must stay equal to MAP_BOUNDS in web/src/pages/player/MapScreen/mapGeo.ts: the page turns
+// by the page). BOUNDS must stay equal to MAP_BOUNDS in frontend/src/pages/player/MapScreen/mapGeo.ts: the page turns
 // GPS positions into points on this picture with them.
 //
 //   node tools/greenhouse-map.mjs            (from the project root; Playwright's Chromium draws the SVG)
@@ -68,7 +68,7 @@ const page = await browser.newPage({ viewport: { width: W, height: H } });
 await page.setContent(`<!DOCTYPE html><html><body style="margin:0">${svg}</body></html>`);
 const png = await page.locator('svg').screenshot();
 await browser.close();
-const out = path.join(ROOT, 'web/public/assets/images/map_greenhouse.webp');
+const out = path.join(ROOT, 'frontend/public/assets/images/map_greenhouse.webp');
 const info = await sharp(png).webp({ quality: 82 }).toFile(out);
 writeFileSync(path.join(ROOT, 'map-preview/map_greenhouse.svg'), svg);
 console.log(`map_greenhouse.webp ${info.width}×${info.height} ${(info.size / 1024).toFixed(0)} KB, ${mPerPx.toFixed(3)} m per px`);

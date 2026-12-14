@@ -1,14 +1,14 @@
 // Game Lab e2e · fallback ควิซพฤกษ์ (fb_quiz). The Lab hands the game station 1's sample plant whose quiz has
-// 2 questions (web/src/lab/labData.ts, copied below); ?seed= makes the order and the choices reproducible, so the
+// 2 questions (frontend/src/lab/labData.ts, copied below); ?seed= makes the order and the choices reproducible, so the
 // test rebuilds the quiz with logic.ts and taps (or types) the right answer.
 // Only 2 questions → all right = rawScore 2 → step 2 (step_rules.fb_quiz is count with max 10).
 import { expect, test, type Page } from '@playwright/test';
 import defaults from '../../shared/src/defaults.generated.json' with { type: 'json' };
-import { bankFromPlant, configFor, makeQuiz } from '../../web/src/games/fb_quiz/logic';
+import { bankFromPlant, configFor, makeQuiz } from '../../frontend/src/games/fb_quiz/logic';
 
 const SEED = 4242;
 type Mode = 'easy' | 'medium' | 'hard';
-/** = web/src/lab/labData.ts plant().quiz */
+/** = frontend/src/lab/labData.ts plant().quiz */
 const LAB_QUIZ = [
   { q: 'พืชชนิดนี้อยู่สถานีไหน', choices: ['1', '5', '9', '10'], answer: 2 },
   { q: 'ข้อใดเป็นพืชกินแมลง', choices: ['เขนงนายพราน', 'ฝ้าย', 'ถังทอง', 'บัวกระด้ง'], answer: 0 },

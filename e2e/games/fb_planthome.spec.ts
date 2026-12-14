@@ -3,7 +3,7 @@
 // onto its habitat (some by tapping the tile or with the keyboard), then a poor run drops most cards wrong.
 import { expect, test, type Page } from '@playwright/test';
 import defaults from '../../shared/src/defaults.generated.json' with { type: 'json' };
-import { DEFAULT_DECK, current, drop, emptyState, setup } from '../../web/src/games/fb_planthome/logic';
+import { DEFAULT_DECK, current, drop, emptyState, setup } from '../../frontend/src/games/fb_planthome/logic';
 
 const SEED = 4242;
 type Mode = 'easy' | 'medium' | 'hard';

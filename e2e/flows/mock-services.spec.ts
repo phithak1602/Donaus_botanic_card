@@ -1,6 +1,6 @@
 // Testing the real flow on a phone without SMS / payment gateways (SMS_PROVIDER=mock, PAYMENT_PROVIDER=mock):
 // the OTP the server did not send goes straight into the boxes (no box on screen, owner 2026-12-08), the Payment
-// page shows "จำลอง: จ่ายเงินสำเร็จ / จ่ายไม่สำเร็จ" (web/src/components/MockService.tsx; the order is paid only
+// page shows "จำลอง: จ่ายเงินสำเร็จ / จ่ายไม่สำเร็จ" (frontend/src/components/MockService.tsx; the order is paid only
 // by the button), and the map's station card has "จำลองสแกนจุด N".
 import { expect, type Page } from '@playwright/test';
 import { db, resetPlayers } from './db';
@@ -27,19 +27,15 @@ async function registerWithMockOtp(page: Page, phone: string, nickname: string) 
     ]);
     return (await otp.json()).dev_code as string;
   };
-  const first = await send();
-  // the code just sent is typed in by itself (owner: an old code stayed in the boxes), no yellow box on screen
-  for (let i = 0; i < 6; i++)
-    await expect(page.getByLabel(`${t('register_otp_digit')} ${i + 1}`, { exact: true })).toHaveValue(first[i]);
+  expect(await send()).toMatch(/^\d{6}$/);
+  await expect(page.getByTestId('register-phone-verified')).toBeVisible();
   await expect(page.getByTestId('mock-otp')).toHaveCount(0);
   await expect(page.getByText('ระบบ SMS จำลอง')).toHaveCount(0);
-  // another phone number empties the boxes; back to the first number, a new send fills the new code
-  await page.getByLabel(t('common_phone'), { exact: true }).fill(newPhone());
+  await page.getByTestId('register-change-phone').click();
   await expect(page.getByLabel(`${t('register_otp_digit')} 1`, { exact: true })).toHaveValue('');
   await page.getByLabel(t('common_phone'), { exact: true }).fill(phone);
-  const dev_code = await send();
-  for (let i = 0; i < 6; i++)
-    await expect(page.getByLabel(`${t('register_otp_digit')} ${i + 1}`, { exact: true })).toHaveValue(dev_code[i]);
+  await send();
+  await expect(page.getByTestId('register-phone-verified')).toBeVisible();
   await page.getByRole('radio', { name: t('register_15_or_older'), exact: true }).click();
   await page.getByRole('checkbox', { name: new RegExp(`^${t('register_i_agree')}`) }).check();
   await page.getByRole('checkbox', { name: new RegExp(`^${t('register_consent')}`) }).check();

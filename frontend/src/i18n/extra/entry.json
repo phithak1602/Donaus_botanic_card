@@ -1,0 +1,49 @@
+{
+  "loginpick_title_n": ["เบอร์นี้มีผู้เล่น {{count}} คน", "This number has {{count}} players", "此号码有{{count}}位玩家"],
+  "loginpick_title_n_one": ["เบอร์นี้มีผู้เล่น {{count}} คน", "This number has {{count}} player", "此号码有{{count}}位玩家"],
+  "loginpick_run_today": ["รอบวันนี้ {{done}}/{{total}}", "Today's run {{done}}/{{total}}", "今日进度 {{done}}/{{total}}"],
+  "loginpick_cards_n": ["{{count}} การ์ด", "{{count}} cards", "{{count}} 张卡牌"],
+  "loginpick_cards_n_one": ["{{count}} การ์ด", "{{count}} card", "{{count}} 张卡牌"],
+  "login_resend_in": ["ส่งใหม่ {{time}}", "Resend {{time}}", "重新发送 {{time}}"],
+  "login_resend": ["ส่งใหม่", "Resend", "重新发送"],
+  "login_err_phone_invalid": ["เบอร์โทรไม่ถูกต้อง", "Invalid phone number", "手机号无效"],
+  "login_err_otp_invalid": ["รหัส OTP ไม่ถูกต้อง", "Wrong OTP code", "验证码错误"],
+  "login_err_otp_expired": ["รหัส OTP หมดอายุ ขอรหัสใหม่", "OTP code expired. Get a new code", "验证码已过期，请重新获取"],
+  "login_err_too_many": [
+    "ลองผิดหลายครั้งเกินไป ขอรหัสใหม่",
+    "Too many wrong tries. Get a new code",
+    "错误次数过多，请重新获取验证码"
+  ],
+  "login_err_rate_limited": [
+    "ขอรหัสบ่อยเกินไป รอสักครู่แล้วลองใหม่",
+    "Too many requests. Wait a moment and try again",
+    "请求过于频繁，请稍后再试"
+  ],
+  "login_err_no_pending": [
+    "หมดเวลา ยืนยันเบอร์โทรอีกครั้ง",
+    "Time's up. Verify your number again",
+    "已超时，请重新验证手机号"
+  ],
+  "mode_price": ["{{price}}฿", "฿{{price}}", "฿{{price}}"],
+  "mode_price_person": ["{{price}}฿/คน", "฿{{price}}/person", "฿{{price}}/人"],
+  "register_existing_title": ["เบอร์นี้มีบัญชีอยู่แล้ว", "This number already has an account", "此号码已有账号"],
+  "register_existing_hint": ["แตะชื่อเพื่อเข้าบัญชีเดิม การ์ดและแต้มยังอยู่ครบ", "Tap a name to continue with that account. Its cards and points are all kept.", "点击名字即可继续使用该账号，卡牌和积分都会保留。"],
+  "register_existing_create": ["สร้างผู้เล่นใหม่ชื่อ {{name}}", "Create a new player named {{name}}", "创建新玩家「{{name}}」"],
+  "register_existing_full": ["เบอร์นี้มีผู้เล่นครบแล้ว เลือกบัญชีเดิมเพื่อเล่นต่อ", "This number has reached its player limit. Choose an account above to continue.", "此号码的玩家人数已满，请选择上方的账号继续。"],
+  "register_existing_create_plain": ["สร้างผู้เล่นใหม่ในเบอร์นี้", "Create a new player on this number", "在此号码下创建新玩家"],
+  "register_change_phone": ["เปลี่ยนเบอร์", "Change", "更换号码"],
+  "register_phone_verified": ["ยืนยันเบอร์แล้ว", "Number verified", "号码已验证"],
+  "profile_switch_player": ["สลับผู้เล่น", "Switch player", "切换玩家"],
+  "profile_switch_hint": ["ผู้เล่นทุกคนที่ใช้เบอร์นี้ แตะชื่อเพื่อเล่นต่อในชื่อนั้น", "Everyone who plays on this number. Tap a name to continue as that player.", "使用此号码的所有玩家，点击名字即可切换。"],
+  "profile_switch_now": ["ตอนนี้เล่นในชื่อ {{name}}", "Now playing as {{name}}", "当前玩家：{{name}}"],
+  "profile_switch_only_one": ["เบอร์นี้มีผู้เล่นคนเดียว เพิ่มผู้เล่นได้ตอนลงทะเบียนรอบใหม่ด้วยเบอร์เดียวกัน", "Only one player uses this number. Add another by registering a new run with the same number.", "此号码只有一位玩家。用同一号码注册新一轮即可添加。"],
+  "profile_load_failed": ["โหลดไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง", "Couldn't load. Check your connection and try again.", "加载失败，请检查网络后重试。"],
+  "profile_transfer": ["ย้ายไปเครื่องใหม่", "Move to a new phone", "转移到新手机"],
+  "profile_transfer_steps": ["เปิดกล้องของเครื่องใหม่แล้วสแกน QR นี้ เครื่องใหม่จะเข้าเล่นในชื่อ {{name}} ทันที ไม่ต้องรอ SMS", "Open the camera on the new phone and scan this QR. It signs in as {{name}} right away, no SMS needed.", "用新手机的相机扫描此二维码，即可直接以{{name}}登录，无需短信。"],
+  "profile_transfer_warning": ["QR นี้ใช้ได้ครั้งเดียวภายใน 5 นาที อย่าให้คนอื่นสแกน", "This QR works once, within 5 minutes. Don't let anyone else scan it.", "此二维码仅可使用一次，5分钟内有效，请勿让他人扫描。"],
+  "profile_transfer_left": ["ใช้ได้อีก {{time}}", "Valid for {{time}}", "剩余 {{time}}"],
+  "profile_transfer_expired": ["QR หมดอายุแล้ว", "This QR has expired", "二维码已过期"],
+  "profile_transfer_new": ["สร้าง QR ใหม่", "Make a new QR", "生成新二维码"],
+  "profile_transfer_qr_alt": ["QR สำหรับย้ายไปเครื่องใหม่", "QR code to move to a new phone", "转移到新手机的二维码"],
+  "login_transfer_failed": ["QR ย้ายเครื่องหมดอายุหรือถูกใช้แล้ว ขอ QR ใหม่จากเครื่องเดิม หรือเข้าสู่ระบบด้วยเบอร์โทร", "That QR has expired or was used already. Get a new one on the old phone, or sign in with your number.", "该二维码已过期或已被使用。请在旧手机上重新生成，或用手机号登录。"]
+}

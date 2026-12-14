@@ -1,4 +1,4 @@
-// Builds web/public/assets/card/ from handoff/card-template/ (owner's card template).
+// Builds frontend/public/assets/card/ from handoff/card-template/ (owner's card template).
 // 1. Erase the text baked into the frames (Thai tier name, rarity symbols, "ATK", "สะสม · ไม่ใช้ดวล") and the dashed
 //    placeholders of the habitat icon / status badge, so the app can draw them in 3 languages (DECISIONS.md).
 // 2. Make the missing seedling (kraft paper) frame from the common frame by recolouring only the outer border.
@@ -8,7 +8,7 @@ import sharp from 'sharp';
 import { mkdirSync, readdirSync } from 'node:fs';
 
 const SRC = 'handoff/card-template/';
-const OUT = 'web/public/assets/card/';
+const OUT = 'frontend/public/assets/card/';
 mkdirSync(OUT, { recursive: true });
 
 const FRAMES = { common: '1_common', rare: '2_rare', epic: '3_epic', legend: '4_legendary', heritage: '5_heritage' };

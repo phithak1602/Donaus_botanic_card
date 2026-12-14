@@ -2,7 +2,7 @@
 // the test taps each one (on the edited picture, every third on the original), then a poor run stops early.
 import { expect, test, type Page } from '@playwright/test';
 import defaults from '../../shared/src/defaults.generated.json' with { type: 'json' };
-import { configFor, makeScene } from '../../web/src/games/fb_spotdiff/logic';
+import { configFor, makeScene } from '../../frontend/src/games/fb_spotdiff/logic';
 
 const SEED = 4242;
 type Mode = 'easy' | 'medium' | 'hard';

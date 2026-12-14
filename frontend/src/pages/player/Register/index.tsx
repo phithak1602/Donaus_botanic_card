@@ -1,0 +1,649 @@
+// Register (/start/register) — design/screens/Register.dc.html, prop `mode` (solo / team / school).
+// Game name, team/school name (buyers; members joining see their group's name), phone + OTP (skipped when
+// LoginPick already verified the phone), age group (under 15 needs parent consent, docs/09 PDPA), terms + PDPA.
+// Next: POST /auth/verify (intent register) → POST /users → join the group (members) or go to Payment.
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { useQueryClient } from '@tanstack/react-query';
+import { checkNickname, type AgeGroup, type CurrentRunResponse, type OrderKind, type PlayerChoice } from '@bcq/shared';
+import { IMG } from '@/assets/manifest';
+import { P, R } from '@/app/paths';
+import { clearFlow, getFlow, setFlow } from '@/app/flow';
+import { runInUse, useLeaveStartIfRunInUse } from '@/app/runInUse';
+import { VISUAL_MODE } from '@/app/env';
+import { DemoSlot } from '@/demo';
+import { currentLang, LANG_TAG } from '@/i18n';
+import { api, isApiError, useFixtures } from '@/api/client';
+import { requestOtp, useCreateUser, useJoinGroup, useSelectPlayer, verifyOtp } from '@/api/onboarding';
+import { OtpInput, type OtpInputHandle } from '@/components/OtpInput';
+import { MainButton, PageHeader, StepBar, errorTextStyle, purchaseErrorKey } from '@/components/PurchaseUi';
+import { DESIGN_SAMPLE } from './designSample';
+import { ExistingAccounts } from './ExistingAccounts';
+
+const INK = '#1B3B2B';
+const OTP_LEN = 6;
+
+const labelStyle: React.CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 6,
+  fontWeight: 800,
+  fontSize: 18,
+};
+const inputStyle: React.CSSProperties = {
+  height: 60,
+  margin: 0,
+  borderRadius: 18,
+  border: `3px solid ${INK}`,
+  background: '#FFFDF8',
+  boxShadow: `0 4px 0 ${INK}`,
+  padding: '0 16px',
+  fontFamily: "Prompt, 'Noto Sans SC', sans-serif",
+  fontSize: 22,
+  fontWeight: 700,
+  color: INK,
+};
+const checkStyle: React.CSSProperties = { width: 28, height: 28, margin: 0, accentColor: '#2F7D4A', flexShrink: 0 };
+/** one consent = one big tap area, apart from the next (owner, 2026-12-08: the two boxes were too close to tick) */
+const consentRow: React.CSSProperties = {
+  display: 'flex',
+  gap: 12,
+  alignItems: 'center',
+  minHeight: 56,
+  padding: '8px 12px',
+  borderRadius: 16,
+  border: '2px solid rgba(27, 59, 43, 0.22)',
+  background: 'rgba(255, 253, 248, 0.85)',
+  boxSizing: 'border-box',
+  cursor: 'pointer',
+};
+
+/** 0812345678 → 081-234-5678 (Thai mobile), anything else as typed digits */
+function formatPhone(raw: string) {
+  const d = raw.replace(/\D/g, '').slice(0, 10);
+  if (d.length <= 3) return d;
+  if (d.length <= 6) return `${d.slice(0, 3)}-${d.slice(3)}`;
+  return `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
+}
+const phoneOk = (p: string) => /^0\d{8,9}$/.test(p.replace(/\D/g, ''));
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+/** seconds left until `until` (ms), ticking every second; frozen in visual mode like the animations */
+function useCountdown(until: number | null) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (until == null || VISUAL_MODE) return;
+    setNow(Date.now());
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [until]);
+  return until == null ? 0 : Math.max(0, Math.ceil((until - now) / 1000));
+}
+
+export default function Register() {
+  const { t } = useTranslation();
+  const nav = useNavigate();
+  const lang = currentLang();
+  const fixtures = useFixtures();
+  const flow = useMemo(getFlow, []);
+  const leaving = useLeaveStartIfRunInUse();
+  const join = flow.join;
+
+  // design prop `mode`: from the flow; ?mode= only in fixture mode (design comparison)
+  const qsMode = fixtures ? (new URLSearchParams(location.search).get('mode') as OrderKind | null) : null;
+  const mode: OrderKind = join?.kind ?? qsMode ?? flow.kind ?? 'solo';
+  const isGroup = mode !== 'solo';
+  const sample = fixtures ? DESIGN_SAMPLE : null;
+
+  const [nickname, setNickname] = useState(sample?.nickname ?? '');
+  const [groupName, setGroupName] = useState(
+    join?.name ?? flow.groupName ?? (sample ? sample.groupName[mode === 'school' ? 'school' : 'team'] : ''),
+  );
+  const [phone, setPhone] = useState(() =>
+    flow.phoneVerified ? formatPhone(flow.phoneVerified) : (sample?.phone ?? ''),
+  );
+  const [otp, setOtp] = useState<string[]>(() => sample?.otp ?? Array(OTP_LEN).fill(''));
+  const [sentTo, setSentTo] = useState<string | null>(sample ? sample.phone.replace(/\D/g, '') : null);
+  /** SMS_PROVIDER=mock: the code the server did not send (shown on screen for testing on a phone) */
+  const [resendUntil, setResendUntil] = useState<number | null>(sample ? Date.now() + sample.resendIn * 1000 : null);
+  const [sending, setSending] = useState(false);
+  /** phone whose OTP is verified (bcq_pending cookie set): from LoginPick or after the first verify */
+  const [verified, setVerified] = useState<string | null>(flow.phoneVerified ?? null);
+  const [age, setAge] = useState<AgeGroup | null>(sample?.age ?? null);
+  const [parentOk, setParentOk] = useState(!!sample);
+  const [termsOk, setTermsOk] = useState(!!sample);
+  const [pdpaOk, setPdpaOk] = useState(!!sample);
+  const [error, setError] = useState<{ key: string; field?: 'nickname' | 'group' | 'phone' | 'otp' | 'age' } | null>(
+    null,
+  );
+  const [busy, setBusy] = useState(false);
+  const created = useRef(false);
+  const [existing, setExisting] = useState<{ players: PlayerChoice[]; canAdd: boolean; fromSubmit: boolean } | null>(
+    null,
+  );
+  const [checking, setChecking] = useState(false);
+  const [existingError, setExistingError] = useState('');
+  const selectPlayer = useSelectPlayer();
+  const qc = useQueryClient();
+
+  const nickRef = useRef<HTMLInputElement>(null);
+  const groupRef = useRef<HTMLInputElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
+  const otpRef = useRef<OtpInputHandle>(null);
+  const createUser = useCreateUser();
+  const joinMut = useJoinGroup();
+  const resendLeft = useCountdown(resendUntil);
+
+  const isKid = age === 'under15';
+  const consentsOk = termsOk && pdpaOk && (!isKid || parentOk);
+
+  const fail = (key: string, field?: NonNullable<typeof error>['field']) => {
+    setError({ key, field });
+    const el = { nickname: nickRef.current, group: groupRef.current, phone: phoneRef.current }[field as 'nickname'];
+    if (el) el.focus();
+    else if (field === 'otp') otpRef.current?.focus(0);
+  };
+
+  async function sendOtp() {
+    const digits = phone.replace(/\D/g, '');
+    if (!phoneOk(digits)) return fail('purchase_err_phone_invalid', 'phone');
+    setSending(true);
+    setError(null);
+    try {
+      const r = await requestOtp(digits);
+      setSentTo(digits);
+      setResendUntil(Date.now() + r.resend_in * 1000);
+      if (import.meta.env.DEV && r.dev_code) console.info('[dev] OTP', r.dev_code);
+      // mock SMS (server answered dev_code): the boxes get the code just sent; a real SMS leaves them empty
+      const mock = r.dev_code && /^\d+$/.test(r.dev_code) ? r.dev_code.slice(0, OTP_LEN).split('') : null;
+      setOtp(mock ?? Array(OTP_LEN).fill(''));
+      if (!mock) otpRef.current?.focus(0);
+    } catch (e) {
+      fail(purchaseErrorKey(e), isApiError(e, 'PHONE_INVALID') ? 'phone' : undefined);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  function forgetVerified() {
+    setVerified(null);
+    setSentTo(null);
+    setFlow({ phoneVerified: undefined });
+  }
+
+  function changePhone() {
+    forgetVerified();
+    setResendUntil(null);
+    setOtp(Array(OTP_LEN).fill(''));
+    setError(null);
+    requestAnimationFrame(() => phoneRef.current?.focus());
+  }
+
+  const isOtpError = (e: unknown) =>
+    isApiError(e, 'OTP_INVALID') || isApiError(e, 'OTP_EXPIRED') || isApiError(e, 'OTP_TOO_MANY_ATTEMPTS');
+
+  async function verifyNow(to: string, code: string) {
+    setChecking(true);
+    setError(null);
+    try {
+      const r = await verifyOtp({ phone: to, code, intent: 'register' });
+      setVerified(to);
+      setFlow({ phoneVerified: to });
+      if (r.kind === 'choose') {
+        setExistingError('');
+        setExisting({ players: r.players, canAdd: r.can_add, fromSubmit: false });
+      }
+    } catch (e) {
+      if (isOtpError(e)) setOtp(Array(OTP_LEN).fill(''));
+      fail(purchaseErrorKey(e), isOtpError(e) ? 'otp' : isApiError(e, 'PHONE_INVALID') ? 'phone' : undefined);
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  useEffect(() => {
+    if (fixtures || verified || checking || !sentTo) return;
+    const code = otp.join('');
+    if (code.length === OTP_LEN) void verifyNow(sentTo, code);
+  }, [otp, sentTo, verified, fixtures]);
+
+  async function proceed() {
+    if (join) {
+      await joinMut.mutateAsync({ groupId: join.groupId, code: join.code });
+      clearFlow();
+      nav(R.Tutorial, { replace: true });
+    } else {
+      setFlow({ phoneVerified: undefined, groupName: isGroup ? groupName.trim() : undefined });
+      nav(R.Payment);
+    }
+  }
+
+  async function chooseExisting(p: PlayerChoice) {
+    setExistingError('');
+    try {
+      await selectPlayer.mutateAsync(p.id);
+      setFlow({ phoneVerified: undefined });
+      let cur: CurrentRunResponse | null = null;
+      try {
+        cur = await api.get<CurrentRunResponse>('/me/run/current');
+        qc.setQueryData(['run', 'current'], cur);
+      } catch {
+        cur = null;
+      }
+      if (runInUse(cur?.run)) {
+        clearFlow();
+        nav(R.MapScreen, { replace: true });
+        return;
+      }
+      await proceed();
+    } catch (e) {
+      if (isApiError(e, 'GROUP_CODE_INVALID')) return nav(R.ErrGroupCode, { replace: true });
+      if (isApiError(e, 'NO_PENDING')) {
+        forgetVerified();
+        setExisting(null);
+        return fail(purchaseErrorKey(e), 'phone');
+      }
+      setExistingError(t(purchaseErrorKey(e)));
+    }
+  }
+
+  function createAnyway() {
+    const fromSubmit = existing?.fromSubmit ?? false;
+    setExisting(null);
+    if (fromSubmit) void submit();
+    else if (!nickname.trim()) requestAnimationFrame(() => nickRef.current?.focus());
+  }
+
+  async function submit() {
+    if (busy || checking) return;
+    setError(null);
+    const nick = checkNickname(nickname);
+    if (!nick.ok)
+      return fail(
+        {
+          NICKNAME_EMPTY: 'purchase_err_nickname_empty',
+          NICKNAME_LONG: 'purchase_err_nickname_long',
+          NICKNAME_BAD: 'purchase_err_nickname_bad',
+        }[nick.code],
+        'nickname',
+      );
+    if (isGroup && !join && !groupName.trim()) return fail('purchase_err_group_name', 'group');
+    const code = otp.join('');
+    if (!verified) {
+      if (!phoneOk(phone)) return fail('purchase_err_phone_invalid', 'phone');
+      if (!sentTo || code.length !== OTP_LEN) return fail('purchase_err_otp_needed', sentTo ? 'otp' : 'phone');
+    }
+    if (!age) return fail('purchase_err_age', 'age');
+    if (!consentsOk) return;
+
+    setBusy(true);
+    try {
+      if (!verified) {
+        const r = await verifyOtp({ phone: sentTo!, code, intent: 'register' });
+        setVerified(sentTo);
+        setFlow({ phoneVerified: sentTo! });
+        if (r.kind === 'choose') {
+          setExistingError('');
+          setExisting({ players: r.players, canAdd: r.can_add, fromSubmit: true });
+          return;
+        }
+      }
+      if (!created.current) {
+        await createUser.mutateAsync({
+          nickname: nick.value,
+          age_group: age,
+          guardian_consent: isKid && parentOk,
+          consent: true,
+          locale: lang,
+        });
+        created.current = true;
+      }
+      await proceed();
+    } catch (e) {
+      if (isApiError(e, 'GROUP_CODE_INVALID')) return nav(R.ErrGroupCode, { replace: true });
+      if (isApiError(e, 'NO_PENDING')) forgetVerified();
+      const otpErr = isOtpError(e);
+      if (otpErr) setOtp(Array(OTP_LEN).fill(''));
+      fail(
+        purchaseErrorKey(e),
+        isApiError(e, 'NICKNAME_NOT_ALLOWED')
+          ? 'nickname'
+          : otpErr
+            ? 'otp'
+            : isApiError(e, 'PHONE_INVALID')
+              ? 'phone'
+              : undefined,
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const ages: [AgeGroup, string][] = [
+    ['adult', t('register_15_or_older')],
+    ['under15', t('register_under_15')],
+  ];
+  const errId = 'register-error';
+  const errFor = (f: NonNullable<typeof error>['field']) =>
+    error?.field === f ? { 'aria-invalid': true, 'aria-describedby': errId } : {};
+
+  if (leaving) return null;
+
+  return (
+    <div
+      lang={LANG_TAG[lang]}
+      style={{
+        width: '100%',
+        maxWidth: 480,
+        margin: '0 auto',
+        minHeight: '100dvh',
+        boxSizing: 'border-box',
+        background: '#F7F2E6',
+        fontFamily: "Prompt, 'Noto Sans SC', sans-serif",
+        color: INK,
+        display: 'flex',
+        flexDirection: 'column',
+        padding: '20px 20px 26px',
+        gap: 14,
+        position: 'relative',
+        overflow: 'hidden',
+      }}
+    >
+      <PageHeader back={join ? R.JoinGroup : R.Mode} backLabel={t('common_back_2')} title={t('register_sign_up')} />
+      <StepBar step={2} label={t('register_step_2_of_3')} />
+
+      <label style={labelStyle}>
+        {t('register_game_name')}
+        <input
+          ref={nickRef}
+          value={nickname}
+          onChange={(e) => setNickname(e.target.value)}
+          maxLength={20}
+          autoComplete="nickname"
+          enterKeyHint="next"
+          {...errFor('nickname')}
+          style={inputStyle}
+        />
+      </label>
+
+      {isGroup ? (
+        <label style={labelStyle}>
+          {t(mode === 'school' ? 'register_school_name' : 'register_team_name')}
+          <input
+            ref={groupRef}
+            value={groupName}
+            onChange={(e) => setGroupName(e.target.value)}
+            readOnly={!!join}
+            maxLength={60}
+            autoComplete="organization"
+            {...errFor('group')}
+            style={{
+              ...inputStyle,
+              boxSizing: 'border-box',
+              width: '100%',
+              ...(join ? { background: '#EFE8D8' } : null),
+            }}
+          />
+        </label>
+      ) : null}
+
+      <>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <label htmlFor="phone" style={{ fontWeight: 800, fontSize: 18 }}>
+            {t('common_phone')}
+          </label>
+          <div style={{ display: 'flex', gap: 10 }}>
+            <input
+              ref={phoneRef}
+              id="phone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel-national"
+              value={phone}
+              readOnly={!!verified}
+              onChange={(e) => {
+                setPhone(formatPhone(e.target.value));
+                if (sentTo && e.target.value.replace(/\D/g, '') !== sentTo) {
+                  // another number: the code sent to the old one must not stay in the boxes
+                  setSentTo(null);
+                  setResendUntil(null);
+                  setOtp(Array(OTP_LEN).fill(''));
+                }
+              }}
+              {...errFor('phone')}
+              style={{ ...inputStyle, flex: 1, minWidth: 0 }}
+            />
+            <button
+              type="button"
+              data-testid={verified ? 'register-change-phone' : 'register-send-otp'}
+              onClick={verified ? changePhone : sendOtp}
+              disabled={!verified && (sending || checking || resendLeft > 0)}
+              aria-busy={sending || undefined}
+              style={{
+                height: 60,
+                minWidth: 132,
+                margin: 0,
+                padding: '0 16px',
+                borderRadius: 18,
+                border: `3px solid ${INK}`,
+                background: '#E8C95A',
+                color: INK,
+                fontFamily: "Prompt, 'Noto Sans SC'",
+                fontWeight: 900,
+                fontSize: 18,
+                boxShadow: `0 4px 0 ${INK}`,
+                flexShrink: 0,
+                cursor: !verified && (sending || resendLeft > 0) ? 'default' : 'pointer',
+              }}
+            >
+              {verified ? t('register_change_phone') : t('register_send_otp')}
+            </button>
+          </div>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+            <span style={{ fontWeight: 800, fontSize: 18 }}>OTP</span>
+            {resendLeft > 0 && !verified ? (
+              <span role="timer" style={{ fontWeight: 800, fontSize: 16, color: '#C8553D' }}>
+                {mmss(resendLeft)}
+              </span>
+            ) : null}
+          </div>
+          {verified ? (
+            <div
+              role="status"
+              data-testid="register-phone-verified"
+              style={{
+                height: 62,
+                boxSizing: 'border-box',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 10,
+                padding: '0 16px',
+                borderRadius: 18,
+                border: `3px solid ${INK}`,
+                background: '#E3F0DC',
+                fontWeight: 800,
+                fontSize: 18,
+                lineHeight: 1.6,
+              }}
+            >
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#2F7D4A"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 12l5 5 9-10" />
+              </svg>
+              {t('register_phone_verified')}
+            </div>
+          ) : (
+            <OtpInput
+              ref={otpRef}
+              value={otp}
+              onChange={setOtp}
+              disabled={checking}
+              labelPrefix={t('register_otp_digit')}
+              invalid={error?.field === 'otp'}
+            />
+          )}
+        </div>
+      </>
+
+      <div
+        role="radiogroup"
+        aria-label={t('register_age')}
+        style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}
+      >
+        {ages.map(([id, label]) => {
+          const on = age === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => setAge(id)}
+              style={{
+                height: 58,
+                margin: 0,
+                padding: '1px 6px',
+                borderRadius: 18,
+                border: `3px solid ${error?.field === 'age' ? '#C8553D' : INK}`,
+                background: on ? INK : '#FFFDF8',
+                boxShadow: `0 4px 0 ${INK}`,
+                fontFamily: "Prompt, 'Noto Sans SC'",
+                fontWeight: 800,
+                fontSize: 19,
+                color: on ? '#F7F2E6' : INK,
+              }}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* the consents fill the free space above Next; the mascot stands at its bottom right (design: right 8 px,
+          112 px above the page bottom). minHeight keeps it off the age buttons when the page is full (team mode). */}
+      <div style={{ position: 'relative', flex: '1 0 auto', minHeight: 146 }}>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 14,
+            fontWeight: 700,
+            fontSize: 17,
+            paddingRight: 104,
+          }}
+        >
+          {isKid ? (
+            <label style={consentRow}>
+              <input
+                type="checkbox"
+                checked={parentOk}
+                onChange={(e) => setParentOk(e.target.checked)}
+                style={checkStyle}
+              />
+              {t('register_parent_consent')}
+            </label>
+          ) : null}
+          <label style={consentRow}>
+            <input
+              type="checkbox"
+              checked={termsOk}
+              onChange={(e) => setTermsOk(e.target.checked)}
+              style={checkStyle}
+            />
+            <span>
+              {t('register_i_agree')}{' '}
+              <Link
+                to={P.legal('terms')}
+                target="_blank"
+                rel="noopener"
+                style={{ color: '#2F7D4A', textDecoration: 'underline' }}
+              >
+                {t('register_terms')}
+              </Link>
+            </span>
+          </label>
+          <label style={consentRow}>
+            <input type="checkbox" checked={pdpaOk} onChange={(e) => setPdpaOk(e.target.checked)} style={checkStyle} />
+            <span>
+              {t('register_consent')}{' '}
+              <Link
+                to={P.legal('privacy')}
+                target="_blank"
+                rel="noopener"
+                style={{ color: '#2F7D4A', textDecoration: 'underline' }}
+              >
+                PDPA
+              </Link>
+            </span>
+          </label>
+          {error ? (
+            <p id={errId} role="alert" style={errorTextStyle}>
+              {t(error.key)}
+            </p>
+          ) : null}
+        </div>
+        <img
+          src={IMG.mascot_pruk}
+          alt=""
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            right: -12,
+            bottom: -2,
+            width: 110,
+            height: 148,
+            objectFit: 'contain',
+            transformOrigin: '50% 100%',
+            animation: 'bob__Register 2.4s ease-in-out infinite',
+            pointerEvents: 'none',
+          }}
+        />
+      </div>
+
+      <MainButton onClick={submit} disabled={!consentsOk} busy={busy}>
+        {t('common_next')}
+      </MainButton>
+      {existing ? (
+        <ExistingAccounts
+          players={existing.players}
+          canAdd={existing.canAdd}
+          nickname={nickname.trim()}
+          busyId={selectPlayer.isPending ? (selectPlayer.variables ?? null) : null}
+          creating={busy}
+          error={existingError}
+          onChoose={(p) => void chooseExisting(p)}
+          onCreate={createAnyway}
+        />
+      ) : null}
+      <DemoSlot
+        page="register"
+        api={{
+          // demo mode only: the code arrives without an SMS / the phone counts as verified
+          fillOtp: () => {
+            const digits = phone.replace(/\D/g, '');
+            if (phoneOk(digits)) setSentTo(digits);
+            setOtp('482100'.split(''));
+            setError(null);
+          },
+          skipOtp: () => {
+            const digits = phone.replace(/\D/g, '');
+            setVerified(phoneOk(digits) ? digits : '0812345678');
+            setError(null);
+          },
+        }}
+      />
+    </div>
+  );
+}

@@ -28,7 +28,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: 'npx tsx e2e/flows/prepare-db.ts && npx tsx server/src/index.ts',
+      command: 'npx tsx e2e/flows/prepare-db.ts && npx tsx backend/src/index.ts',
       url: `http://localhost:${API}/api/health`,
       reuseExistingServer: process.env.BCQ_FLOWS_REUSE === '1', // 1 = servers already started by hand (faster reruns)
       timeout: 120_000,
@@ -47,7 +47,7 @@ export default defineConfig({
       },
     },
     {
-      command: `npm run dev -w web -- --port ${WEB} --strictPort --bypass-lock`,
+      command: `npm run dev -w frontend -- --port ${WEB} --strictPort --bypass-lock`,
       url: `http://localhost:${WEB}/`,
       reuseExistingServer: process.env.BCQ_FLOWS_REUSE === '1', // 1 = servers already started by hand (faster reruns)
       timeout: 120_000,

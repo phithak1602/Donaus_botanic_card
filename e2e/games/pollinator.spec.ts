@@ -5,7 +5,7 @@
 // constants come from logic.ts (configFor), so the player predicts the flight like someone who knows the game.
 import { expect, test } from '@playwright/test';
 import defaults from '../../shared/src/defaults.generated.json' with { type: 'json' };
-import { configFor, WORLD_H } from '../../web/src/games/pollinator/logic';
+import { configFor, WORLD_H } from '../../frontend/src/games/pollinator/logic';
 
 const SEED = 9090;
 type Mode = 'easy' | 'medium' | 'hard';

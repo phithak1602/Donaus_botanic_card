@@ -17,10 +17,10 @@ coverage/
 .pm2/
 .claude/
 uploads/
-server/logs/
-server/uploads/
-server/uploads-test/
-web/dev-dist/
+backend/logs/
+backend/uploads/
+backend/uploads-test/
+frontend/dev-dist/
 test-results/
 playwright-report/
 visual-report/
@@ -37,3 +37,6 @@ qr-test/
 handoff/
 mockups/
 *.tsbuildinfo
+
+# local notes on why code is written a certain way (kept out of the source)
+docs/CODE_NOTES.md

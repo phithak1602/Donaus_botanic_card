@@ -3,7 +3,7 @@
 // reproducible, so the test rebuilds the deck with the same logic.ts and knows the right bin of every item.
 import { expect, test, type Page } from '@playwright/test';
 import defaults from '../../shared/src/defaults.generated.json' with { type: 'json' };
-import { itemAt, setup } from '../../web/src/games/folkswipe/logic';
+import { itemAt, setup } from '../../frontend/src/games/folkswipe/logic';
 
 const SEED = 4242;
 type Mode = 'easy' | 'medium' | 'hard';

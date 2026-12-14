@@ -43,6 +43,11 @@ export interface SelectPlayerRequest {
   player_id: number;
 }
 
+export interface PlayersResponse {
+  players: PlayerChoice[];
+  current: number;
+}
+
 // ── players ────────────────────────────────────────────────────────────────────────────────
 export interface PlayerPrefs {
   text_size?: 'normal' | 'large' | 'xlarge';

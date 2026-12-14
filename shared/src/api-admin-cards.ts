@@ -1,5 +1,5 @@
 // Back office · cards and seasons (AdminCards /admin/cards, AdminCardEdit /admin/cards/:id; docs/08, GDD v0.3 §8).
-// Server: server/src/modules/admin-cards. Every change is written to audit_log.
+// Server: backend/src/modules/admin-cards. Every change is written to audit_log.
 //
 //   GET    /admin/seasons                              → AdminSeason[] (newest first)
 //   POST   /admin/seasons                AdminSeasonCreate → 201 AdminSeason (draft; copies plants + cards of copy_from)
@@ -147,7 +147,7 @@ export const GAME_ASSET_NEEDS: readonly GameAssetNeed[] = [
   { game: 'explorer_lens', key: 'lens', slots: ['lens', 'plant', 'cutout'], kind: 'image' },
 ];
 
-/** Category keys of game_assets.items per game (web/src/games/folkswipe, fb_planthome). */
+/** Category keys of game_assets.items per game (frontend/src/games/folkswipe, fb_planthome). */
 export const GAME_ITEM_CATEGORIES: Partial<Record<GameId, readonly string[]>> = {
   folkswipe: ['beauty', 'clothing', 'folk_remedy', 'food', 'tools'],
   fb_planthome: ['rainforest', 'desert', 'wetland', 'highland'],

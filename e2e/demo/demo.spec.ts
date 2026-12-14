@@ -1,13 +1,13 @@
-// Demo mode (?demo=1, web/src/demo): the floating navigator reaches every page without errors, and the main
+// Demo mode (?demo=1, frontend/src/demo): the floating navigator reaches every page without errors, and the main
 // paths can be clicked through with the "เดโม:" simulate buttons (no QR camera, OTP, payment, GPS, passwords).
 // Runs with the default playwright.config.ts (Vite dev server, fixture API, no backend).
 import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 
-const TH = JSON.parse(readFileSync(new URL('../../web/public/locales/th.json', import.meta.url), 'utf8')) as Record<string, string>;
+const TH = JSON.parse(readFileSync(new URL('../../frontend/public/locales/th.json', import.meta.url), 'utf8')) as Record<string, string>;
 const NOT_FOUND = TH.errnotfound_h; // "ไม่พบหน้านี้"
 
-/** navigator groups (web/src/demo/entries.ts) */
+/** navigator groups (frontend/src/demo/entries.ts) */
 const GROUPS = [
   'เริ่มเกม',
   'เดินสำรวจ + สถานี',

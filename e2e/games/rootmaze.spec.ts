@@ -3,7 +3,7 @@
 // safe route with the mouse held down, and on hard waits beside each sliding pebble until it has moved away.
 import { expect, test, type Page } from '@playwright/test';
 import defaults from '../../shared/src/defaults.generated.json' with { type: 'json' };
-import { makeMaze, solution, type Maze, type Pt } from '../../web/src/games/rootmaze/logic';
+import { makeMaze, solution, type Maze, type Pt } from '../../frontend/src/games/rootmaze/logic';
 
 const SEED = 4242;
 type Mode = 'easy' | 'medium' | 'hard';

@@ -1,8 +1,8 @@
 // Station QR codes as PNG files + a print page (owner, 2026-12-08). The codes are fixed (stuck at the stations for
-// good), the same as the server's (server/src/modules/checkins/qr.ts + shared/src/rules/checkin.ts):
+// good), the same as the server's (backend/src/modules/checkins/qr.ts + shared/src/rules/checkin.ts):
 //   BCQ:S:<id>:<first 16 base64url chars of HMAC-SHA256(stations.qr_secret, "S<id>")>
 // They change only when a station's qr_secret is rotated (admin "เปลี่ยนรหัส QR").
-// Reads the database named in server/.env (read only). Writes qr-test/fixed/station-NN.png + index.html, and
+// Reads the database named in backend/.env (read only). Writes qr-test/fixed/station-NN.png + index.html, and
 // station-qr-all.pdf: every station on one A4 page with where it is (greenhouse + the station's plant), drawn by the
 // Chromium of Playwright (the dev dependency of the e2e tests) so the Thai text uses the machine's fonts.
 // The admin page AdminQRPrint prints the same codes for staff; this is the developer's shortcut.
@@ -19,7 +19,7 @@ import QRCode from 'qrcode';
 import { chromium } from '@playwright/test';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-dotenv.config({ path: resolve(root, 'server/.env'), quiet: true });
+dotenv.config({ path: resolve(root, 'backend/.env'), quiet: true });
 
 const args = process.argv.slice(2);
 const arg = (name) => {

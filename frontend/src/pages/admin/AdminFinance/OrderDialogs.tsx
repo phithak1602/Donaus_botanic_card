@@ -60,17 +60,17 @@ export function OrderDialog({
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: '62vh', overflowY: 'auto' }}>
           <Row label="สถานะ">
             {STATUS_PILL[o.status][0]}
-            {o.refunded_amount > 0 ? ` · คืนแล้ว ${money(o.refunded_amount)} ฿` : ''}
+            {o.refunded_amount > 0 ? ` คืนแล้ว ${money(o.refunded_amount)} ฿` : ''}
           </Row>
           <Row label="ผู้ซื้อ">
-            {o.buyer.nickname} · {o.buyer.phone_masked}
+            {o.buyer.nickname} {o.buyer.phone_masked}
           </Row>
           {o.group_name ? <Row label={o.kind === 'school' ? 'โรงเรียน' : 'ชื่อทีม'}>{o.group_name}</Row> : null}
           <Row label="ประเภท">
-            {orderKind(o)} · {money(o.price_each)} ฿/ที่นั่ง
+            {orderKind(o)} {money(o.price_each)} ฿/ที่นั่ง
           </Row>
           <Row label="ยอด">
-            <b>{money(o.amount)} ฿</b> · {METHOD_TH[o.method]}
+            <b>{money(o.amount)} ฿</b> {METHOD_TH[o.method]}
           </Row>
           <Row label="สั่งซื้อ">
             {thaiDate(bkkDate(o.created_at))} {bkkTime(o.created_at)}
@@ -78,7 +78,7 @@ export function OrderDialog({
           {o.paid_at ? (
             <Row label="ชำระ">
               {thaiDate(bkkDate(o.paid_at))} {bkkTime(o.paid_at)}
-              {o.gateway_ref ? ` · อ้างอิง ${o.gateway_ref}` : ''}
+              {o.gateway_ref ? ` อ้างอิง ${o.gateway_ref}` : ''}
             </Row>
           ) : null}
           {o.invoice ? (
@@ -89,7 +89,7 @@ export function OrderDialog({
               <Row label="อีเมล">{o.invoice.email ?? '–'}</Row>
               <Row label="ครบกำหนด">
                 {o.invoice.due_date ? thaiDate(o.invoice.due_date) : '–'}
-                {o.invoice_overdue ? <b style={{ color: C.danger }}> · เกินกำหนด</b> : null}
+                {o.invoice_overdue ? <b style={{ color: C.danger }}> เกินกำหนด</b> : null}
               </Row>
               {o.status === 'invoiced' ? (
                 <>
@@ -105,6 +105,7 @@ export function OrderDialog({
                   <button
                     type="button"
                     disabled={paid.isPending}
+                    aria-busy={paid.isPending}
                     onClick={() =>
                       paid.mutate(
                         { id: o.id, body: { reference: ref.trim() || undefined } },
@@ -113,7 +114,7 @@ export function OrderDialog({
                     }
                     style={{ ...btnPrimary, justifyContent: 'center', opacity: paid.isPending ? 0.6 : 1 }}
                   >
-                    {paid.isPending ? 'กำลังบันทึก…' : 'บันทึกว่ารับชำระแล้ว'}
+                    บันทึกว่ารับชำระแล้ว
                   </button>
                 </>
               ) : null}
@@ -121,7 +122,7 @@ export function OrderDialog({
           ) : null}
           {o.group ? (
             <Row label="กลุ่ม">
-              รหัส {o.group.join_code} · เข้าร่วม {fmt(o.group.members)}/{fmt(o.group.seats)} ที่นั่ง
+              รหัส {o.group.join_code} เข้าร่วม {fmt(o.group.members)}/{fmt(o.group.seats)} ที่นั่ง
             </Row>
           ) : null}
           {o.runs.length ? (
@@ -131,7 +132,7 @@ export function OrderDialog({
                 {o.runs.slice(0, 12).map((r) => (
                   <li key={r.id}>
                     {r.nickname}
-                    {r.is_buyer ? ' (ผู้ซื้อ)' : ''} · {RUN_TH[r.status]} · เช็กอิน {r.stations_checked_in}/10
+                    {r.is_buyer ? ' (ผู้ซื้อ)' : ''} {RUN_TH[r.status]} เช็กอิน {r.stations_checked_in}/10
                   </li>
                 ))}
                 {o.runs.length > 12 ? <li>และอีก {fmt(o.runs.length - 12)} รอบ</li> : null}
@@ -144,8 +145,8 @@ export function OrderDialog({
               <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14 }}>
                 {o.refunds.map((f) => (
                   <li key={f.id}>
-                    {thaiDate(bkkDate(f.created_at), false)} {bkkTime(f.created_at)} · {f.kind === 'full' ? 'เต็มจำนวน' : `${f.seats} ที่นั่ง`} · {money(f.amount)} ฿
-                    {f.gp_reversed ? ` · หัก ${fmt(f.gp_reversed)} GP` : ''} · {f.reason} · {f.staff_name}
+                    {thaiDate(bkkDate(f.created_at), false)} {bkkTime(f.created_at)} {f.kind === 'full' ? 'เต็มจำนวน' : `${f.seats} ที่นั่ง`} {money(f.amount)} ฿
+                    {f.gp_reversed ? ` หัก ${fmt(f.gp_reversed)} GP` : ''} {f.reason} {f.staff_name}
                   </li>
                 ))}
               </ul>
@@ -205,7 +206,7 @@ export function RefundDialog({ order, onClose, onDone }: { order: AdminOrderRow 
       {
         onSuccess: (r) => {
           onClose();
-          onDone(`คืนเงิน ${money(r.refund.amount)} ฿ ให้ ${buyerName(order)} แล้ว${r.refund.gp_reversed ? ` · หัก ${fmt(r.refund.gp_reversed)} GP` : ''}`);
+          onDone(`คืนเงิน ${money(r.refund.amount)} ฿ ให้ ${buyerName(order)} แล้ว${r.refund.gp_reversed ? ` หัก ${fmt(r.refund.gp_reversed)} GP` : ''}`);
         },
       },
     );
@@ -219,9 +220,9 @@ export function RefundDialog({ order, onClose, onDone }: { order: AdminOrderRow 
   );
 
   return (
-    <Dialog open onClose={onClose} title={`คืนเงิน · ${buyerName(order)}`} labelledBy="fin-refund-title">
+    <Dialog open onClose={onClose} title={`คืนเงิน ${buyerName(order)}`} labelledBy="fin-refund-title">
       <div style={{ fontSize: 14.5, color: C.label }}>
-        {order.order_code} · {orderKind(order)} · {METHOD_TH[order.method]} · คืนได้อีก {money(left)} ฿
+        {order.order_code} {orderKind(order)} {METHOD_TH[order.method]} คืนได้อีก {money(left)} ฿
       </div>
       <div role="radiogroup" aria-label="แบบการคืนเงิน">
         {radio('full', 'คืนเต็มจำนวน (ปิดทุกรอบของคำสั่งซื้อนี้)', false)}
@@ -245,7 +246,7 @@ export function RefundDialog({ order, onClose, onDone }: { order: AdminOrderRow 
           <input type="checkbox" checked={outage} onChange={(e) => setOutage(e.target.checked)} style={{ width: 18, height: 18, marginTop: 2 }} />
           <span>
             ระบบล่มจนเล่นไม่ได้
-            {needsOutage ? <span style={{ color: C.danger }}> · จำเป็น เพราะมีผู้เล่นเช็กอินแล้ว</span> : null}
+            {needsOutage ? <span style={{ color: C.danger }}> จำเป็น เพราะมีผู้เล่นเช็กอินแล้ว</span> : null}
           </span>
         </label>
       ) : null}
@@ -269,7 +270,7 @@ export function RefundDialog({ order, onClose, onDone }: { order: AdminOrderRow 
       ) : null}
       <div style={{ fontSize: 14, color: C.muted }}>
         ยอดคืน <b style={{ color: C.ink }}>{money(amount)} ฿</b>
-        {manual ? ' · โอนคืนเอง (ใบแจ้งหนี้)' : ' · คืนผ่านช่องทางเดิม'} · GP ที่ได้จากรอบที่คืนจะถูกหักออก (ไม่ติดลบ)
+        {manual ? ' โอนคืนเอง (ใบแจ้งหนี้)' : ' คืนผ่านช่องทางเดิม'} GP ที่ได้จากรอบที่คืนจะถูกหักออก (ไม่ติดลบ)
       </div>
       {problem ? (
         <div role="alert" style={{ color: C.danger, fontSize: 14 }}>

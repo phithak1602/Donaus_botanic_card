@@ -5,6 +5,7 @@ import type { AdminShopPatch, AdminShopRow, AdminShopStaff, ShopKind, ShopStaffR
 import { useCreateShop, useCreateShopStaff, usePatchShopStaff } from '@/api/adminShops';
 import { ErrorLine } from '../_shared/AdminShell';
 import { Dialog, DialogActions } from '../_shared/Dialog';
+import Choice from '../_shared/Choice';
 import { C, HEAD, btnOutline, btnPrimary, field } from '../_shared/ui';
 import { KIND_OPTIONS, ROLE_TH, shopErrorText } from './format';
 
@@ -35,8 +36,8 @@ export function SubmitRow({ busy, label: text, onCancel }: { busy: boolean; labe
       <button type="button" onClick={onCancel} style={btnOutline}>
         ยกเลิก
       </button>
-      <button type="submit" disabled={busy} style={{ ...btnPrimary, opacity: busy ? 0.6 : 1 }}>
-        {busy ? 'กำลังบันทึก…' : text}
+      <button type="submit" disabled={busy} aria-busy={busy} style={{ ...btnPrimary, opacity: busy ? 0.6 : 1 }}>
+        {text}
       </button>
     </DialogActions>
   );
@@ -86,13 +87,7 @@ export function NewShopDialog({ open, onClose, onCreated }: { open: boolean; onC
           <input name="name_th" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} style={field} />
         </Field>
         <Field title="ประเภท">
-          <select value={kind} onChange={(e) => setKind(e.target.value as ShopKind)} style={field}>
-            {KIND_OPTIONS.map(([k, t]) => (
-              <option key={k} value={k}>
-                {t}
-              </option>
-            ))}
-          </select>
+          <Choice<ShopKind> label="ประเภท" value={kind} onChange={setKind} options={KIND_OPTIONS.map(([k, t]) => ({ value: k, label: t }))} />
         </Field>
         <Field title="รหัสร้าน (ใช้ตอนเข้าสู่ระบบ)" note="เว้นว่าง = ระบบตั้งให้เป็น SHOP-เลขร้าน">
           <input
@@ -141,7 +136,7 @@ export function ShopMoreDialog({ shop, onClose, onSave }: { shop: AdminShopRow; 
   }
 
   return (
-    <Dialog open onClose={onClose} title={`${shop.name_th} · ภาษาอื่นและที่ตั้ง`} labelledBy="shop-more-title">
+    <Dialog open onClose={onClose} title={`${shop.name_th} ภาษาอื่นและที่ตั้ง`} labelledBy="shop-more-title">
       <form onSubmit={submit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <Field title="ชื่อร้าน (English)">
           <input lang="en" value={v.name_en} onChange={set('name_en')} maxLength={120} style={field} />
@@ -149,7 +144,7 @@ export function ShopMoreDialog({ shop, onClose, onSave }: { shop: AdminShopRow; 
         <Field title="ชื่อร้าน (中文)">
           <input lang="zh" value={v.name_zh} onChange={set('name_zh')} maxLength={120} style={field} />
         </Field>
-        <Field title="ที่ตั้ง (ไทย)" note="แสดงในหน้ารายชื่อร้านของผู้เล่น เช่น หน้าโรงเรือน 7 · เว้นว่าง = แสดงประเภทร้านแทน">
+        <Field title="ที่ตั้ง (ไทย)" note="แสดงในหน้ารายชื่อร้านของผู้เล่น เช่น หน้าโรงเรือน 7 เว้นว่าง = แสดงประเภทร้านแทน">
           <input value={v.location_th} onChange={set('location_th')} maxLength={160} style={field} />
         </Field>
         <Field title="ที่ตั้ง (English)">
@@ -232,7 +227,7 @@ export function StaffDialog({
   }
 
   return (
-    <Dialog open onClose={onClose} title={staff ? `บัญชี ${staff.display_name}` : `เพิ่มพนักงาน · ${shop.name_th}`} labelledBy="shop-staff-title">
+    <Dialog open onClose={onClose} title={staff ? `บัญชี ${staff.display_name}` : `เพิ่มพนักงาน ${shop.name_th}`} labelledBy="shop-staff-title">
       <form onSubmit={submit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <Field title="ชื่อที่แสดง">
           <input name="display_name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} style={field} />
@@ -250,13 +245,7 @@ export function StaffDialog({
           />
         </Field>
         <Field title="ตำแหน่ง">
-          <select value={role} onChange={(e) => setRole(e.target.value as ShopStaffRole)} style={field}>
-            {(Object.keys(ROLE_TH) as ShopStaffRole[]).map((r) => (
-              <option key={r} value={r}>
-                {ROLE_TH[r]}
-              </option>
-            ))}
-          </select>
+          <Choice<ShopStaffRole> label="ตำแหน่ง" value={role} onChange={setRole} options={(Object.keys(ROLE_TH) as ShopStaffRole[]).map((r) => ({ value: r, label: ROLE_TH[r] }))} />
         </Field>
         {staff ? (
           <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 15, minHeight: 32 }}>
@@ -281,7 +270,7 @@ export function PasswordDialog({ shown, onClose }: { shown: PasswordShown | null
   const row = (k: string, v: string, mono = false) => (
     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '6px 0', borderBottom: `1px solid ${C.rowLine}` }}>
       <span style={{ color: C.muted }}>{k}</span>
-      <strong style={{ fontFamily: mono ? 'ui-monospace, Consolas, monospace' : HEAD, fontSize: mono ? 18 : 15, letterSpacing: mono ? 1 : 0 }}>{v}</strong>
+      <strong style={{ fontFamily: mono ? 'ui-monospace, Consolas, monospace' : HEAD, fontSize: mono ? 18 : 15 }}>{v}</strong>
     </div>
   );
   return (
@@ -308,7 +297,7 @@ export function PasswordDialog({ shown, onClose }: { shown: PasswordShown | null
           <DialogActions>
             <button
               type="button"
-              style={btnOutline}
+              style={{ ...btnOutline, minWidth: 150 }}
               onClick={() => {
                 void navigator.clipboard?.writeText(shown.password).then(() => setCopied(true));
               }}

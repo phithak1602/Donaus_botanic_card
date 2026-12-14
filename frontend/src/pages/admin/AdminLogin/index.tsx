@@ -43,7 +43,7 @@ export default function AdminLogin() {
 
   useEffect(() => {
     const prev = document.title;
-    document.title = 'เข้าสู่ระบบพนักงาน · Botanic Card Quest';
+    document.title = 'เข้าสู่ระบบพนักงาน Botanic Card Quest';
     return () => {
       document.title = prev;
     };
@@ -143,6 +143,7 @@ export default function AdminLogin() {
         <button
           type="submit"
           disabled={login.isPending}
+          aria-busy={login.isPending}
           style={{
             boxSizing: 'content-box',
             padding: 0,
@@ -160,10 +161,10 @@ export default function AdminLogin() {
             opacity: login.isPending ? 0.7 : 1,
           }}
         >
-          {login.isPending ? 'กำลังเข้าสู่ระบบ…' : 'เข้าสู่ระบบ'}
+          เข้าสู่ระบบ
         </button>
         <p style={{ margin: 0, fontSize: 13.5, color: C.muted, lineHeight: 1.5 }}>
-          ลืมรหัสผ่าน ติดต่อผู้ดูแลระบบ · บัญชีร้านค้าใช้หน้าเข้าสู่ระบบของร้าน
+          ลืมรหัสผ่าน ติดต่อผู้ดูแลระบบ บัญชีร้านค้าใช้หน้าเข้าสู่ระบบของร้าน
         </p>
         <DemoSlot page="adminLogin" api={{ login: signIn }} />
       </form>

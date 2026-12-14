@@ -6,6 +6,7 @@ import { useAdminPlayer, useGpAdjust, usePlayerSearch } from '@/api/adminFinance
 import { isApiError, useFixtures } from '@/api/client';
 import { ConfirmDialog } from '../_shared/Dialog';
 import { ErrorLine } from '../_shared/AdminShell';
+import Choice from '../_shared/Choice';
 import { C, HEAD, btnPrimary, errorText, field, thaiDate } from '../_shared/ui';
 import { bkkDate, fmt } from './format';
 
@@ -77,7 +78,7 @@ export function PlayerPanel({ onToast }: { onToast: (kind: 'ok' | 'err', text: s
                   color: C.ink,
                 }}
               >
-                <b style={{ fontFamily: HEAD, fontWeight: 600 }}>{r.nickname}</b> · {r.phone_masked} · {fmt(r.gp)} GP
+                <b style={{ fontFamily: HEAD, fontWeight: 600 }}>{r.nickname}</b> {r.phone_masked} {fmt(r.gp)} GP
               </button>
             </li>
           ))}
@@ -88,13 +89,13 @@ export function PlayerPanel({ onToast }: { onToast: (kind: 'ok' | 'err', text: s
           <div style={{ border: `1px solid ${C.line}`, borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 14, lineHeight: '22px' }}>
             <span style={{ fontFamily: HEAD, fontWeight: 600, fontSize: 16, lineHeight: '24px' }}>
               {player.nickname}
-              {player.nickname_status === 'reported' ? <span style={{ fontWeight: 400, fontSize: 13, color: C.issue }}> · ถูกรายงาน</span> : null}
+              {player.nickname_status === 'reported' ? <span style={{ fontWeight: 400, fontSize: 13, color: C.issue }}> ถูกรายงาน</span> : null}
             </span>
             <span>
-              รอบที่ซื้อ {fmt(player.runs)} · GP คงเหลือ {fmt(player.gp)}
+              ซื้อแล้ว {fmt(player.runs)} รอบ, GP คงเหลือ {fmt(player.gp)}
             </span>
             <span style={{ color: C.muted }}>
-              ลงทะเบียน {thaiDate(bkkDate(player.created_at))} · {AGE_TH[player.age_group]} · <span title="เบอร์โทรแสดงบางส่วน (PDPA)">{player.phone_masked}</span>
+              ลงทะเบียน {thaiDate(bkkDate(player.created_at))} {AGE_TH[player.age_group]} <span title="เบอร์โทรแสดงบางส่วน (PDPA)">{player.phone_masked}</span>
             </span>
           </div>
           <GpAdjust player={player} onToast={onToast} />
@@ -132,7 +133,7 @@ function GpAdjust({ player, onToast }: { player: AdminPlayerRow; onToast: (kind:
           setConfirm(false);
           setAmount('');
           setReason('');
-          onToast('ok', `บันทึกแล้ว · ${player.nickname} มี GP ${fmt(r.player.gp)}`);
+          onToast('ok', `บันทึกแล้ว ${player.nickname} มี GP ${fmt(r.player.gp)}`);
         },
       },
     );
@@ -141,10 +142,15 @@ function GpAdjust({ player, onToast }: { player: AdminPlayerRow; onToast: (kind:
     <>
       <div style={{ fontFamily: HEAD, fontWeight: 600, fontSize: 15, lineHeight: '23px' }}>ปรับ GP ด้วยมือ</div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-        <select aria-label="เพิ่มหรือลด" value={sign} onChange={(e) => setSign(Number(e.target.value) === -1 ? -1 : 1)} style={field}>
-          <option value={1}>+ เพิ่ม</option>
-          <option value={-1}>− ลด</option>
-        </select>
+        <Choice<'1' | '-1'>
+          label="เพิ่มหรือลด"
+          value={sign === -1 ? '-1' : '1'}
+          onChange={(v) => setSign(v === '-1' ? -1 : 1)}
+          options={[
+            { value: '1', label: '+ เพิ่ม' },
+            { value: '-1', label: '− ลด' },
+          ]}
+        />
         <input
           inputMode="numeric"
           aria-label="จำนวน GP"
@@ -161,7 +167,7 @@ function GpAdjust({ player, onToast }: { player: AdminPlayerRow; onToast: (kind:
         </div>
       ) : null}
       <button type="button" onClick={check} style={{ ...btnPrimary, justifyContent: 'center' }}>
-        บันทึก · ลงประวัติ ledger
+        บันทึกการปรับ GP
       </button>
       <ConfirmDialog
         open={confirm}

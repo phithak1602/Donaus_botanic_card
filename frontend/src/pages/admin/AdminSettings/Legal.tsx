@@ -63,7 +63,7 @@ export function LegalReceiptSection({
 }
 
 function Missing({ what }: { what: string }) {
-  return <div style={note}>ฐานข้อมูลยังไม่มีค่า {what} · ให้ผู้ดูแลเซิร์ฟเวอร์รัน migration 004 ก่อน</div>;
+  return <div style={note}>ฐานข้อมูลยังไม่มีค่า {what} ให้ผู้ดูแลเซิร์ฟเวอร์รัน migration 004 ก่อน</div>;
 }
 
 function LegalEditor({ legal, onChange }: { legal: LegalDocsSetting; onChange: (v: LegalDocsSetting) => void }) {
@@ -86,7 +86,7 @@ function LegalEditor({ legal, onChange }: { legal: LegalDocsSetting; onChange: (
         {(['terms', 'privacy'] as LegalDocId[]).map((k) => (
           <button key={k} type="button" role="tab" aria-selected={doc === k} onClick={() => setDoc(k)} style={tab(doc === k)}>
             {DOC_TH[k]}
-            {legal[k].placeholder !== false ? ' · ตัวอย่าง' : ''}
+            {legal[k].placeholder !== false ? ' ตัวอย่าง' : ''}
           </button>
         ))}
       </div>
@@ -108,7 +108,7 @@ function LegalEditor({ legal, onChange }: { legal: LegalDocsSetting; onChange: (
       </div>
       <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14.5 }}>
         <input type="checkbox" checked={!final} onChange={(e) => set({ placeholder: e.target.checked })} style={check} />
-        ยังเป็นข้อความตัวอย่าง (รอฝ่ายกฎหมาย · หน้าผู้เล่นแสดงป้ายบอก)
+        ยังเป็นข้อความตัวอย่าง (รอฝ่ายกฎหมาย หน้าผู้เล่นแสดงป้ายบอก)
       </label>
       {final && stillPlaceholder ? (
         <div role="alert" style={warn}>
@@ -134,7 +134,7 @@ function LegalEditor({ legal, onChange }: { legal: LegalDocsSetting; onChange: (
         />
       </label>
       <label style={label}>
-        ข้อความเต็ม ({LANG_TAB[lang]}) · แบ่งย่อหน้าด้วยบรรทัดว่าง
+        ข้อความเต็ม ({LANG_TAB[lang]}) แบ่งย่อหน้าด้วยบรรทัดว่าง
         <textarea
           value={d.body?.[lang] ?? ''}
           rows={10}
@@ -146,7 +146,7 @@ function LegalEditor({ legal, onChange }: { legal: LegalDocsSetting; onChange: (
         />
       </label>
       <div style={note}>
-        ภาษาไทยต้องมีเสมอ · ภาษาที่เว้นว่างจะแสดงภาษาสำรองแทน · เปลี่ยนข้อความแล้วควรเปลี่ยนเวอร์ชันและวันที่มีผลด้วย
+        ภาษาไทยต้องมีเสมอ ภาษาที่เว้นว่างจะแสดงภาษาสำรองแทน เปลี่ยนข้อความแล้วควรเปลี่ยนเวอร์ชันและวันที่มีผลด้วย
       </div>
     </div>
   );
@@ -167,7 +167,7 @@ function ReceiptEditor({ r, onChange }: { r: ReceiptSetting; onChange: (v: Recei
         <textarea value={r.issuer_address} rows={3} maxLength={500} onChange={(e) => set({ issuer_address: e.target.value })} style={area} />
       </label>
       <label style={label}>
-        เลขประจำตัวผู้เสียภาษี (13 หลัก · เว้นว่าง = ไม่พิมพ์)
+        เลขประจำตัวผู้เสียภาษี (13 หลัก เว้นว่าง = ไม่พิมพ์)
         <input
           value={r.issuer_tax_id}
           inputMode="numeric"
@@ -196,9 +196,9 @@ function ReceiptEditor({ r, onChange }: { r: ReceiptSetting; onChange: (v: Recei
       </label>
       <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14.5 }}>
         <input type="checkbox" checked={r.placeholder !== false} onChange={(e) => set({ placeholder: e.target.checked })} style={check} />
-        ยังเป็นค่าตัวอย่าง (รอฝ่ายการเงินยืนยัน · ใบเสร็จพิมพ์บรรทัดแจ้ง)
+        ยังเป็นค่าตัวอย่าง (รอฝ่ายการเงินยืนยัน ใบเสร็จพิมพ์บรรทัดแจ้ง)
       </label>
-      <div style={note}>ยังไม่จดทะเบียน VAT = ใบเสร็จระบุว่าไม่ใช่ใบกำกับภาษี · มีผลกับใบเสร็จที่เปิดหลังเผยแพร่ (รวมของรอบเก่า)</div>
+      <div style={note}>ยังไม่จดทะเบียน VAT = ใบเสร็จระบุว่าไม่ใช่ใบกำกับภาษี มีผลกับใบเสร็จที่เปิดหลังเผยแพร่ (รวมของรอบเก่า)</div>
     </div>
   );
 }

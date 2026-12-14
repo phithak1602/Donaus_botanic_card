@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { RankPrize } from '@bcq/shared';
 import { useCreateReward } from '@/api/adminShops';
 import { Dialog, DialogActions } from '../_shared/Dialog';
+import Choice from '../_shared/Choice';
 import { C, btnOutline, btnPrimary, errorText, field } from '../_shared/ui';
 import { NumField, rowLabel } from './fields';
 
@@ -46,13 +47,7 @@ export function PrizeDialog({
     <Dialog open={open} onClose={onClose} title={prize ? 'แก้รางวัลอันดับ' : 'เพิ่มรางวัลอันดับ'} labelledBy="set-prize-title">
       <label style={rowLabel}>
         กระดาน
-        <select value={p.board} onChange={(e) => setP({ ...p, board: e.target.value })} style={{ ...field, width: 180 }}>
-          {Object.entries(BOARD_TH).map(([k, t]) => (
-            <option key={k} value={k}>
-              {t}
-            </option>
-          ))}
-        </select>
+        <Choice label="กระดาน" value={p.board} onChange={(board) => setP({ ...p, board })} style={{ width: 180 }} options={Object.entries(BOARD_TH).map(([k, t]) => ({ value: k, label: t }))} />
       </label>
       <label style={rowLabel}>
         อันดับ (เช่น 1 หรือ 2-10)
@@ -135,7 +130,7 @@ export function RewardDialog({ open, onClose, onDone }: { open: boolean; onClose
         <NumField label="คงเหลือ" nullable value={stock} onChange={setStock} style={{ width: 220, height: 42 }} />
       </label>
       <div style={{ fontSize: 13, color: C.muted }}>
-        ของใหม่ยังปิดแลกไว้ก่อน ติ๊ก "เปิดแลก" แล้วกดเผยแพร่เมื่อพร้อม · ชื่อภาษาอังกฤษ/จีนและรูปแก้ได้ที่หน้าร้านค้า
+        ของใหม่ยังปิดแลกไว้ก่อน ติ๊ก "เปิดแลก" แล้วกดเผยแพร่เมื่อพร้อม ชื่อภาษาอังกฤษ/จีนและรูปแก้ได้ที่หน้าร้านค้า
       </div>
       {problem || create.isError ? (
         <div role="alert" style={{ color: C.danger, fontSize: 14 }}>
@@ -146,8 +141,8 @@ export function RewardDialog({ open, onClose, onDone }: { open: boolean; onClose
         <button type="button" onClick={onClose} style={btnOutline}>
           ยกเลิก
         </button>
-        <button type="button" disabled={create.isPending} onClick={save} style={{ ...btnPrimary, opacity: create.isPending ? 0.6 : 1 }}>
-          {create.isPending ? 'กำลังเพิ่ม…' : 'เพิ่ม'}
+        <button type="button" disabled={create.isPending} aria-busy={create.isPending} onClick={save} style={{ ...btnPrimary, opacity: create.isPending ? 0.6 : 1 }}>
+          เพิ่ม
         </button>
       </DialogActions>
     </Dialog>

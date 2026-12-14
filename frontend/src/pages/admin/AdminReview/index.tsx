@@ -87,13 +87,13 @@ function flagText(p: AdminReviewPlay): string {
     }
     return f;
   });
-  return out.join(' · ') || 'ผิดปกติ';
+  return out.join(', ') || 'ผิดปกติ';
 }
 
 const stationText = (p: AdminReviewPlay) => {
   const game = GAME_TH[p.game_type as GameId] ?? p.game_type;
-  if (p.station_id != null) return `${p.station_id} · ${game}`;
-  return `แว่นขยาย${p.spot?.code ? ` ${p.spot.code}` : ''} · ${game}`;
+  if (p.station_id != null) return `${p.station_id} ${game}`;
+  return `แว่นขยาย${p.spot?.code ? ` ${p.spot.code}` : ''} ${game}`;
 };
 
 const when = (date: string, time: string, today: string) =>
@@ -121,7 +121,7 @@ function playTitle(p: AdminReviewPlay) {
     p.run.group ? `${p.run.group.kind === 'school' ? 'โรงเรียน' : 'ทีม'} ${p.run.group.name}` : null,
     p.player.age_group === 'under15' ? 'อายุต่ำกว่า 15 ปี' : null,
   ];
-  return parts.filter(Boolean).join(' · ');
+  return parts.filter(Boolean).join(', ');
 }
 
 // ── page ───────────────────────────────────────────────────────────────────────────────────
@@ -186,7 +186,7 @@ function Review() {
       setAsk(null);
       if (decision === 'ok') showToast('ok', `ยืนยันคะแนนของ ${p.player.nickname} แล้ว ขึ้นกระดานได้`);
       else {
-        const gp = r.gp_reversed ? ` · คืน ${fmt(r.gp_reversed)} GP` : '';
+        const gp = r.gp_reversed ? ` คืน ${fmt(r.gp_reversed)} GP` : '';
         const left = r.gp_uncollected ? ` (เก็บคืนไม่ได้ ${fmt(r.gp_uncollected)} GP ยอดไม่พอ)` : '';
         showToast('ok', `ตัดคะแนนของ ${p.player.nickname} แล้ว คะแนนรอบเหลือ ${fmt(r.run_score)}${gp}${left}`);
       }
@@ -235,7 +235,7 @@ function Review() {
           title: playTitle(p),
           done: p.status === 'pending' ? null : `✓ ${p.status === 'confirmed' ? T.score.ok : T.score.no}แล้ว`,
           doneBy: p.reviewed
-            ? `${p.reviewed.by ?? '—'} · ${reviewedAt(p.reviewed.at)}${p.reviewed.note ? ` · ${p.reviewed.note}` : ''}`
+            ? `${p.reviewed.by ?? '—'} ${reviewedAt(p.reviewed.at)}${p.reviewed.note ? ` ${p.reviewed.note}` : ''}`
             : undefined,
           onOk: () => void onPlay(p, 'ok'),
           onNo: () => {
@@ -263,7 +263,7 @@ function Review() {
                 ? `✓ ${T.name.ok}แล้ว`
                 : `✓ ${T.name.no}แล้ว → ${x.name}`
               : (local ?? null),
-            doneBy: rv ? `${rv.by ?? '—'} · ${reviewedAt(rv.at)}${rv.note ? ` · ${rv.note}` : ''}` : undefined,
+            doneBy: rv ? `${rv.by ?? '—'} ${reviewedAt(rv.at)}${rv.note ? ` ${rv.note}` : ''}` : undefined,
             onOk: () => void onName(x, 'keep'),
             onNo: () => {
               setNote('');
@@ -325,7 +325,7 @@ function Review() {
           }}
         >
           <p style={{ margin: 0, fontSize: 14.5, lineHeight: '22px', color: C.muted }}>
-            {history ? `ประวัติการตรวจ${tab === 'score' ? 'คะแนน' : 'ชื่อ'} · ล่าสุดก่อน` : cur.hint}
+            {history ? `ประวัติการตรวจ${tab === 'score' ? 'คะแนน' : 'ชื่อ'} ล่าสุดก่อน` : cur.hint}
           </p>
           {history ? (
             <button
@@ -450,7 +450,7 @@ function Review() {
         >
           ประวัติ
         </button>{' '}
-        · คำขอคืนเงินอยู่ที่{' '}
+        คำขอคืนเงินอยู่ที่{' '}
         {me.data?.role === 'admin' ? (
           <Link to="/admin/finance" style={{ color: C.green, fontWeight: 600 }}>
             การเงินและผู้เล่น
@@ -506,7 +506,7 @@ function VoidBody({ p, note, onNote }: { p: AdminReviewPlay; note: string; onNot
   return (
     <>
       <div>
-        สถานี {stationText(p)} · {flagText(p)}
+        สถานี {stationText(p)} {flagText(p)}
       </div>
       <ul style={{ margin: '8px 0 0', paddingLeft: 20 }}>
         <li>

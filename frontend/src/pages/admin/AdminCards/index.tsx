@@ -13,6 +13,7 @@ import { useAdminSeasons, useCardTemplate, useCardTemplates, usePatchCard, useRe
 import { useReviewBadge } from '@/api/adminFinance';
 import { AdminShell, ErrorLine, RequireStaff, useSessionExpired } from '../_shared/AdminShell';
 import { Toast, useToast } from '../_shared/Toast';
+import Choice, { type ChoiceOption } from '../_shared/Choice';
 import { C, HEAD, btnOutline, thaiDate } from '../_shared/ui';
 import {
   CHANGE_LABEL,
@@ -101,7 +102,7 @@ function Cards({ me }: { me: StaffMe }) {
           <section aria-label={`สถานีของ${season.name_th}`} style={{ ...section, flex: '3 1 560px' }}>
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
               <h2 style={h2}>
-                {season.name_th} · {season.status === 'ended' ? `จบ ${thaiDate(season.end_date)}` : `เริ่ม ${thaiDate(season.start_date)}`}
+                {season.name_th} {season.status === 'ended' ? `จบ ${thaiDate(season.end_date)}` : `เริ่ม ${thaiDate(season.start_date)}`}
               </h2>
               <span style={{ fontSize: 13.5, lineHeight: '27px', color: C.muted }}>
                 <SeasonProgress s={season} />{' '}
@@ -137,7 +138,7 @@ function Cards({ me }: { me: StaffMe }) {
               </table>
             </div>
             <p style={{ margin: '12px 0 0', fontSize: 13, color: C.muted, lineHeight: 1.5 }}>
-              เปลี่ยนเองได้ = อัปโหลดภาพและข้อมูลได้เลย · ต้องมีภาพครบชุด = ทีมกราฟิกเตรียมภาพเฉพาะก่อน · คงที่ = เกมสร้างจากพืชชนิดนั้น ถ้าเปลี่ยนต้องให้นักพัฒนาทำเกมใหม่
+              เปลี่ยนเองได้ = อัปโหลดภาพและข้อมูลได้เลย ต้องมีภาพครบชุด = ทีมกราฟิกเตรียมภาพเฉพาะก่อน คงที่ = เกมสร้างจากพืชชนิดนั้น ถ้าเปลี่ยนต้องให้นักพัฒนาทำเกมใหม่
             </p>
             <OtherCards seasonId={season.id} total={season.cards.total} />
           </section>
@@ -153,7 +154,7 @@ function Cards({ me }: { me: StaffMe }) {
               />
             ) : row ? (
               <>
-                <h2 style={h2}>สถานี {row.station_id} · ยังไม่มีพืช</h2>
+                <h2 style={h2}>สถานี {row.station_id} ยังไม่มีพืช</h2>
                 <button type="button" style={btnOutline} onClick={() => setPlantFor(row)}>
                   เลือกพืชของสถานีนี้
                 </button>
@@ -176,13 +177,13 @@ function Cards({ me }: { me: StaffMe }) {
 }
 
 function SeasonProgress({ s }: { s: AdminSeason }) {
-  if (s.status === 'ended') return <>จบแล้ว · การ์ดอ่านอย่างเดียว</>;
+  if (s.status === 'ended') return <>จบแล้ว การ์ดอ่านอย่างเดียว</>;
   const head = `อนุมัติแล้ว ${s.stations.approved}/${s.stations.total}`;
   const others = s.cards.total - s.stations.total;
   const othersOk = s.cards.approved - s.stations.approved;
-  const extra = others > 0 && othersOk < others ? ` · การ์ดอื่น ${othersOk}/${others}` : '';
-  if (s.status === 'live') return <>{`${head}${extra} · เผยแพร่แล้ว`}</>;
-  return <>{`${head}${extra} · ${s.blockers.length ? 'เผยแพร่ได้เมื่อครบ' : 'พร้อมเผยแพร่'}`}</>;
+  const extra = others > 0 && othersOk < others ? ` การ์ดอื่น ${othersOk}/${others}` : '';
+  if (s.status === 'live') return <>{`${head}${extra} เผยแพร่แล้ว`}</>;
+  return <>{`${head}${extra} ${s.blockers.length ? 'เผยแพร่ได้เมื่อครบ' : 'พร้อมเผยแพร่'}`}</>;
 }
 
 function TrChips({ tr }: { tr: AdminCardSummary['translation'] }) {
@@ -192,10 +193,10 @@ function TrChips({ tr }: { tr: AdminCardSummary['translation'] }) {
       <span style={chip('#E4EFE3')} title="ภาษาไทย (ต้นฉบับ)">
         TH
       </span>
-      <span style={chip(trBg(tr.en))} title={`EN · ${TR_TITLE[tr.en]}`}>
+      <span style={chip(trBg(tr.en))} title={`EN ${TR_TITLE[tr.en]}`}>
         EN
       </span>
-      <span style={chip(trBg(tr.zh))} title={`中文 · ${TR_TITLE[tr.zh]}`} lang="zh-Hans">
+      <span style={chip(trBg(tr.zh))} title={`中文 ${TR_TITLE[tr.zh]}`} lang="zh-Hans">
         中
       </span>
     </span>
@@ -235,6 +236,12 @@ function StationRow({ r, on, onSelect }: { r: AdminSeasonStation; on: boolean; o
 
 const KIND_FILTER: (CardKind | '')[] = ['', 'explorer', 'knowledge', 'heritage', 'secret'];
 const REVIEW_FILTER: (ReviewStatus | '')[] = ['', 'draft', 'review', 'returned', 'approved'];
+const TR_FILTER: ChoiceOption<'' | 'pending' | 'done' | 'checked'>[] = [
+  { value: '', label: 'ทุกสถานะคำแปล' },
+  { value: 'pending', label: 'ยังแปลไม่ครบ' },
+  { value: 'done', label: 'แปลครบ รอตรวจ' },
+  { value: 'checked', label: 'ตรวจคำแปลแล้ว' },
+];
 
 /** Cards of the season that are not at a station (explorer, knowledge, heritage of signs, secret). */
 function OtherCards({ seasonId, total }: { seasonId: number; total: number }) {
@@ -243,31 +250,14 @@ function OtherCards({ seasonId, total }: { seasonId: number; total: number }) {
   const [review, setReview] = useState<ReviewStatus | ''>('');
   const [tr, setTr] = useState<'' | 'pending' | 'done' | 'checked'>('');
   const list = useCardTemplates({ season: seasonId, station: 0, kind: kind || undefined, review: review || undefined, translation: tr || undefined }, open);
-  const sel: CSSProperties = { height: 34, borderRadius: 8, border: `1.5px solid ${C.field}`, background: '#FFFFFF', color: C.ink, fontSize: 13.5, padding: '0 8px' };
+  const sel: CSSProperties = { height: 34, borderRadius: 8, fontSize: 13.5, padding: '0 8px', width: 'auto', minWidth: 150 };
   return (
     <details onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)} style={{ marginTop: 8 }} data-visual-mask>
-      <summary style={{ cursor: 'pointer', fontFamily: HEAD, fontSize: 13.5, color: C.green, lineHeight: '24px' }}>การ์ดอื่นของฤดูกาล ({Math.max(0, total - 10)} ใบ · สำรวจ ความรู้ เฉลิมพระเกียรติ ลับ)</summary>
+      <summary style={{ cursor: 'pointer', fontFamily: HEAD, fontSize: 13.5, color: C.green, lineHeight: '24px' }}>การ์ดอื่นของฤดูกาล ({Math.max(0, total - 10)} ใบ: สำรวจ, ความรู้, เฉลิมพระเกียรติ, ลับ)</summary>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '10px 0' }}>
-        <select aria-label="ประเภทการ์ด" value={kind} onChange={(e) => setKind(e.target.value as CardKind | '')} style={sel}>
-          {KIND_FILTER.map((k) => (
-            <option key={k} value={k}>
-              {k ? KIND_TH[k] : 'ทุกประเภท'}
-            </option>
-          ))}
-        </select>
-        <select aria-label="สถานะตรวจ" value={review} onChange={(e) => setReview(e.target.value as ReviewStatus | '')} style={sel}>
-          {REVIEW_FILTER.map((k) => (
-            <option key={k} value={k}>
-              {k ? REVIEW_LABEL[k][0] : 'ทุกสถานะตรวจ'}
-            </option>
-          ))}
-        </select>
-        <select aria-label="สถานะคำแปล" value={tr} onChange={(e) => setTr(e.target.value as typeof tr)} style={sel}>
-          <option value="">ทุกสถานะคำแปล</option>
-          <option value="pending">ยังแปลไม่ครบ</option>
-          <option value="done">แปลครบ รอตรวจ</option>
-          <option value="checked">ตรวจคำแปลแล้ว</option>
-        </select>
+        <Choice label="ประเภทการ์ด" value={kind} onChange={setKind} style={sel} options={KIND_FILTER.map((k) => ({ value: k, label: k ? KIND_TH[k] : 'ทุกประเภท' }))} />
+        <Choice label="สถานะตรวจ" value={review} onChange={setReview} style={sel} options={REVIEW_FILTER.map((k) => ({ value: k, label: k ? REVIEW_LABEL[k][0] : 'ทุกสถานะตรวจ' }))} />
+        <Choice label="สถานะคำแปล" value={tr} onChange={setTr} style={sel} options={TR_FILTER} />
       </div>
       {list.isError ? <ErrorLine error={list.error} /> : null}
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
@@ -323,7 +313,7 @@ function QuickEdit({
     <>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
         <h2 style={h2}>
-          แก้ไข: สถานี {row.station_id} · {row.plant?.name_th}
+          แก้ไข: สถานี {row.station_id} {row.plant?.name_th}
         </h2>
         {season.status === 'draft' && row.plant_change !== 'fixed' ? (
           <button type="button" onClick={onPlant} style={linkBtn} aria-haspopup="dialog">
@@ -398,14 +388,13 @@ function QuickForm({ t, onDone, onError }: { t: AdminCardTemplate; onDone: (t: s
         </label>
         <label style={label}>
           ธาตุ
-          <select value={element} disabled={locked} onChange={(e) => setElement(e.target.value as Element | '')} style={{ ...field, appearance: 'none' }}>
-            <option value="">ไม่ใช้ดวล</option>
-            {(Object.keys(ELEMENT_TH) as Element[]).map((k) => (
-              <option key={k} value={k}>
-                {ELEMENT_TH[k]}
-              </option>
-            ))}
-          </select>
+          <Choice<Element | ''>
+            label="ธาตุ"
+            value={element}
+            disabled={locked}
+            onChange={setElement}
+            options={[{ value: '', label: 'ไม่ใช้ดวล' }, ...(Object.keys(ELEMENT_TH) as Element[]).map((k) => ({ value: k, label: ELEMENT_TH[k] }))]}
+          />
         </label>
       </div>
       <label style={label}>
@@ -425,7 +414,7 @@ function QuickForm({ t, onDone, onError }: { t: AdminCardTemplate; onDone: (t: s
           {needs.map((n) => (
             <NeedChip key={n.slots[0]} label={needLabel(n)[0]} ok={needFilled(n, t.game_assets.slots)} />
           ))}
-          {t.station && !needs.length ? <span style={{ borderRadius: 8, padding: '6px 10px', background: '#F3EFE6', color: C.muted }}>{gameName(t.station.game)} · ภาพในตัวเกม</span> : null}
+          {t.station && !needs.length ? <span style={{ borderRadius: 8, padding: '6px 10px', background: '#F3EFE6', color: C.muted }}>{gameName(t.station.game)} ภาพในตัวเกม</span> : null}
         </div>
       </div>
       <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', flexWrap: 'wrap' }}>

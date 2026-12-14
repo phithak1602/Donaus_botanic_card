@@ -41,6 +41,7 @@ import {
   stationLabel,
   stationNo,
 } from '../_shared/ui';
+import Choice from '../_shared/Choice';
 import { StationDialog } from './StationDialog';
 import { GeoSection } from './GeoSection';
 import { ExploreDialog, LensRow, SpotsError, spotErrorText, spotLabel } from './ExploreSpots';
@@ -214,7 +215,7 @@ function Stations() {
         </div>
       </section>
       <p style={{ margin: 0, fontSize: 13.5, lineHeight: '22px', color: C.muted }}>
-        ปิดสถานี = ผู้เล่นเห็นป้าย &quot;สถานีปิดชั่วคราว&quot; และระบบแนะนำสถานีที่ใกล้ที่สุดแทน · จุดสำรวจกลางแจ้งใช้ตำแหน่ง ไม่ใช้ QR
+        ปิดสถานี = ผู้เล่นเห็นป้าย &quot;สถานีปิดชั่วคราว&quot; และระบบแนะนำสถานีที่ใกล้ที่สุดแทน จุดสำรวจกลางแจ้งใช้ตำแหน่ง ไม่ใช้ QR
       </p>
 
       <GeoSection
@@ -247,7 +248,7 @@ function Stations() {
         title="เปลี่ยนรหัส QR ทุกสถานีตอนนี้?"
         body={
           <>
-            ป้าย QR ที่ติดไว้แล้วของทุกสถานีจะสแกนไม่ได้ทันที ต้องพิมพ์ป้ายใหม่ไปติดแทนทุกโรงเรือน ·
+            ป้าย QR ที่ติดไว้แล้วของทุกสถานีจะสแกนไม่ได้ทันที ต้องพิมพ์ป้ายใหม่ไปติดแทนทุกโรงเรือน
             ใช้เมื่อรหัสหลุดหรือมีคนถ่ายป้ายไปใช้นอกสวน
           </>
         }
@@ -297,34 +298,14 @@ function StationRow({
       <td style={{ padding: '10px 6px', fontWeight: 600, lineHeight: '16px' }}>{stationNo(r)}</td>
       <td>{GAME_TH[r.game] ?? r.game}</td>
       <td>
-        <select
-          aria-label={`เกมสำรอง${label}`}
+        <Choice<GameId>
+          label={`เกมสำรอง${label}`}
           value={r.fallback_game}
           disabled={busy}
-          onChange={(e) => {
-            const g = e.target.value as GameId;
-            void onPatch(r.id, { fallback_game: g }, `${label} ใช้เกมสำรอง ${GAME_TH[g] ?? g}`);
-          }}
-          style={{
-            padding: '0 12px',
-            borderRadius: 10,
-            border: `1.5px solid ${C.field}`,
-            background: '#FFFFFF',
-            color: C.ink,
-            boxSizing: 'border-box',
-            width: 168,
-            height: 34,
-            display: 'inline-flex',
-            alignItems: 'center',
-            fontSize: 13.5,
-          }}
-        >
-          {options.map((g) => (
-            <option key={g} value={g}>
-              {GAME_TH[g] ?? g}
-            </option>
-          ))}
-        </select>
+          onChange={(g) => void onPatch(r.id, { fallback_game: g }, `${label} ใช้เกมสำรอง ${GAME_TH[g] ?? g}`)}
+          style={{ width: 168, height: 34, fontSize: 13.5 }}
+          options={options.map((g) => ({ value: g, label: GAME_TH[g] ?? g }))}
+        />
       </td>
       <td>
         <button
@@ -368,7 +349,7 @@ function StationRow({
           type="button"
           onClick={onOpen}
           aria-haspopup="dialog"
-          aria-label={`${label} ${r.active ? 'เปิด' : 'ปิด'} · เปิด/ปิด${isLens(r) ? '' : 'และดู QR'}`}
+          aria-label={`${label} ${r.active ? 'เปิด' : 'ปิด'} เปิด/ปิด${isLens(r) ? '' : 'และดู QR'}`}
           style={{
             border: 0,
             fontFamily: HEAD,

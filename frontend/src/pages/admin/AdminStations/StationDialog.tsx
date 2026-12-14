@@ -44,7 +44,7 @@ export function StationDialog({
   const rotate = useRotateQr();
   const lens = isLens(s);
   const label = stationLabel(s);
-  const name = lens ? `◇ ${GAME_TH.explorer_lens}` : `สถานี ${s.id} · โรงเรือน${s.name.th ?? ''}`;
+  const name = lens ? `◇ ${GAME_TH.explorer_lens}` : `สถานี ${s.id} โรงเรือน${s.name.th ?? ''}`;
   const trimmed = reason.trim();
 
   async function close() {
@@ -75,10 +75,10 @@ export function StationDialog({
   return (
     <Dialog open onClose={onClose} title={name}>
       <div style={{ fontSize: 14, color: C.muted, lineHeight: 1.6 }}>
-        เกมหลัก {GAME_TH[s.game] ?? s.game} · เกมสำรอง {GAME_TH[s.fallback_game] ?? s.fallback_game}
+        เกมหลัก {GAME_TH[s.game] ?? s.game} เกมสำรอง {GAME_TH[s.fallback_game] ?? s.fallback_game}
         {s.force_fallback ? ' (ใช้แทนอยู่)' : ''}
         <br />
-        อยู่ตอนนี้ {s.active_now ?? '–'} คน · เช็กอินวันนี้ {s.checkins_today} ครั้ง
+        อยู่ตอนนี้ {s.active_now ?? '–'} คน เช็กอินวันนี้ {s.checkins_today} ครั้ง
       </div>
 
       <section
@@ -218,10 +218,11 @@ export function StationDialog({
                 <button
                   type="button"
                   disabled={rotate.isPending}
+                  aria-busy={rotate.isPending}
                   onClick={doRotate}
                   style={{ ...btnPrimary, background: C.danger, opacity: rotate.isPending ? 0.6 : 1 }}
                 >
-                  {rotate.isPending ? 'กำลังเปลี่ยน…' : 'ยืนยันเปลี่ยนรหัส'}
+                  ยืนยันเปลี่ยนรหัส
                 </button>
               </DialogActions>
             </div>

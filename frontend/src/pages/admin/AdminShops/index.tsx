@@ -15,6 +15,7 @@ import { useStaffMe } from '@/api/walk';
 import { AdminShell, ErrorLine, useSessionExpired } from '../_shared/AdminShell';
 import { ConfirmDialog } from '../_shared/Dialog';
 import { Toast, useToast } from '../_shared/Toast';
+import Choice from '../_shared/Choice';
 import { C, HEAD, SANS, btnOutline, btnPrimary, field } from '../_shared/ui';
 import { NewShopDialog, PasswordDialog, ShopMoreDialog, StaffDialog, type PasswordShown } from './ShopDialogs';
 import { RewardsDialog } from './RewardsDialog';
@@ -199,7 +200,7 @@ function Shops() {
         onCreated={(s) => {
           setDialog(null);
           setSelected(s.id);
-          showToast('ok', `เพิ่ม${s.name_th}แล้ว · รหัสร้าน ${s.code}`);
+          showToast('ok', `เพิ่ม${s.name_th}แล้ว รหัสร้าน ${s.code}`);
         }}
       />
       {current && dialog === 'more' ? (
@@ -232,7 +233,7 @@ function Shops() {
           title={ask.shop.active ? `พักรายการ${ask.shop.name_th}?` : `ให้${ask.shop.name_th}กลับมาร่วมรายการ?`}
           body={
             ask.shop.active
-              ? 'ผู้เล่นจะไม่เห็นร้านนี้ในรายชื่อร้าน และพนักงานของร้านเข้าระบบสแกน QR ไม่ได้จนกว่าจะเปิดอีกครั้ง · ประวัติและยอดเดิมยังอยู่'
+              ? 'ผู้เล่นจะไม่เห็นร้านนี้ในรายชื่อร้าน และพนักงานของร้านเข้าระบบสแกน QR ไม่ได้จนกว่าจะเปิดอีกครั้ง ประวัติและยอดเดิมยังอยู่'
               : 'ร้านจะกลับมาแสดงในรายชื่อร้านของผู้เล่น และพนักงานที่บัญชียังเปิดอยู่เข้าระบบได้อีกครั้ง'
           }
           confirmLabel={ask.shop.active ? 'พักรายการ' : 'ร่วมรายการ'}
@@ -285,7 +286,7 @@ function ShopRow({
       </td>
       <td>{KIND_TH[s.kind]}</td>
       <td>{staff}</td>
-      <td title={`วันนี้ ${s.today.count.toLocaleString('en-US')} รายการ · ${baht(s.today.discount_baht)}`}>{s.month.count.toLocaleString('en-US')}</td>
+      <td title={`วันนี้ ${s.today.count.toLocaleString('en-US')} รายการ ${baht(s.today.discount_baht)}`}>{s.month.count.toLocaleString('en-US')}</td>
       <td>{baht(s.month.discount_baht)}</td>
       <td>
         <button
@@ -293,7 +294,7 @@ function ShopRow({
           onClick={onToggle}
           disabled={busy}
           aria-haspopup="dialog"
-          aria-label={`${s.name_th} ${s.active ? 'ร่วมรายการ' : 'พักรายการ'} · เปลี่ยนสถานะ`}
+          aria-label={`${s.name_th} ${s.active ? 'ร่วมรายการ' : 'พักรายการ'} เปลี่ยนสถานะ`}
           style={{
             border: 0,
             fontFamily: HEAD,
@@ -378,7 +379,7 @@ function ShopPanel({
           aria-haspopup="dialog"
           style={{ ...linkBtn, flexShrink: 0, fontFamily: HEAD, fontSize: 13, color: C.green, minHeight: 24 }}
         >
-          ภาษาอื่น · ที่ตั้ง
+          ภาษาอื่นและที่ตั้ง
         </button>
       </div>
       <label style={label}>
@@ -387,22 +388,13 @@ function ShopPanel({
       </label>
       <label style={label}>
         ประเภท
-        <select
-          aria-label="ประเภทร้าน"
+        <Choice<AdminShopRow['kind']>
+          label="ประเภทร้าน"
           value={s.kind}
           disabled={busy}
-          onChange={(e) => {
-            const k = e.target.value as AdminShopRow['kind'];
-            void onPatch({ kind: k }, `${s.name_th}: ประเภท ${KIND_TH[k]}`);
-          }}
-          style={field}
-        >
-          {KIND_OPTIONS.map(([k, t]) => (
-            <option key={k} value={k}>
-              {t}
-            </option>
-          ))}
-        </select>
+          onChange={(k) => void onPatch({ kind: k }, `${s.name_th}: ประเภท ${KIND_TH[k]}`)}
+          options={KIND_OPTIONS.map(([k, t]) => ({ value: k, label: t }))}
+        />
       </label>
       <label style={label}>
         รหัสร้าน (ใช้ตอนเข้าสู่ระบบ)
@@ -413,7 +405,7 @@ function ShopPanel({
           autoCapitalize="characters"
           spellCheck={false}
           transform={(v) => v.toUpperCase().replace(/\s+/g, '-')}
-          onSave={(v) => onPatch({ code: v }, `${s.name_th}: รหัสร้าน ${v} · แจ้งพนักงานร้านให้ใช้รหัสใหม่`)}
+          onSave={(v) => onPatch({ code: v }, `${s.name_th}: รหัสร้าน ${v} แจ้งพนักงานร้านให้ใช้รหัสใหม่`)}
         />
       </label>
       <div style={{ fontFamily: HEAD, fontWeight: 600, fontSize: 15, lineHeight: '24px', marginTop: 4 }}>บัญชีพนักงานร้าน</div>
@@ -439,8 +431,8 @@ function ShopPanel({
               title={`ชื่อผู้ใช้ ${a.username}`}
               style={{ ...linkBtn, fontFamily: SANS, fontSize: 14, color: a.active ? C.ink : C.muted, minHeight: 32 }}
             >
-              {a.display_name} · {ROLE_TH[a.role]}
-              {a.active ? '' : ' · ปิดบัญชี'}
+              {a.display_name} {ROLE_TH[a.role]}
+              {a.active ? '' : ' ปิดบัญชี'}
             </button>
             <button
               type="button"

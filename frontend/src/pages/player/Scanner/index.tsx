@@ -5,7 +5,7 @@
 // The design's "ต้นแบบ: จำลองผลสแกน" panel is not built (docs/11 A). Camera only (owner, 2026-12-08): the station is
 // chosen on the map first (?station=N names it at the top); a mock scan is a button on the map's station card.
 // The page sizes to the screen: the frame takes the free height, no fixed-height slot under the code field.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { Lang } from '@bcq/shared';
@@ -43,6 +43,7 @@ export default function Scanner() {
   const [engine, setEngine] = useState<Engine>(null);
   const [camErr, setCamErr] = useState<QrScanError | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const frame = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!cameraOn) return;
     let live = true;
@@ -81,7 +82,7 @@ export default function Scanner() {
       <GameImage src={IMG.bg_orchid_house} alt="" aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: 'blur(2px) brightness(.55)' }} />
       {cameraOn && engine && !camErr && (
         <div key={attempt} style={{ position: 'absolute', inset: 0 }}>
-          <ScanCamera native={engine === 'native'} onResult={submit} onError={onCamError} onTrack={setTrack} paused={status === 'checking'} />
+          <ScanCamera native={engine === 'native'} onResult={submit} onError={onCamError} onTrack={setTrack} paused={status === 'checking'} frame={frame} />
         </div>
       )}
 
@@ -123,7 +124,7 @@ export default function Scanner() {
           CSS-zoomed, see app/routes.tsx). The frame takes the room left in the middle and its size follows the
           screen height (--scan-size), so the page never scrolls. */}
       <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
-        <div role="img" aria-label={t('scanner_frame')} style={{ position: 'relative', flexShrink: 0, width: 'var(--scan-size)', height: 'var(--scan-size)', borderRadius: 28, boxShadow: '0 0 0 2000px rgba(14, 36, 25, 0.35)' }}>
+        <div ref={frame} role="img" aria-label={t('scanner_frame')} style={{ position: 'relative', flexShrink: 0, width: 'var(--scan-size)', height: 'var(--scan-size)', borderRadius: 28, boxShadow: '0 0 0 2000px rgba(14, 36, 25, 0.35)' }}>
           <span aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, width: 50, height: 50, borderLeft: '7px solid #E8C95A', borderTop: '7px solid #E8C95A', borderRadius: '24px 0 0 0' }} />
           <span aria-hidden="true" style={{ position: 'absolute', right: 0, top: 0, width: 50, height: 50, borderRight: '7px solid #E8C95A', borderTop: '7px solid #E8C95A', borderRadius: '0 24px 0 0' }} />
           <span aria-hidden="true" style={{ position: 'absolute', left: 0, bottom: 0, width: 50, height: 50, borderLeft: '7px solid #E8C95A', borderBottom: '7px solid #E8C95A', borderRadius: '0 0 0 24px' }} />

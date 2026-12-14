@@ -17,6 +17,7 @@ import { useDeck, useDuelDetail } from '@/api/duel';
 import { DUEL_FAKE } from '@/api/duelSocket';
 import { GameImage } from '@/components/GameImage';
 import type { DuelOutcomeState } from '../DuelMatch';
+import { FROM_MATCH_POLL_MS, outcomeRedirect } from './redirect';
 import { FONT, INK, Rays, Shine, cardName, fmt, pageStyle } from '../DuelMatch/ui';
 
 interface Model {
@@ -84,7 +85,8 @@ export default function DuelOutcomePage() {
   const id = Number(param);
   const fakeState = DUEL_FAKE && !handed ? params.get('state') ?? 'win' : null;
   const [fake, setFake] = useState<DuelMatchDetail | null>(null);
-  const detail = useDuelDetail(!handed && !fakeState && Number.isFinite(id) ? id : null);
+  const fromMatch = (loc.state as { from_match?: boolean } | null)?.from_match === true;
+  const detail = useDuelDetail(!handed && !fakeState && Number.isFinite(id) ? id : null, fromMatch ? FROM_MATCH_POLL_MS : false);
   // the habitat bonus of the tip (settings duel.bonus_pct) when DuelMatch did not hand it over
   const deck = useDeck();
   const bonusPct = handed?.bonus_pct ?? deck.data?.rules.bonus_pct ?? null;
@@ -100,9 +102,13 @@ export default function DuelOutcomePage() {
   }, [qc]);
 
   const d = detail.data ?? fake;
+  const [openedAt] = useState(() => Date.now());
+  const waited = detail.dataUpdatedAt ? detail.dataUpdatedAt - openedAt : 0;
   useEffect(() => {
-    if (d?.status === 'playing') nav(P.duel(d.match_id), { replace: true });
-  }, [d, nav]);
+    const go = outcomeRedirect(d?.status, fromMatch, waited);
+    if (go === 'play' && d) nav(P.duel(d.match_id), { replace: true });
+    if (go === 'lobby') nav(R.DuelLobby, { replace: true });
+  }, [d, fromMatch, waited, nav]);
   useEffect(() => {
     if (!handed && !fakeState && (!Number.isFinite(id) || (detail.error && isApiError(detail.error)))) {
       if (isApiError(detail.error, 'NO_SESSION')) nav(R.Login, { replace: true });
@@ -211,7 +217,7 @@ export default function DuelOutcomePage() {
           <span style={{ fontWeight: 800, fontSize: 15, color: '#55685C' }}>{m.isBot ? t('duellobby_no_gp') : `${earned}/${cap}`}</span>
         </div>
         {!m.isBot && m.gpAwarded === 0 && cap > 0 && (
-          <p style={{ position: 'relative', margin: 0, fontWeight: 800, fontSize: 16, color: '#CFE0D2' }}>{t('duel_live_cap_reached')}</p>
+          <p style={{ position: 'relative', margin: 0, fontWeight: 800, fontSize: 16, color: '#CFE0D2' }}>{t(earned >= cap ? 'duel_live_cap_reached' : 'duel_live_no_gp_unplayed')}</p>
         )}
         {buttons(true)}
       </div>

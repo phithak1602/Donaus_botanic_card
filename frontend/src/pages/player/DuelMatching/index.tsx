@@ -6,10 +6,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { BOT_LEVELS, DUEL_BOTS, DUEL_C2S, DUEL_S2C, type BotLevel, type MatchJoinAck, type MatchStartEvent, type QueueAck, type QueueTimeoutEvent } from '@bcq/shared';
+import { BOT_LEVELS, DUEL_BOTS, DUEL_C2S, DUEL_S2C, type BotLevel, type DuelStatusAck, type DuelStatusEvent, type MatchJoinAck, type MatchStartEvent, type QueueAck, type QueueTimeoutEvent } from '@bcq/shared';
 import { P, R } from '@/app/paths';
 import { LANG_TAG, currentLang } from '@/i18n';
-import { clockOffset, toLocal, useDuelEvent, useDuelSocket, type DuelClientError } from '@/api/duelSocket';
+import { DUEL_CONNECTED, clockOffset, toLocal, useDuelEvent, useDuelSocket, type DuelClientError } from '@/api/duelSocket';
 import { useDeck } from '@/api/duel';
 import { CardBack, BackTile, FONT, INK, clock, fmt, pageStyle, useNow } from '../DuelMatch/ui';
 import { PAGE_TITLE } from '@/components/PageHeader';
@@ -27,6 +27,8 @@ export default function DuelMatching() {
   const botLevel = BOT_LEVELS.includes(botParam as BotLevel) ? (botParam as BotLevel) : null;
 
   const [phase, setPhase] = useState<Phase>(botLevel ? 'bot' : 'starting');
+  const phaseRef = useRef<Phase>(phase);
+  phaseRef.current = phase;
   const [queue, setQueue] = useState<{ startLocal: number; totalMs: number; deckAtk: number } | null>(null);
   const [suggest, setSuggest] = useState<{ level: BotLevel; waited: number } | null>(null);
   const [error, setError] = useState<DuelClientError | null>(null);
@@ -103,8 +105,22 @@ export default function DuelMatching() {
 
   useDuelEvent<MatchStartEvent>(DUEL_S2C.start, (e) => goMatch(e.match_id));
   useDuelEvent<QueueTimeoutEvent>(DUEL_S2C.queueTimeout, (e) => {
+    phaseRef.current = 'timeout';
     setSuggest({ level: e.suggest_bot, waited: e.waited_seconds });
     setPhase('timeout');
+  });
+  useDuelEvent<DuelStatusEvent>(DUEL_S2C.status, (e) => {
+    if (e.active?.kind === 'match') goMatch(e.active.match_id);
+  });
+  useDuelEvent<{ code: DuelClientError; match_id?: number }>(DUEL_S2C.error, (e) => {
+    if (phaseRef.current !== 'timeout') fail(e.code, e.match_id);
+  });
+  useDuelEvent(DUEL_CONNECTED, async () => {
+    if (!started.current || gone.current || phaseRef.current !== 'searching') return;
+    const st = await emit<DuelStatusAck>(DUEL_C2S.status, {});
+    if (!st.ok || gone.current || phaseRef.current !== 'searching') return;
+    if (st.active?.kind === 'match') return goMatch(st.active.match_id);
+    if (st.active?.kind !== 'queue') void startQueue();
   });
 
   const cancel = () => {

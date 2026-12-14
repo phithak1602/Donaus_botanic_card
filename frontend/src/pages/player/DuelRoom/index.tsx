@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { DUEL_C2S, DUEL_S2C, type DuelStatusAck, type MatchJoinAck, type MatchStartEvent, type RoomCreatedAck } from '@bcq/shared';
+import { DUEL_C2S, DUEL_S2C, type DuelStatusAck, type DuelStatusEvent, type MatchJoinAck, type MatchStartEvent, type RoomCreatedAck } from '@bcq/shared';
 import { P, R } from '@/app/paths';
 import { LANG_TAG, currentLang } from '@/i18n';
 import { useMe } from '@/api/onboarding';
@@ -31,6 +31,7 @@ interface Room {
 const ERR_KEY: Partial<Record<DuelClientError, string>> = {
   ROOM_NOT_FOUND: 'duel_live_err_room_not_found',
   ROOM_OWN: 'duel_live_err_room_own',
+  ROOM_HOST_AWAY: 'duel_live_err_host_away',
   RATE_LIMITED: 'duel_live_err_rate',
   ALREADY_IN_MATCH: 'duel_live_err_in_match',
   VALIDATION: 'duel_live_code_4',
@@ -152,6 +153,22 @@ export default function DuelRoom() {
     // the host sees who joined for a moment; the joiner moves on at once
     setTimeout(() => goMatch(e.match_id), tab === 'create' ? 900 : 0);
   });
+  useDuelEvent<DuelStatusEvent>(DUEL_S2C.status, (e) => {
+    if (e.active?.kind === 'match') {
+      const id = e.active.match_id;
+      setTimeout(() => goMatch(id), 1500);
+      return;
+    }
+    if (opening.current || !roomRef.current) return;
+    if (e.active?.kind === 'room') {
+      const { room_code, qr_text, expires_at } = e.active;
+      if (room_code !== roomRef.current.code) putRoom({ code: room_code, qr: qr_text, expiresAt: toLocal(expires_at, clockOffset(e.server_now)) ?? Date.now() });
+      return;
+    }
+    putRoom(null);
+    setExpired(true);
+  });
+  useDuelEvent<{ code: DuelClientError; match_id?: number }>(DUEL_S2C.error, (e) => showErr(e.code, e.match_id));
   useDuelEvent<{ room_code: string }>(DUEL_S2C.roomExpired, (e) => {
     if (roomRef.current?.code !== e.room_code) return;
     putRoom(null);

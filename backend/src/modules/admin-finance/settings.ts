@@ -29,7 +29,7 @@ const baht = z
   .number()
   .min(0)
   .max(100_000)
-  .refine((n) => Math.round(n * 100) === n * 100, { message: 'at most 2 decimals' });
+  .refine((n) => Math.abs(Math.round(n * 100) - n * 100) < 1e-6, { message: 'at most 2 decimals' });
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const size = z.object({ min: int(1, 10_000), max: int(1, 10_000).nullable() }).strict().refine((g) => g.max == null || g.max >= g.min, { message: 'max < min' });
 const atkRow = z
@@ -81,7 +81,10 @@ const SCHEMAS: Record<string, z.ZodType> = {
   prices: z.object({ solo_adult: baht, solo_child: baht, team: baht, school: baht }).strict(),
   group_sizes: z.object({ team: size, school: size }).strict(),
   gp_rate: z.object({ gp: int(1, 1_000_000), baht: z.number().positive().max(10_000) }).strict(),
-  redeem: z.object({ min_gp: int(1, 1_000_000), step_gp: int(1, 1_000_000), max_bill_pct: z.number().min(1).max(100), token_minutes: int(1, 60) }).strict(),
+  redeem: z
+    .object({ min_gp: int(1, 1_000_000), step_gp: int(1, 1_000_000), max_bill_pct: z.number().min(1).max(100), token_minutes: int(1, 60) })
+    .strict()
+    .refine((r) => r.min_gp % r.step_gp === 0, { message: 'แลกขั้นต่ำต้องเป็นจำนวนเท่าของ "แลกส่วนลดทีละ" เช่น 500 กับ 100', path: ['min_gp'] }),
   gp_sources: z
     .record(z.string().regex(/^[a-z_]{1,40}$/), int(0, 1_000_000))
     .refine((g) => GP_KEYS.every((k) => k in g), { message: `required: ${GP_KEYS.join(', ')}` })

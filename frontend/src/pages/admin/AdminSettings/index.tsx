@@ -31,7 +31,7 @@ import { AdminShell, ErrorLine, useSessionExpired } from '../_shared/AdminShell'
 import { ConfirmDialog } from '../_shared/Dialog';
 import { Toast, useToast } from '../_shared/Toast';
 import { C, HEAD, btnOutline, errorText, field } from '../_shared/ui';
-import { fmt } from '../AdminFinance/format';
+import { fmt, money } from '../AdminFinance/format';
 import { DifficultyDialog, DifficultyTable, MODE_TH } from './Difficulty';
 import { BOARD_TH, PrizeDialog, RewardDialog, type Prize } from './Dialogs';
 import { KEY_TH, SettingsHistory } from './History';
@@ -534,7 +534,7 @@ function estimate(atk: AtkTable, gp: GpSources, rate: GpRate, prices: Prices): s
   const pct = (mode: Mode) => Math.round((baht(mode) / prices.solo_adult) * 100);
   const out = [pct('easy'), pct('hard'), Math.floor(baht('medium'))];
   if (out.some((n) => !Number.isFinite(n))) return null;
-  return `ผู้เล่นทั่วไปได้ส่วนลดคืนราว ${out[0]}–${out[1]}% ของค่าเล่น (ปานกลาง ≈ ${fmt(out[2])} บาท)`;
+  return `ผู้เล่นทั่วไปได้ส่วนลดคืนราว ${out[0]}–${out[1]}% ของค่าเล่น (ปานกลาง ≈ ${money(out[2])} บาท)`;
 }
 
 function GpCard({

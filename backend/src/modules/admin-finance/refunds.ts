@@ -18,6 +18,7 @@ import { paymentProvider } from '../../lib/payment';
 import { now } from '../../lib/time';
 import { settings } from '../../settings';
 import { staffSession } from '../admin/staff';
+import { BONUS_VOID_REF, PLAY_VOID_REF } from '../admin-review/service';
 import { orderDetail } from './orders';
 import { ORDER_SELECT, REFUNDABLE, parseRange, refundRows, toOrderRow, unusedSeats, type OrderDbRow } from './service';
 
@@ -44,10 +45,10 @@ async function runGp(conn: PoolConnection, runIds: number[]): Promise<Map<number
     conn,
     `SELECT l.user_id, SUM(l.delta) AS gp FROM gp_ledger l
       WHERE (l.ref_type = 'checkin' AND l.ref_id IN (SELECT id FROM checkins WHERE run_id IN (?)))
-         OR (l.ref_type = 'play' AND l.ref_id IN (SELECT id FROM plays WHERE run_id IN (?)))
-         OR (l.ref_type = 'run' AND l.ref_id IN (?))
+         OR (l.ref_type IN ('play', ?) AND l.ref_id IN (SELECT id FROM plays WHERE run_id IN (?)))
+         OR (l.ref_type IN ('run', ?, ?) AND l.ref_id IN (?))
       GROUP BY l.user_id`,
-    [runIds, runIds, runIds],
+    [runIds, PLAY_VOID_REF, runIds, BONUS_VOID_REF.complete_bonus, BONUS_VOID_REF.perfect_bonus, runIds],
   );
   return new Map(rows.map((r) => [Number(r.user_id), Number(r.gp)]));
 }

@@ -21,7 +21,7 @@ import { addGp, balance, lockUser, sumFor } from '../../lib/ledger';
 import { now, startOfToday } from '../../lib/time';
 import { contentSeason } from '../stations/content';
 import type { DuelConfig } from './config';
-import type { EndInfo, Match } from './engine';
+import type { EndInfo, Match, TurnRec } from './engine';
 
 const DAY_MS = 86_400_000;
 
@@ -65,6 +65,8 @@ export interface FinishResult {
   winnerUserId: number | null;
 }
 
+export const playedATurn = (turns: readonly TurnRec[]) => turns.some((t) => !t.p1.forfeit && !t.p2.forfeit);
+
 /** Save the finished match + turns, pay the winner's GP (same transaction). */
 export async function finishMatch(m: Match, end: EndInfo, s: Settings, c: DuelConfig): Promise<FinishResult> {
   return tx(async (conn) => {
@@ -91,7 +93,7 @@ export async function finishMatch(m: Match, end: EndInfo, s: Settings, c: DuelCo
       m.players[side].hand.map((card, i) => ({ ...card, played: m.turns.filter((t) => t[side].slot === i).map((t) => t.no) }));
     const winnerUserId = end.winner ? m.players[end.winner].userId : null;
     let gp = 0;
-    if (end.status === 'finished' && winnerUserId != null && !m.isBot) {
+    if (end.status === 'finished' && winnerUserId != null && !m.isBot && playedATurn(m.turns)) {
       await lockUser(conn, winnerUserId);
       const today = await duelGpToday(conn, winnerUserId, s, c);
       gp = duelWinGp(today.earned, false, c.gp);

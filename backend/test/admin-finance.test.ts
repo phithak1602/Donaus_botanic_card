@@ -17,6 +17,7 @@ import {
   buy,
   buyGroup,
   checkinToken,
+  insertPlay,
   ledgerSum,
   paidSolo,
   resetClock,
@@ -186,6 +187,36 @@ describe('refunds', () => {
     const rows = await q<any>(getPool(), "SELECT * FROM gp_ledger WHERE user_id = ? AND reason = 'staff_adjust'", [p.me.id]);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ delta: -earned, ref_type: 'refund', ref_id: ok.body.refund.id, staff_id: adminId });
+  });
+
+  it('a refund after a play was voided takes back only the GP the run still holds, not the voided play again', async () => {
+    await resetPlayerData();
+    const p = await paidSolo(app);
+    const order = (await admin.get('/api/admin/orders').expect(200)).body.rows[0];
+    await checkinToken(p.agent, 1);
+    const checkinGp = await ledgerSum(p.me.id);
+    const playId = await insertPlay({ userId: p.me.id, runId: p.runId, stationId: 1 });
+    await getPool().query("INSERT INTO gp_ledger (user_id, delta, reason, ref_type, ref_id) VALUES (?, 300, 'play', 'play', ?)", [p.me.id, playId]);
+    await getPool().query("INSERT INTO gp_ledger (user_id, delta, reason, ref_type, ref_id) VALUES (?, -300, 'staff_adjust', 'play_void', ?)", [p.me.id, playId]);
+    await getPool().query("INSERT INTO gp_ledger (user_id, delta, reason) VALUES (?, 500, 'duel')", [p.me.id]);
+    const ok = await admin.post(`/api/admin/orders/${order.id}/refund`).send({ kind: 'full', reason: 'ระบบล่ม', outage: true }).expect(200);
+    expect(ok.body.refund.gp_reversed).toBe(-checkinGp);
+    expect(await ledgerSum(p.me.id)).toBe(500);
+  });
+
+  it('voiding a play of a refunded run takes no GP back: the refund already did', async () => {
+    await resetPlayerData();
+    const p = await paidSolo(app);
+    const order = (await admin.get('/api/admin/orders').expect(200)).body.rows[0];
+    await checkinToken(p.agent, 1);
+    const playId = await insertPlay({ userId: p.me.id, runId: p.runId, stationId: 1, reviewStatus: 'pending' });
+    await getPool().query('UPDATE plays SET gp_awarded = 300 WHERE id = ?', [playId]);
+    await getPool().query("INSERT INTO gp_ledger (user_id, delta, reason, ref_type, ref_id) VALUES (?, 300, 'play', 'play', ?)", [p.me.id, playId]);
+    await admin.post(`/api/admin/orders/${order.id}/refund`).send({ kind: 'full', reason: 'ระบบล่ม', outage: true }).expect(200);
+    await getPool().query("INSERT INTO gp_ledger (user_id, delta, reason) VALUES (?, 500, 'duel')", [p.me.id]);
+    const v = (await admin.post(`/api/admin/review/plays/${playId}`).send({ decision: 'void' }).expect(200)).body;
+    expect(v.gp_reversed).toBe(0);
+    expect(await ledgerSum(p.me.id)).toBe(500);
   });
 
   it('GP already spent is not taken below 0', async () => {
@@ -390,6 +421,8 @@ describe('settings', () => {
     };
     await bad({ redeem: { ...before.redeem, min_gp: 700 }, prices: { ...before.prices, team: -1 } }, 'prices');
     await bad({ prices: { ...before.prices, team: '100' } }, 'prices');
+    await bad({ redeem: { ...before.redeem, min_gp: 500, step_gp: 200 } }, 'redeem');
+    await bad({ prices: { ...before.prices, team: 35.705 } }, 'prices');
     await bad({ languages: { ...before.languages, enabled: ['en', 'zh'] } }, 'languages');
     await bad({ atk_table: { ...before.atk_table, medium: [400, 750, 1000, 900, 1500, 1750, 2000] } }, 'atk_table');
     await bad({ gp_sources: { ...before.gp_sources, play_divisor: 0 } }, 'gp_sources');
@@ -414,6 +447,13 @@ describe('settings', () => {
     await admin.put('/api/admin/settings').send({ changes: { difficulty: diff3, languages: { ...before.languages, enabled: ['th', 'en'], fallback: 'en', auto_detect: true } } }).expect(200);
     expect((await settings()).difficulty.pitcher.easy.seconds).toBe(80);
     expect((await settings()).languages.enabled).toEqual(['th', 'en']);
+  });
+
+  it('prices with two decimals that floating point cannot hold exactly (35.70, 19.99, 1.10) are accepted', async () => {
+    const before = (await admin.get('/api/admin/settings').expect(200)).body.values;
+    await admin.put('/api/admin/settings').send({ changes: { prices: { ...before.prices, solo_adult: 35.7, solo_child: 19.99, team: 1.1 } } }).expect(200);
+    expect((await settings()).prices).toMatchObject({ solo_adult: 35.7, solo_child: 19.99, team: 1.1 });
+    await admin.put('/api/admin/settings').send({ changes: { prices: before.prices } }).expect(200);
   });
 
   it('shape check helpers', () => {

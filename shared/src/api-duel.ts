@@ -242,6 +242,7 @@ export type DuelErrorCode =
   | 'ALREADY_IN_MATCH'
   | 'ROOM_NOT_FOUND'
   | 'ROOM_OWN'
+  | 'ROOM_HOST_AWAY'
   | 'ROOM_BUSY'
   | 'NOT_IN_MATCH'
   | 'MATCH_NOT_ACTIVE'

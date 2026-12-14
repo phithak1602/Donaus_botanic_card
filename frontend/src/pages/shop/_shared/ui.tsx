@@ -131,9 +131,10 @@ export function bkkToday(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 
-/** 1500 → '1,500'; 92.5 → '92.50' (money keeps 2 decimals only when it has them). */
-export const num = (n: number) =>
-  Number.isInteger(n) ? n.toLocaleString('en-US') : n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/** 1500 → '1,500'; GP, counts and stock. */
+export const num = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+
+export const money = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Thai message for an API error of the shop app. */
 export function errorText(e: unknown): string {

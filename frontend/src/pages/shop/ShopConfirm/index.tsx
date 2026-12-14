@@ -16,7 +16,7 @@ import { isApiError, useFixtures } from '@/api/client';
 import { usePublicSettings } from '@/api/settings';
 import { useShopConfirm, useShopRedemption } from '@/api/shop';
 import { RequireShop, useShopSessionExpired } from '../_shared/RequireShop';
-import { BackHeader, C, HEAD, HitArea, btnGreen, errorText, num, pageStyle, useShopPage } from '../_shared/ui';
+import { BackHeader, C, HEAD, HitArea, btnGreen, errorText, money, num, pageStyle, useShopPage } from '../_shared/ui';
 import { ERROR_KIND, ShopError } from './ShopError';
 
 export default function ShopConfirmPage() {
@@ -109,7 +109,7 @@ function Confirm({ v, loadedAt }: { v: ShopRedemptionView; loadedAt: number }) {
   let note: string;
   if (isItem) note = `หัก ${num(v.gp)} GP จากกระเป๋าลูกค้า ตัดสต็อก 1 ชิ้น`;
   else if (bill == null) note = 'ใส่ยอดบิลเพื่อคำนวณส่วนลด';
-  else if (tooSmall) note = `ส่วนลดต้องอย่างน้อย ${num(minBaht)} บาท${minGp != null ? ` (${num(minGp)} GP)` : ''} บิลต้องอย่างน้อย ${num(minBill)} บาท`;
+  else if (tooSmall) note = `ส่วนลดต้องอย่างน้อย ${money(minBaht)} บาท${minGp != null ? ` (${num(minGp)} GP)` : ''} บิลต้องอย่างน้อย ${money(minBill)} บาท`;
   else if (usedGp < v.gp) note = `หัก ${num(usedGp)} GP คืนลูกค้า ${num(v.gp - usedGp)} GP`;
   else note = `หัก ${num(v.gp)} GP จากกระเป๋าลูกค้า`;
 
@@ -117,9 +117,9 @@ function Confirm({ v, loadedAt }: { v: ShopRedemptionView; loadedAt: number }) {
   if (confirm.error) {
     const e = confirm.error;
     const d = isApiError(e) ? ((e.details ?? {}) as { max_baht?: number; min_gp?: number; min_baht?: number }) : {};
-    if (isApiError(e, 'REDEEM_OVER_BILL')) err = `ส่วนลด${halfWords} บิลนี้ลดได้สูงสุด ${num(d.max_baht ?? 0)} บาท`;
+    if (isApiError(e, 'REDEEM_OVER_BILL')) err = `ส่วนลด${halfWords} บิลนี้ลดได้สูงสุด ${money(d.max_baht ?? 0)} บาท`;
     else if (isApiError(e, 'REDEEM_MIN'))
-      err = `ส่วนลดต่ำกว่าขั้นต่ำ${d.min_gp ? ` ${num(d.min_gp)} GP` : ''}${d.min_baht ? ` (${num(d.min_baht)} บาท)` : ''}`;
+      err = `ส่วนลดต่ำกว่าขั้นต่ำ${d.min_gp ? ` ${num(d.min_gp)} GP` : ''}${d.min_baht ? ` (${money(d.min_baht)} บาท)` : ''}`;
     else err = errorText(e);
   }
 
@@ -149,7 +149,7 @@ function Confirm({ v, loadedAt }: { v: ShopRedemptionView; loadedAt: number }) {
         <div style={{ fontSize: 14, lineHeight: '22px' }}>
           {isItem
             ? `แลก ${v.reward?.name.th ?? 'ของรางวัล'} ใช้ ${num(v.gp)} GP`
-            : `ใช้ ${num(v.gp)} GP ลดได้สูงสุด ${num(maxBaht)} บาท`}
+            : `ใช้ ${num(v.gp)} GP ลดได้สูงสุด ${money(maxBaht)} บาท`}
         </div>
       </div>
 
@@ -209,15 +209,15 @@ function Confirm({ v, loadedAt }: { v: ShopRedemptionView; loadedAt: number }) {
           <>
             <div style={{ ...row, lineHeight: '25px' }}>
               <span>ยอดบิล</span>
-              <span>{bill == null ? '–' : num(bill)} บาท</span>
+              <span>{bill == null ? '–' : money(bill)} บาท</span>
             </div>
             <div style={{ ...row, lineHeight: '23px' }}>
               <span>ส่วนลด ({halfWords})</span>
-              <span style={{ color: C.green, fontWeight: 600 }}>−{bill == null ? '–' : num(disc)} บาท</span>
+              <span style={{ color: C.green, fontWeight: 600 }}>−{bill == null ? '–' : money(disc)} บาท</span>
             </div>
             <div style={{ ...row, borderTop: `1px dashed ${C.field}`, paddingTop: 8, fontFamily: HEAD, fontWeight: 700, fontSize: 22, lineHeight: '40px' }}>
               <span>ลูกค้าจ่าย</span>
-              <span>{pay == null ? '–' : num(pay)} บาท</span>
+              <span>{pay == null ? '–' : money(pay)} บาท</span>
             </div>
           </>
         )}
@@ -307,15 +307,15 @@ function Done({ r }: { r: ShopConfirmResponse }) {
           <>
             <div style={row}>
               <span>ยอดบิล</span>
-              <span>{num(r.bill_amount ?? 0)} บาท</span>
+              <span>{money(r.bill_amount ?? 0)} บาท</span>
             </div>
             <div style={row}>
               <span>ส่วนลด</span>
-              <span style={{ color: C.green, fontWeight: 600 }}>−{num(r.discount_baht ?? 0)} บาท</span>
+              <span style={{ color: C.green, fontWeight: 600 }}>−{money(r.discount_baht ?? 0)} บาท</span>
             </div>
             <div style={{ ...row, borderTop: `1px dashed ${C.field}`, paddingTop: 8, fontFamily: HEAD, fontWeight: 700, fontSize: 22 }}>
               <span>ลูกค้าจ่าย</span>
-              <span>{num(r.pay_amount ?? 0)} บาท</span>
+              <span>{money(r.pay_amount ?? 0)} บาท</span>
             </div>
           </>
         )}

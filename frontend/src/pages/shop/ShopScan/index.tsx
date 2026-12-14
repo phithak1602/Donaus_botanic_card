@@ -12,7 +12,7 @@ import { useShopHistory, useShopLogout } from '@/api/shop';
 import { QrScanner } from '@/components/QrScanner';
 import { RequireShop, useShopSessionExpired } from '../_shared/RequireShop';
 import { redeemCodeFrom } from '../_shared/code';
-import { C, HEAD, SANS, bkkTime, errorText, num, pageStyle, useShopPage } from '../_shared/ui';
+import { C, HEAD, SANS, bkkTime, errorText, money, num, pageStyle, useShopPage } from '../_shared/ui';
 import { DemoSlot } from '@/demo';
 
 export default function ShopScanPage() {
@@ -184,7 +184,7 @@ function ShopScan({ me }: { me: ShopMe }) {
 const rowStyle = { display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13.5, lineHeight: '22px' } as const;
 
 function rowRight(r: ShopHistoryRow) {
-  return r.kind === 'discount' ? `ลด ${num(r.discount_baht ?? 0)} บาท` : 'แลกของรางวัล';
+  return r.kind === 'discount' ? `ลด ${money(r.discount_baht ?? 0)} บาท` : 'แลกของรางวัล';
 }
 
 /** "วันนี้ 23 รายการ · ลด 690 บาท" + the latest 3 rows. */
@@ -216,7 +216,7 @@ function Today() {
   const t = h.data.totals;
   return (
     <section aria-label="รายการวันนี้" style={box}>
-      {head(`${num(t.count)} รายการ ลด ${num(t.discount_baht)} บาท`)}
+      {head(`${num(t.count)} รายการ ลด ${money(t.discount_baht)} บาท`)}
       {h.data.rows.slice(0, 3).map((r) => (
         <div key={r.code + r.redeemed_at} style={rowStyle}>
           <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>

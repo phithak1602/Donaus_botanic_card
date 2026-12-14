@@ -7,7 +7,7 @@ import { isApiError } from '@/api/client';
 import { Dialog, DialogActions } from '../_shared/Dialog';
 import { ErrorLine } from '../_shared/AdminShell';
 import { C, HEAD, btnOutline, btnPrimary, errorText, field, thaiDate } from '../_shared/ui';
-import { METHOD_TH, STATUS_PILL, bkkDate, bkkTime, buyerName, fmt, orderKind } from './format';
+import { METHOD_TH, STATUS_PILL, bkkDate, bkkTime, buyerName, fmt, money, orderKind } from './format';
 
 const RUN_TH = { active: 'กำลังเล่น', completed: 'ครบ 10 สถานี', expired: 'หมดเวลา', refunded: 'คืนเงินแล้ว' } as const;
 
@@ -60,17 +60,17 @@ export function OrderDialog({
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: '62vh', overflowY: 'auto' }}>
           <Row label="สถานะ">
             {STATUS_PILL[o.status][0]}
-            {o.refunded_amount > 0 ? ` · คืนแล้ว ${fmt(o.refunded_amount)} ฿` : ''}
+            {o.refunded_amount > 0 ? ` · คืนแล้ว ${money(o.refunded_amount)} ฿` : ''}
           </Row>
           <Row label="ผู้ซื้อ">
             {o.buyer.nickname} · {o.buyer.phone_masked}
           </Row>
           {o.group_name ? <Row label={o.kind === 'school' ? 'โรงเรียน' : 'ชื่อทีม'}>{o.group_name}</Row> : null}
           <Row label="ประเภท">
-            {orderKind(o)} · {fmt(o.price_each)} ฿/ที่นั่ง
+            {orderKind(o)} · {money(o.price_each)} ฿/ที่นั่ง
           </Row>
           <Row label="ยอด">
-            <b>{fmt(o.amount)} ฿</b> · {METHOD_TH[o.method]}
+            <b>{money(o.amount)} ฿</b> · {METHOD_TH[o.method]}
           </Row>
           <Row label="สั่งซื้อ">
             {thaiDate(bkkDate(o.created_at))} {bkkTime(o.created_at)}
@@ -144,7 +144,7 @@ export function OrderDialog({
               <ul style={{ margin: 0, paddingLeft: 18, fontSize: 14 }}>
                 {o.refunds.map((f) => (
                   <li key={f.id}>
-                    {thaiDate(bkkDate(f.created_at), false)} {bkkTime(f.created_at)} · {f.kind === 'full' ? 'เต็มจำนวน' : `${f.seats} ที่นั่ง`} · {fmt(f.amount)} ฿
+                    {thaiDate(bkkDate(f.created_at), false)} {bkkTime(f.created_at)} · {f.kind === 'full' ? 'เต็มจำนวน' : `${f.seats} ที่นั่ง`} · {money(f.amount)} ฿
                     {f.gp_reversed ? ` · หัก ${fmt(f.gp_reversed)} GP` : ''} · {f.reason} · {f.staff_name}
                   </li>
                 ))}
@@ -205,7 +205,7 @@ export function RefundDialog({ order, onClose, onDone }: { order: AdminOrderRow 
       {
         onSuccess: (r) => {
           onClose();
-          onDone(`คืนเงิน ${fmt(r.refund.amount)} ฿ ให้ ${buyerName(order)} แล้ว${r.refund.gp_reversed ? ` · หัก ${fmt(r.refund.gp_reversed)} GP` : ''}`);
+          onDone(`คืนเงิน ${money(r.refund.amount)} ฿ ให้ ${buyerName(order)} แล้ว${r.refund.gp_reversed ? ` · หัก ${fmt(r.refund.gp_reversed)} GP` : ''}`);
         },
       },
     );
@@ -221,7 +221,7 @@ export function RefundDialog({ order, onClose, onDone }: { order: AdminOrderRow 
   return (
     <Dialog open onClose={onClose} title={`คืนเงิน · ${buyerName(order)}`} labelledBy="fin-refund-title">
       <div style={{ fontSize: 14.5, color: C.label }}>
-        {order.order_code} · {orderKind(order)} · {METHOD_TH[order.method]} · คืนได้อีก {fmt(left)} ฿
+        {order.order_code} · {orderKind(order)} · {METHOD_TH[order.method]} · คืนได้อีก {money(left)} ฿
       </div>
       <div role="radiogroup" aria-label="แบบการคืนเงิน">
         {radio('full', 'คืนเต็มจำนวน (ปิดทุกรอบของคำสั่งซื้อนี้)', false)}
@@ -268,7 +268,7 @@ export function RefundDialog({ order, onClose, onDone }: { order: AdminOrderRow 
         />
       ) : null}
       <div style={{ fontSize: 14, color: C.muted }}>
-        ยอดคืน <b style={{ color: C.ink }}>{fmt(amount)} ฿</b>
+        ยอดคืน <b style={{ color: C.ink }}>{money(amount)} ฿</b>
         {manual ? ' · โอนคืนเอง (ใบแจ้งหนี้)' : ' · คืนผ่านช่องทางเดิม'} · GP ที่ได้จากรอบที่คืนจะถูกหักออก (ไม่ติดลบ)
       </div>
       {problem ? (
@@ -286,7 +286,7 @@ export function RefundDialog({ order, onClose, onDone }: { order: AdminOrderRow 
           ยกเลิก
         </button>
         <button type="button" disabled={refund.isPending || amount <= 0} onClick={submit} style={{ ...btnPrimary, background: C.danger, opacity: refund.isPending ? 0.6 : 1 }}>
-          {refund.isPending ? 'กำลังคืนเงิน…' : `คืนเงิน ${fmt(amount)} ฿`}
+          {refund.isPending ? 'กำลังคืนเงิน…' : `คืนเงิน ${money(amount)} ฿`}
         </button>
       </DialogActions>
     </Dialog>

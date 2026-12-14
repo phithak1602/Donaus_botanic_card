@@ -176,7 +176,7 @@ authRouter.post(
   ah(async (req, res) => {
     const u = await getUser(getPool(), Number(req.player!.sub));
     if (!u) throw notFound('PLAYER_NOT_FOUND');
-    const code = sign({ aud: 'handoff', sub: Number(u.id) });
+    const code = sign({ aud: 'handoff', sub: Number(u.id), jti: randomUUID() });
     const out: HandoffResponse = {
       code,
       expires_in: HANDOFF_TTL_SECONDS,
@@ -200,9 +200,11 @@ authRouter.post(
   ah(async (req, res) => {
     const { code } = parse(z.object({ code: z.string().min(10).max(1000) }), req.body);
     const claims = verify<HandoffClaims>(code, 'handoff');
-    if (!claims) throw bad('HANDOFF_INVALID', 'The sign-in link is not valid any more');
+    if (!claims?.jti) throw bad('HANDOFF_INVALID', 'The sign-in link is not valid any more');
     const u = await getUser(getPool(), claims.sub);
     if (!u) throw bad('HANDOFF_INVALID', 'The sign-in link is not valid any more');
+    const until = (claims.exp ?? Math.floor(Date.now() / 1000) + HANDOFF_TTL_SECONDS) * 1000;
+    if (!claimHandoff(claims.jti, until)) throw bad('HANDOFF_INVALID', 'The sign-in link was used already');
     res.json({ player: await startSession(res, u) });
   }),
 );
@@ -233,15 +235,19 @@ authRouter.post(
   }),
 );
 
-const TRANSFER_SEEN_MAX = 10_000;
+const SEEN_MAX = 10_000;
 const transfersUsed = new Map<string, number>();
+const handoffsUsed = new Map<string, number>();
 
-export function claimTransfer(jti: string, expiresAtMs: number, nowMs = Date.now()): boolean {
-  for (const [k, until] of transfersUsed) if (until <= nowMs) transfersUsed.delete(k);
-  if (transfersUsed.has(jti) || transfersUsed.size >= TRANSFER_SEEN_MAX) return false;
-  transfersUsed.set(jti, expiresAtMs);
+function claimOnce(seen: Map<string, number>, jti: string, expiresAtMs: number, nowMs: number): boolean {
+  for (const [k, until] of seen) if (until <= nowMs) seen.delete(k);
+  if (seen.has(jti) || seen.size >= SEEN_MAX) return false;
+  seen.set(jti, expiresAtMs);
   return true;
 }
+
+export const claimTransfer = (jti: string, expiresAtMs: number, nowMs = Date.now()) => claimOnce(transfersUsed, jti, expiresAtMs, nowMs);
+export const claimHandoff = (jti: string, expiresAtMs: number, nowMs = Date.now()) => claimOnce(handoffsUsed, jti, expiresAtMs, nowMs);
 
 authRouter.post(
   '/auth/transfer',

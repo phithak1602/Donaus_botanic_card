@@ -123,7 +123,7 @@ export default function DuelMatch() {
       if (error === 'TIMEOUT' || error === 'OFFLINE') return setProblem('offline');
       if (error === 'MATCH_NOT_ACTIVE' || error === 'NOT_IN_MATCH') {
         if (otherMatch && otherMatch !== idRef.current) return leaveTo(P.duel(otherMatch));
-        if (!endedRef.current) leaveTo(Number.isFinite(idRef.current) ? P.duelResult(idRef.current) : R.DuelLobby);
+        if (!endedRef.current) leaveTo(Number.isFinite(idRef.current) ? P.duelResult(idRef.current) : R.DuelLobby, { from_match: true });
         return;
       }
       if (error === 'VALIDATION') leaveTo(R.DuelLobby);

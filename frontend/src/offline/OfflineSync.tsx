@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 import { api, isApiError } from '@/api/client';
 import { queryClient } from '@/app/queryClient';
-import { pendingPlays, updateQueued, removeQueued, onQueueChange } from './queue';
+import { pendingPlays, updateQueued, removeQueued, onQueueChange, currentPlayerId, belongsTo } from './queue';
 
 let running = false;
 
@@ -18,8 +18,10 @@ export async function flushQueue(): Promise<number> {
   let sent = 0;
   try {
     const now = Date.now();
+    const playerId = currentPlayerId();
     for (const item of await pendingPlays()) {
       if (item.next_try_at && item.next_try_at > now) continue;
+      if (!belongsTo(item, playerId)) continue;
       try {
         const res = await api.post(item.path, item.body);
         await updateQueued({ ...item, tries: item.tries + 1, result: res });

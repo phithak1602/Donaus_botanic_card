@@ -4,7 +4,7 @@
 // in the list marked "✓ … แล้ว" like the design until the next load. "ประวัติ" in the footer opens the decided
 // items (who and when). The tab counts and the menu badge come from the server.
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { zonedDate, type AdminReviewName, type AdminReviewPlay, type GameId, type ReviewListStatus } from '@bcq/shared';
 import { useAdminReviewCounts, useDecideName, useDecidePlay, useReviewNames, useReviewPlays } from '@/api/adminReview';
 import { useStaffMe } from '@/api/walk';
@@ -141,9 +141,21 @@ interface Row {
 
 function Review() {
   const me = useStaffMe();
-  const [tab, setTab] = useState<Tab>('score');
-  const [history, setHistory] = useState(false);
-  const [pageNo, setPageNo] = useState(1);
+  const [params, setParams] = useSearchParams();
+  const tab: Tab = params.get('tab') === 'name' ? 'name' : 'score';
+  const history = params.get('view') === 'done';
+  const pageNo = Math.max(1, Math.floor(Number(params.get('page'))) || 1);
+  const show = (next: { tab?: Tab; history?: boolean; page?: number }) => {
+    const t = next.tab ?? tab;
+    const h = next.history ?? history;
+    const p = next.page ?? 1;
+    const out: Record<string, string> = {};
+    if (t === 'name') out.tab = 'name';
+    if (h) out.view = 'done';
+    if (p > 1) out.page = String(p);
+    setParams(out, { replace: true });
+  };
+  const setPageNo = (p: number) => show({ page: p });
   const status: ReviewListStatus = history ? 'done' : 'pending';
   const counts = useAdminReviewCounts();
   const plays = useReviewPlays(status, pageNo, tab === 'score');
@@ -164,8 +176,7 @@ function Review() {
   const n = counts.data ?? list.data?.counts;
 
   function pick(k: Tab) {
-    setTab(k);
-    setPageNo(1);
+    show({ tab: k });
   }
 
   async function onPlay(p: AdminReviewPlay, decision: 'ok' | 'void', reviewerNote?: string) {
@@ -320,8 +331,7 @@ function Review() {
             <button
               type="button"
               onClick={() => {
-                setHistory(false);
-                setPageNo(1);
+                show({ history: false });
               }}
               style={{ ...btnOutline, height: 38 }}
             >
@@ -424,8 +434,7 @@ function Review() {
         <button
           type="button"
           onClick={() => {
-            setHistory(true);
-            setPageNo(1);
+            show({ history: true });
           }}
           aria-pressed={history}
           style={{

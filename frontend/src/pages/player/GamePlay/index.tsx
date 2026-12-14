@@ -22,6 +22,7 @@ import { useDemoValue } from '@/demo/bridge';
 import { hasGame } from '@/games/registry';
 import { routeForError } from '../Station/errors';
 import type { FallbackState, PlayResultState } from './state';
+import { enterCheckin } from './checkinEntry';
 
 const DARK = '#0E2419';
 const ff = "Prompt, 'Noto Sans SC', sans-serif";
@@ -52,6 +53,7 @@ export default function GamePlay() {
 
 function PlayPage({ id }: { id: number }) {
   const brief = useStationBrief(id);
+  const held = useRef<string | null>(null);
   const loc = useLocation();
   const [qs] = useSearchParams();
   const fallback = qs.get('fallback') === '1';
@@ -66,10 +68,13 @@ function PlayPage({ id }: { id: number }) {
 
   if (!s.active) return <Navigate to={R.ErrStationClosed} replace />;
   const st = (loc.state ?? null) as IncomingState | null;
-  const token = st?.checkin?.token ?? st?.checkin_token ?? b.progress.checkin?.token ?? null;
+  const fresh = st?.checkin?.token ?? st?.checkin_token ?? b.progress.checkin?.token ?? null;
   const expires = st?.checkin?.token ? st.checkin.expires_at : b.progress.checkin?.expires_at;
-  if (!token) return <Navigate to={R.Scanner} replace />;
-  if (expires && Date.parse(expires) <= Date.now()) return <Navigate to={R.ErrCheckinExpired} replace />;
+  const entry = enterCheckin(held.current, fresh, expires, Date.now());
+  if (entry.kind === 'scan') return <Navigate to={R.Scanner} replace />;
+  if (entry.kind === 'expired') return <Navigate to={R.ErrCheckinExpired} replace />;
+  held.current = entry.token;
+  const token = entry.token;
   if (b.progress.plays_left <= 0) return <Navigate to={R.ErrReplay} replace />;
   // staff set "use the fallback game" (AdminStations): explain first (FallbackNotice → ?fallback=1)
   if (s.force_fallback && !fallback) return <Navigate to={P.fallback(id)} replace state={{ forced: true, reason: 'staff' } satisfies FallbackState} />;

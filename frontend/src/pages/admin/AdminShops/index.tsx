@@ -477,7 +477,7 @@ function ResetConfirm({
     <ConfirmDialog
       open
       title={`รีเซ็ตรหัสผ่านของ ${staff.display_name}?`}
-      body={`ระบบจะสร้างรหัสผ่านใหม่ให้ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที (เครื่องที่เข้าระบบค้างไว้ยังใช้ต่อได้จนออกจากระบบ) · ชื่อผู้ใช้ ${staff.username}`}
+      body={`ระบบจะสร้างรหัสผ่านใหม่ให้ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที และเครื่องของร้านที่เข้าระบบค้างไว้จะถูกออกจากระบบทันที ต้องเข้าใหม่ด้วยรหัสใหม่ ชื่อผู้ใช้: ${staff.username}`}
       confirmLabel="สร้างรหัสใหม่"
       busy={run.isPending}
       error={<ErrorLine error={run.error ? shopErrorText(run.error) : null} />}

@@ -34,6 +34,8 @@ export interface StaffClaims {
 export interface HandoffClaims {
   aud: 'handoff';
   sub: number;
+  jti: string;
+  exp?: number;
 }
 export interface TransferClaims {
   aud: 'transfer';

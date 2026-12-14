@@ -12,7 +12,7 @@ import { usePatchStation, useStaffMe } from '@/api/walk';
 import { AdminShell, ErrorLine, useSessionExpired } from '../_shared/AdminShell';
 import { Toast, useToast } from '../_shared/Toast';
 import { C, HEAD, errorText } from '../_shared/ui';
-import { KIND_TH, bkkTime, fmt } from '../AdminFinance/format';
+import { KIND_TH, bkkTime, fmt, money } from '../AdminFinance/format';
 
 export default function AdminDashboard() {
   const badge = useReviewBadge();
@@ -112,9 +112,9 @@ function Kpis({ d }: { d: Dash }) {
       sub: `คนเดียว ${fmt(d.players.solo)} · ทีม ${fmt(d.players.team)} · โรงเรียน ${fmt(d.players.school)}`,
     },
   ];
-  if (d.sales) items.push({ label: 'รายได้วันนี้', value: `${fmt(d.sales.net)} บาท`, sub: `คืนเงินแล้ว ${fmt(d.sales.refunded)} บาท` });
+  if (d.sales) items.push({ label: 'รายได้วันนี้', value: `${money(d.sales.net)} บาท`, sub: `คืนเงินแล้ว ${money(d.sales.refunded)} บาท` });
   items.push(
-    { label: 'ส่วนลดที่ใช้ที่ร้าน', value: `${fmt(d.discounts.baht)} บาท`, sub: `${fmt(d.discounts.gp)} GP` },
+    { label: 'ส่วนลดที่ใช้ที่ร้าน', value: `${money(d.discounts.baht)} บาท`, sub: `${fmt(d.discounts.gp)} GP` },
     {
       label: 'เล่นครบ 10 สถานี',
       value: d.completion.pct == null ? '–' : `${d.completion.pct}%`,
@@ -290,7 +290,7 @@ function Shops({ d, isAdmin }: { d: Dash; isAdmin: boolean }) {
                 <td>{KIND_TH[r.kind]}</td>
                 <td>{fmt(r.staff)} คน</td>
                 <td style={{ textAlign: 'right' }}>{fmt(r.count)}</td>
-                <td style={{ textAlign: 'right', paddingRight: 6, fontFamily: HEAD, fontWeight: 600 }}>{fmt(r.discount_baht)} บาท</td>
+                <td style={{ textAlign: 'right', paddingRight: 6, fontFamily: HEAD, fontWeight: 600 }}>{money(r.discount_baht)} บาท</td>
               </tr>
             ))}
             {d.shops.length === 0 ? (

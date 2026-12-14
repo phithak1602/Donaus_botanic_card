@@ -24,9 +24,10 @@ export const useDuels = (limit = 20) =>
   useQuery({ queryKey: [...DUELS_KEY, limit], queryFn: () => api.get<DuelHistoryResponse>(`/me/duels?limit=${limit}`) });
 
 /** GET /me/duels/:id: one match with its turns (404 DUEL_NOT_FOUND). */
-export const useDuelDetail = (id: number | null | undefined) =>
+export const useDuelDetail = (id: number | null | undefined, pollWhilePlayingMs: number | false = false) =>
   useQuery({
     queryKey: ['duel', 'match', id],
     queryFn: () => api.get<DuelMatchDetail>(`/me/duels/${id}`),
     enabled: id != null,
+    refetchInterval: (q) => (pollWhilePlayingMs && q.state.data?.status === 'playing' ? pollWhilePlayingMs : false),
   });

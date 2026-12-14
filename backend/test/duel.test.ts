@@ -67,9 +67,9 @@ async function elementDeck(agent: Agent, userId: number, element: 'forest' | 'wa
 // ── socket client with an event log (events may arrive before the test waits for them) ────────
 
 class Client {
-  readonly log: { ev: string; data: any; taken?: boolean }[] = [];
+  readonly log: { ev: string; data: any; at: number; taken?: boolean }[] = [];
   constructor(readonly s: Socket) {
-    s.onAny((ev, data) => this.log.push({ ev, data }));
+    s.onAny((ev, data) => this.log.push({ ev, data, at: Date.now() }));
   }
   async ack<T = any>(ev: string, payload?: unknown): Promise<T> {
     return (await this.s.timeout(4000).emitWithAck(ev, payload ?? {})) as T;
@@ -414,10 +414,56 @@ describe('socket /duel', () => {
     const snap = await a2.ack(DUEL_C2S.state, { match_id: j.match_id });
     expect(snap).toMatchObject({ ok: true, match_id: j.match_id, phase: 'pick', turn: { no: 1, you_picked: null, opponent_picked: false }, opponent_connected: true });
     expect(await a2.ack(DUEL_C2S.state, { match_id: j.match_id + 1 })).toMatchObject({ ok: false, error: 'MATCH_NOT_ACTIVE' });
-    // leaving gives the match to the opponent
+    // leaving gives the match to the opponent, but before any turn was played it pays no GP
     expect(await a.ack(DUEL_C2S.leave)).toMatchObject({ ok: true });
-    expect(await b.wait(DUEL_S2C.end)).toMatchObject({ result: 'win', reason: 'forfeit', gp_awarded: 10 });
+    expect(await b.wait(DUEL_S2C.end)).toMatchObject({ result: 'win', reason: 'forfeit', gp_awarded: 0 });
     expect(await a2.wait(DUEL_S2C.end)).toMatchObject({ result: 'lose', reason: 'forfeit' });
+    expect(await ledgerSum(B.id)).toBe(0);
+  });
+
+  it('giving up after a played turn pays the winner', async () => {
+    const A = await player();
+    const B = await player();
+    const a = await connect(A.id);
+    const b = await connect(B.id);
+    a.autoPick();
+    b.autoPick();
+    const { matchId } = await roomMatch(a, b);
+    await a.wait(DUEL_S2C.reveal, (d) => d.no === 1);
+    await a.wait(DUEL_S2C.turnStart, (d) => d.no === 2);
+    expect(await a.ack(DUEL_C2S.leave)).toMatchObject({ ok: true, match_id: matchId });
+    expect(await b.wait(DUEL_S2C.end)).toMatchObject({ result: 'win', reason: 'forfeit', gp_awarded: 10 });
+    expect(await ledgerSum(B.id)).toBe(10);
+  });
+
+  it('a room whose owner closed the app cannot be joined until the owner is back', async () => {
+    const A = await player();
+    const B = await player();
+    const a = await connect(A.id);
+    const b = await connect(B.id);
+    const room = await a.ack(DUEL_C2S.roomCreate);
+    a.close();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(await b.ack(DUEL_C2S.roomJoin, { room_code: room.room_code })).toEqual({ ok: false, error: 'ROOM_HOST_AWAY' });
+    const a2 = await connect(A.id);
+    expect((await a2.wait(DUEL_S2C.status)).active).toMatchObject({ kind: 'room', room_code: room.room_code });
+    expect(await b.ack(DUEL_C2S.roomJoin, { room_code: room.room_code })).toMatchObject({ ok: true });
+    await a2.wait(DUEL_S2C.start);
+  });
+
+  it('a player who stays away gets the full grace time on every turn', async () => {
+    setDuelTimingForTests({ ...TIMING, pickMs: 200, graceMs: 500 });
+    const A = await player();
+    const B = await player();
+    const a = await connect(A.id);
+    const b = await connect(B.id);
+    a.autoPick();
+    await roomMatch(a, b);
+    b.close();
+    const end = await a.wait(DUEL_S2C.end, () => true, 10_000);
+    expect(end).toMatchObject({ result: 'win', reason: 'disconnect', gp_awarded: 0 });
+    const at = (ev: string, no: number) => a.log.find((e) => e.ev === ev && e.data.no === no)!.at;
+    expect(at(DUEL_S2C.locked, 2) - at(DUEL_S2C.turnStart, 2)).toBeGreaterThanOrEqual(450);
   });
 
   it('disconnect: reconnect inside the grace keeps playing; staying away loses the turns, then the match', async () => {
@@ -437,6 +483,8 @@ describe('socket /duel', () => {
     const snap = await b.ack(DUEL_C2S.state, { match_id: matchId });
     expect(snap).toMatchObject({ ok: true, opponent_connected: true });
     expect(snap.hand).toHaveLength(5);
+    expect(await b.ack(DUEL_C2S.pick, { match_id: matchId, slot: 0 })).toMatchObject({ ok: true });
+    await a.wait(DUEL_S2C.reveal, (d) => d.no === 1);
     // B leaves for good: misses turns after the grace, loses after missed_turns_to_lose
     b.close();
     const end = await a.wait(DUEL_S2C.end, () => true, 10_000);

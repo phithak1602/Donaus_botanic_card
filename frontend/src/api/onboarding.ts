@@ -18,6 +18,7 @@ import type {
   VerifyResponse,
 } from '@bcq/shared';
 import { api, isApiError } from './client';
+import { becomePlayer } from './session';
 
 const noAuthRetry = (n: number, e: unknown) => n < 2 && !isApiError(e);
 
@@ -61,10 +62,7 @@ export function useSelectPlayer() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (player_id: number) => api.post<{ player: Me }>('/auth/select-player', { player_id }),
-    onSuccess: (r) => {
-      qc.setQueryData(['me'], r.player);
-      qc.invalidateQueries({ queryKey: ['run'] });
-    },
+    onSuccess: (r) => becomePlayer(qc, r.player),
   });
 }
 
@@ -81,10 +79,7 @@ export function useSwitchPlayer() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (player_id: number) => api.post<{ player: Me }>('/auth/switch', { player_id }),
-    onSuccess: (r) => {
-      qc.removeQueries();
-      qc.setQueryData(['me'], r.player);
-    },
+    onSuccess: (r) => becomePlayer(qc, r.player),
   });
 }
 
@@ -94,10 +89,7 @@ export function useCreateUser() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: CreateUserRequest) => api.post<{ player: Me }>('/users', body),
-    onSuccess: (r) => {
-      qc.setQueryData(['me'], r.player);
-      qc.invalidateQueries({ queryKey: ['run'] });
-    },
+    onSuccess: (r) => becomePlayer(qc, r.player),
   });
 }
 
@@ -113,10 +105,7 @@ export function useLogout() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => api.post<{ ok: true }>('/auth/logout'),
-    onSuccess: () => {
-      qc.removeQueries();
-      qc.setQueryData(['me'], null);
-    },
+    onSuccess: () => becomePlayer(qc, null),
   });
 }
 

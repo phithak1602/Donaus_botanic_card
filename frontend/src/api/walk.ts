@@ -24,12 +24,15 @@ export const useStations = (enabled = true) =>
 export const useStationBrief = (id: number | null | undefined) =>
   useQuery({ queryKey: ['brief', id], queryFn: () => api.get<StationBrief>(`/stations/${id}/brief`), enabled: !!id });
 
-/** POST /checkins {qr}: refreshes the current run (station states, GP) on success. */
+/** POST /checkins {qr}: refreshes the current run (station states, GP) and drops the scanned station's brief on success. */
 export function useCheckin() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (qr: string) => api.post<CheckinResponse>('/checkins', { qr }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['run'] }),
+    onSuccess: (r) => {
+      if (r.kind === 'station') qc.removeQueries({ queryKey: ['brief', r.station_id], exact: true });
+      return qc.invalidateQueries({ queryKey: ['run'] });
+    },
   });
 }
 

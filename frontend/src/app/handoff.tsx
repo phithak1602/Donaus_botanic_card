@@ -13,6 +13,7 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { HANDOFF_PARAM, TRANSFER_PARAM, type CurrentRunResponse, type HandoffResponse, type Me } from '@bcq/shared';
 import { api } from '@/api/client';
 import { useMe } from '@/api/onboarding';
+import { becomePlayer } from '@/api/session';
 import { FIXTURE_MODE, VISUAL_MODE } from './env';
 import { R } from './paths';
 import { runInUse } from './runInUse';
@@ -66,7 +67,7 @@ function dropParam(name: string = HANDOFF_PARAM) {
 export async function redeemHandoff(qc: QueryClient, router: AppRouter, code: string) {
   try {
     const r = await api.post<{ player: Me }>('/auth/handoff/redeem', { code });
-    qc.setQueryData(['me'], r.player);
+    becomePlayer(qc, r.player);
     let cur: CurrentRunResponse | null = null;
     try {
       cur = await api.get<CurrentRunResponse>('/me/run/current');
@@ -92,8 +93,7 @@ export async function redeemTransfer(qc: QueryClient, router: AppRouter, code: s
   transfersTried.add(code);
   try {
     const r = await api.post<{ player: Me }>('/auth/transfer/redeem', { code });
-    qc.removeQueries();
-    qc.setQueryData(['me'], r.player);
+    becomePlayer(qc, r.player);
     let cur: CurrentRunResponse | null = null;
     try {
       cur = await api.get<CurrentRunResponse>('/me/run/current');
@@ -114,7 +114,7 @@ export function HomeScreenHandoff({ router }: { router: AppRouter }) {
   const qc = useQueryClient();
   const off = FIXTURE_MODE || VISUAL_MODE;
   const me = useMe();
-  const signedIn = !!me.data;
+  const playerId = me.data?.id ?? null;
 
   // the home-screen app opened with a code: sign in (once)
   useEffect(() => {
@@ -127,7 +127,7 @@ export function HomeScreenHandoff({ router }: { router: AppRouter }) {
 
   // signed in on iPhone Safari: keep a fresh code in the manifest
   useEffect(() => {
-    if (off || !signedIn || !isIos() || isStandalone()) return;
+    if (off || playerId == null || !isIos() || isStandalone()) return;
     let stop = false;
     const renew = async () => {
       try {
@@ -146,7 +146,7 @@ export function HomeScreenHandoff({ router }: { router: AppRouter }) {
       clearInterval(id);
       publish(null);
     };
-  }, [off, signedIn]);
+  }, [off, playerId]);
 
   return null;
 }

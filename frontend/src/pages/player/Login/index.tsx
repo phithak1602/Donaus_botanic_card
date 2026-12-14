@@ -15,6 +15,7 @@ import { DemoSlot } from '@/demo';
 import { LANG_TAG, currentLang } from '@/i18n';
 import { useFixtures } from '@/api/client';
 import { requestOtp, verifyOtp } from '@/api/onboarding';
+import { becomePlayer } from '@/api/session';
 import { errorKey, goAfterSignIn, PICK_KEY } from './signin';
 
 const FONT = "Prompt, 'Noto Sans SC', sans-serif";
@@ -89,7 +90,7 @@ export default function Login() {
     try {
       const r = await verifyOtp({ phone: to!, code: value, intent: 'login' });
       if (r.kind === 'session') {
-        qc.setQueryData(['me'], r.player);
+        becomePlayer(qc, r.player);
         await goAfterSignIn(qc, nav);
       } else if (r.kind === 'choose') {
         sessionStorage.setItem(PICK_KEY, JSON.stringify({ phone: to, players: r.players, can_add: r.can_add }));

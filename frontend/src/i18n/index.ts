@@ -4,6 +4,7 @@ import { initReactI18next } from 'react-i18next';
 import type { Lang, LanguageSettings, PublicSettings } from '@bcq/shared';
 import { api } from '@/api/client';
 import { queryClient } from '@/app/queryClient';
+import { loadChineseFont } from './zhFont';
 
 export const LANGS: Lang[] = ['th', 'en', 'zh'];
 export const LANG_TAG: Record<Lang, string> = { th: 'th', en: 'en', zh: 'zh-Hans' };
@@ -69,6 +70,7 @@ export async function loadLocale(lng: Lang) {
 
 /** show a language (cookie `lang` = the language the API answers in) */
 async function applyLang(lng: Lang) {
+  if (lng === 'zh') void loadChineseFont();
   await loadLocale(lng);
   await i18n.changeLanguage(lng);
   document.documentElement.lang = LANG_TAG[lng];

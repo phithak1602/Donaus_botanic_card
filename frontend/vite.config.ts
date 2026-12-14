@@ -24,14 +24,14 @@ export default defineConfig(({ mode }) => {
         manifest: { ...WEB_MANIFEST, icons: [...WEB_MANIFEST.icons] },
         workbox: {
           globPatterns: ['**/*.{js,css,html,webp,png,svg,json,woff2}'],
-          globIgnores: ['**/noto-sans-sc-*', '**/lab-*', 'config.js'],
+          globIgnores: ['**/noto-sans-sc-*', '**/font-zh-*', '**/lab-*', 'config.js'],
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/api\//, /^\/socket\.io\//, /^\/uploads\//, /^\/admin/, /^\/shop/],
           runtimeCaching: [
             { urlPattern: /\/config\.js$/, handler: 'NetworkFirst', options: { cacheName: 'bcq-config' } },
             {
-              urlPattern: /noto-sans-sc-.*\.woff2$/,
+              urlPattern: /(noto-sans-sc-.*\.woff2|font-zh-.*\.css)$/,
               handler: 'CacheFirst',
               options: { cacheName: 'bcq-fonts-zh', expiration: { maxEntries: 200 } },
             },
@@ -63,6 +63,7 @@ export default defineConfig(({ mode }) => {
     build: {
       target: 'es2019',
       sourcemap: false,
+      assetsInlineLimit: (file: string) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined),
       chunkSizeWarningLimit: 1200,
     },
     test: {

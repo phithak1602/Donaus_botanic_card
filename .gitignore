@@ -37,3 +37,6 @@ qr-test/
 handoff/
 mockups/
 *.tsbuildinfo
+
+# local notes on why code is written a certain way (kept out of the source)
+docs/CODE_NOTES.md

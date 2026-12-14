@@ -72,6 +72,9 @@ export function RequireShop({ children }: { children: (me: ShopMe) => ReactNode 
         </div>
       </Blank>
     );
-  if (!me.data) return <Navigate to={`/shop/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
+  if (!me.data) {
+    if (window.location.pathname !== loc.pathname) return <Blank />;
+    return <Navigate to={`/shop/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
+  }
   return <>{children(me.data)}</>;
 }

@@ -160,6 +160,7 @@ export async function joinRoom(userId: number, code: string): Promise<number> {
   const room = rooms.get(code);
   if (!room) throw new DuelError('ROOM_NOT_FOUND');
   if (room.hostId === userId) throw new DuelError('ROOM_OWN');
+  if (!isConnected(room.hostId)) throw new DuelError('ROOM_HOST_AWAY');
   freeFor(userId);
   dropRoom(code);
   return startMatch('friend', room.hostId, userId, null, code);

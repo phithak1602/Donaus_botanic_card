@@ -68,6 +68,7 @@ type Phase = 'pick' | 'locked' | 'result' | 'finished';
 interface CurrentTurn {
   no: number;
   sudden: boolean;
+  startedAt: number;
   deadline: number;
   revealAt: number | null;
   picks: Partial<Record<DuelSide, PickRec>>;
@@ -255,7 +256,8 @@ export class Match {
   private startTurn(sudden: boolean) {
     if (this.phase === 'finished') return;
     const no = this.turns.length + 1;
-    this.cur = { no, sudden, deadline: Date.now() + this.cfg.ms.pickMs, revealAt: null, picks: {} };
+    const startedAt = Date.now();
+    this.cur = { no, sudden, startedAt, deadline: startedAt + this.cfg.ms.pickMs, revealAt: null, picks: {} };
     this.phase = 'pick';
     this.nextAt = null;
     this.announceTurn();
@@ -349,7 +351,7 @@ export class Match {
       } else if (p.connected) {
         c.picks[side] = { slot: autoPickSlot(p.used, c.sudden, this.rnd), random: true, forfeit: false };
       } else {
-        const due = (p.disconnectedAt ?? t) + this.cfg.ms.graceMs;
+        const due = Math.max(p.disconnectedAt ?? t, c.startedAt) + this.cfg.ms.graceMs;
         if (t >= due) pending.push(side);
         else waitUntil = Math.max(waitUntil, due);
       }

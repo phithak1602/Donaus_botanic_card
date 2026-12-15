@@ -82,7 +82,7 @@ ${url}`);
       style={{
         height: 48,
         padding: '0 18px',
-        borderRadius: 12,
+        borderRadius: 15,
         border: 'none',
         background: on ? buttonGreen : 'transparent',
         boxShadow: on ? `inset 0 -4px 0 ${gold}` : 'none',
@@ -164,7 +164,7 @@ ${url}`);
         <div
           role="tablist"
           aria-label={t('carddetail_card_side')}
-          style={{ ...goldPill, marginLeft: 'auto', display: 'flex', borderRadius: 18, gap: 0, overflow: 'hidden' }}
+          style={{ ...goldPill, marginLeft: 'auto', display: 'flex', borderRadius: 18, gap: 0 }}
         >
           {tab(front, t('common_page'), () => setSide('front'))}
           {tab(!front, t('carddetail_back'), () => setSide('back'))}

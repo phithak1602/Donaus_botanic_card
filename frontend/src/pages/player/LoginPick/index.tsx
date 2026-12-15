@@ -15,6 +15,7 @@ import { LANG_TAG, currentLang } from '@/i18n';
 import { useFixtures } from '@/api/client';
 import { useSelectPlayer, verifyOtp } from '@/api/onboarding';
 import { errorKey, goAfterSignIn, PICK_KEY } from '../Login/signin';
+import { cream, errorTone, forest, forestGround, goldPill } from '@/theme/themeA';
 
 const FONT = "Prompt, 'Noto Sans SC', sans-serif";
 
@@ -77,9 +78,9 @@ export default function LoginPick() {
         margin: '0 auto',
         minHeight: '100dvh',
         boxSizing: 'border-box',
-        background: '#F7F2E6',
+        ...forestGround,
         fontFamily: FONT,
-        color: '#1B3B2B',
+        color: cream,
         display: 'flex',
         flexDirection: 'column',
         position: 'relative',
@@ -96,15 +97,12 @@ export default function LoginPick() {
             width: 50,
             height: 50,
             flexShrink: 0,
+            ...goldPill,
             borderRadius: 16,
-            background: '#FFFDF8',
-            border: '3px solid #1B3B2B',
-            boxSizing: 'border-box',
-            boxShadow: '0 4px 0 #1B3B2B',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: '#1B3B2B',
+            color: forest,
           }}
         >
           <svg
@@ -120,7 +118,7 @@ export default function LoginPick() {
             <path d="M15 5l-7 7 7 7" />
           </svg>
         </Link>
-        <span style={{ fontWeight: 800, fontSize: 16, color: '#55685C' }}>
+        <span style={{ fontWeight: 800, fontSize: 16, color: cream }}>
           {t('loginpick_title_n', { count: pick.players.length })}
         </span>
       </div>
@@ -134,12 +132,11 @@ export default function LoginPick() {
           style={{
             position: 'relative',
             flex: 1,
-            background: '#FFFDF8',
-            border: '3px solid #1B3B2B',
+            ...goldPill,
+            color: forest,
             borderRadius: 22,
             padding: '12px 14px',
             marginBottom: 20,
-            boxShadow: '0 5px 0 #1B3B2B',
           }}
         >
           <h1 style={{ margin: 0, fontWeight: 900, fontSize: 26, lineHeight: 1.2 }}>{t('loginpick_ask')}</h1>
@@ -161,9 +158,9 @@ export default function LoginPick() {
             alignItems: 'center',
             height: 60,
             borderRadius: 20,
-            border: '3px dashed #1B3B2B',
+            border: `3px dashed ${cream}`,
             background: 'transparent',
-            color: '#1B3B2B',
+            color: cream,
             fontFamily: FONT,
             fontWeight: 900,
             fontSize: 19,
@@ -175,11 +172,11 @@ export default function LoginPick() {
         </button>
       ) : null}
       {error ? (
-        <p role="alert" style={{ margin: 0, textAlign: 'center', fontWeight: 800, fontSize: 16, color: '#C8553D' }}>
+        <p role="alert" style={{ margin: 0, textAlign: 'center', fontWeight: 800, fontSize: 16, color: errorTone }}>
           {error}
         </p>
       ) : null}
-      <p style={{ margin: 'auto 0 0', textAlign: 'center', fontWeight: 700, fontSize: 15, color: '#55685C' }}>
+      <p style={{ margin: 'auto 0 0', textAlign: 'center', fontWeight: 700, fontSize: 16, color: cream }}>
         {t('loginpick_note')}
       </p>
     </div>

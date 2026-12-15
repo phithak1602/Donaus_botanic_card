@@ -17,6 +17,7 @@ import { useFixtures } from '@/api/client';
 import { requestOtp, verifyOtp } from '@/api/onboarding';
 import { becomePlayer } from '@/api/session';
 import { errorKey, goAfterSignIn, PICK_KEY } from './signin';
+import { cream, creamA, errorTone, forest, forestGround, gold, goldA, goldButton, goldDeep, goldPill, inputField, inputFocusOutline, primaryButton } from '@/theme/themeA';
 
 const FONT = "Prompt, 'Noto Sans SC', sans-serif";
 const LEN = 6;
@@ -36,6 +37,7 @@ export default function Login() {
   const [resendAt, setResendAt] = useState(() => (demo ? Date.now() + 42_000 : 0));
   const [now, setNow] = useState(() => Date.now());
   const [focused, setFocused] = useState<number | null>(null);
+  const [phoneFocus, setPhoneFocus] = useState(false);
   const [busy, setBusy] = useState(false);
   const routeState = useLocation().state as { transfer?: string } | null;
   const [error, setError] = useState(() => (routeState?.transfer === 'failed' ? t('login_transfer_failed') : ''));
@@ -142,9 +144,9 @@ export default function Login() {
         margin: '0 auto',
         minHeight: '100dvh',
         boxSizing: 'border-box',
-        background: '#1B3B2B',
+        ...forestGround,
         fontFamily: FONT,
-        color: '#F7F2E6',
+        color: cream,
         display: 'flex',
         flexDirection: 'column',
         position: 'relative',
@@ -163,7 +165,7 @@ export default function Login() {
           height: 760,
           margin: '-380px 0 0 -380px',
           borderRadius: '50%',
-          background: 'repeating-conic-gradient(rgba(232, 201, 90, 0.3) 0 8deg, rgba(232, 201, 90, 0) 8deg 20deg)',
+          background: `repeating-conic-gradient(${goldA(0.3)} 0 8deg, ${goldA(0)} 8deg 20deg)`,
           WebkitMaskImage: 'radial-gradient(circle, #000 10%, transparent 58%)',
           maskImage: 'radial-gradient(circle, #000 10%, transparent 58%)',
           animation: 'spin 22s linear infinite',
@@ -177,15 +179,12 @@ export default function Login() {
             width: 50,
             height: 50,
             flexShrink: 0,
+            ...goldPill,
             borderRadius: 16,
-            background: '#FFFDF8',
-            border: '3px solid #0E2419',
-            boxSizing: 'border-box',
-            boxShadow: '0 4px 0 #0E2419',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: '#1B3B2B',
+            color: forest,
           }}
         >
           <svg
@@ -220,8 +219,8 @@ export default function Login() {
           fontSize: 38,
           lineHeight: 1.1,
           textAlign: 'center',
-          color: '#FFFDF8',
-          textShadow: '0 3px 0 #0E2419, 3px 0 0 #0E2419, -3px 0 0 #0E2419, 0 -3px 0 #0E2419, 0 6px 0 #000',
+          color: cream,
+          textShadow: `0 3px 0 ${forest}, 3px 0 0 ${forest}, -3px 0 0 ${forest}, 0 -3px 0 ${forest}, 0 6px 0 ${forest}`,
           animation: 'pop .6s cubic-bezier(.3,1.6,.5,1) both',
         }}
       >
@@ -263,18 +262,17 @@ export default function Login() {
                   setCode(Array(LEN).fill(''));
                 }
               }}
+              onFocus={() => setPhoneFocus(true)}
+              onBlur={() => setPhoneFocus(false)}
               style={{
+                ...inputField,
+                ...(phoneFocus ? inputFocusOutline : null),
                 height: 66,
                 padding: '0 16px',
                 borderRadius: 18,
-                background: '#FFFDF8',
-                color: '#1B3B2B',
-                border: '3px solid #0E2419',
-                boxSizing: 'border-box',
                 width: '100%',
                 minWidth: 0,
                 flex: 1,
-                fontFamily: FONT,
                 fontWeight: 900,
                 fontSize: 26,
                 letterSpacing: 1,
@@ -286,18 +284,13 @@ export default function Login() {
                 onClick={() => void send()}
                 disabled={busy}
                 style={{
+                  ...goldButton,
                   flexShrink: 0,
                   height: 66,
                   padding: '0 16px',
-                  boxSizing: 'border-box',
                   borderRadius: 18,
-                  border: '3px solid #0E2419',
-                  background: '#E8C95A',
-                  color: '#1B3B2B',
                   fontFamily: FONT,
-                  fontWeight: 900,
                   fontSize: 18,
-                  boxShadow: '0 4px 0 #0E2419',
                   opacity: busy ? 0.6 : 1,
                 }}
               >
@@ -310,7 +303,7 @@ export default function Login() {
           <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: 18 }}>
             <span>{t('login_otp_code')}</span>
             {sent && left > 0 ? (
-              <span style={{ color: '#E8C95A' }} aria-live="polite">
+              <span style={{ color: gold }} aria-live="polite">
                 {t('login_resend_in', { time: mmss(left) })}
               </span>
             ) : sent ? (
@@ -324,7 +317,7 @@ export default function Login() {
                   padding: 0,
                   border: 'none',
                   background: 'none',
-                  color: '#E8C95A',
+                  color: gold,
                   fontFamily: FONT,
                   fontWeight: 800,
                   fontSize: 18,
@@ -378,12 +371,13 @@ export default function Login() {
                   flex: 1,
                   height: 64,
                   borderRadius: 16,
-                  background: '#FFFDF8',
-                  color: '#1B3B2B',
-                  border: `3px solid ${i === active ? '#E8C95A' : '#0E2419'}`,
+                  background: cream,
+                  color: forest,
+                  border: `3px solid ${goldDeep}`,
                   fontWeight: 900,
                   fontSize: 30,
                   outline: 'none',
+                  ...(i === active ? inputFocusOutline : null),
                   opacity: 1,
                   animation: i === active ? 'beat 1s ease-in-out infinite' : undefined,
                 }}
@@ -395,24 +389,21 @@ export default function Login() {
           type="submit"
           disabled={busy}
           style={{
+            ...primaryButton,
             position: 'relative',
             overflow: 'hidden',
             marginTop: 'auto',
             display: 'flex',
             justifyContent: 'center',
             alignItems: 'center',
-            height: 68,
+            height: 74,
             borderRadius: 22,
-            background: '#2F7D4A',
-            border: '3px solid #0E2419',
-            boxShadow: '0 7px 0 #0E2419',
-            color: '#FFFFFF',
+            boxShadow: `0 7px 0 ${forest}`,
             fontFamily: FONT,
             fontWeight: 900,
             fontSize: 26,
-            textShadow: '0 2px 0 #1B5A33',
+            textShadow: `0 2px 0 ${forest}`,
             animation: 'pulse 1.6s ease-in-out infinite',
-            boxSizing: 'content-box',
             padding: 0,
           }}
         >
@@ -423,7 +414,7 @@ export default function Login() {
               top: 0,
               bottom: 0,
               width: '40%',
-              background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent)',
+              background: `linear-gradient(105deg, transparent, ${creamA(0.5)}, transparent)`,
               animation: 'shine 2.6s ease-in-out infinite',
             }}
           />
@@ -432,7 +423,7 @@ export default function Login() {
       </form>
       <Link
         to={R.Mode}
-        style={{ position: 'relative', textAlign: 'center', fontWeight: 900, fontSize: 18, color: '#E8C95A' }}
+        style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 48, textAlign: 'center', fontWeight: 900, fontSize: 18, color: gold }}
       >
         {t('login_no_account_start_new')}
       </Link>
@@ -447,7 +438,7 @@ export default function Login() {
           fontWeight: 800,
           fontSize: 16,
           lineHeight: 1.35,
-          color: '#F2B8A8',
+          color: errorTone,
         }}
       >
         {error}

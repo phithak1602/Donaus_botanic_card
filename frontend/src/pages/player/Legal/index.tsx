@@ -11,8 +11,9 @@ import { R } from '@/app/paths';
 import { LANG_TAG, currentLang, fmtDate } from '@/i18n';
 import { BackButton, PAGE_HEADER_ROW, PAGE_TITLE } from '@/components/PageHeader';
 
-const INK = '#1B3B2B';
-const DARK = '#0E2419';
+import { cream, forest, forestGround, goldButton, goldDeep, goldPill, goldRim, goldRimInner, lineOnCream, listRow, mutedOnCream, secondaryButton } from '@/theme/themeA';
+
+const INK = forest;
 const TABS: [LegalDocId, string][] = [
   ['terms', 'legal_tab_terms'],
   ['privacy', 'legal_tab_privacy'],
@@ -35,7 +36,7 @@ export default function Legal() {
   const p = doc === 'terms' ? 't' : 'p';
 
   return (
-    <div lang={LANG_TAG[lang]} style={{ width: '100%', maxWidth: 480, margin: '0 auto', minHeight: '100dvh', boxSizing: 'border-box', background: INK, fontFamily: "Prompt, 'Noto Sans SC', sans-serif", color: '#F7F2E6', display: 'flex', flexDirection: 'column', padding: '16px 16px 26px', gap: 14 }}>
+    <div lang={LANG_TAG[lang]} style={{ width: '100%', maxWidth: 480, margin: '0 auto', minHeight: '100dvh', boxSizing: 'border-box', ...forestGround, fontFamily: "Prompt, 'Noto Sans SC', sans-serif", color: cream, display: 'flex', flexDirection: 'column', padding: '16px 16px 26px', gap: 14 }}>
       <div style={PAGE_HEADER_ROW}>
         <BackButton to={back} />
         <h1 style={PAGE_TITLE}>{full && q.data ? q.data.title : t('legal_title')}</h1>
@@ -45,26 +46,26 @@ export default function Legal() {
         <FullText d={q.data} updated={updated} loading={q.isPending} />
       ) : (
         <>
-          <div role="tablist" style={{ display: 'flex', borderRadius: 18, border: `3px solid ${DARK}`, overflow: 'hidden' }}>
+          <div role="tablist" style={{ display: 'flex', gap: 10 }}>
             {TABS.map(([id, key]) => {
               const on = id === doc;
               return (
-                <button key={id} type="button" role="tab" aria-selected={on} aria-controls="legal-panel" onClick={() => nav(`/legal/${id}`, { replace: true })} style={{ flex: 1, height: 52, border: 'none', background: on ? '#E8C95A' : 'rgba(247, 242, 230, 0.12)', color: on ? INK : '#F7F2E6', fontWeight: 900, fontSize: 18 }}>
+                <button key={id} type="button" role="tab" aria-selected={on} aria-controls="legal-panel" onClick={() => nav(`/legal/${id}`, { replace: true })} style={{ ...(on ? { ...goldButton, height: 52, borderRadius: 18, boxShadow: `0 3px 0 ${goldDeep}` } : { ...goldPill, borderRadius: 18 }), flex: 1, height: 52, color: INK, fontFamily: 'inherit', fontWeight: 900, fontSize: 18 }}>
                   {t(key)}
                 </button>
               );
             })}
           </div>
-          <span style={{ fontWeight: 700, fontSize: 14, lineHeight: '22px', color: '#CFE0D2', whiteSpace: 'pre' }}>{updated}</span>
+          <span style={{ fontWeight: 700, fontSize: 14, lineHeight: '22px', color: cream, whiteSpace: 'pre' }}>{updated}</span>
           <div id="legal-panel" role="tabpanel" aria-label={t('legal_summary')} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {[1, 2, 3, 4].map((n) => (
-              <section key={n} style={{ background: '#FFFDF8', color: INK, border: `3px solid ${DARK}`, borderRadius: 20, padding: '14px 16px', boxShadow: `0 4px 0 ${DARK}` }}>
+              <section key={n} style={{ ...listRow, padding: '14px 16px' }}>
                 <h2 style={{ margin: '0 0 4px', fontWeight: 900, fontSize: 19, lineHeight: '30px' }}>{t(`legal_${p}${n}_h`)}</h2>
-                <p style={{ margin: 0, fontWeight: 600, fontSize: 16, lineHeight: 1.45 }}>{t(`legal_${p}${n}_b`)}</p>
+                <p style={{ margin: 0, fontWeight: 600, fontSize: 16, lineHeight: 1.6 }}>{t(`legal_${p}${n}_b`)}</p>
               </section>
             ))}
           </div>
-          <Link to={`/legal/${doc}?full=1`} target="_blank" rel="noopener" style={{ marginTop: 'auto', display: 'flex', justifyContent: 'center', alignItems: 'center', height: 58, borderRadius: 20, background: '#FFFDF8', border: `3px solid ${DARK}`, boxShadow: `0 5px 0 ${DARK}`, color: INK, fontWeight: 900, fontSize: 19 }}>
+          <Link to={`/legal/${doc}?full=1`} target="_blank" rel="noopener" style={{ marginTop: 'auto', display: 'flex', justifyContent: 'center', alignItems: 'center', ...secondaryButton, height: 58, fontSize: 19 }}>
             {t('legal_full')} ↗
           </Link>
         </>
@@ -75,25 +76,27 @@ export default function Legal() {
 
 function FullText({ d, updated, loading }: { d: LegalDoc | undefined; updated: string; loading: boolean }) {
   const { t } = useTranslation();
-  if (!d) return <p style={{ margin: 0, fontWeight: 700, fontSize: 16, color: '#CFE0D2' }}>{loading ? t('me_loading') : t('me_load_failed')}</p>;
+  if (!d) return <p style={{ margin: 0, fontWeight: 700, fontSize: 16, color: cream }}>{loading ? t('me_loading') : t('me_load_failed')}</p>;
   return (
-    <article lang={LANG_TAG[d.lang]} style={{ background: '#FFFDF8', color: INK, border: `3px solid ${DARK}`, borderRadius: 20, padding: '16px 18px', boxShadow: `0 4px 0 ${DARK}`, display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <div style={{ fontWeight: 700, fontSize: 16, color: '#55685C' }}>
-        {t('legal_version_n', { version: d.version })} {updated}
-      </div>
-      {d.placeholder ? (
-        <p role="note" style={{ margin: 0, padding: '8px 12px', borderRadius: 12, background: '#F6E3B4', fontWeight: 700, fontSize: 16 }}>
-          {t('legal_placeholder_note')}
-        </p>
-      ) : null}
-      {d.body
-        .split(/\n\s*\n/)
-        .filter(Boolean)
-        .map((para, i) => (
-          <p key={i} style={{ margin: 0, fontWeight: 500, fontSize: 16, lineHeight: 1.6, whiteSpace: 'pre-line' }}>
-            {para}
+    <article lang={LANG_TAG[d.lang]} style={goldRim(24)}>
+      <div style={{ ...goldRimInner(24), background: cream, color: INK, padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ fontWeight: 700, fontSize: 16, lineHeight: 1.6, color: mutedOnCream, paddingBottom: 10, borderBottom: `2px solid ${lineOnCream}` }}>
+          {t('legal_version_n', { version: d.version })} {updated}
+        </div>
+        {d.placeholder ? (
+          <p role="note" style={{ margin: 0, padding: '8px 12px', borderRadius: 12, background: lineOnCream, fontWeight: 700, fontSize: 16, lineHeight: 1.6 }}>
+            {t('legal_placeholder_note')}
           </p>
-        ))}
+        ) : null}
+        {d.body
+          .split(/\n\s*\n/)
+          .filter(Boolean)
+          .map((para, i) => (
+            <p key={i} style={{ margin: 0, fontWeight: 500, fontSize: 16, lineHeight: 1.7, whiteSpace: 'pre-line' }}>
+              {para}
+            </p>
+          ))}
+      </div>
     </article>
   );
 }

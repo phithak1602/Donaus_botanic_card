@@ -18,6 +18,7 @@ import { usePrefsSync } from '@/api/me';
 import { getPrefs, savePrefs } from '@/app/prefs';
 import { runInUse } from '@/app/runInUse';
 import { playSound, unlockAudio } from '@/games/_shared/sound';
+import { buttonGreen, cream, creamA, forest, forestA, gold, goldDeep, goldPill, listRow, primaryButton, saleRed, secondaryButton } from '@/theme/themeA';
 
 const FONT = "Prompt, 'Noto Sans SC', sans-serif";
 /** the design's mini cards were 84 × 118 (the template's 1 : 1.4) */
@@ -32,6 +33,7 @@ const LEAVES = LEAF_X.map((x, i) => ({
 }));
 
 const tile: React.CSSProperties = {
+  ...listRow,
   display: 'flex',
   flexDirection: 'column',
   justifyContent: 'center',
@@ -39,13 +41,8 @@ const tile: React.CSSProperties = {
   gap: 2,
   height: 74,
   borderRadius: 18,
-  background: '#FFFDF8',
-  border: '3px solid #1B3B2B',
-  boxSizing: 'border-box',
-  color: '#1B3B2B',
   fontWeight: 800,
   fontSize: 16,
-  boxShadow: '0 4px 0 #1B3B2B',
 };
 
 export default function Main() {
@@ -71,9 +68,9 @@ export default function Main() {
         margin: '0 auto',
         minHeight: '100dvh',
         boxSizing: 'border-box',
-        background: '#F7F2E6',
+        background: cream,
         fontFamily: FONT,
-        color: '#1B3B2B',
+        color: forest,
         display: 'flex',
         flexDirection: 'column',
         padding: '24px 22px 26px',
@@ -147,7 +144,7 @@ export default function Main() {
             left: 22,
             top: 4,
             fontSize: 26,
-            color: '#E8C95A',
+            color: gold,
             animation: 'twinkle__Main 1.8s ease-in-out infinite',
           }}
         >
@@ -160,7 +157,7 @@ export default function Main() {
             right: 28,
             top: 54,
             fontSize: 20,
-            color: '#E8C95A',
+            color: gold,
             animation: 'twinkle__Main 2.2s ease-in-out .6s infinite',
           }}
         >
@@ -173,7 +170,7 @@ export default function Main() {
             right: 70,
             top: -6,
             fontSize: 14,
-            color: '#FFFDF8',
+            color: cream,
             animation: 'twinkle__Main 1.6s ease-in-out 1s infinite',
           }}
         >
@@ -185,14 +182,14 @@ export default function Main() {
             fontWeight: 900,
             fontSize: 56,
             lineHeight: 1.02,
-            color: '#FFFDF8',
+            color: cream,
             textShadow:
-              '0 3px 0 #1B3B2B, 3px 0 0 #1B3B2B, -3px 0 0 #1B3B2B, 0 -3px 0 #1B3B2B, 2px 2px 0 #1B3B2B, -2px -2px 0 #1B3B2B, 2px -2px 0 #1B3B2B, -2px 2px 0 #1B3B2B, 0 9px 0 #0E2419',
+              `0 3px 0 ${forest}, 3px 0 0 ${forest}, -3px 0 0 ${forest}, 0 -3px 0 ${forest}, 2px 2px 0 ${forest}, -2px -2px 0 ${forest}, 2px -2px 0 ${forest}, -2px 2px 0 ${forest}, 0 9px 0 ${forest}`,
           }}
         >
           {t('main_botanic')}
           <br />
-          <span style={{ color: '#E8C95A' }}>{t('main_card_quest')}</span>
+          <span style={{ color: gold }}>{t('main_card_quest')}</span>
         </h1>
       </div>
 
@@ -207,7 +204,7 @@ export default function Main() {
             height: 420,
             margin: '-210px 0 0 -210px',
             borderRadius: '50%',
-            background: 'repeating-conic-gradient(rgba(255, 249, 220, 0.75) 0 9deg, rgba(255, 249, 220, 0) 9deg 22deg)',
+            background: `repeating-conic-gradient(${creamA(0.75)} 0 9deg, ${creamA(0)} 9deg 22deg)`,
             WebkitMaskImage: 'radial-gradient(circle, #000 18%, transparent 68%)',
             maskImage: 'radial-gradient(circle, #000 18%, transparent 68%)',
             animation: 'spin 28s linear infinite',
@@ -246,15 +243,13 @@ export default function Main() {
             justifyContent: 'center',
             alignItems: 'center',
             gap: 10,
+            ...primaryButton,
             height: 70,
             borderRadius: 22,
-            background: '#2F7D4A',
-            color: '#FFFFFF',
             fontWeight: 900,
             fontSize: 28,
-            border: '3px solid #1B3B2B',
-            boxShadow: '0 7px 0 #1B3B2B',
-            textShadow: '0 2px 0 #1B5A33',
+            boxShadow: `0 7px 0 ${forest}`,
+            textShadow: `0 2px 0 ${forest}`,
             animation: 'pulse 1.6s ease-in-out infinite',
           }}
         >
@@ -265,11 +260,11 @@ export default function Main() {
               top: 0,
               bottom: 0,
               width: '40%',
-              background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent)',
+              background: `linear-gradient(105deg, transparent, ${creamA(0.5)}, transparent)`,
               animation: 'shine 2.6s ease-in-out infinite',
             }}
           />
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="#FFFFFF" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill={cream} aria-hidden="true">
             <path d="M7 4.5v15l12-7.5z" />
           </svg>
           {t('main_play_now')}
@@ -280,15 +275,11 @@ export default function Main() {
             display: 'flex',
             justifyContent: 'center',
             alignItems: 'center',
+            ...secondaryButton,
             height: 56,
             borderRadius: 18,
-            background: '#FFFDF8',
-            border: '3px solid #1B3B2B',
-            boxSizing: 'border-box',
-            color: '#1B3B2B',
-            fontWeight: 800,
             fontSize: 20,
-            boxShadow: '0 5px 0 #1B3B2B',
+            boxShadow: `0 5px 0 ${buttonGreen}`,
           }}
         >
           {t('common_join_team')}
@@ -299,8 +290,8 @@ export default function Main() {
               width="28"
               height="28"
               viewBox="0 0 24 24"
-              fill="#E8C95A"
-              stroke="#1B3B2B"
+              fill={gold}
+              stroke={forest}
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -316,7 +307,7 @@ export default function Main() {
               height="28"
               viewBox="0 0 24 24"
               fill="none"
-              stroke="#C8553D"
+              stroke={saleRed}
               strokeWidth="2.4"
               strokeLinecap="round"
               aria-hidden="true"
@@ -326,7 +317,7 @@ export default function Main() {
             {t('common_duel')}
           </Link>
           {run ? (
-            <Link to={R.MapScreen} style={{ ...tile, gap: 0, background: '#E8C95A' }}>
+            <Link to={R.MapScreen} style={{ ...tile, gap: 0, background: gold, borderColor: cream, boxShadow: `0 3px 0 ${goldDeep}` }}>
               <span style={{ fontWeight: 900, fontSize: 22, lineHeight: 1.1 }}>
                 {run.stations_done}/{run.stations_total}
               </span>
@@ -344,9 +335,9 @@ export default function Main() {
                 display: 'flex',
                 alignItems: 'center',
                 padding: '0 18px',
+                ...goldPill,
                 borderRadius: 999,
-                background: 'rgba(255, 253, 248, 0.9)',
-                color: '#1B3B2B',
+                color: forest,
                 fontWeight: 800,
                 fontSize: 17,
                 lineHeight: 1.6,
@@ -366,7 +357,7 @@ export default function Main() {
 function ShowcaseCard({ card, style, anim }: { card: CardView; style: React.CSSProperties; anim: string }) {
   return (
     <div aria-hidden="true" style={{ position: 'absolute', pointerEvents: 'none', ...style }}>
-      <div style={{ borderRadius: 7, boxShadow: '0 6px 14px rgba(27, 59, 43, 0.3)', animation: anim }}>
+      <div style={{ borderRadius: 7, boxShadow: `0 6px 14px ${forestA(0.3)}`, animation: anim }}>
         <PlantCard {...plantCardProps(card)} width={SHOWCASE_W} />
       </div>
     </div>
@@ -390,7 +381,7 @@ function LangMenu({ lang, enabled, label }: { lang: Lang; enabled: Lang[]; label
       document.removeEventListener('keydown', key);
     };
   }, [open]);
-  const pill: React.CSSProperties = { border: '3px solid #1B3B2B', background: '#FFFDF8', boxShadow: '0 3px 0 #1B3B2B', fontFamily: FONT, color: '#1B3B2B' };
+  const pill: React.CSSProperties = { ...goldPill, fontFamily: FONT, color: forest };
   return (
     <div ref={ref} style={{ position: 'relative', zIndex: 5 }}>
       <button
@@ -401,7 +392,7 @@ function LangMenu({ lang, enabled, label }: { lang: Lang; enabled: Lang[]; label
         onClick={() => setOpen((o) => !o)}
         style={{ ...pill, height: 48, minWidth: 92, padding: '0 14px', borderRadius: 16, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontWeight: 900, fontSize: 16 }}
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B3B2B" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={forest} strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
           <circle cx="12" cy="12" r="9" />
           <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" />
         </svg>
@@ -425,7 +416,7 @@ function LangMenu({ lang, enabled, label }: { lang: Lang; enabled: Lang[]; label
                     setOpen(false);
                     void setLang(code);
                   }}
-                  style={{ width: '100%', minHeight: 48, padding: '0 12px', border: 'none', borderRadius: 12, background: on ? '#E8C95A' : 'transparent', fontFamily: FONT, fontWeight: 900, fontSize: 16, color: '#1B3B2B', textAlign: 'left', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
+                  style={{ width: '100%', minHeight: 48, padding: '0 12px', border: 'none', borderRadius: 12, background: on ? gold : 'transparent', fontFamily: FONT, fontWeight: 900, fontSize: 16, color: forest, textAlign: 'left', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
                 >
                   {LANG_NAME[code]}
                   {on ? <span aria-hidden="true">✓</span> : null}
@@ -463,7 +454,7 @@ function SoundToggle({ me, label }: { me: Parameters<typeof usePrefsSync>[0]; la
       aria-label={label}
       onClick={flip}
       data-testid="sound-toggle"
-      style={{ width: 48, height: 48, padding: 0, borderRadius: 999, border: '3px solid #1B3B2B', background: on ? '#E8C95A' : '#FFFDF8', boxShadow: '0 3px 0 #1B3B2B', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1B3B2B' }}
+      style={{ width: 48, height: 48, padding: 0, borderRadius: 999, ...goldPill, background: on ? gold : cream, display: 'flex', alignItems: 'center', justifyContent: 'center', color: forest }}
     >
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" />

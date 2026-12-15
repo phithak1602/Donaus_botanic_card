@@ -2,7 +2,7 @@
   "runcomplete_gp_n": ["{{gp}} GP", "{{gp}} GP", "{{gp}} GP"],
   "runcomplete_baht_eq": ["= {{baht}} ฿", "= ฿{{baht}}", "= ฿{{baht}}"],
   "runcomplete_rank_n": ["#{{rank}}", "#{{rank}}", "#{{rank}}"],
-  "runcomplete_rank_today_aria": ["อันดับ {{rank}} ของวันนี้", "Rank {{rank}} today", "今日第 {{rank}} 名"],
+  "runcomplete_rank_today_aria": ["อันดับ {{rank}} ของวันนี้ ระดับ{{mode}}", "Rank {{rank}} today on {{mode}}", "今日{{mode}}第 {{rank}} 名"],
   "runcomplete_gp_balance_aria": ["GP ที่มี {{gp}} แลกเป็นส่วนลดได้ {{baht}} บาท", "{{gp}} GP, worth a {{baht}} baht discount", "{{gp}} GP，可折抵 {{baht}} 泰铢"],
   "runcomplete_bonus_complete": ["ครบ 10 สถานี +{{gp}} GP", "All 10 stations +{{gp}} GP", "集齐 10 站 +{{gp}} GP"],
   "runcomplete_bonus_perfect": ["ขั้น 10 ทุกสถานี +{{gp}} GP", "Step 10 everywhere +{{gp}} GP", "全站 10 阶 +{{gp}} GP"],

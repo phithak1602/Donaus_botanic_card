@@ -1301,7 +1301,7 @@
  "runcomplete_gp_n": "{{gp}} GP",
  "runcomplete_baht_eq": "= ฿{{baht}}",
  "runcomplete_rank_n": "#{{rank}}",
- "runcomplete_rank_today_aria": "今日第 {{rank}} 名",
+ "runcomplete_rank_today_aria": "今日{{mode}}第 {{rank}} 名",
  "runcomplete_gp_balance_aria": "{{gp}} GP，可折抵 {{baht}} 泰铢",
  "runcomplete_bonus_complete": "集齐 10 站 +{{gp}} GP",
  "runcomplete_bonus_perfect": "全站 10 阶 +{{gp}} GP",

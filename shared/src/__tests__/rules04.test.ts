@@ -18,6 +18,7 @@ import {
   runScoreCap,
   groupAverage,
   rankBoard,
+  MODES,
   gpToBaht,
   bahtToGp,
   discountFor,
@@ -43,7 +44,7 @@ import {
   maxAtkByMode,
   computeStep,
 } from '../index';
-import type { DuelCard } from '../index';
+import type { BoardRow, DuelCard } from '../index';
 
 describe('04 §1 mode', () => {
   it('every game has difficulty values for all 3 modes', () => {
@@ -212,17 +213,70 @@ describe('04 §6 run score and leaderboard', () => {
   });
   it('solo board keeps one best run per player; ties go to whoever finished first', () => {
     const rows = [
-      { entityId: 1, userId: 7, displayName: 'A', score: 9000, mode: 'easy', completedAt: '2027-01-01T05:00:00Z' },
-      { entityId: 2, userId: 7, displayName: 'A', score: 12000, mode: 'easy', completedAt: '2027-01-01T06:00:00Z' },
+      { entityId: 1, userId: 7, displayName: 'A', score: 9000, mode: 'hard', completedAt: '2027-01-01T05:00:00Z' },
+      { entityId: 2, userId: 7, displayName: 'A', score: 12000, mode: 'hard', completedAt: '2027-01-01T06:00:00Z' },
       { entityId: 3, userId: 8, displayName: 'B', score: 12000, mode: 'hard', completedAt: '2027-01-01T04:00:00Z' },
       { entityId: 4, userId: 9, displayName: 'C', score: 20000, mode: 'hard', completedAt: null, flagged: true },
       { entityId: 5, userId: 10, displayName: 'D', score: 15000, mode: 'hard', completedAt: null, hidden: true },
     ] as const;
-    const b = rankBoard(rows.map((r) => ({ ...r })), { solo: true });
+    const b = rankBoard(rows.map((r) => ({ ...r })), { solo: true, mode: 'hard' });
     expect(b.map((r) => [r.rank, r.entityId])).toEqual([
       [1, 3],
       [2, 2],
     ]);
+  });
+
+  describe('boards are split by mode (owner 2026-12-15)', () => {
+    const rows: BoardRow[] = [
+      { entityId: 1, userId: 1, displayName: 'hard-top', score: 29000, mode: 'hard', completedAt: '2027-01-01T05:00:00Z' },
+      { entityId: 2, userId: 2, displayName: 'easy-top', score: 18000, mode: 'easy', completedAt: '2027-01-01T05:00:00Z' },
+      { entityId: 3, userId: 3, displayName: 'medium-a', score: 20000, mode: 'medium', completedAt: '2027-01-01T06:00:00Z' },
+      { entityId: 4, userId: 4, displayName: 'medium-b', score: 20000, mode: 'medium', completedAt: '2027-01-01T04:00:00Z' },
+      { entityId: 5, userId: 5, displayName: 'two-modes', score: 30000, mode: 'hard', completedAt: '2027-01-01T03:00:00Z' },
+      { entityId: 6, userId: 5, displayName: 'two-modes', score: 9000, mode: 'easy', completedAt: '2027-01-01T07:00:00Z' },
+    ];
+
+    it('a board never holds a row of another mode', () => {
+      for (const mode of MODES) {
+        for (const solo of [true, false]) {
+          const b = rankBoard(rows, { solo, mode });
+          expect(b.length).toBeGreaterThan(0);
+          expect(b.every((r) => r.mode === mode)).toBe(true);
+        }
+      }
+    });
+
+    it('a capped hard score does not push easy players down: each mode has its own rank 1', () => {
+      expect(rankBoard(rows, { solo: true, mode: 'easy' }).map((r) => [r.rank, r.displayName, r.score])).toEqual([
+        [1, 'easy-top', 18000],
+        [2, 'two-modes', 9000],
+      ]);
+      expect(rankBoard(rows, { solo: true, mode: 'hard' }).map((r) => [r.rank, r.displayName])).toEqual([
+        [1, 'two-modes'],
+        [2, 'hard-top'],
+      ]);
+    });
+
+    it('a player who played two modes keeps the best run of each mode on that mode board', () => {
+      const easy = rankBoard(rows, { solo: true, mode: 'easy' }).find((r) => r.userId === 5);
+      const hard = rankBoard(rows, { solo: true, mode: 'hard' }).find((r) => r.userId === 5);
+      expect(easy?.score).toBe(9000);
+      expect(hard?.score).toBe(30000);
+    });
+
+    it('ranking inside one mode is unchanged: score first, then whoever finished first', () => {
+      expect(rankBoard(rows, { solo: true, mode: 'medium' }).map((r) => [r.rank, r.displayName])).toEqual([
+        [1, 'medium-b'],
+        [2, 'medium-a'],
+      ]);
+      const mixed = rankBoard(rows, { solo: true, mode: 'medium' });
+      const alone = rankBoard(rows.filter((r) => r.mode === 'medium'), { solo: true, mode: 'medium' });
+      expect(mixed).toEqual(alone);
+    });
+
+    it('limit applies after the mode filter', () => {
+      expect(rankBoard(rows, { solo: true, mode: 'hard', limit: 1 }).map((r) => r.displayName)).toEqual(['two-modes']);
+    });
   });
 });
 

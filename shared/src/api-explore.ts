@@ -118,7 +118,7 @@ export interface RunSummary {
   gp_balance: number;
   /** whole baht the balance is worth now (settings.gp_rate, rounded down) */
   discount_baht: number;
-  /** solo rank of this run on today's board (preview, computed live; null when hidden: flagged/reported/refunded) */
+  /** solo rank of this run on today's board of the run's mode (preview, computed live; null when hidden: flagged/reported/refunded) */
   rank_today: number | null;
   /** cards whose best result comes from this run (user_cards.run_id) */
   cards_in_run: number;

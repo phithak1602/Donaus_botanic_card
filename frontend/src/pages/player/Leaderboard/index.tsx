@@ -1,16 +1,19 @@
-// Leaderboard (/leaderboard) — design/screens/Leaderboard.dc.html. 9 views: type solo/team/school × period
-// today/season/all time (04 §6), GET /leaderboard (public; my row / my group when signed in). Podium for the top 3,
+// Leaderboard (/leaderboard) — design/screens/Leaderboard.dc.html. type solo/team/school × period
+// today/season/all time (04 §6) × mode easy/medium/hard (?mode=, owner 2026-12-15), GET /leaderboard (public; my row / my group when signed in). Podium for the top 3,
 // rows 4–50 with the mode badge (★ easy · ★★ medium · ★★★ hard), my row pinned at the bottom.
 // Tapping another player's / group's name asks to report it (POST /reports/nickname, confirm dialog; docs/07).
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { BoardKind, BoardPeriod, LeaderboardMine, LeaderboardRow, Mode } from '@bcq/shared';
+import { DEFAULT_BOARD_MODE, MODES } from '@bcq/shared';
 import { useLeaderboard, useReportName } from '@/api/leaderboard';
+import { useCurrentRun, useMe } from '@/api/onboarding';
 import { isApiError } from '@/api/client';
 import { R } from '@/app/paths';
 import { LANG_TAG, currentLang, fmtNum } from '@/i18n';
 import { bkkShortDate } from '../Rewards/format';
+import { STARS as STAR_TEXT } from '../Profile/format';
 import { PAGE_TITLE } from '@/components/PageHeader';
 
 const INK = '#1B3B2B';
@@ -28,6 +31,26 @@ const PERIODS: [BoardPeriod, string][] = [
   ['all', 'leaderboard_all_time'],
 ];
 const STARS: Record<Mode, number> = { easy: 1, medium: 2, hard: 3 };
+const parseMode = (v: string | null): Mode | null => MODES.find((m) => m === v) ?? null;
+
+function useBoardMode(): [Mode | null, (m: Mode) => void] {
+  const [qs, setQs] = useSearchParams();
+  const fromUrl = parseMode(qs.get('mode'));
+  const me = useMe();
+  const signedIn = !!me.data;
+  const current = useCurrentRun(!fromUrl && signedIn);
+  const fallback = me.isPending ? null : !signedIn ? DEFAULT_BOARD_MODE : current.isPending ? null : (current.data?.run?.mode ?? DEFAULT_BOARD_MODE);
+  const set = (m: Mode) =>
+    setQs(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set('mode', m);
+        return next;
+      },
+      { replace: true },
+    );
+  return [fromUrl ?? fallback, set];
+}
 // podium columns left → right: 2nd, 1st, 3rd
 const PODIUM = [
   { idx: 1, medal: '#C9C4BA', h: 64 },
@@ -50,8 +73,9 @@ export default function Leaderboard() {
   const location = useLocation();
   const [kind, setKind] = useState<BoardKind>('solo');
   const [period, setPeriod] = useState<BoardPeriod>('today');
+  const [mode, setMode] = useBoardMode();
   const [report, setReport] = useState<LeaderboardRow | null>(null);
-  const q = useLeaderboard(kind, period);
+  const q = useLeaderboard(kind, period, mode);
   const data = q.data;
   const rows = data?.rows ?? [];
 
@@ -107,6 +131,29 @@ export default function Leaderboard() {
         })}
       </div>
 
+      <div role="tablist" aria-label={t('mode_difficulty')} style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 4, background: DARK, borderRadius: 14, padding: 4 }}>
+        {MODES.map((id) => {
+          const on = mode === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              aria-controls="leaderboard-board"
+              onClick={() => setMode(id)}
+              style={{ position: 'relative', height: 40, minWidth: 0, borderRadius: 10, border: 'none', background: on ? '#E8C95A' : 'transparent', color: on ? INK : '#CFE0D2', fontFamily: FONT, fontWeight: 800, fontSize: 15, lineHeight: 1.6, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, whiteSpace: 'nowrap', cursor: 'pointer' }}
+            >
+              <HitArea y={4} />
+              <span aria-hidden="true" style={{ fontSize: 13, color: on ? INK : '#E8C95A' }}>
+                {STAR_TEXT[id]}
+              </span>
+              {t(`common_${id}`)}
+            </button>
+          );
+        })}
+      </div>
+
       <div id="leaderboard-board" style={{ display: 'contents' }}>
         <div style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, alignItems: 'end', height: 220 }}>
           <span aria-hidden="true" style={{ position: 'absolute', left: 30, top: 6, fontSize: 20, color: '#E8C95A', animation: 'twinkle 1.6s ease-in-out infinite' }}>✦</span>
@@ -146,7 +193,7 @@ export default function Leaderboard() {
 
         <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6, flex: 1 }}>
           {rows.slice(3).map((r, i) => (
-            <Row key={`${kind}-${period}-${r.rank}-${r.user_id ?? r.group_id}`} delay={`${(0.4 + i * 0.08).toFixed(2)}s`} onReport={canReport(r) ? () => setReport(r) : undefined} aria={rowAria(r)} me={r.is_me}>
+            <Row key={`${kind}-${period}-${mode}-${r.rank}-${r.user_id ?? r.group_id}`} delay={`${(0.4 + i * 0.08).toFixed(2)}s`} onReport={canReport(r) ? () => setReport(r) : undefined} aria={rowAria(r)} me={r.is_me}>
               <span style={{ width: 30, fontWeight: 900, fontSize: 18, textAlign: 'center' }}>{r.rank}</span>
               <span style={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: 16, textAlign: 'left', overflowWrap: 'anywhere' }}>{nameOf(r)}</span>
               <span role="img" aria-label={t(`common_${r.mode}`)} style={{ fontSize: 14, color: '#9A7A12' }}>

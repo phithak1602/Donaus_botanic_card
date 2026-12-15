@@ -94,7 +94,8 @@ async function runGp(db: Db, userId: number, run: SummaryRun): Promise<{ byReaso
 }
 
 /**
- * Today's solo rank preview (04 §6): runs bought the same Bangkok day, each player's best run only, flagged runs
+ * Today's solo rank preview (04 §6): runs of the same mode bought the same Bangkok day (owner 2026-12-15: boards are
+ * per mode), each player's best run only, flagged runs
  * (a play waiting for review) and reported nicknames left out, ties → whoever completed first. null when this
  * run itself is hidden. Computed live (the leaderboard module may cache its own board).
  */
@@ -106,8 +107,8 @@ async function rankToday(db: Db, run: SummaryRun): Promise<number | null> {
             (u.nickname_status = 'reported' OR u.deleted_at IS NOT NULL) AS hidden,
             EXISTS (SELECT 1 FROM plays p WHERE p.run_id = r.id AND p.review_status = 'pending') AS flagged
        FROM runs r JOIN users u ON u.id = r.user_id
-      WHERE r.play_date = ? AND r.status <> 'refunded'`,
-    [run.play_date],
+      WHERE r.play_date = ? AND r.play_mode = ? AND r.status <> 'refunded'`,
+    [run.play_date, run.play_mode],
   );
   const toBoard = (r: (typeof rows)[number]): BoardRow => ({
     entityId: Number(r.id),
@@ -125,7 +126,7 @@ async function rankToday(db: Db, run: SummaryRun): Promise<number | null> {
   if (me.hidden || me.flagged) return null;
   const others = rankBoard(
     rows.filter((r) => Number(r.user_id) !== Number(run.user_id)).map(toBoard),
-    { solo: true },
+    { solo: true, mode: me.mode },
   );
   return 1 + others.filter((o) => compareRows(o, me) < 0).length;
 }

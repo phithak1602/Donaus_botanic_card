@@ -40,7 +40,7 @@ export interface MyStats {
   runs: number;
   /** best run score so far, 0 when none */
   best_score: number;
-  /** solo rank of the player's best run in the current season (each player's best run, flagged/hidden left out), null = not ranked */
+  /** solo rank of the player's best run in the current season, on the board of that run's mode (each player's best run, flagged/hidden left out), null = not ranked */
   season_rank: number | null;
   /** distinct species held in the current season / species in the season (secret card left out) */
   cards: { owned: number; total: number };

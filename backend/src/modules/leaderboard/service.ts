@@ -1,4 +1,5 @@
-// Leaderboard boards (04 §6) computed from runs at query time and cached in memory per (kind, period, season, day).
+// Leaderboard boards (04 §6) computed from runs at query time and cached in memory per (kind, period, mode, season, day).
+// Every board is one mode (owner 2026-12-15): solo = runs of that mode, team / school = groups whose play_mode is that mode.
 // Same rules as the RunComplete rank preview (runs/summary.ts rankToday): best run per player, ties → whoever
 // finished first, flagged runs (a play waiting for review) / reported names / deleted accounts / refunded runs left out.
 import type { BoardKind, BoardPeriod, I18nText, LeaderboardMine, LeaderboardResponse, LeaderboardRow, Mode, Settings } from '@bcq/shared';
@@ -58,8 +59,8 @@ const toBoardRow = (e: Entry, i: number): BoardRow & { e: Entry } => ({
  * Visible rows ranked: hidden/flagged out, best row per player on solo boards (shared rankBoard), score 0 out,
  * competition ranks (same score and same finish time → same rank, which equals summary.ts "1 + rows ahead").
  */
-export function rankEntries(all: Entry[], kind: BoardKind): RankedEntry[] {
-  const best = rankBoard(all.map(toBoardRow), { solo: kind === 'solo' }).filter((r) => r.score > 0);
+export function rankEntries(all: Entry[], kind: BoardKind, mode: Mode): RankedEntry[] {
+  const best = rankBoard(all.map(toBoardRow), { solo: kind === 'solo', mode }).filter((r) => r.score > 0);
   const out: RankedEntry[] = [];
   best.forEach((r, i) => {
     const prev = out[i - 1];
@@ -82,7 +83,7 @@ function periodWhere(alias: string, period: BoardPeriod, day: string, seasonId: 
   return { sql: '1 = 1', params: [] };
 }
 
-async function soloEntries(db: Db, period: BoardPeriod, day: string, seasonId: number | null): Promise<Entry[]> {
+async function soloEntries(db: Db, period: BoardPeriod, mode: Mode, day: string, seasonId: number | null): Promise<Entry[]> {
   const w = periodWhere('r', period, day, seasonId);
   const rows = await q<{
     user_id: number;
@@ -99,8 +100,8 @@ async function soloEntries(db: Db, period: BoardPeriod, day: string, seasonId: n
             (u.nickname_status = 'reported') AS hidden,
             EXISTS (SELECT 1 FROM plays p WHERE p.run_id = r.id AND p.review_status = 'pending') AS flagged
        FROM runs r JOIN users u ON u.id = r.user_id
-      WHERE r.status <> 'refunded' AND u.deleted_at IS NULL AND ${w.sql}`,
-    w.params,
+      WHERE r.status <> 'refunded' AND u.deleted_at IS NULL AND r.play_mode = ? AND ${w.sql}`,
+    [mode, ...w.params],
   );
   return rows.map((r) => ({
     userId: Number(r.user_id),
@@ -122,7 +123,14 @@ async function soloEntries(db: Db, period: BoardPeriod, day: string, seasonId: n
  * was refunded leave the average. The row is held back while a counted member's run is flagged. Finish time for
  * ties = when the last counted member completed (null while someone has not).
  */
-async function groupEntries(db: Db, kind: 'team' | 'school', period: BoardPeriod, day: string, seasonId: number | null): Promise<Entry[]> {
+async function groupEntries(
+  db: Db,
+  kind: 'team' | 'school',
+  period: BoardPeriod,
+  mode: Mode,
+  day: string,
+  seasonId: number | null,
+): Promise<Entry[]> {
   const w = periodWhere('r2', period, day, seasonId);
   const rows = await q<{
     group_id: number;
@@ -147,9 +155,9 @@ async function groupEntries(db: Db, kind: 'team' | 'school', period: BoardPeriod
        JOIN group_members gm ON gm.group_id = g.id
        JOIN users u ON u.id = gm.user_id
        LEFT JOIN runs r ON r.id = gm.run_id
-      WHERE g.kind = ?
+      WHERE g.kind = ? AND g.play_mode = ?
         AND g.id IN (SELECT r2.group_id FROM runs r2 WHERE r2.group_id IS NOT NULL AND r2.status <> 'refunded' AND ${w.sql})`,
-    [kind, ...w.params],
+    [kind, mode, ...w.params],
   );
   const byGroup = new Map<number, typeof rows>();
   for (const r of rows) {
@@ -187,14 +195,14 @@ export function clearLeaderboardCache() {
   cache.clear();
 }
 
-async function board(db: Db, kind: BoardKind, period: BoardPeriod, day: string, seasonId: number | null): Promise<Board> {
-  const key = `${kind}|${period}|${seasonId ?? ''}|${day}`;
+async function board(db: Db, kind: BoardKind, period: BoardPeriod, mode: Mode, day: string, seasonId: number | null): Promise<Board> {
+  const key = `${kind}|${period}|${mode}|${seasonId ?? ''}|${day}`;
   const t = Date.now();
   const hit = cache.get(key);
   if (hit && t - hit.at < BOARD_CACHE_MS) return hit.board;
   const p = (async () => {
-    const all = kind === 'solo' ? await soloEntries(db, period, day, seasonId) : await groupEntries(db, kind, period, day, seasonId);
-    return { all, ranked: rankEntries(all, kind), builtAt: now() };
+    const all = kind === 'solo' ? await soloEntries(db, period, mode, day, seasonId) : await groupEntries(db, kind, period, mode, day, seasonId);
+    return { all, ranked: rankEntries(all, kind, mode), builtAt: now() };
   })();
   cache.set(key, { at: t, board: p });
   // a failed build is not cached
@@ -255,17 +263,18 @@ function mineOf(b: Board, kind: BoardKind, me: number): LeaderboardMine {
 export async function getLeaderboard(
   db: Db,
   s: Settings,
-  opts: { kind: BoardKind; period: BoardPeriod; season?: number; me: number | null },
+  opts: { kind: BoardKind; period: BoardPeriod; mode: Mode; season?: number; me: number | null },
 ): Promise<LeaderboardResponse> {
   const day = today(s);
   const season = opts.period === 'season' ? await resolveSeason(db, opts.season) : null;
   const b: Board =
     opts.period === 'season' && !season
       ? { ranked: [], all: [], builtAt: now() }
-      : await board(db, opts.kind, opts.period, day, season?.id ?? null);
+      : await board(db, opts.kind, opts.period, opts.mode, day, season?.id ?? null);
   return {
     kind: opts.kind,
     period: opts.period,
+    mode: opts.mode,
     season,
     today: day,
     rows: b.ranked.slice(0, BOARD_TOP).map((e) => toRow(e, opts.kind, opts.me)),

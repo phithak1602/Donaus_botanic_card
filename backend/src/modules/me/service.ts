@@ -79,8 +79,9 @@ interface RankRow {
 }
 
 /**
- * Solo season rank of the player's best run (04 §6: each player's best run, flagged plays and hidden names left
- * out, ties → who completed first). Same rule as RunComplete's live "today" rank, over the season instead of a day.
+ * Solo season rank of the player's best run on the board of that run's mode (owner 2026-12-15: boards are per mode;
+ * 04 §6: each player's best run, flagged plays and hidden names left out, ties → who completed first).
+ * Same rule as RunComplete's live "today" rank, over the season instead of a day.
  */
 export async function seasonRank(db: Db, userId: number, seasonId: number): Promise<number | null> {
   const rows = await q<RankRow>(
@@ -102,9 +103,13 @@ export async function seasonRank(db: Db, userId: number, seasonId: number): Prom
     hidden: !!Number(r.hidden),
     flagged: !!Number(r.flagged),
   });
-  const mine = rankBoard(rows.filter((r) => Number(r.user_id) === userId).map(toBoard), { solo: true })[0];
+  const mine = rows
+    .filter((r) => Number(r.user_id) === userId)
+    .map(toBoard)
+    .filter((r) => !r.hidden && !r.flagged)
+    .sort(compareRows)[0];
   if (!mine || mine.score <= 0) return null;
-  const others = rankBoard(rows.filter((r) => Number(r.user_id) !== userId).map(toBoard), { solo: true });
+  const others = rankBoard(rows.filter((r) => Number(r.user_id) !== userId).map(toBoard), { solo: true, mode: mine.mode });
   return 1 + others.filter((o) => compareRows(o, mine) < 0).length;
 }
 

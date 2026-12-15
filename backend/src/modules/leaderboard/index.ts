@@ -4,7 +4,16 @@
 // voiding a flagged play changes the board too — call clearLeaderboardCache() after each review action.
 import { Router } from 'express';
 import { z } from 'zod';
-import { BOARD_KINDS, BOARD_PERIODS, type BoardKind, type BoardPeriod, type LeaderboardResponse, type ReportNicknameResponse } from '@bcq/shared';
+import {
+  BOARD_KINDS,
+  BOARD_PERIODS,
+  DEFAULT_BOARD_MODE,
+  MODES,
+  type BoardKind,
+  type BoardPeriod,
+  type LeaderboardResponse,
+  type ReportNicknameResponse,
+} from '@bcq/shared';
 import { getPool } from '../../db';
 import { optionalPlayer, requirePlayer } from '../../lib/auth';
 import { ah } from '../../lib/errors';
@@ -24,9 +33,10 @@ const boardQuery = z
     /** alias of kind */
     type: z.enum(BOARD_KINDS as [BoardKind, ...BoardKind[]]).optional(),
     period: z.enum(BOARD_PERIODS as [BoardPeriod, ...BoardPeriod[]]).default('today'),
+    mode: z.enum(MODES).default(DEFAULT_BOARD_MODE),
     season: z.coerce.number().int().positive().optional(),
   })
-  .transform((v) => ({ kind: v.kind ?? v.type ?? 'solo', period: v.period, season: v.season }));
+  .transform((v) => ({ kind: v.kind ?? v.type ?? 'solo', period: v.period, mode: v.mode, season: v.season }));
 
 const reportBody = z
   .object({

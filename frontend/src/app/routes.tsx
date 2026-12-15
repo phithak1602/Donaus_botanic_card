@@ -43,7 +43,7 @@ const SCROLL_PAGES = new Set([
 ]);
 // camera pages size themselves: Safari draws a <video> inside a CSS-zoomed page off its box (owner, 2026-12-08:
 // the Scanner's camera did not line up with the frame)
-const SELF_SIZED_PAGES = new Set(['player/GamePlay', 'player/ARPhoto', 'player/ExplorerAR', 'player/Scanner']);
+const SELF_SIZED_PAGES = new Set(['player/HowTo', 'player/GamePlay', 'player/ARPhoto', 'player/ExplorerAR', 'player/Scanner']);
 const fitMode = (p: string): FitMode => (SCROLL_PAGES.has(p) ? 'scroll' : SELF_SIZED_PAGES.has(p) ? 'none' : 'fit');
 const phonePage = (p: string, props?: Record<string, unknown>) => <FitScreen mode={fitMode(p)}>{page(p, props)}</FitScreen>;
 
@@ -60,6 +60,7 @@ const player: [string, string, Record<string, unknown>?][] = [
   ['/join/invalid', 'player/Status', { kind: 'group-code' }],
   ['/group/:groupId', 'player/GroupHost'],
   ['/tutorial', 'player/Tutorial'],
+  ['/howto', 'player/HowTo'],
   ['/permissions', 'player/Permissions'],
   ['/map', 'player/MapScreen'],
   ['/scan', 'player/Scanner'],

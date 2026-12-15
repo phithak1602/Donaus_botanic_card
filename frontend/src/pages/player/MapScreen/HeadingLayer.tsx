@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { useHeading } from './useHeading';
+import { cream, forest, gold, goldDeep, saleRed } from '@/theme/themeA';
 
-const INK = '#1B3B2B';
+const INK = forest;
 const CONE = 84;
 
 interface HeadingLayerProps {
@@ -62,9 +63,9 @@ export function HeadingLayer({ me, enabled, showButton }: HeadingLayerProps) {
             gap: 8,
             padding: '6px 14px 6px 8px',
             borderRadius: 999,
-            background: '#FFFDF8',
-            border: `3px solid ${INK}`,
-            boxShadow: `0 3px 0 ${INK}`,
+            background: cream,
+            border: `3px solid ${gold}`,
+            boxShadow: `0 3px 0 ${goldDeep}`,
             fontFamily: 'inherit',
             fontWeight: 800,
             fontSize: 16,
@@ -75,9 +76,9 @@ export function HeadingLayer({ me, enabled, showButton }: HeadingLayerProps) {
           }}
         >
           <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true" style={{ flexShrink: 0 }}>
-            <circle cx="12" cy="12" r="10" fill="#E8C95A" stroke={INK} strokeWidth="2" />
-            <path d="M12 4l3 8h-6z" fill="#C8553D" />
-            <path d="M12 20l-3-8h6z" fill="#FFFDF8" stroke={INK} strokeWidth="1" strokeLinejoin="round" />
+            <circle cx="12" cy="12" r="10" fill={gold} stroke={INK} strokeWidth="2" />
+            <path d="M12 4l3 8h-6z" fill={saleRed} />
+            <path d="M12 20l-3-8h6z" fill={cream} stroke={INK} strokeWidth="1" strokeLinejoin="round" />
           </svg>
           <span>{t('mapscreen_compass_on')}</span>
         </button>

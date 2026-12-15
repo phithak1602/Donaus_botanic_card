@@ -16,11 +16,10 @@ import { useFixtures } from '@/api/client';
 import { useGroup, useOrder } from '@/api/onboarding';
 import { QrImage } from '@/components/QrImage';
 import { MainButton } from '@/components/PurchaseUi';
-import { buttonGreen, cream, creamA, forest, forestGround, gold, goldA, goldDeep, goldPill, goldRim, goldRimInner, leaf, lime, primaryButton, purple } from '@/theme/themeA';
+import { buttonGreen, cream, creamA, forest, forestGround, gold, goldA, goldDeep, goldPill, goldRim, goldRimInner, leaf, lime, primaryButton, purple, qrWhite } from '@/theme/themeA';
 
 const INK = forest;
 const PANEL_R = 26;
-const WHITE = '#FFFFFF';
 /** order shown in ?fixture=design mode when no ?order= is given (the fixture answers the design's team order) */
 const DESIGN_ORDER_ID = 4702;
 /** member circles shown before the x/y count (the design: 4 seats) */
@@ -93,6 +92,7 @@ function PaySuccessPage({ id }: { id: number }) {
   const group = o && o.kind !== 'solo' ? o.group : null;
   const members = useGroup(group?.id);
   const [copied, setCopied] = useState(false);
+  const [shareRing, setShareRing] = useState(false);
   const inviteTitle = useRef<HTMLHeadingElement>(null);
   useFitOneLine(inviteTitle, `${lang}:${o?.status}:${o?.group?.id}`);
 
@@ -314,14 +314,14 @@ function PaySuccessPage({ id }: { id: number }) {
                   width: 180,
                   height: 180,
                   borderRadius: 14,
-                  background: WHITE,
+                  background: qrWhite,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
                 <span data-visual-mask="" style={{ display: 'block' }}>
-                  <QrImage value={inviteUrl} size={164} alt={t('paysuccess_invite_qr')} dark={INK} light={WHITE} />
+                  <QrImage value={inviteUrl} size={164} alt={t('paysuccess_invite_qr')} dark={INK} light={qrWhite} />
                 </span>
               </div>
               <div
@@ -353,6 +353,8 @@ function PaySuccessPage({ id }: { id: number }) {
               <button
                 type="button"
                 onClick={share}
+                onFocus={(e) => setShareRing(e.currentTarget.matches(':focus-visible'))}
+                onBlur={() => setShareRing(false)}
                 style={{
                   ...primaryButton,
                   height: 52,
@@ -361,6 +363,7 @@ function PaySuccessPage({ id }: { id: number }) {
                   borderRadius: 16,
                   fontFamily: "Prompt, 'Noto Sans SC'",
                   fontSize: 18,
+                  ...(shareRing ? { outline: `3px solid ${forest}`, outlineOffset: 2 } : null),
                 }}
               >
                 {t('common_share')}

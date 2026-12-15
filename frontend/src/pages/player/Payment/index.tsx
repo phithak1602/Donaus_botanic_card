@@ -29,7 +29,7 @@ import { MockPayButtons } from '@/components/MockService';
 import { MainButton, PageHeader, StepBar, purchaseErrorKey } from '@/components/PurchaseUi';
 import { DemoSlot } from '@/demo';
 import FreePay from './FreePay';
-import { buttonGreen, cream, errorTone, forest, forestGround, goldDeep, goldPill, goldRim, goldRimInner, inputField, inputFocusOutline, listRow, mutedOnCream, saleRed } from '@/theme/themeA';
+import { buttonGreen, cream, errorTone, forest, forestGround, goldDeep, goldPill, goldRim, goldRimInner, inputField, inputFocusOutline, listRow, mutedOnCream, qrWhite, saleRed } from '@/theme/themeA';
 
 const INK = forest;
 const PANEL_R = 26;
@@ -362,7 +362,7 @@ function PaymentPage({
               width: 220,
               height: 220,
               borderRadius: 14,
-              background: '#FFFFFF',
+              background: qrWhite,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -370,7 +370,7 @@ function PaymentPage({
           >
             {pp?.promptpay_qr ? (
               <span data-visual-mask="" style={{ display: 'block' }}>
-                <QrImage value={pp.promptpay_qr} size={150} alt="PromptPay QR" dark={INK} light="#FFFFFF" />
+                <QrImage value={pp.promptpay_qr} size={150} alt="PromptPay QR" dark={INK} light={qrWhite} />
               </span>
             ) : null}
             <span

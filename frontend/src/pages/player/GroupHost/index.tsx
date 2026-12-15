@@ -12,9 +12,8 @@ import { isApiError } from '@/api/client';
 import { QrImage } from '@/components/QrImage';
 import { LANG_TAG, currentLang, fmtNum } from '@/i18n';
 import { BackButton, PAGE_HEADER_ROW, PAGE_TITLE } from '@/components/PageHeader';
-import { cream, creamA, forest, forestGround, gold, goldDeep, goldPill, goldRim, goldRimInner, listRow, lime, mutedOnCream, primaryButton, purple } from '@/theme/themeA';
+import { cream, creamA, forest, forestGround, gold, goldDeep, goldPill, goldRim, goldRimInner, listRow, lime, mutedOnCream, primaryButton, purple, qrWhite } from '@/theme/themeA';
 
-const WHITE = '#FFFFFF';
 
 const MODE_KEY: Record<Mode, string> = { easy: 'common_easy', medium: 'common_medium_2', hard: 'common_hard' };
 const DOTS = [gold, lime, purple, gold];
@@ -146,8 +145,8 @@ export default function GroupHost() {
           </div>
         </div>
         <div style={{ ...goldRim(22), width: 116, flexShrink: 0, display: 'flex' }}>
-          <div style={{ ...goldRimInner(22), flex: 1, background: WHITE, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            {g ? <QrImage value={inviteUrl} size={92} alt={t('grouphost_group_invite_qr')} dark={forest} light={WHITE} /> : <span style={{ width: 92, height: 92 }} />}
+          <div style={{ ...goldRimInner(22), flex: 1, background: qrWhite, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            {g ? <QrImage value={inviteUrl} size={92} alt={t('grouphost_group_invite_qr')} dark={forest} light={qrWhite} /> : <span style={{ width: 92, height: 92 }} />}
           </div>
         </div>
       </div>
@@ -166,7 +165,7 @@ export default function GroupHost() {
       <ul style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 6, listStyle: 'none', margin: 0, padding: 0 }}>
         {rows.map((m, i) => (
           <li key={m.key} style={{ ...(m.empty ? { color: cream, border: `3px dashed ${creamA(0.5)}`, borderRadius: 16, boxSizing: 'border-box' as const } : { ...listRow, borderRadius: 16 }), display: 'flex', alignItems: 'center', gap: 10, height: 58, padding: '0 12px', animation: `rise .4s ease-out ${(0.1 + Math.min(i, 12) * 0.08).toFixed(2)}s both` }}>
-            <span aria-hidden="true" style={{ width: 38, height: 38, flexShrink: 0, borderRadius: '50%', background: m.dot, border: `2px solid ${m.empty ? creamA(0.5) : forest}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 15, color: forest }}>
+            <span aria-hidden="true" style={{ width: 38, height: 38, flexShrink: 0, borderRadius: '50%', background: m.dot, border: `2px solid ${m.empty ? creamA(0.5) : forest}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 19, color: forest }}>
               {m.empty ? (
                 <svg width="11" height="11" viewBox="0 0 11 11" aria-hidden="true">
                   <path d="M0 5.5h11M5.5 0v11" stroke={cream} strokeWidth="1.6" />

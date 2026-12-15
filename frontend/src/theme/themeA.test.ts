@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cream, creamA, dangerButton, forest, forestA, gold, goldA, goldButton, goldRim, goldRimInner, iconTile, inputField, inputFocusOutline, leaf, lime, listRow, primaryButton, purple, secondaryButton, withAlpha } from "./themeA";
+import { cream, creamA, dangerButton, forest, forestA, gold, goldA, goldButton, goldRim, goldRimInner, iconTile, inputField, inputFocusOutline, leaf, lime, listRow, primaryButton, purple, qrWhite, secondaryButton, withAlpha } from "./themeA";
 
 describe("themeA helpers", () => {
   it("inner radius is outer minus 4 and never negative", () => {
@@ -50,5 +50,9 @@ describe("themeA helpers", () => {
     expect(goldButton.fontWeight).toBe(primaryButton.fontWeight);
     expect(goldButton.background).toBe(gold);
     expect(goldButton.color).toBe(forest);
+  });
+
+  it("qrWhite is pure white for QR backgrounds", () => {
+    expect(qrWhite).toBe("#FFFFFF");
   });
 });

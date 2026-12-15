@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => {
       ...(https ? [basicSsl({ name: 'botanic-card-quest-dev' })] : []),
       react(),
       VitePWA({
-        // the app shows "มีเวอร์ชันใหม่ แตะเพื่อโหลด" and reloads only when the player taps
+        // a new version loads by itself on pages with nothing in progress, elsewhere after a tap on "มีเวอร์ชันใหม่" (app/UpdateBar.tsx)
         registerType: 'prompt',
         injectRegister: null,
         includeManifestIcons: false,

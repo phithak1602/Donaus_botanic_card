@@ -23,8 +23,8 @@ import { hasGame } from '@/games/registry';
 import { routeForError } from '../Station/errors';
 import type { FallbackState, PlayResultState } from './state';
 import { enterCheckin } from './checkinEntry';
+import { cream, forestA, gold, primaryButton } from '@/theme/themeA';
 
-const DARK = '#0E2419';
 const ff = "Prompt, 'Noto Sans SC', sans-serif";
 
 /** POST /plays error → page (03 §4, 07). CHECKIN_INVALID = the token is not for this station/run: scan again. */
@@ -178,26 +178,26 @@ function Play({ brief, game, fallback, token }: { brief: StationBrief; game: Gam
       ) : null}
       {phase !== 'play' ? (
         <div role={phase === 'failed' ? 'alertdialog' : 'status'} aria-live="polite" style={{ position: 'fixed', inset: 0, zIndex: 60, display: 'flex', justifyContent: 'center' }}>
-          <div style={{ width: '100%', maxWidth: 480, minHeight: '100dvh', background: 'rgba(14, 36, 25, 0.82)', fontFamily: ff, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24, boxSizing: 'border-box' }}>
+          <div style={{ width: '100%', maxWidth: 480, minHeight: '100dvh', background: forestA(0.85), fontFamily: ff, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24, boxSizing: 'border-box' }}>
             {phase === 'sending' ? (
               <>
-                <span aria-hidden="true" style={{ width: 56, height: 56, borderRadius: '50%', border: `6px solid #FFFDF8`, borderTopColor: '#E8C95A', animation: 'spin 1s linear infinite' }} />
-                <p style={{ margin: 0, color: '#FFFDF8', fontWeight: 900, fontSize: 22 }}>{t('play_sending')}</p>
+                <span aria-hidden="true" style={{ width: 56, height: 56, borderRadius: '50%', border: `6px solid ${cream}`, borderTopColor: gold, animation: 'spin 1s linear infinite' }} />
+                <p style={{ margin: 0, color: cream, fontWeight: 800, fontSize: 22 }}>{t('play_sending')}</p>
               </>
             ) : (
               <>
-                <p style={{ margin: 0, color: '#FFFDF8', fontWeight: 900, fontSize: 24, textAlign: 'center' }}>{t('play_send_failed')}</p>
+                <p style={{ margin: 0, color: cream, fontWeight: 800, fontSize: 24, textAlign: 'center' }}>{t('play_send_failed')}</p>
                 <button
                   type="button"
                   onClick={() => lastRaw.current && void send(lastRaw.current)}
-                  style={{ boxSizing: 'content-box', padding: '0 28px', height: 60, borderRadius: 20, background: '#2F7D4A', border: `3px solid ${DARK}`, boxShadow: `0 6px 0 ${DARK}`, color: '#FFFFFF', fontFamily: ff, fontWeight: 900, fontSize: 22 }}
+                  style={{ ...primaryButton, padding: '0 28px', fontFamily: ff, fontSize: 22 }}
                 >
                   {t('common_try_again')}
                 </button>
                 <button
                   type="button"
                   onClick={() => leave(P.station(id))}
-                  style={{ boxSizing: 'content-box', padding: '0 20px', height: 48, background: 'none', border: 'none', color: '#F7F2E6', fontFamily: ff, fontWeight: 800, fontSize: 18 }}
+                  style={{ boxSizing: 'content-box', padding: '0 20px', height: 48, background: 'none', border: 'none', color: cream, fontFamily: ff, fontWeight: 700, fontSize: 18 }}
                 >
                   {t('common_back')}
                 </button>

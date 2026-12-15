@@ -30,6 +30,7 @@ export function TabBar({ active = 'map', style }: { active?: TabId; style?: Reac
           <Link
             key={d.id}
             to={d.href}
+            data-tour={`tab-${d.id}`}
             aria-current={on ? 'page' : undefined}
             style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 2, textDecoration: 'none', color: on ? '#E8C95A' : '#CFE0D2', fontSize: 13, fontWeight: on ? 900 : 600 }}
           >

@@ -49,6 +49,7 @@ export function HeadingLayer({ me, enabled, showButton }: HeadingLayerProps) {
         <button
           type="button"
           data-testid="map-compass-on"
+          data-tour="map-heading"
           onClick={enable}
           style={{
             position: 'absolute',

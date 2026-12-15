@@ -213,6 +213,11 @@ export default function Profile() {
             <span style={{ flex: 1 }}>{t('profile_how_to_play')}</span>
             <Chevron />
           </Link>
+          <Link to={`${R.MapScreen}?tour=1`} data-testid="me-map-tour" style={{ ...menuRow, borderBottom: '2px solid #ECE6D8' }}>
+            <MenuIcon d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" />
+            <span style={{ flex: 1 }}>{t('profile_map_tour')}</span>
+            <Chevron />
+          </Link>
           <button type="button" data-testid="me-switch-player" onClick={() => setSheet('switch')} style={menuButton}>
             <MenuIcon d="M16 3l4 4-4 4M20 7H8M8 21l-4-4 4-4M4 17h12" />
             <span style={{ flex: 1 }}>{t('profile_switch_player')}</span>

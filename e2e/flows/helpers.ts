@@ -227,11 +227,21 @@ export async function closePreload(page: Page, lang: Lang, expectIt = false) {
   const t = texts(lang);
   const dialog = page.getByRole('dialog', { name: t('preload_title') });
   if (expectIt) await expect(dialog).toBeVisible();
-  else if (!(await dialog.isVisible())) return;
+  else if (!(await dialog.isVisible())) return closeMapTour(page, lang);
   await expect(dialog)
     .toBeHidden({ timeout: 20_000 })
     .catch(() => dialog.getByRole('button', { name: t('preload_later'), exact: true }).click());
   await expect(dialog).toBeHidden();
+  await closeMapTour(page, lang);
+}
+
+/** The map's first-visit guide tour (opens once the download popup is gone): "ข้าม" closes it for this browser. */
+export async function closeMapTour(page: Page, lang: Lang) {
+  const tour = page.getByTestId('tour-popover');
+  const shown = await tour.waitFor({ timeout: 1500 }).then(() => true, () => false);
+  if (!shown) return;
+  await tour.getByRole('button', { name: texts(lang)('tour_skip'), exact: true }).click();
+  await expect(tour).toBeHidden();
 }
 
 // ── API seeding (players made without the UI) ───────────────────────────────────────────────

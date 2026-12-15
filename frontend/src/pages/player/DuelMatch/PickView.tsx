@@ -6,7 +6,8 @@ import { useTranslation } from 'react-i18next';
 import type { DuelHandCard, DuelRulesView } from '@bcq/shared';
 import { currentLang } from '@/i18n';
 import { GameImage } from '@/components/GameImage';
-import { CardBack, ELEMENT_BG, FONT, HitArea, INK, PICK_STICKERS, Shine, TIER_FRAME_MINI, bigRed, cardImg, cardName, fmt, pageStyle } from './ui';
+import { buttonGreen, cream, forest, forestA, gold, goldDeep, goldPill, purple } from '@/theme/themeA';
+import { CardBack, ELEMENT_BG, FONT, HitArea, PICK_STICKERS, Shine, TIER_FRAME_MINI, bigRed, cardImg, cardName, fmt, pageStyle } from './ui';
 
 export interface PickTurn {
   no: number;
@@ -55,32 +56,32 @@ export function PickView(p: {
       {p.header}
       <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 18, height: 230 }}>
         {turn?.oppPicked ? (
-          <CardBack w={130} h={182} inner={{ transform: 'rotate(-4deg)', animation: 'bob 2s ease-in-out infinite' }} />
+          <CardBack w={130} h={182} inner={{ transform: 'rotate(-4deg)', animation: 'bob 2s ease-in-out infinite', borderColor: purple }} />
         ) : (
-          <div aria-hidden="true" style={{ width: 130, height: 182, borderRadius: 16, border: '4px dashed rgba(207, 224, 210, 0.5)' }} />
+          <div aria-hidden="true" style={{ width: 130, height: 182, borderRadius: 16, border: `4px dashed ${purple}` }} />
         )}
         <div role="timer" aria-label={t('duel_live_seconds_left', { s: secs })} style={{ position: 'relative', width: 120, height: 120 }}>
           <svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true">
-            <circle cx="60" cy="60" r="48" fill="#FFFDF8" stroke={INK} strokeWidth="5" />
+            <circle cx="60" cy="60" r="48" fill={cream} stroke={gold} strokeWidth="5" />
             <circle
               key={turn?.no ?? 0}
               cx="60"
               cy="60"
               r="48"
               fill="none"
-              stroke="#C8553D"
+              stroke={buttonGreen}
               strokeWidth="10"
               strokeDasharray="302"
               transform="rotate(-90 60 60)"
               style={turn?.deadline != null ? { animation: `ring ${rules.pick_seconds}s linear 1 forwards`, animationDelay: `${ringDelay}s` } : undefined}
             />
           </svg>
-          <span aria-hidden="true" style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 52, color: '#1B3B2B', animation: turn ? 'beat 1s ease-in-out infinite' : 'none' }}>
+          <span aria-hidden="true" style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 52, color: forest, animation: turn ? 'beat 1s ease-in-out infinite' : 'none' }}>
             {secs}
           </span>
         </div>
       </div>
-      <p style={{ margin: 0, textAlign: 'center', fontWeight: 800, fontSize: 16, color: '#CFE0D2' }}>{line}</p>
+      <p style={{ margin: 0, textAlign: 'center', fontWeight: 800, fontSize: 16, color: cream }}>{line}</p>
       <div role="group" aria-label={t('duel_live_hand')} style={{ position: 'relative', height: 250, display: 'flex', justifyContent: 'center', alignItems: 'flex-end', gap: 6 }}>
         {hand.map((c, i) => {
           const used = !allowed.includes(i);
@@ -101,10 +102,10 @@ export function PickView(p: {
                 height: on ? 150 : 124,
                 borderRadius: 14,
                 overflow: 'hidden',
-                background: '#FFFDF8',
-                color: '#1B3B2B',
-                border: `4px solid ${on ? '#E8C95A' : TIER_FRAME_MINI[c.tier ?? 'none']}`,
-                boxShadow: `0 6px 0 ${INK}`,
+                background: cream,
+                color: forest,
+                border: `4px solid ${on ? gold : TIER_FRAME_MINI[c.tier ?? 'none']}`,
+                boxShadow: `0 6px 0 ${goldDeep}`,
                 opacity: used ? 0.6 : 1,
                 animation: on ? 'lift 1.2s ease-in-out infinite' : 'none',
                 display: 'flex',
@@ -116,9 +117,9 @@ export function PickView(p: {
               }}
             >
               <GameImage src={cardImg(c)} alt="" style={{ width: '100%', flex: 1, minHeight: 0, objectFit: 'cover' }} />
-              <span style={{ height: 26, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 13, background: ELEMENT_BG[c.element ?? 'none'], color: '#FFFFFF' }}>{fmt(c.atk)}</span>
+              <span style={{ height: 26, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 14, background: ELEMENT_BG[c.element ?? 'none'], color: cream }}>{fmt(c.atk)}</span>
               {used && (
-                <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(14, 36, 25, 0.55)', color: '#FFFDF8', fontWeight: 900, fontSize: 14 }}>{t('duelpick_used')}</span>
+                <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: forestA(0.72), color: cream, fontWeight: 900, fontSize: 14 }}>{t('duelpick_used')}</span>
               )}
             </button>
           );
@@ -131,7 +132,7 @@ export function PickView(p: {
             type="button"
             disabled={p.stickerCooling}
             onClick={() => p.onSticker(id)}
-            style={{ position: 'relative', height: 42, padding: '0 12px', borderRadius: 999, border: `3px solid ${INK}`, background: 'rgba(247, 242, 230, 0.14)', color: '#F7F2E6', fontFamily: FONT, fontWeight: 900, fontSize: 15, cursor: 'pointer', opacity: p.stickerCooling ? 0.6 : 1 }}
+            style={{ position: 'relative', height: 48, padding: '0 16px', borderRadius: 999, ...goldPill, color: forest, fontFamily: FONT, fontWeight: 900, fontSize: 16, cursor: 'pointer', opacity: p.stickerCooling ? 0.6 : 1 }}
           >
             <HitArea />
             {key ? t(key) : label}

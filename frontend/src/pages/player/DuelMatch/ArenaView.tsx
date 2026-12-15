@@ -5,14 +5,14 @@
 // match:sudden_death do that); their slot shows when the next turn starts.
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { DuelOutcome, DuelRulesView, DuelTurnSide, Element, Lang, TurnRevealEvent } from '@bcq/shared';
+import type { DuelOutcome, DuelRulesView, DuelTurnSide, Lang, TurnRevealEvent } from '@bcq/shared';
 import { PlantCard } from '@/components/PlantCard';
 import { GameImage } from '@/components/GameImage';
 import { cardArt, IMG } from '@/assets/manifest';
-import { ELEMENT_KEY, FONT, INK, cardImg, cardName, fmt, pageStyle } from './ui';
+import { buttonGreen, cream, creamA, errorTone, forest, gold, goldDeep, goldPill, goldRim, lime, lineOnCream, purple, saleRed, silver, withAlpha } from '@/theme/themeA';
+import { ELEMENT_KEY, FONT, clearFocusRing, cardImg, cardName, fmt, focusRingOnCream, pageStyle } from './ui';
 
-const LABEL_ON_DARK: Record<Element | 'none', string> = { forest: '#BFE3B4', water: '#B9D9EA', dry: '#F2C2B5', none: '#CFE0D2' };
-const BAR: Record<DuelOutcome, string> = { win: '#6FBF73', lose: '#C8553D', draw: '#A9B8AE' };
+const BAR: Record<DuelOutcome, string> = { win: lime, lose: errorTone, draw: silver };
 const RESULT_WORD: Record<DuelOutcome, string> = { win: 'duel_live_r_win', lose: 'duel_live_r_lose', draw: 'duel_live_r_draw' };
 
 function Side({ side, lang, w }: { side: DuelTurnSide; lang: Lang; w: number }) {
@@ -20,7 +20,7 @@ function Side({ side, lang, w }: { side: DuelTurnSide; lang: Lang; w: number }) 
   const c = side.card;
   if (!c) {
     return (
-      <div style={{ width: w, height: w * 1.4, boxSizing: 'border-box', borderRadius: 13, border: '4px dashed #CFE0D2', display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', fontWeight: 900, fontSize: 16, color: '#CFE0D2', padding: 10 }}>
+      <div style={{ width: w, height: w * 1.4, boxSizing: 'border-box', borderRadius: 13, border: `4px dashed ${creamA(0.6)}`, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', fontWeight: 900, fontSize: 16, color: cream, padding: 10 }}>
         {t('duel_live_missed')}
       </div>
     );
@@ -87,17 +87,17 @@ export function ArenaView(p: {
     <div
       style={
         win
-          ? { position: 'relative', background: '#E8C95A', color: '#1B3B2B', border: `3px solid ${INK}`, borderRadius: 18, padding: 8, animation: 'pop .5s cubic-bezier(.3, 1.6, .5, 1) 1.1s both' }
-          : { position: 'relative', background: 'rgba(247, 242, 230, 0.12)', border: `3px solid ${INK}`, borderRadius: 18, padding: 8 }
+          ? { position: 'relative', background: gold, color: forest, border: `3px solid ${cream}`, boxShadow: `0 4px 0 ${goldDeep}`, borderRadius: 18, padding: 8, animation: 'pop .5s cubic-bezier(.3, 1.6, .5, 1) 1.1s both' }
+          : { position: 'relative', background: cream, color: forest, border: `3px solid ${gold}`, boxShadow: `0 4px 0 ${goldDeep}`, borderRadius: 18, padding: 8 }
       }
     >
       {s.bonus && (
-        <span style={{ position: 'absolute', right: -10, top: -14, background: '#C8553D', color: '#FFFFFF', border: `3px solid ${INK}`, borderRadius: 999, padding: '2px 10px', fontWeight: 900, fontSize: 15, animation: 'beat__DuelArena 1s ease-in-out 1.5s infinite' }}>
+        <span style={{ position: 'absolute', right: -10, top: -14, background: saleRed, color: cream, border: `3px solid ${cream}`, borderRadius: 999, padding: '2px 10px', fontWeight: 900, fontSize: 15, animation: 'beat__DuelArena 1s ease-in-out 1.5s infinite' }}>
           +{rules.bonus_pct}%
         </span>
       )}
       <div style={{ fontWeight: 900, fontSize: 30, lineHeight: 1.1 }}>{fmt(s.atk_final)}</div>
-      <div style={{ fontWeight: 800, fontSize: 14, color: win ? undefined : LABEL_ON_DARK[s.card?.element ?? 'none'] }}>{boxLabel(s, o)}</div>
+      <div style={{ fontWeight: 800, fontSize: 15 }}>{boxLabel(s, o)}</div>
     </div>
   );
 
@@ -105,7 +105,7 @@ export function ArenaView(p: {
 
   return (
     <div style={pageStyle('14px 14px 22px', 12)}>
-      <div aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: '50%', background: '#3A2420', clipPath: 'polygon(0 0, 100% 0, 100% 70%, 0 100%)' }} />
+      <div aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: '50%', background: withAlpha(purple, 0.16), clipPath: 'polygon(0 0, 100% 0, 100% 70%, 0 100%)' }} />
       {p.header}
       <div role="img" aria-label={barsAria} style={{ position: 'relative', display: 'flex', justifyContent: 'center', gap: 6 }}>
         {bars.map((h, i) => {
@@ -113,7 +113,7 @@ export function ArenaView(p: {
           return (
             <span
               key={i}
-              style={{ width: count > 5 ? Math.max(24, Math.floor(256 / count)) : 46, height: 12, borderRadius: 999, background: current ? '#E8C95A' : h ? BAR[h.result] : '#3A5446', border: `2px solid ${INK}`, animation: current ? 'beat 1s ease-in-out infinite' : undefined }}
+              style={{ width: count > 5 ? Math.max(24, Math.floor(256 / count)) : 46, height: 12, borderRadius: 999, background: current ? gold : h ? BAR[h.result] : creamA(0.22), border: `2px solid ${forest}`, animation: current ? 'beat 1s ease-in-out infinite' : undefined }}
             />
           );
         })}
@@ -127,8 +127,8 @@ export function ArenaView(p: {
           </div>
         </div>
         <div style={{ position: 'absolute', left: '50%', top: '50%', width: 70, height: 70, margin: '-35px 0 0 -35px', zIndex: 2 }}>
-          <span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: '#E8C95A', animation: 'boom 1s ease-out .7s both' }} />
-          <span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: '#E8C95A', border: `4px solid ${INK}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 26, color: '#1B3B2B', animation: 'vs 1s ease-in-out infinite' }}>
+          <span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: gold, animation: 'boom 1s ease-out .7s both' }} />
+          <span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: gold, border: `4px solid ${cream}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 26, color: forest, animation: 'vs 1s ease-in-out infinite' }}>
             VS
           </span>
         </div>
@@ -151,30 +151,32 @@ export function ArenaView(p: {
           textAlign: 'center',
           fontWeight: 900,
           fontSize: 34,
-          color: youWin ? '#E8C95A' : oppWin ? '#E8A08F' : '#FFFDF8',
-          textShadow: '0 3px 0 #0E2419, 2px 0 0 #0E2419, -2px 0 0 #0E2419, 0 6px 0 #000',
+          color: youWin ? gold : oppWin ? errorTone : cream,
+          textShadow: `0 3px 0 ${forest}, 2px 0 0 ${forest}, -2px 0 0 ${forest}, 0 6px 0 ${forest}`,
           animation: 'pop .6s cubic-bezier(.3, 1.6, .5, 1) 1.3s both',
         }}
       >
         {title}
       </div>
 
-      <div style={{ position: 'relative', marginTop: 'auto', display: 'flex', alignItems: 'center', gap: 10, background: 'rgba(247, 242, 230, 0.1)', border: `3px solid ${INK}`, borderRadius: 20, padding: 10 }}>
+      <div style={{ position: 'relative', marginTop: 'auto', display: 'flex', alignItems: 'center', gap: 10 }}>
         <button
           type="button"
           onClick={() => setMenu((m) => !m)}
           aria-expanded={menu}
           aria-label={t('duelarena_stickers')}
-          style={{ width: 48, height: 60, flexShrink: 0, borderRadius: 14, border: `3px solid ${INK}`, background: '#E8C95A', fontSize: 26, lineHeight: 1, cursor: 'pointer' }}
+          style={{ width: 56, height: 60, flexShrink: 0, borderRadius: 18, border: `3px solid ${cream}`, boxShadow: `0 5px 0 ${goldDeep}`, boxSizing: 'border-box', background: gold, color: forest, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
         >
-          💬
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" />
+          </svg>
         </button>
         <button
           type="button"
           disabled={!canQueue}
           onClick={cycle}
           aria-label={nextCard ? t('duel_live_next_card', { name: cardName(nextCard, lang, t), atk: fmt(nextCard.atk) }) : t('duel_live_match_over')}
-          style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8, height: 60, padding: 4, borderRadius: 14, border: '3px solid #E8C95A', background: '#FFFDF8', color: '#1B3B2B', fontFamily: FONT, boxShadow: `0 4px 0 ${INK}`, cursor: canQueue ? 'pointer' : 'default', minWidth: 0, opacity: canQueue ? 1 : 0.6 }}
+          style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8, height: 60, padding: 4, borderRadius: 18, ...goldPill, color: forest, fontFamily: FONT, cursor: canQueue ? 'pointer' : 'default', minWidth: 0, opacity: canQueue ? 1 : 0.6 }}
         >
           {nextCard && <GameImage src={cardImg(nextCard)} alt="" style={{ width: 46, height: 46, objectFit: 'cover', borderRadius: 10 }} />}
           <span style={{ fontWeight: 900, fontSize: 19 }}>{nextCard ? fmt(nextCard.atk) : ''}</span>
@@ -184,17 +186,18 @@ export function ArenaView(p: {
           disabled={!canQueue}
           aria-pressed={isQueued}
           onClick={() => next != null && p.onPlay(next)}
-          style={{ height: 60, padding: '0 14px', borderRadius: 14, background: isQueued ? '#2F7D4A' : '#C8553D', border: `3px solid ${INK}`, boxShadow: `0 4px 0 ${INK}`, color: '#FFFFFF', display: 'inline-flex', alignItems: 'center', fontFamily: FONT, fontWeight: 900, fontSize: 18, boxSizing: 'content-box', cursor: canQueue ? 'pointer' : 'default', opacity: canQueue ? 1 : 0.6 }}
+          style={{ height: 60, minWidth: 96, padding: '0 14px', borderRadius: 18, background: isQueued ? gold : buttonGreen, border: `3px solid ${isQueued ? cream : gold}`, boxShadow: `0 5px 0 ${isQueued ? goldDeep : forest}`, color: isQueued ? forest : cream, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT, fontWeight: 900, fontSize: 18, boxSizing: 'border-box', cursor: canQueue ? 'pointer' : 'default', opacity: canQueue ? 1 : 0.6 }}
         >
           {isQueued ? t('duel_live_queued') : t('duelarena_play')}
         </button>
       </div>
-      <div data-arena-status="" style={{ position: 'relative', minHeight: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 16, color: '#CFE0D2' }}>
+      <div data-arena-status="" style={{ position: 'relative', minHeight: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 16, color: cream }}>
         {r.match_over ? t('duel_live_match_over') : secs != null ? t('duel_live_next_in', { s: secs }) : ''}
       </div>
 
       {menu && (
-        <div role="menu" aria-label={t('duelarena_stickers')} style={{ position: 'absolute', left: 14, right: 14, bottom: 150, padding: 10, borderRadius: 22, background: '#FFFDF8', border: `3px solid ${INK}`, boxShadow: `0 6px 0 ${INK}`, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, animation: 'rise .25s ease-out both', zIndex: 5 }}>
+        <div role="menu" aria-label={t('duelarena_stickers')} style={{ position: 'absolute', left: 14, right: 14, bottom: 150, ...goldRim(26), animation: 'rise .25s ease-out both', zIndex: 5 }}>
+          <div style={{ padding: 10, borderRadius: 22, background: cream, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
           {rules.stickers.map((id) => (
             <button
               key={id}
@@ -205,11 +208,14 @@ export function ArenaView(p: {
                 setMenu(false);
                 p.onSticker(id);
               }}
-              style={{ height: 56, borderRadius: 16, border: '2px solid #1B3B2B', background: '#F7F2E6', color: '#1B3B2B', fontFamily: FONT, fontWeight: 900, fontSize: 15, cursor: 'pointer', opacity: p.stickerCooling ? 0.6 : 1 }}
+              onFocus={focusRingOnCream}
+              onBlur={clearFocusRing}
+              style={{ height: 56, borderRadius: 16, border: 'none', background: lineOnCream, color: forest, fontFamily: FONT, fontWeight: 900, fontSize: 16, cursor: 'pointer', opacity: p.stickerCooling ? 0.6 : 1 }}
             >
               {t(`duelarena_st${id}`)}
             </button>
           ))}
+          </div>
         </div>
       )}
     </div>

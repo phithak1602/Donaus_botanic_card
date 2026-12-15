@@ -29,7 +29,7 @@ import { MockPayButtons } from '@/components/MockService';
 import { MainButton, PageHeader, StepBar, purchaseErrorKey } from '@/components/PurchaseUi';
 import { DemoSlot } from '@/demo';
 import FreePay from './FreePay';
-import { buttonGreen, cream, errorTone, forest, forestGround, gold, goldDeep, goldPill, goldRim, goldRimInner, inputField, inputFocusOutline, listRow, mutedOnCream, saleRed } from '@/theme/themeA';
+import { buttonGreen, cream, errorTone, forest, forestGround, goldDeep, goldPill, goldRim, goldRimInner, inputField, inputFocusOutline, listRow, mutedOnCream, saleRed } from '@/theme/themeA';
 
 const INK = forest;
 const PANEL_R = 26;
@@ -257,18 +257,18 @@ function PaymentPage({
       <StepBar step={3} label={t('payment_step_3_of_3')} />
 
       <div style={goldRim(PANEL_R)}>
-        <div style={{ ...panelInner, position: 'relative', textAlign: 'center', gap: 0, padding: '14px 16px' }}>
+        <div style={{ ...panelInner, position: 'relative', textAlign: 'center', gap: 0, padding: '34px 16px 14px' }}>
           <img
             src={IMG.coin}
             alt=""
             aria-hidden="true"
-            style={{ width: 34, height: 34, objectFit: 'contain', position: 'absolute', left: 18, top: 14 }}
+            style={{ width: 34, height: 34, objectFit: 'contain', position: 'absolute', left: 16, top: 8 }}
           />
           <img
             src={IMG.coin}
             alt=""
             aria-hidden="true"
-            style={{ width: 26, height: 26, objectFit: 'contain', position: 'absolute', right: 22, top: 52 }}
+            style={{ width: 26, height: 26, objectFit: 'contain', position: 'absolute', right: 20, top: 12 }}
           />
           <div
             aria-live="polite"
@@ -339,9 +339,7 @@ function PaymentPage({
                 borderRadius: 18,
                 ...goldPill,
                 background: on ? buttonGreen : cream,
-                outline: on ? `3px solid ${gold}` : '3px solid transparent',
-                outlineOffset: 3,
-                boxShadow: `0 5px 0 ${on ? INK : goldDeep}`,
+                boxShadow: `${on ? `0 0 0 3px ${cream}, ` : ''}0 5px 0 ${on ? INK : goldDeep}`,
                 fontFamily: "Prompt, 'Noto Sans SC'",
                 fontWeight: 900,
                 fontSize: 19,

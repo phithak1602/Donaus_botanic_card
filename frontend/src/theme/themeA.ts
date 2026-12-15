@@ -13,6 +13,8 @@ export const lineOnCream = "#EADFB8";
 export const saleRed = "#B42318";
 export const errorTone = "#E8A08F";
 export const qrWhite = "#FFFFFF";
+export const silver = "#D4D8DC";
+export const bronze = "#D9A777";
 
 export const goldRimGradient = "linear-gradient(160deg, #FFE68A, #D9A520 45%, #FFE68A 70%, #B8891A)";
 export const goldGlow = "0 0 24px rgba(251,210,74,0.45)";

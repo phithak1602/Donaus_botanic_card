@@ -4,8 +4,9 @@ import { TRANSFER_PARAM } from '@bcq/shared';
 import { requestTransfer } from '@/api/onboarding';
 import { QrImage } from '@/components/QrImage';
 import { Sheet } from '@/components/Sheet';
+import { forest, lineOnCream, mutedOnCream, primaryButton, qrWhite, saleRed } from '@/theme/themeA';
 
-const INK = '#1B3B2B';
+const INK = forest;
 const FONT = "Prompt, 'Noto Sans SC', sans-serif";
 const QR = 220;
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -65,7 +66,7 @@ export function TransferDevice({ nickname, onClose }: TransferDeviceProps) {
           boxSizing: 'border-box',
           padding: 12,
           borderRadius: 16,
-          background: '#FFFFFF',
+          background: qrWhite,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -82,7 +83,7 @@ export function TransferDevice({ nickname, onClose }: TransferDeviceProps) {
         ) : (
           <span
             aria-busy={state.kind === 'loading'}
-            style={{ width: QR, height: QR, borderRadius: 12, background: '#ECE6D8' }}
+            style={{ width: QR, height: QR, borderRadius: 12, background: lineOnCream }}
           />
         )}
       </div>
@@ -97,7 +98,7 @@ export function TransferDevice({ nickname, onClose }: TransferDeviceProps) {
           fontSize: 18,
           lineHeight: 1.6,
           fontVariantNumeric: 'tabular-nums',
-          color: again ? '#C8553D' : INK,
+          color: again ? saleRed : INK,
         }}
       >
         {state.kind === 'error'
@@ -108,7 +109,7 @@ export function TransferDevice({ nickname, onClose }: TransferDeviceProps) {
               ? t('profile_transfer_left', { time: mmss(left) })
               : ''}
       </p>
-      <p style={{ margin: 0, fontWeight: 700, fontSize: 15, lineHeight: 1.6, color: '#55685C', textAlign: 'center' }}>
+      <p style={{ margin: 0, fontWeight: 700, fontSize: 15, lineHeight: 1.6, color: mutedOnCream, textAlign: 'center' }}>
         {t('profile_transfer_warning')}
       </p>
       <button
@@ -116,18 +117,7 @@ export function TransferDevice({ nickname, onClose }: TransferDeviceProps) {
         data-testid="transfer-new"
         onClick={() => void load()}
         disabled={!again}
-        style={{
-          minHeight: 52,
-          borderRadius: 18,
-          border: `3px solid ${INK}`,
-          background: '#E8C95A',
-          color: INK,
-          boxShadow: `0 4px 0 ${INK}`,
-          fontFamily: FONT,
-          fontWeight: 900,
-          fontSize: 18,
-          visibility: again ? 'visible' : 'hidden',
-        }}
+        style={{ ...primaryButton, fontFamily: FONT, fontSize: 18, visibility: again ? 'visible' : 'hidden' }}
       >
         {t('profile_transfer_new')}
       </button>

@@ -6,11 +6,11 @@ import type { PlayerChoice } from '@bcq/shared';
 import { usePlayersOfPhone, useSwitchPlayer } from '@/api/onboarding';
 import { PlayerChoiceList } from '@/components/PlayerChoiceList';
 import { Sheet } from '@/components/Sheet';
+import { lineOnCream, mutedOnCream, saleRed, secondaryButton } from '@/theme/themeA';
 import { errorKey, goAfterSignIn } from '../Login/signin';
 
-const INK = '#1B3B2B';
 const FONT = "Prompt, 'Noto Sans SC', sans-serif";
-const muted = { margin: 0, fontWeight: 700, fontSize: 16, lineHeight: 1.6, color: '#55685C' } as const;
+const muted = { margin: 0, fontWeight: 700, fontSize: 16, lineHeight: 1.6, color: mutedOnCream } as const;
 
 interface SwitchPlayerProps {
   nickname: string;
@@ -43,28 +43,18 @@ export function SwitchPlayer({ nickname, onClose }: SwitchPlayerProps) {
       {list.isPending ? (
         <div aria-busy="true" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {[0, 1].map((i) => (
-            <div key={i} style={{ height: 84, borderRadius: 22, background: '#ECE6D8' }} />
+            <div key={i} style={{ height: 84, borderRadius: 22, background: lineOnCream }} className="bcq-skeleton" />
           ))}
         </div>
       ) : list.isError ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center' }}>
-          <p role="alert" style={{ ...muted, color: '#C8553D', textAlign: 'center' }}>
+          <p role="alert" style={{ ...muted, color: saleRed, textAlign: 'center' }}>
             {t('profile_load_failed')}
           </p>
           <button
             type="button"
             onClick={() => void list.refetch()}
-            style={{
-              minHeight: 48,
-              padding: '0 22px',
-              borderRadius: 16,
-              border: `3px solid ${INK}`,
-              background: '#FFFDF8',
-              color: INK,
-              fontFamily: FONT,
-              fontWeight: 900,
-              fontSize: 17,
-            }}
+            style={{ ...secondaryButton, height: 52, padding: '0 22px', fontFamily: FONT, fontSize: 17 }}
           >
             {t('common_try_again')}
           </button>
@@ -86,7 +76,7 @@ export function SwitchPlayer({ nickname, onClose }: SwitchPlayerProps) {
       )}
       <p
         role="alert"
-        style={{ margin: 0, minHeight: 26, textAlign: 'center', fontWeight: 800, fontSize: 16, color: '#C8553D' }}
+        style={{ margin: 0, minHeight: 26, textAlign: 'center', fontWeight: 800, fontSize: 16, color: saleRed }}
       >
         {error}
       </p>

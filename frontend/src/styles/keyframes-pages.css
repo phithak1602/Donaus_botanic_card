@@ -34,10 +34,9 @@
 @keyframes confetti__PaySuccess{0%{transform:translateY(-40px) rotate(0)}100%{transform:translateY(900px) rotate(720deg)}}
 @keyframes confetti__RunComplete{0%{transform:translateY(-30px) rotate(0)}100%{transform:translateY(900px) rotate(720deg)}}
 @keyframes tilt__CardDetail{0%,100%{transform:perspective(900px) rotateY(-10deg) rotateX(4deg) translateY(0)}50%{transform:perspective(900px) rotateY(10deg) rotateX(-4deg) translateY(-10px)}}
-@keyframes glow__DeckBuilder{0%,100%{box-shadow:0 4px 0 #0E2419, 0 0 0 0 rgba(232, 201, 90, 0)}50%{box-shadow:0 4px 0 #0E2419, 0 0 14px 3px rgba(232, 201, 90, .75)}}
 @keyframes glow__DuelArena{0%,100%{box-shadow:0 0 0 3px #E8C95A, 0 0 0 0 rgba(232, 201, 90, 0)}50%{box-shadow:0 0 0 3px #E8C95A, 0 0 24px 8px rgba(232, 201, 90, .8)}}
 @keyframes glow__Leaderboard{0%,100%{box-shadow:0 5px 0 #0E2419, 0 0 0 0 rgba(232, 201, 90, 0)}50%{box-shadow:0 5px 0 #0E2419, 0 0 18px 4px rgba(232, 201, 90, .7)}}
-@keyframes glow__Register{0%,100%{box-shadow:0 4px 0 #1B3B2B, 0 0 0 0 rgba(232, 201, 90, 0)}50%{box-shadow:0 4px 0 #1B3B2B, 0 0 0 6px rgba(232, 201, 90, .55)}}
+@keyframes glow__Register{0%,100%{box-shadow:0 3px 0 #B8891A, 0 0 0 0 rgba(251, 210, 74, 0)}50%{box-shadow:0 3px 0 #B8891A, 0 0 0 6px rgba(251, 210, 74, .55)}}
 @keyframes clash__DeckBuilder{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
 @keyframes flip__DuelLose{0%,100%{transform:rotateY(0)}50%{transform:rotateY(180deg)}}
 @keyframes flip__DuelMatching{0%,100%{transform:rotateY(0)}50%{transform:rotateY(180deg)}}

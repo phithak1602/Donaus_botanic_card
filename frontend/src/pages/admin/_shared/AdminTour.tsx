@@ -25,6 +25,7 @@ const THEME: TourTheme = {
   weight: W.strong,
   titleWeight: W.black,
   prefer: ["right", "below", "above", "left"],
+  className: "admin-tour-root",
 };
 
 const STEPS: TourStep[] = [

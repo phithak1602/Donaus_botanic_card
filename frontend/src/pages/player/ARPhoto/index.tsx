@@ -35,9 +35,9 @@ import {
   type Rect,
   type StickerPose,
 } from './sticker';
+import { backButtonStyle } from '@/components/PageHeader';
+import { cream, forest, forestA, gold, goldDeep, goldPill, goldRim, goldRimInner, mutedOnCream, primaryButton, secondaryButton } from '@/theme/themeA';
 
-const INK = '#0E2419';
-const GREEN = '#1B3B2B';
 /** frame: inset 14 14 150, 6 px border (the photo is what is inside it) */
 const FRAME_INSET = 14;
 const FRAME_BORDER = 6;
@@ -116,10 +116,10 @@ function drawBadge(ctx: CanvasRenderingContext2D, el: HTMLElement) {
   const y = -h / 2 + border / 2;
   if (ctx.roundRect) ctx.roundRect(x, y, w - border, h - border, radius - border / 2);
   else ctx.rect(x, y, w - border, h - border);
-  ctx.fillStyle = cs.backgroundColor || '#FFFDF8';
+  ctx.fillStyle = cs.backgroundColor || cream;
   ctx.fill();
   ctx.lineWidth = border;
-  ctx.strokeStyle = INK;
+  ctx.strokeStyle = gold;
   ctx.stroke();
   ctx.textBaseline = 'middle';
   for (const span of Array.from(el.children) as HTMLElement[]) {
@@ -306,7 +306,7 @@ export default function ARPhoto() {
     if (!ctx) return null;
     ctx.scale(k, k);
     ctx.translate(-region.x, -region.y); // draw in page coordinates
-    ctx.fillStyle = GREEN;
+    ctx.fillStyle = forest;
     ctx.fillRect(region.x, region.y, region.w, region.h);
 
     const isVideo = src instanceof HTMLVideoElement;
@@ -384,10 +384,10 @@ export default function ARPhoto() {
       : t('arphoto_switch_camera');
 
   const circleBtn: CSSProperties = {
+    ...goldPill,
     width: 60,
     height: 60,
     borderRadius: '50%',
-    border: `3px solid ${INK}`,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -397,22 +397,18 @@ export default function ARPhoto() {
     height: 48,
     padding: 0,
     borderRadius: '50%',
-    border: '3px solid #FFFDF8',
-    background: 'rgba(14, 36, 25, 0.7)',
-    color: '#FFFDF8',
+    border: `3px solid ${gold}`,
+    background: forestA(0.85),
+    color: cream,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
   };
-  const cardBtn = (bg: string, fg: string): CSSProperties => ({
-    minHeight: 50,
+  const cardBtn = (base: CSSProperties): CSSProperties => ({
+    ...base,
+    height: 52,
     padding: '0 18px',
     borderRadius: 16,
-    border: `3px solid ${INK}`,
-    background: bg,
-    boxShadow: `0 4px 0 ${INK}`,
-    color: fg,
-    fontWeight: 900,
     fontSize: 17,
   });
   const cover: CSSProperties = { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' };
@@ -431,9 +427,9 @@ export default function ARPhoto() {
         margin: '0 auto',
         minHeight: '100dvh',
         boxSizing: 'border-box',
-        background: GREEN,
+        background: forest,
         fontFamily: "Prompt, 'Noto Sans SC', sans-serif",
-        color: '#F7F2E6',
+        color: cream,
         display: 'flex',
         flexDirection: 'column',
         position: 'relative',
@@ -470,8 +466,8 @@ export default function ARPhoto() {
           position: 'absolute',
           inset: `${FRAME_INSET}px ${FRAME_INSET}px ${BAR_H}px`,
           borderRadius: 30,
-          border: `${FRAME_BORDER}px solid #FFFDF8`,
-          boxShadow: `0 0 0 3px ${INK}, inset 0 0 0 3px ${INK}`,
+          border: `${FRAME_BORDER}px solid ${gold}`,
+          boxShadow: `0 0 0 3px ${forest}, inset 0 0 0 3px ${forest}`,
         }}
       />
       <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, padding: '28px 28px 0' }}>
@@ -479,20 +475,7 @@ export default function ARPhoto() {
           to={backTo}
           state={backState}
           aria-label={t('common_back')}
-          style={{
-            width: 50,
-            height: 50,
-            flexShrink: 0,
-            borderRadius: 16,
-            background: '#FFFDF8',
-            border: `3px solid ${INK}`,
-            boxSizing: 'border-box',
-            boxShadow: `0 4px 0 ${INK}`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: GREEN,
-          }}
+          style={backButtonStyle}
         >
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
             <path d="M15 5l-7 7 7 7" />
@@ -504,10 +487,13 @@ export default function ARPhoto() {
             height: 40,
             padding: '0 14px',
             borderRadius: 999,
-            background: 'rgba(14, 36, 25, 0.7)',
+            background: forestA(0.85),
+            border: `3px solid ${gold}`,
+            boxSizing: 'border-box',
+            color: cream,
             display: 'inline-flex',
             alignItems: 'center',
-            fontWeight: 900,
+            fontWeight: 800,
             fontSize: 15,
           }}
         >
@@ -561,13 +547,13 @@ export default function ARPhoto() {
         {t('arphoto_move_hint')}
       </span>
 
-      <span aria-hidden="true" style={{ position: 'absolute', left: 60, top: 200, fontSize: 22, color: '#E8C95A', animation: 'twinkle 1.6s ease-in-out 0s infinite', pointerEvents: 'none' }}>
+      <span aria-hidden="true" style={{ position: 'absolute', left: 60, top: 200, fontSize: 22, color: gold, animation: 'twinkle 1.6s ease-in-out 0s infinite', pointerEvents: 'none' }}>
         ✦
       </span>
-      <span aria-hidden="true" style={{ position: 'absolute', right: 100, top: 300, fontSize: 26, color: '#FFFDF8', animation: 'twinkle 1.6s ease-in-out .5s infinite', pointerEvents: 'none' }}>
+      <span aria-hidden="true" style={{ position: 'absolute', right: 100, top: 300, fontSize: 26, color: cream, animation: 'twinkle 1.6s ease-in-out .5s infinite', pointerEvents: 'none' }}>
         ✦
       </span>
-      <span aria-hidden="true" style={{ position: 'absolute', left: 250, top: 120, fontSize: 20, color: '#E8C95A', animation: 'twinkle 1.6s ease-in-out 1s infinite', pointerEvents: 'none' }}>
+      <span aria-hidden="true" style={{ position: 'absolute', left: 250, top: 120, fontSize: 20, color: gold, animation: 'twinkle 1.6s ease-in-out 1s infinite', pointerEvents: 'none' }}>
         ✦
       </span>
 
@@ -583,17 +569,17 @@ export default function ARPhoto() {
             gap: 4,
             padding: '10px 14px',
             borderRadius: 18,
-            background: '#FFFDF8',
-            color: GREEN,
-            border: `3px solid ${INK}`,
+            background: cream,
+            color: forest,
+            border: `3px solid ${gold}`,
             transform: 'rotate(-4deg)',
             pointerEvents: 'none',
           }}
         >
-          <span style={{ fontWeight: 900, fontSize: 18 }}>
+          <span style={{ fontWeight: 800, fontSize: 18 }}>
             {t('arphoto_explorer_n', { done: summary.stations_passed, total: summary.stations_total })}
           </span>
-          <span style={{ fontWeight: 800, fontSize: 13, color: '#55685C' }}>
+          <span style={{ fontWeight: 800, fontSize: 13, color: mutedOnCream }}>
             {t('arphoto_season_n', { n: summary.run.season_id })}
           </span>
         </div>
@@ -609,7 +595,9 @@ export default function ARPhoto() {
             transform: 'translateX(-50%)',
             padding: '8px 16px',
             borderRadius: 999,
-            background: 'rgba(14, 36, 25, 0.7)',
+            background: forestA(0.85),
+            border: `3px solid ${gold}`,
+            color: cream,
             fontWeight: 800,
             fontSize: 16,
             whiteSpace: 'nowrap',
@@ -623,33 +611,37 @@ export default function ARPhoto() {
           data-camera-card=""
           role="alert"
           style={{
+            ...goldRim(28),
             position: 'absolute',
             left: 34,
             right: 34,
             top: 220,
-            padding: '18px 16px',
-            borderRadius: 24,
-            background: '#FFFDF8',
-            color: GREEN,
-            border: `3px solid ${INK}`,
-            boxShadow: `0 5px 0 ${INK}`,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: 10,
-            textAlign: 'center',
           }}
         >
-          <strong style={{ fontWeight: 900, fontSize: 21 }}>{t('arphoto_camera_off')}</strong>
-          <span style={{ fontWeight: 700, fontSize: 16, color: '#55685C' }}>
-            {t(cam.code === 'denied' || cam.code === 'insecure' ? 'arphoto_camera_denied' : 'arphoto_camera_other')}
-          </span>
-          <button type="button" onClick={() => fileRef.current?.click()} style={{ ...cardBtn('#2F7D4A', '#FFFFFF'), alignSelf: 'stretch' }}>
-            {t('arphoto_pick_photo')}
-          </button>
-          <button type="button" onClick={retryCamera} style={{ ...cardBtn('#FFFDF8', GREEN), alignSelf: 'stretch' }}>
-            {t('arphoto_try_camera')}
-          </button>
+          <div
+            style={{
+              ...goldRimInner(24),
+              padding: '18px 16px',
+              background: cream,
+              color: forest,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 10,
+              textAlign: 'center',
+            }}
+          >
+            <strong style={{ fontWeight: 800, fontSize: 21 }}>{t('arphoto_camera_off')}</strong>
+            <span style={{ fontWeight: 700, fontSize: 16, color: mutedOnCream }}>
+              {t(cam.code === 'denied' || cam.code === 'insecure' ? 'arphoto_camera_denied' : 'arphoto_camera_other')}
+            </span>
+            <button type="button" onClick={() => fileRef.current?.click()} style={{ ...cardBtn(primaryButton), alignSelf: 'stretch' }}>
+              {t('arphoto_pick_photo')}
+            </button>
+            <button type="button" onClick={retryCamera} style={{ ...cardBtn(secondaryButton), alignSelf: 'stretch' }}>
+              {t('arphoto_try_camera')}
+            </button>
+          </div>
         </div>
       ) : null}
       <input
@@ -670,15 +662,15 @@ export default function ARPhoto() {
           right: 0,
           bottom: 0,
           height: BAR_H,
-          background: GREEN,
-          borderTop: `3px solid ${INK}`,
+          background: forest,
+          borderTop: `3px solid ${gold}`,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-around',
         }}
       >
-        <button type="button" aria-label={switchLabel} onClick={switchCamera} style={{ ...circleBtn, background: '#FFFDF8' }}>
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke={GREEN} strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+        <button type="button" aria-label={switchLabel} onClick={switchCamera} style={circleBtn}>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke={forest} strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
             <path d="M4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5M18 3v4h-4M6 21v-4h4" />
           </svg>
         </button>
@@ -693,9 +685,9 @@ export default function ARPhoto() {
             width: 96,
             height: 96,
             borderRadius: '50%',
-            border: `5px solid ${INK}`,
-            background: '#FFFDF8',
-            boxShadow: '0 0 0 6px #E8C95A',
+            border: `5px solid ${forest}`,
+            background: cream,
+            boxShadow: `0 0 0 6px ${gold}`,
             animation: hasSource ? 'pulse 1.4s ease-in-out infinite' : undefined,
             opacity: hasSource ? 1 : 0.5,
           }}
@@ -705,9 +697,9 @@ export default function ARPhoto() {
           type="button"
           aria-label={t('common_share')}
           onClick={share}
-          style={{ ...circleBtn, background: '#E8C95A', boxSizing: 'content-box', padding: 0 }}
+          style={{ ...circleBtn, background: gold, border: `3px solid ${cream}`, boxSizing: 'content-box', padding: 0 }}
         >
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke={GREEN} strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke={forest} strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
             <path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6" />
           </svg>
         </button>
@@ -723,11 +715,11 @@ export default function ARPhoto() {
             top: 90,
             padding: '14px 16px',
             borderRadius: 20,
-            background: '#FFFDF8',
-            color: GREEN,
-            border: `3px solid ${INK}`,
-            boxShadow: `0 5px 0 ${INK}`,
-            fontWeight: 900,
+            background: cream,
+            color: forest,
+            border: `3px solid ${gold}`,
+            boxShadow: `0 3px 0 ${goldDeep}`,
+            fontWeight: 800,
             fontSize: 19,
             textAlign: 'center',
             animation: 'pop .4s cubic-bezier(.3,1.6,.5,1) both',

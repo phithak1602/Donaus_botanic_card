@@ -28,7 +28,8 @@ import { P, R } from '@/app/paths';
 import { LANG_TAG, currentLang } from '@/i18n';
 import { useMe } from '@/api/onboarding';
 import { clockOffset, toLocal, useDuelEvent, useDuelSocket } from '@/api/duelSocket';
-import { FONT, INK, ScoreHeader, shortName, opponentName, useNow } from './ui';
+import { buttonGreen, cream, dangerButton, forest, forestA, gold, goldDeep, goldPill, goldRim, primaryButton, purple } from '@/theme/themeA';
+import { FONT, ScoreHeader, clearFocusRing, focusRingOnCream, shortName, opponentName, useNow } from './ui';
 import { PickView, type PickTurn } from './PickView';
 import { RevealView } from './RevealView';
 import { ArenaView } from './ArenaView';
@@ -345,8 +346,8 @@ export default function DuelMatch() {
   const isBot = info?.mode === 'bot';
   const oppName = opponentName(info?.opponent, t);
   const myNick = me.data?.nickname ?? '';
-  const opp = { init: shortName(oppName), score: score.opponent };
-  const mine = { init: shortName(myNick), score: score.you };
+  const opp = { init: shortName(oppName), score: score.opponent, name: oppName };
+  const mine = { init: shortName(myNick), score: score.you, name: myNick || t('duelhistory_you') };
   const scoreAria = t('duel_live_score_aria', { me: score.you, opp: score.opponent, name: oppName });
   const suddenRound = (no: number) => turns.filter((x) => x.sudden_death && x.no <= no).length + (turns.some((x) => x.no === no) ? 0 : 1);
   const turnLabel = (no: number, sd: boolean) => (sd ? t('duel_live_turn_sudden', { n: suddenRound(no) }) : t('duel_live_turn_n', { n: no, total: rules?.turns ?? 5 }));
@@ -354,12 +355,12 @@ export default function DuelMatch() {
   // the turn + a visible way out (owner, 2026-12-08: "practice with Pruk" had no button to leave)
   const centerFor = (label: string) => (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, margin: '-4px 0' }}>
-      <span style={{ fontFamily: FONT, fontWeight: 900, fontSize: 15, color: '#CFE0D2', whiteSpace: 'nowrap' }}>{label}</span>
+      <span style={{ ...goldPill, borderRadius: 999, padding: '0 12px', fontFamily: FONT, fontWeight: 900, fontSize: 15, lineHeight: 1.6, color: forest, whiteSpace: 'nowrap' }}>{label}</span>
       <button
         type="button"
         onClick={() => setAskLeave(true)}
         aria-label={isBot ? t('duel_live_leave_bot_yes') : t('duel_live_leave')}
-        style={{ minHeight: 40, minWidth: 48, padding: '0 12px', borderRadius: 999, border: '2px solid #CFE0D2', background: 'rgba(14, 36, 25, 0.45)', fontFamily: FONT, fontWeight: 900, fontSize: 15, color: '#FFFDF8', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+        style={{ minHeight: 48, minWidth: 48, padding: '0 14px', borderRadius: 999, background: cream, color: forest, border: `3px solid ${buttonGreen}`, boxSizing: 'border-box', fontFamily: FONT, fontWeight: 900, fontSize: 16, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" aria-hidden="true">
           <path d="M6 6l12 12M18 6L6 18" />
@@ -374,7 +375,7 @@ export default function DuelMatch() {
   let body: ReactNode = null;
   if (view === 'loading' || !rules) {
     body = (
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 18, color: '#CFE0D2' }} role="status">
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 18, color: cream }} role="status">
         {problem === 'offline' ? t('duel_live_offline') : t('duel_live_loading')}
       </div>
     );
@@ -456,15 +457,17 @@ export default function DuelMatch() {
             key={b.key}
             style={{
               position: 'absolute',
-              top: 70,
+              top: 100,
               ...(b.from === 'you' ? { right: 18, borderRadius: '18px 18px 4px 18px' } : { left: 18, borderRadius: '18px 18px 18px 4px' }),
               padding: '8px 14px',
-              background: '#FFFDF8',
-              color: '#1B3B2B',
-              border: `3px solid ${INK}`,
+              background: b.from === 'opponent' ? purple : cream,
+              color: forest,
+              border: `3px solid ${b.from === 'opponent' ? cream : gold}`,
+              boxShadow: `0 3px 0 ${goldDeep}`,
               fontFamily: FONT,
               fontWeight: 900,
-              fontSize: 17,
+              fontSize: 19,
+              boxSizing: 'border-box',
               animation: 'pop .35s cubic-bezier(.3,1.6,.5,1) both',
               zIndex: 8,
             }}
@@ -475,7 +478,7 @@ export default function DuelMatch() {
       </div>
 
       {(grace != null || conn === 'reconnecting' || (problem === 'offline' && view !== 'loading')) && (
-        <div role="status" style={{ position: 'absolute', top: 66, left: '50%', transform: 'translateX(-50%)', width: 'calc(100% - 28px)', maxWidth: 452, boxSizing: 'border-box', zIndex: 9, padding: '10px 14px', borderRadius: 16, background: '#FFFDF8', color: '#1B3B2B', border: `3px solid ${INK}`, boxShadow: `0 4px 0 ${INK}`, fontFamily: FONT, fontWeight: 800, fontSize: 16, textAlign: 'center' }}>
+        <div role="status" style={{ position: 'absolute', top: 100, left: '50%', transform: 'translateX(-50%)', width: 'calc(100% - 28px)', maxWidth: 452, boxSizing: 'border-box', zIndex: 9, padding: '10px 14px', borderRadius: 16, ...goldPill, color: forest, fontFamily: FONT, fontWeight: 800, fontSize: 16, textAlign: 'center' }}>
           {conn === 'reconnecting' || problem === 'offline'
             ? t('duel_live_reconnecting')
             : graceLeft != null
@@ -485,17 +488,19 @@ export default function DuelMatch() {
       )}
 
       {leaveOpen && (
-        <div style={{ position: 'fixed', inset: 0, zIndex: 20, background: 'rgba(14, 36, 25, 0.7)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, fontFamily: FONT }}>
-          <div role="alertdialog" aria-modal="true" aria-labelledby="duel-leave-q" style={{ width: '100%', maxWidth: 380, boxSizing: 'border-box', borderRadius: 24, background: '#FFFDF8', color: '#1B3B2B', border: `3px solid ${INK}`, boxShadow: `0 6px 0 ${INK}`, padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <p id="duel-leave-q" style={{ margin: 0, fontWeight: 900, fontSize: 20, lineHeight: 1.35, textAlign: 'center' }}>
-              {t(isBot ? 'duel_live_leave_bot_q' : 'duel_live_leave_q')}
-            </p>
-            <button type="button" autoFocus onClick={stay} style={{ height: 56, borderRadius: 18, border: `3px solid ${INK}`, background: '#2F7D4A', color: '#FFFFFF', fontFamily: FONT, fontWeight: 900, fontSize: 20, cursor: 'pointer' }}>
-              {t('duel_live_stay')}
-            </button>
-            <button type="button" onClick={confirmLeave} style={{ height: 56, borderRadius: 18, border: `3px solid ${INK}`, background: '#FFFDF8', color: '#C8553D', fontFamily: FONT, fontWeight: 900, fontSize: 18, cursor: 'pointer' }}>
-              {t(isBot ? 'duel_live_leave_bot_yes' : 'duel_live_leave_yes')}
-            </button>
+        <div style={{ position: 'fixed', inset: 0, zIndex: 20, background: forestA(0.78), display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, fontFamily: FONT }}>
+          <div role="alertdialog" aria-modal="true" aria-labelledby="duel-leave-q" style={{ width: '100%', maxWidth: 380, ...goldRim(28) }}>
+            <div style={{ borderRadius: 24, background: cream, color: forest, padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <p id="duel-leave-q" style={{ margin: 0, fontWeight: 900, fontSize: 20, lineHeight: 1.6, textAlign: 'center' }}>
+                {t(isBot ? 'duel_live_leave_bot_q' : 'duel_live_leave_q')}
+              </p>
+              <button type="button" autoFocus onClick={stay} onFocus={focusRingOnCream} onBlur={clearFocusRing} style={{ ...primaryButton, fontFamily: FONT, fontSize: 20, cursor: 'pointer' }}>
+                {t('duel_live_stay')}
+              </button>
+              <button type="button" onClick={confirmLeave} onFocus={focusRingOnCream} onBlur={clearFocusRing} style={{ ...dangerButton, fontFamily: FONT, fontSize: 18, cursor: 'pointer' }}>
+                {t(isBot ? 'duel_live_leave_bot_yes' : 'duel_live_leave_yes')}
+              </button>
+            </div>
           </div>
         </div>
       )}

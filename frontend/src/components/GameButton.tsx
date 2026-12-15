@@ -1,13 +1,14 @@
-// Game-style buttons: 3px ink border + hard shadow (docs/10). Primary has the running shine and pulse.
+// Game-style buttons: look A (gold or green rim + hard shadow). Primary has the running shine and pulse.
 import { Link } from 'react-router';
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, ElementType, ReactNode } from 'react';
+import { creamA, dangerButton, forest, goldButton, goldPill, lineOnCream, listRow, mutedOnCream, primaryButton, secondaryButton } from '@/theme/themeA';
 
 type Variant = 'primary' | 'secondary' | 'gold' | 'danger';
-const COLORS: Record<Variant, { bg: string; fg: string; ts?: string }> = {
-  primary: { bg: '#2F7D4A', fg: '#FFFFFF', ts: '0 2px 0 #1B5A33' },
-  secondary: { bg: '#FFFDF8', fg: '#1B3B2B' },
-  gold: { bg: '#E8C95A', fg: '#1B3B2B' },
-  danger: { bg: '#C8553D', fg: '#FFFFFF' },
+const VARIANT: Record<Variant, CSSProperties> = {
+  primary: primaryButton,
+  secondary: { ...secondaryButton, boxShadow: `0 4px 0 ${lineOnCream}` },
+  gold: goldButton,
+  danger: dangerButton,
 };
 
 export interface GameButtonProps {
@@ -26,7 +27,6 @@ export interface GameButtonProps {
 }
 
 export function GameButton({ children, variant = 'primary', to, onClick, disabled, height = 64, fontSize = 22, shine, pulse, type = 'button', style, ariaLabel }: GameButtonProps) {
-  const c = COLORS[variant];
   const st: CSSProperties = {
     position: 'relative',
     overflow: 'hidden',
@@ -34,16 +34,12 @@ export function GameButton({ children, variant = 'primary', to, onClick, disable
     justifyContent: 'center',
     alignItems: 'center',
     gap: 10,
+    ...VARIANT[variant],
     width: '100%',
     height,
-    borderRadius: height >= 60 ? 22 : 18,
-    background: disabled ? '#B9C2BB' : c.bg,
-    color: c.fg,
-    fontWeight: 900,
+    borderRadius: height >= 60 ? 20 : 16,
+    ...(disabled ? { background: lineOnCream, color: mutedOnCream, borderColor: lineOnCream, boxShadow: 'none' } : null),
     fontSize,
-    border: '3px solid #0E2419',
-    boxShadow: `0 ${height >= 60 ? 7 : 5}px 0 #0E2419`,
-    textShadow: c.ts,
     textDecoration: 'none',
     boxSizing: 'border-box',
     fontFamily: "Prompt, 'Noto Sans SC', sans-serif",
@@ -54,7 +50,7 @@ export function GameButton({ children, variant = 'primary', to, onClick, disable
   const inner = (
     <>
       {shine && !disabled ? (
-        <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, width: '40%', background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent)', animation: 'shine 2.6s ease-in-out infinite' }} />
+        <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '40%', background: `linear-gradient(105deg, transparent, ${creamA(0.5)}, transparent)`, animation: 'shine 2.6s ease-in-out infinite' }} />
       ) : null}
       {children}
     </>
@@ -72,20 +68,20 @@ export function GameButton({ children, variant = 'primary', to, onClick, disable
   );
 }
 
-/** Rounded paper box with ink border and hard shadow. */
-export function Panel({ children, style, as: As = 'div' }: { children: ReactNode; style?: CSSProperties; as?: any }) {
+/** Cream surface with a gold border and hard shadow. */
+export function Panel({ children, style, as: As = 'div' }: { children: ReactNode; style?: CSSProperties; as?: ElementType }) {
   return (
-    <As style={{ background: '#FFFDF8', border: '3px solid #0E2419', borderRadius: 22, boxShadow: '0 5px 0 #0E2419', padding: 16, boxSizing: 'border-box', ...style }}>
+    <As style={{ ...listRow, color: forest, borderRadius: 22, padding: 16, ...style }}>
       {children}
     </As>
   );
 }
 
-/** 50×50 back button, top left (docs/10). */
+/** 50×50 back button, top left. */
 export function BackButton({ to, onClick, label, style }: { to?: string; onClick?: () => void; label: string; style?: CSSProperties }) {
-  const st: CSSProperties = { width: 50, height: 50, flexShrink: 0, borderRadius: 16, border: '3px solid #0E2419', background: '#FFFDF8', boxShadow: '0 4px 0 #0E2419', display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', padding: 0, ...style };
+  const st: CSSProperties = { ...goldPill, width: 50, height: 50, flexShrink: 0, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0, ...style };
   const icon = (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B3B2B" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={forest} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M15 5l-7 7 7 7" />
     </svg>
   );

@@ -29,8 +29,10 @@ import { MockPayButtons } from '@/components/MockService';
 import { MainButton, PageHeader, StepBar, purchaseErrorKey } from '@/components/PurchaseUi';
 import { DemoSlot } from '@/demo';
 import FreePay from './FreePay';
+import { buttonGreen, cream, errorTone, forest, forestGround, goldDeep, goldPill, goldRim, goldRimInner, inputField, inputFocusOutline, listRow, mutedOnCream, qrWhite, saleRed } from '@/theme/themeA';
 
-const INK = '#1B3B2B';
+const INK = forest;
+const PANEL_R = 26;
 /** PromptPay QR lifetime if an (older) order response has no promptpay_expires_at (see DECISIONS.md) */
 const QR_MINUTES_FALLBACK = 10;
 /** the design's sample seat counts (fixture mode only, when Mode was skipped) */
@@ -50,17 +52,21 @@ const METHOD_LABEL: Record<PayMethod, string> = {
 
 const invLabel: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontWeight: 800, fontSize: 16 };
 const invInput: CSSProperties = {
-  height: 50,
+  ...inputField,
+  height: 52,
   margin: 0,
-  boxSizing: 'border-box',
-  borderRadius: 14,
-  border: `3px solid ${INK}`,
-  padding: '0 12px',
   fontFamily: "Prompt, 'Noto Sans SC', sans-serif",
   fontWeight: 700,
   fontSize: 17,
+};
+const panelInner: CSSProperties = {
+  ...goldRimInner(PANEL_R),
+  background: cream,
   color: INK,
-  background: '#FFFFFF',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 8,
+  padding: 16,
 };
 const corner = (pos: CSSProperties, radius: string): CSSProperties => ({
   position: 'absolute',
@@ -111,6 +117,8 @@ function PaymentPage({
     email: '',
   });
   const ppStarted = useRef(false);
+  const [focus, setFocus] = useState<string | null>(null);
+  const invFocus = (name: string): CSSProperties => ({ ...invInput, ...(focus === name ? inputFocusOutline : null) });
 
   const methods: PayMethod[] = kind === 'school' ? ['promptpay', 'card', 'invoice'] : ['promptpay', 'card'];
   const age = me.data?.age_group ?? 'adult';
@@ -234,9 +242,9 @@ function PaymentPage({
         margin: '0 auto',
         minHeight: '100dvh',
         boxSizing: 'border-box',
-        background: '#F7F2E6',
+        ...forestGround,
         fontFamily: "Prompt, 'Noto Sans SC', sans-serif",
-        color: INK,
+        color: cream,
         display: 'flex',
         flexDirection: 'column',
         padding: '20px 20px 26px',
@@ -248,74 +256,62 @@ function PaymentPage({
       <PageHeader back={R.Register} backLabel={t('common_back_2')} title={t('payment_pay')} />
       <StepBar step={3} label={t('payment_step_3_of_3')} />
 
-      <div style={{ position: 'relative', textAlign: 'center', padding: '4px 0' }}>
-        <img
-          src={IMG.coin}
-          alt=""
-          aria-hidden="true"
-          style={{
-            width: 34,
-            height: 34,
-            objectFit: 'contain',
-            position: 'absolute',
-            left: 34,
-            top: 8,
-          }}
-        />
-        <img
-          src={IMG.coin}
-          alt=""
-          aria-hidden="true"
-          style={{
-            width: 26,
-            height: 26,
-            objectFit: 'contain',
-            position: 'absolute',
-            right: 40,
-            top: 46,
-          }}
-        />
-        <div
-          aria-live="polite"
-          style={{
-            minHeight: 63,
-            fontWeight: 900,
-            fontSize: 60,
-            lineHeight: 1.05,
-            color: '#FFFDF8',
-            textShadow: `0 3px 0 ${INK}, 3px 0 0 ${INK}, -3px 0 0 ${INK}, 0 -3px 0 ${INK}, 2px 2px 0 ${INK}, -2px -2px 0 ${INK}, 2px -2px 0 ${INK}, -2px 2px 0 ${INK}, 0 7px 0 #0E2419`,
-          }}
-        >
-          {amount != null ? t('payment_amount', { amount: fmt.format(amount) }) : ' '}
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
-          <span
+      <div style={goldRim(PANEL_R)}>
+        <div style={{ ...panelInner, position: 'relative', textAlign: 'center', gap: 0, padding: '34px 16px 14px' }}>
+          <img
+            src={IMG.coin}
+            alt=""
+            aria-hidden="true"
+            style={{ width: 34, height: 34, objectFit: 'contain', position: 'absolute', left: 16, top: 8 }}
+          />
+          <img
+            src={IMG.coin}
+            alt=""
+            aria-hidden="true"
+            style={{ width: 26, height: 26, objectFit: 'contain', position: 'absolute', right: 20, top: 12 }}
+          />
+          <div
+            aria-live="polite"
             style={{
-              background: INK,
-              color: '#F7F2E6',
-              borderRadius: 999,
-              padding: '4px 14px',
-              fontWeight: 800,
-              fontSize: 16,
+              minHeight: 63,
+              fontWeight: 900,
+              fontSize: 60,
+              lineHeight: 1.05,
+              color: INK,
+              fontVariantNumeric: 'tabular-nums',
             }}
           >
-            {t(MODE_LABEL[mode])}
-          </span>
-          <span
-            style={{
-              background: '#BFE3B4',
-              border: `2px solid ${INK}`,
-              borderRadius: 999,
-              padding: '2px 12px',
-              fontWeight: 800,
-              fontSize: 16,
-            }}
-          >
-            {kindLabel}
-          </span>
-        </div>
-        <div data-testid="day-pass" style={{ marginTop: 8, fontWeight: 800, fontSize: 17, lineHeight: 1.6, fontVariantNumeric: 'tabular-nums' }}>
-          {t('payment_day_pass_d', { date: fmtDate(new Date(), { day: 'numeric', month: 'short', year: 'numeric' }, lang) })}
+            {amount != null ? t('payment_amount', { amount: fmt.format(amount) }) : ' '}
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+            <span
+              style={{
+                background: buttonGreen,
+                color: cream,
+                borderRadius: 999,
+                padding: '5px 17px',
+                fontWeight: 800,
+                fontSize: 16,
+              }}
+            >
+              {t(MODE_LABEL[mode])}
+            </span>
+            <span
+              style={{
+                ...goldPill,
+                borderRadius: 999,
+                padding: '2px 14px',
+                fontWeight: 800,
+                fontSize: 16,
+                color: INK,
+              }}
+            >
+              {kindLabel}
+            </span>
+          </div>
+          <div data-testid="day-pass" style={{ marginTop: 10, fontWeight: 800, fontSize: 17, lineHeight: 1.6, fontVariantNumeric: 'tabular-nums' }}>
+            {t('payment_day_pass_d', { date: fmtDate(new Date(), { day: 'numeric', month: 'short', year: 'numeric' }, lang) })}
+          </div>
         </div>
       </div>
 
@@ -341,14 +337,14 @@ function PaymentPage({
                 margin: 0,
                 padding: '1px 6px',
                 borderRadius: 18,
-                border: `3px solid ${INK}`,
-                background: on ? INK : '#FFFDF8',
-                boxShadow: `0 5px 0 ${INK}`,
+                ...goldPill,
+                background: on ? buttonGreen : cream,
+                boxShadow: `${on ? `0 0 0 3px ${cream}, ` : ''}0 5px 0 ${on ? INK : goldDeep}`,
                 fontFamily: "Prompt, 'Noto Sans SC'",
                 fontWeight: 900,
                 fontSize: 19,
                 lineHeight: 1.1,
-                color: on ? '#F7F2E6' : INK,
+                color: on ? cream : INK,
               }}
             >
               {t(METHOD_LABEL[m])}
@@ -358,26 +354,15 @@ function PaymentPage({
       </div>
 
       {method === 'promptpay' ? (
-        <div
-          style={{
-            background: '#FFFFFF',
-            border: `3px solid ${INK}`,
-            borderRadius: 26,
-            padding: 16,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: 10,
-            boxShadow: `0 6px 0 ${INK}`,
-          }}
-        >
+        <div style={goldRim(PANEL_R)}>
+          <div style={{ ...panelInner, alignItems: 'center', gap: 10 }}>
           <div
             style={{
               position: 'relative',
               width: 220,
               height: 220,
               borderRadius: 14,
-              background: '#F7F2E6',
+              background: qrWhite,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -385,34 +370,34 @@ function PaymentPage({
           >
             {pp?.promptpay_qr ? (
               <span data-visual-mask="" style={{ display: 'block' }}>
-                <QrImage value={pp.promptpay_qr} size={150} alt="PromptPay QR" dark={INK} light="#F7F2E6" />
+                <QrImage value={pp.promptpay_qr} size={150} alt="PromptPay QR" dark={INK} light={qrWhite} />
               </span>
             ) : null}
             <span
               aria-hidden="true"
               style={corner(
-                { left: -4, top: -4, borderLeft: '6px solid #E8C95A', borderTop: '6px solid #E8C95A' },
+                { left: -4, top: -4, borderLeft: `6px solid ${goldDeep}`, borderTop: `6px solid ${goldDeep}` },
                 '10px 0 0 0',
               )}
             />
             <span
               aria-hidden="true"
               style={corner(
-                { right: -4, top: -4, borderRight: '6px solid #E8C95A', borderTop: '6px solid #E8C95A' },
+                { right: -4, top: -4, borderRight: `6px solid ${goldDeep}`, borderTop: `6px solid ${goldDeep}` },
                 '0 10px 0 0',
               )}
             />
             <span
               aria-hidden="true"
               style={corner(
-                { left: -4, bottom: -4, borderLeft: '6px solid #E8C95A', borderBottom: '6px solid #E8C95A' },
+                { left: -4, bottom: -4, borderLeft: `6px solid ${goldDeep}`, borderBottom: `6px solid ${goldDeep}` },
                 '0 0 0 10px',
               )}
             />
             <span
               aria-hidden="true"
               style={corner(
-                { right: -4, bottom: -4, borderRight: '6px solid #E8C95A', borderBottom: '6px solid #E8C95A' },
+                { right: -4, bottom: -4, borderRight: `6px solid ${goldDeep}`, borderBottom: `6px solid ${goldDeep}` },
                 '0 0 10px 0',
               )}
             />
@@ -424,8 +409,8 @@ function PaymentPage({
                 right: '8%',
                 height: 4,
                 borderRadius: 4,
-                background: '#2F7D4A',
-                boxShadow: '0 0 12px 3px rgba(47, 125, 74, 0.55)',
+                background: buttonGreen,
+                boxShadow: '0 0 12px 3px rgba(19, 128, 74, 0.55)',
                 animation: 'scan__Payment 2.4s ease-in-out infinite',
               }}
             />
@@ -438,7 +423,7 @@ function PaymentPage({
               gap: 8,
               fontWeight: 900,
               fontSize: 24,
-              color: '#C8553D',
+              color: saleRed,
               animation: 'tick 1s ease-in-out infinite',
               visibility: expiresAt == null ? 'hidden' : undefined,
             }}
@@ -467,6 +452,7 @@ function PaymentPage({
               nav(`${st === 'paid' || st === 'invoiced' ? R.PaySuccess : R.PayFailed}?order=${pp.order.id}`, { replace: true });
             }}
           />
+          </div>
         </div>
       ) : null}
 
@@ -483,10 +469,9 @@ function PaymentPage({
             margin: 0,
             padding: 0,
             boxSizing: 'content-box',
-            borderRadius: 26,
-            background: '#FFFFFF',
-            border: `3px solid ${INK}`,
-            boxShadow: `0 6px 0 ${INK}`,
+            ...listRow,
+            borderRadius: PANEL_R,
+            boxShadow: `0 6px 0 ${goldDeep}`,
             color: INK,
             fontFamily: "Prompt, 'Noto Sans SC', sans-serif",
             fontWeight: 900,
@@ -498,18 +483,8 @@ function PaymentPage({
       ) : null}
 
       {method === 'invoice' ? (
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 8,
-            padding: 14,
-            borderRadius: 22,
-            background: '#FFFFFF',
-            border: `3px solid ${INK}`,
-            boxShadow: `0 5px 0 ${INK}`,
-          }}
-        >
+        <div style={goldRim(PANEL_R)}>
+          <div style={panelInner}>
           <label style={invLabel}>
             {t('payment_inv_org')}
             <input
@@ -517,7 +492,9 @@ function PaymentPage({
               onChange={(e) => setInv({ ...inv, org: e.target.value })}
               maxLength={150}
               autoComplete="organization"
-              style={invInput}
+              onFocus={() => setFocus('org')}
+              onBlur={() => setFocus(null)}
+              style={invFocus('org')}
             />
           </label>
           <label style={invLabel}>
@@ -528,7 +505,9 @@ function PaymentPage({
               placeholder="0-0000-00000-00-0"
               value={inv.tax_id}
               onChange={(e) => setInv({ ...inv, tax_id: e.target.value.replace(/[^\d-]/g, '') })}
-              style={invInput}
+              onFocus={() => setFocus('tax')}
+              onBlur={() => setFocus(null)}
+              style={invFocus('tax')}
             />
           </label>
           <label style={invLabel}>
@@ -540,14 +519,17 @@ function PaymentPage({
               placeholder="teacher@school.ac.th"
               value={inv.email}
               onChange={(e) => setInv({ ...inv, email: e.target.value })}
-              style={invInput}
+              onFocus={() => setFocus('email')}
+              onBlur={() => setFocus(null)}
+              style={invFocus('email')}
             />
           </label>
-          <span style={{ fontWeight: 700, fontSize: 14, color: '#55685C' }}>{t('payment_inv_note')}</span>
+          <span style={{ fontWeight: 700, fontSize: 14, color: mutedOnCream }}>{t('payment_inv_note')}</span>
+          </div>
         </div>
       ) : null}
 
-      <div style={{ textAlign: 'center', fontWeight: 700, fontSize: 16, color: '#55685C' }}>
+      <div style={{ textAlign: 'center', fontWeight: 700, fontSize: 16, color: cream }}>
         {t('payment_refundable_before_you_start_play')}
       </div>
 
@@ -567,7 +549,7 @@ function PaymentPage({
           fontWeight: 800,
           fontSize: 16,
           lineHeight: 1.3,
-          color: '#C8553D',
+          color: errorTone,
         }}
       >
         {msg ? t(msg.key, msg.vars ?? {}) : null}

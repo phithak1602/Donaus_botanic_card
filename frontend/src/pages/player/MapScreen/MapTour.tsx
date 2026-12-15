@@ -3,24 +3,23 @@ import { useSearchParams } from "react-router";
 import { useTranslation } from "react-i18next";
 import GuideTour, { markTourSeen, tourSeen, type TourStep, type TourTheme } from "@/components/GuideTour";
 import { FIXTURE_MODE, VISUAL_MODE } from "@/app/env";
+import { buttonGreen, cream, forest, forestA, gold, goldDeep, mutedOnCream } from "@/theme/themeA";
 
 export const MAP_TOUR_KEY = "bcq.tour.map.v1";
 
-const INK = "#1B3B2B";
-
 const THEME: TourTheme = {
   font: "Prompt, 'Noto Sans SC', sans-serif",
-  ink: INK,
-  muted: "#55685C",
-  surface: "#FFFDF8",
-  accent: "#2F7D4A",
-  accentText: "#FFFFFF",
-  line: INK,
-  scrim: "rgba(14, 36, 25, 0.62)",
-  ring: "#E8C95A",
+  ink: forest,
+  muted: mutedOnCream,
+  surface: cream,
+  accent: buttonGreen,
+  accentText: cream,
+  line: buttonGreen,
+  scrim: forestA(0.62),
+  ring: gold,
   radius: 20,
-  border: `3px solid ${INK}`,
-  shadow: `0 5px 0 ${INK}`,
+  border: `3px solid ${gold}`,
+  shadow: `0 5px 0 ${goldDeep}`,
   buttonRadius: 14,
   buttonHeight: 48,
   titleSize: 20,

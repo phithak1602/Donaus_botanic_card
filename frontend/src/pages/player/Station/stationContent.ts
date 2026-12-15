@@ -142,10 +142,6 @@ export const GAME_CONTENT: Partial<Record<GameId, GameContent>> = {
 /** content of a game; a game without design content (never a station game) uses the pollinator layout */
 export const contentFor = (game: GameId): GameContent => GAME_CONTENT[game] ?? (GAME_CONTENT.pollinator as GameContent);
 
-/** design tile colours (the "don't" tile is always pink) */
-export const RULE_BG = ['#BFE3B4', '#E8C95A', '#E8B4C8'] as const;
-export const RULE_NO_BG = '#F6C9BE';
-
 /** mascot display names (alt text) — existing design keys */
 export const MASCOT_NAME_KEY: Record<MascotId, string> = {
   pruk: 'common_pruk',

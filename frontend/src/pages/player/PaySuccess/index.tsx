@@ -16,16 +16,18 @@ import { useFixtures } from '@/api/client';
 import { useGroup, useOrder } from '@/api/onboarding';
 import { QrImage } from '@/components/QrImage';
 import { MainButton } from '@/components/PurchaseUi';
+import { buttonGreen, cream, creamA, forest, forestGround, gold, goldA, goldDeep, goldPill, goldRim, goldRimInner, leaf, lime, primaryButton, purple, qrWhite } from '@/theme/themeA';
 
-const INK = '#1B3B2B';
+const INK = forest;
+const PANEL_R = 26;
 /** order shown in ?fixture=design mode when no ?order= is given (the fixture answers the design's team order) */
 const DESIGN_ORDER_ID = 4702;
 /** member circles shown before the x/y count (the design: 4 seats) */
 const SLOTS = 4;
-const MEMBER_BG = ['#2F7D4A', '#2B7FAE', '#C8553D', '#8B5FBF'];
+const MEMBER_BG = [gold, lime, purple, cream];
 
 const CONFETTI = (() => {
-  const cs = ['#E8C95A', '#2F7D4A', '#C8553D', '#2B7FAE', '#E8B4C8', '#8B5FBF', '#7FC8A9'];
+  const cs = [gold, cream, lime, purple, goldDeep, leaf, gold];
   return Array.from({ length: 22 }, (_, i) => ({
     x: (i * 37) % 370,
     w: i % 3 === 0 ? 8 : 12,
@@ -90,6 +92,7 @@ function PaySuccessPage({ id }: { id: number }) {
   const group = o && o.kind !== 'solo' ? o.group : null;
   const members = useGroup(group?.id);
   const [copied, setCopied] = useState(false);
+  const [shareRing, setShareRing] = useState(false);
   const inviteTitle = useRef<HTMLHeadingElement>(null);
   useFitOneLine(inviteTitle, `${lang}:${o?.status}:${o?.group?.id}`);
 
@@ -140,9 +143,9 @@ function PaySuccessPage({ id }: { id: number }) {
     margin: '0 auto',
     minHeight: '100dvh',
     boxSizing: 'border-box',
-    background: '#F7F2E6',
+    ...forestGround,
     fontFamily: "Prompt, 'Noto Sans SC', sans-serif",
-    color: INK,
+    color: cream,
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
@@ -162,8 +165,8 @@ function PaySuccessPage({ id }: { id: number }) {
             width: 64,
             height: 64,
             borderRadius: '50%',
-            border: '6px solid #CFE0D2',
-            borderTopColor: '#2F7D4A',
+            border: `6px solid ${creamA(0.25)}`,
+            borderTopColor: gold,
             animation: 'spin 1s linear infinite',
           }}
         />
@@ -178,7 +181,6 @@ function PaySuccessPage({ id }: { id: number }) {
   const used = members.data?.seats_used ?? 0;
   const list: GroupMemberView[] = members.data?.members ?? [];
   const slots = Math.min(SLOTS, seats);
-  const textShadow = `0 3px 0 ${INK}, 3px 0 0 ${INK}, -3px 0 0 ${INK}, 0 -3px 0 ${INK}, 2px 2px 0 ${INK}, -2px -2px 0 ${INK}, 2px -2px 0 ${INK}, -2px 2px 0 ${INK}, 0 6px 0 #0E2419`;
 
   // solo: only the tick, the title and "เริ่มเลย!" — kept together in the middle of the screen (owner, 2026-12-08)
   // instead of the title at the top and the button at the bottom; a team / school keeps the design's layout
@@ -220,7 +222,7 @@ function PaySuccessPage({ id }: { id: number }) {
               inset: -40,
               borderRadius: '50%',
               background:
-                'repeating-conic-gradient(rgba(232, 201, 90, 0.55) 0 10deg, rgba(232, 201, 90, 0) 10deg 24deg)',
+                `repeating-conic-gradient(${goldA(0.55)} 0 10deg, ${goldA(0)} 10deg 24deg)`,
               WebkitMaskImage: 'radial-gradient(circle, #000 25%, transparent 70%)',
               maskImage: 'radial-gradient(circle, #000 25%, transparent 70%)',
               animation: 'spin 14s linear infinite',
@@ -232,7 +234,7 @@ function PaySuccessPage({ id }: { id: number }) {
               position: 'absolute',
               inset: 0,
               borderRadius: '50%',
-              border: '4px solid #2F7D4A',
+              border: `4px solid ${gold}`,
               animation: 'ripple 1.6s ease-out infinite',
             }}
           />
@@ -243,8 +245,8 @@ function PaySuccessPage({ id }: { id: number }) {
               width: 84,
               height: 84,
               borderRadius: '50%',
-              background: '#2F7D4A',
-              border: `4px solid ${INK}`,
+              background: buttonGreen,
+              border: `4px solid ${gold}`,
               boxShadow: `0 5px 0 ${INK}`,
               display: 'flex',
               alignItems: 'center',
@@ -257,7 +259,7 @@ function PaySuccessPage({ id }: { id: number }) {
               height="46"
               viewBox="0 0 24 24"
               fill="none"
-              stroke="#FFFFFF"
+              stroke={cream}
               strokeWidth="3.2"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -267,29 +269,14 @@ function PaySuccessPage({ id }: { id: number }) {
             </svg>
           </span>
         </div>
-        <h1 style={{ margin: 0, fontWeight: 900, fontSize: 40, textAlign: 'center', color: '#FFFDF8', textShadow }}>
+        <h1 style={{ margin: 0, fontWeight: 800, fontSize: 40, textAlign: 'center', color: cream, textShadow: `0 3px 0 ${INK}` }}>
           {t(o.status === 'invoiced' ? 'paysuccess_invoiced' : o.method === 'free' ? 'paysuccess_free' : 'paysuccess_paid')}
         </h1>
       </div>
 
       {group ? (
         <>
-          <div
-            style={{
-              position: 'relative',
-              width: '100%',
-              background: '#FFFFFF',
-              border: `3px solid ${INK}`,
-              borderRadius: 26,
-              padding: 18,
-              boxSizing: 'border-box',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: 12,
-              boxShadow: `0 6px 0 ${INK}`,
-            }}
-          >
+          <div style={{ ...goldRim(PANEL_R), position: 'relative', width: '100%' }}>
             <img
               src={IMG.mascot_chompu}
               alt=""
@@ -304,78 +291,89 @@ function PaySuccessPage({ id }: { id: number }) {
                 animation: 'jump__PaySuccess 1.2s ease-in-out infinite',
               }}
             />
-            <h2
-              ref={inviteTitle}
-              style={{ width: '100%', margin: 0, fontWeight: 900, fontSize: 24, textAlign: 'center' }}
-            >
-              {t('paysuccess_invite_friends_to_your_team')}
-            </h2>
             <div
               style={{
-                width: 180,
-                height: 180,
-                borderRadius: 16,
-                border: '3px dashed #B8AE98',
-                background: '#F7F2E6',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <span data-visual-mask="" style={{ display: 'block' }}>
-                <QrImage value={inviteUrl} size={164} alt={t('paysuccess_invite_qr')} dark={INK} light="#F7F2E6" />
-              </span>
-            </div>
-            <div
-              role="img"
-              aria-label={t('paysuccess_code_n', { code: group.join_code })}
-              style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 6, width: '100%' }}
-            >
-              {group.join_code.split('').map((ch, i) => (
-                <span
-                  key={i}
-                  aria-hidden="true"
-                  style={{
-                    height: 50,
-                    borderRadius: 12,
-                    background: INK,
-                    color: '#E8C95A',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontWeight: 900,
-                    fontSize: 26,
-                    animation: `hop__PaySuccess 1.8s ease-in-out ${(i * 0.12).toFixed(2)}s infinite`,
-                  }}
-                >
-                  {ch}
-                </span>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={share}
-              style={{
-                height: 50,
-                margin: 0,
-                padding: '0 28px',
-                borderRadius: 16,
-                border: `3px solid ${INK}`,
-                background: '#E8C95A',
-                boxShadow: `0 4px 0 ${INK}`,
-                fontFamily: "Prompt, 'Noto Sans SC'",
-                fontWeight: 900,
-                fontSize: 18,
+                ...goldRimInner(PANEL_R),
+                background: cream,
                 color: INK,
+                padding: 18,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 12,
               }}
             >
-              {t('common_share')}
-            </button>
-            {copied ? (
-              <span role="status" style={{ fontWeight: 800, fontSize: 16, color: '#2F7D4A' }}>
-                {t('paysuccess_link_copied')}
-              </span>
-            ) : null}
+              <h2
+                ref={inviteTitle}
+                style={{ width: '100%', margin: 0, fontWeight: 800, fontSize: 24, textAlign: 'center' }}
+              >
+                {t('paysuccess_invite_friends_to_your_team')}
+              </h2>
+              <div
+                style={{
+                  width: 180,
+                  height: 180,
+                  borderRadius: 14,
+                  background: qrWhite,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <span data-visual-mask="" style={{ display: 'block' }}>
+                  <QrImage value={inviteUrl} size={164} alt={t('paysuccess_invite_qr')} dark={INK} light={qrWhite} />
+                </span>
+              </div>
+              <div
+                role="img"
+                aria-label={t('paysuccess_code_n', { code: group.join_code })}
+                style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 6, width: '100%' }}
+              >
+                {group.join_code.split('').map((ch, i) => (
+                  <span
+                    key={i}
+                    aria-hidden="true"
+                    style={{
+                      ...goldPill,
+                      height: 54,
+                      borderRadius: 12,
+                      color: INK,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontWeight: 800,
+                      fontSize: 26,
+                      animation: `hop__PaySuccess 1.8s ease-in-out ${(i * 0.12).toFixed(2)}s infinite`,
+                    }}
+                  >
+                    {ch}
+                  </span>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={share}
+                onFocus={(e) => setShareRing(e.currentTarget.matches(':focus-visible'))}
+                onBlur={() => setShareRing(false)}
+                style={{
+                  ...primaryButton,
+                  height: 52,
+                  margin: 0,
+                  padding: '0 28px',
+                  borderRadius: 16,
+                  fontFamily: "Prompt, 'Noto Sans SC'",
+                  fontSize: 18,
+                  ...(shareRing ? { outline: `3px solid ${forest}`, outlineOffset: 2 } : null),
+                }}
+              >
+                {t('common_share')}
+              </button>
+              {copied ? (
+                <span role="status" style={{ fontWeight: 800, fontSize: 16, color: buttonGreen }}>
+                  {t('paysuccess_link_copied')}
+                </span>
+              ) : null}
+            </div>
           </div>
 
           <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -390,13 +388,13 @@ function PaySuccessPage({ id }: { id: number }) {
                     height: 54,
                     borderRadius: '50%',
                     background: MEMBER_BG[i % MEMBER_BG.length],
-                    border: `3px solid ${INK}`,
-                    color: '#FFFFFF',
+                    border: `3px solid ${cream}`,
+                    color: INK,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    fontWeight: 900,
-                    fontSize: 18,
+                    fontWeight: 800,
+                    fontSize: 19,
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',
                     animation: `pop .5s cubic-bezier(.3, 1.6, .5, 1) ${(0.3 + i * 0.15).toFixed(2)}s both`,
@@ -412,13 +410,13 @@ function PaySuccessPage({ id }: { id: number }) {
                     width: 54,
                     height: 54,
                     borderRadius: '50%',
-                    border: '3px dashed #9DB39F',
+                    border: `3px dashed ${creamA(0.6)}`,
                     boxSizing: 'border-box',
                   }}
                 />
               );
             })}
-            <span style={{ fontWeight: 900, fontSize: 26, marginLeft: 4 }}>{`${used}/${seats}`}</span>
+            <span style={{ fontWeight: 800, fontSize: 26, marginLeft: 4 }}>{`${used}/${seats}`}</span>
           </div>
         </>
       ) : null}
@@ -427,7 +425,7 @@ function PaySuccessPage({ id }: { id: number }) {
         {t('paysuccess_let_s_start')}
       </MainButton>
       {group ? (
-        <Link to={P.group(group.id)} style={{ textAlign: 'center', fontWeight: 900, fontSize: 17, color: '#E8C95A' }}>
+        <Link to={P.group(group.id)} style={{ minHeight: 48, display: 'flex', alignItems: 'center', textAlign: 'center', fontWeight: 800, fontSize: 17, color: gold }}>
           {t('paysuccess_see_group_members')}
         </Link>
       ) : null}

@@ -25,19 +25,18 @@ import { useQueuedPlay } from '@/offline/useQueuedPlay';
 import type { PlayResultState } from '../GamePlay/state';
 import { plantCardProps } from '../CardDetail/cardProps';
 import { DemoSlot } from '@/demo';
+import { cream, creamA, forest, forestA, gold, goldA, goldDeep, goldRim, goldButton, leaf, mutedOnCream, primaryButton, secondaryButton } from '@/theme/themeA';
 
-const DARK = '#0E2419';
-const INK = '#1B3B2B';
 const CARD_W = 240;
 
-/** "light by tier": rays, glow, filled step diamonds (rare = the design's blue) */
-const LIGHT: Record<Tier, { rays: string; glow: string; step: string; stamp: string }> = {
-  seedling: { rays: 'rgba(201, 169, 122, 0.55)', glow: 'rgba(232, 214, 180, 0.75)', step: '#C9A97A', stamp: '#E8D6B4' },
-  common: { rays: 'rgba(127, 200, 169, 0.55)', glow: 'rgba(191, 227, 180, 0.75)', step: '#7FC8A9', stamp: '#BFE3B4' },
-  rare: { rays: 'rgba(95, 168, 211, 0.55)', glow: 'rgba(185, 217, 234, 0.75)', step: '#5FA8D3', stamp: '#B9D9EA' },
-  epic: { rays: 'rgba(232, 201, 90, 0.55)', glow: 'rgba(246, 237, 207, 0.8)', step: '#E8C95A', stamp: '#E8C95A' },
-  legend: { rays: 'rgba(232, 180, 200, 0.55)', glow: 'rgba(255, 240, 200, 0.85)', step: '#E8B4C8', stamp: '#F6EDCF' },
-  heritage: { rays: 'rgba(139, 95, 191, 0.55)', glow: 'rgba(232, 201, 90, 0.6)', step: '#B48CE0', stamp: '#E8C95A' },
+/** the tier's colour on the stamp that lands on the card */
+const STAMP: Record<Tier, string> = {
+  seedling: '#E8D6B4',
+  common: '#BFE3B4',
+  rare: '#B9D9EA',
+  epic: gold,
+  legend: '#F6EDCF',
+  heritage: gold,
 };
 const TITLE_KEY: Record<Tier, string> = {
   seedling: 'result_title_seedling',
@@ -108,13 +107,12 @@ function ResultPage({ stationId }: { stationId: number }) {
     if (queued.status === 'missing') return <Navigate to={P.station(stationId)} replace />;
     if (queued.status === 'waiting') return <Waiting />;
   }
-  return <Shell tier="rare" />;
+  return <Shell />;
 }
 
 /** page frame + background (rays, glow, twinkles) */
-function Shell({ tier, children, sparks }: { tier: Tier; children?: ReactNode; sparks?: boolean }) {
+function Shell({ children, sparks }: { children?: ReactNode; sparks?: boolean }) {
   const lang = currentLang();
-  const L = LIGHT[tier];
   return (
     <div
       lang={LANG_TAG[lang]}
@@ -124,13 +122,13 @@ function Shell({ tier, children, sparks }: { tier: Tier; children?: ReactNode; s
         margin: '0 auto',
         minHeight: '100dvh',
         boxSizing: 'border-box',
-        background: '#102A3A',
+        background: `radial-gradient(90% 55% at 50% 34%, ${leaf} 0%, ${forest} 75%)`,
         fontFamily: "Prompt, 'Noto Sans SC', sans-serif",
-        color: '#F7F2E6',
+        color: cream,
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        padding: '22px 20px 26px',
+        padding: '28px 20px 26px',
         gap: 12,
         position: 'relative',
         overflow: 'hidden',
@@ -146,7 +144,7 @@ function Shell({ tier, children, sparks }: { tier: Tier; children?: ReactNode; s
           height: 760,
           margin: '-380px 0 0 -380px',
           borderRadius: '50%',
-          background: `repeating-conic-gradient(${L.rays} 0 8deg, ${L.rays.replace(/[\d.]+\)$/, '0)')} 8deg 20deg)`,
+          background: `repeating-conic-gradient(${goldA(0.22)} 0 8deg, ${goldA(0)} 8deg 20deg)`,
           WebkitMaskImage: 'radial-gradient(circle, #000 10%, transparent 60%)',
           maskImage: 'radial-gradient(circle, #000 10%, transparent 60%)',
           animation: 'spin 18s linear infinite',
@@ -162,7 +160,7 @@ function Shell({ tier, children, sparks }: { tier: Tier; children?: ReactNode; s
           height: 300,
           margin: '-150px 0 0 -150px',
           borderRadius: '50%',
-          background: `radial-gradient(circle, ${L.glow}, ${L.glow.replace(/[\d.]+\)$/, '0)')} 70%)`,
+          background: `radial-gradient(circle, ${goldA(0.4)}, ${goldA(0)} 70%)`,
         }}
       />
       {sparks
@@ -187,7 +185,7 @@ function Shell({ tier, children, sparks }: { tier: Tier; children?: ReactNode; s
                   width: 6 + (i % 3) * 4,
                   height: 6 + (i % 3) * 4,
                   borderRadius: '50%',
-                  background: ['#E8C95A', L.glow, '#FFFDF8', L.step][i % 4],
+                  background: [gold, creamA(0.9), cream, goldDeep][i % 4],
                   animation: `shoot ${(1.2 + (i % 3) * 0.3).toFixed(1)}s ease-out ${(0.3 + (i % 4) * 0.12).toFixed(2)}s infinite`,
                 }}
               />
@@ -202,7 +200,7 @@ function Shell({ tier, children, sparks }: { tier: Tier; children?: ReactNode; s
           top: 170,
           fontSize: 26,
           lineHeight: 1.15,
-          color: '#E8C95A',
+          color: gold,
           animation: 'twinkle 1.5s ease-in-out infinite',
         }}
       >
@@ -216,7 +214,7 @@ function Shell({ tier, children, sparks }: { tier: Tier; children?: ReactNode; s
           top: 230,
           fontSize: 20,
           lineHeight: 1.15,
-          color: '#FFFDF8',
+          color: cream,
           animation: 'twinkle 1.8s ease-in-out .5s infinite',
         }}
       >
@@ -228,41 +226,57 @@ function Shell({ tier, children, sparks }: { tier: Tier; children?: ReactNode; s
 }
 
 const titleStyle: CSSProperties = {
-  fontWeight: 900,
-  fontSize: 44,
-  lineHeight: 1.05,
-  color: '#E8C95A',
-  textShadow: `0 3px 0 ${DARK}, 3px 0 0 ${DARK}, -3px 0 0 ${DARK}, 0 -3px 0 ${DARK}, 2px 2px 0 ${DARK}, -2px -2px 0 ${DARK}, 2px -2px 0 ${DARK}, -2px 2px 0 ${DARK}, 0 7px 0 #000`,
-};
-const pill = (bg: string): CSSProperties => ({
-  height: 40,
-  padding: '0 14px',
+  display: 'inline-block',
+  maxWidth: '100%',
+  boxSizing: 'border-box',
+  padding: '6px 28px',
   borderRadius: 999,
-  background: bg,
-  color: INK,
-  border: `3px solid ${DARK}`,
+  background: forest,
+  border: `3px solid ${gold}`,
+  boxShadow: `0 4px 0 ${goldDeep}`,
+  fontWeight: 800,
+  fontSize: 30,
+  lineHeight: 1.5,
+  color: gold,
+};
+const chip: CSSProperties = {
+  minHeight: 48,
+  padding: '0 16px',
+  borderRadius: 999,
+  background: forest,
+  color: gold,
+  border: `3px solid ${gold}`,
   boxSizing: 'border-box',
   display: 'inline-flex',
   alignItems: 'center',
-  fontWeight: 900,
-  fontSize: 18,
+  fontWeight: 800,
+  fontSize: 20,
+  lineHeight: 1.4,
   whiteSpace: 'nowrap',
-});
-const bigBtn = (bg: string, color: string): CSSProperties => ({
+  fontVariantNumeric: 'tabular-nums',
+};
+const btnLayout: CSSProperties = {
   display: 'flex',
   justifyContent: 'center',
   alignItems: 'center',
   gap: 6,
-  height: 56,
-  borderRadius: 18,
-  background: bg,
-  border: `3px solid ${DARK}`,
-  boxShadow: `0 5px 0 ${DARK}`,
-  color,
-  fontWeight: 900,
   fontSize: 18,
   textDecoration: 'none',
-});
+};
+
+function Star({ on }: { on: boolean }) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style={{ flexShrink: 0 }}>
+      <path
+        d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"
+        fill={on ? gold : forestA(0.55)}
+        stroke={on ? goldDeep : creamA(0.45)}
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 function Reveal({ r, stationId }: { r: PlayResponse; stationId: number }) {
   const { t } = useTranslation();
@@ -320,7 +334,9 @@ function Reveal({ r, stationId }: { r: PlayResponse; stationId: number }) {
   };
 
   const playTier: Tier = r.tier === 'heritage' ? tierForStep(r.step, DEFAULT_SETTINGS.step_to_tier) : r.tier;
-  const L = LIGHT[r.tier];
+  const stampColor = STAMP[r.tier];
+  const lang = currentLang();
+  const stationName = brief.data ? (brief.data.station.name[lang] ?? brief.data.station.name.th ?? '') : '';
   const faceUp = at(stage, 'flipin');
   const done = stage === 'done';
   const cardId = r.card_id ?? r.card.id ?? (FIXTURE_MODE ? stationId : null);
@@ -330,6 +346,8 @@ function Reveal({ r, stationId }: { r: PlayResponse; stationId: number }) {
   // play again: plays left today and the check-in still valid (until the brief answers, trust the play's plays_left)
   const checkinValid = !brief.data || (!!exp && Date.parse(exp) > Date.now());
   const canAgain = r.plays_left > 0 && checkinValid;
+  const quizShown = r.quiz_available && cardId != null;
+  const mapIsMain = !quizShown && !r.run_just_completed;
 
   // the card wrapper: design animations when shown at once, else the stage's own
   const wrapAnim = instant
@@ -349,7 +367,7 @@ function Reveal({ r, stationId }: { r: PlayResponse; stationId: number }) {
   const showPills = instant || at(stage, 'stamp');
 
   return (
-    <Shell tier={r.tier} sparks={at(stage, 'flipin')}>
+    <Shell sparks={at(stage, 'flipin')}>
       <div
         style={{
           position: 'relative',
@@ -359,23 +377,14 @@ function Reveal({ r, stationId }: { r: PlayResponse; stationId: number }) {
         }}
       >
         <div style={titleStyle}>{t(TITLE_KEY[playTier])}</div>
+        <p style={{ margin: '10px 0 0', minHeight: 29, fontWeight: 700, fontSize: 18, lineHeight: 1.6 }}>{stationName}</p>
         <div
           role="img"
-          style={{ marginTop: 6, height: 25, display: 'flex', justifyContent: 'center', gap: 4 }}
+          style={{ marginTop: 8, height: 26, display: 'flex', justifyContent: 'center', gap: 4 }}
           aria-label={t('result_level_n', { n: r.step })}
         >
           {Array.from({ length: 10 }, (_, i) => (
-            <span
-              key={i}
-              style={{
-                width: 18,
-                height: 18,
-                borderRadius: 5,
-                background: i < r.step ? L.step : '#3A5466',
-                border: `2px solid ${DARK}`,
-                transform: 'rotate(45deg) scale(.8)',
-              }}
-            />
+            <Star key={i} on={i < r.step} />
           ))}
         </div>
       </div>
@@ -385,8 +394,8 @@ function Reveal({ r, stationId }: { r: PlayResponse; stationId: number }) {
         style={{
           position: 'relative',
           animation: wrapAnim,
-          ['--bcqres-light' as string]: L.glow,
-          filter: !instant && at(stage, 'light') && !done ? `drop-shadow(0 0 22px ${L.glow})` : undefined,
+          ['--bcqres-light' as string]: goldA(0.8),
+          filter: !instant && at(stage, 'light') && !done ? `drop-shadow(0 0 22px ${goldA(0.8)})` : undefined,
         }}
       >
         {stage === 'light' ? (
@@ -400,13 +409,14 @@ function Reveal({ r, stationId }: { r: PlayResponse; stationId: number }) {
               height: 360,
               margin: '-180px 0 0 -180px',
               borderRadius: '50%',
-              background: `radial-gradient(circle, #FFFDF8, ${L.glow} 35%, transparent 70%)`,
+              background: `radial-gradient(circle, ${cream}, ${goldA(0.75)} 35%, transparent 70%)`,
               animation: 'bcqres-burst .45s ease-out both',
               pointerEvents: 'none',
             }}
           />
         ) : null}
         <div style={{ animation: done ? `float 3s ease-in-out ${instant ? '1.4s' : '0s'} infinite` : 'none' }}>
+          <div style={{ ...goldRim(18), display: 'inline-block', lineHeight: 0 }}>
           {faceUp && done ? (
             // the reveal is over: drag to turn the card, tap to flip it (owner, 2026-12-10)
             <SpinCard sway={false}>
@@ -421,6 +431,7 @@ function Reveal({ r, stationId }: { r: PlayResponse; stationId: number }) {
           ) : (
             <PlantCard cardName={r.card.cardName} tier={r.card.tier} side="cover" width={CARD_W} />
           )}
+          </div>
         </div>
         {stage === 'stamp' ? (
           <span
@@ -435,9 +446,9 @@ function Reveal({ r, stationId }: { r: PlayResponse; stationId: number }) {
               gap: 4,
               padding: '8px 16px',
               borderRadius: 16,
-              border: `4px solid ${L.stamp}`,
-              background: 'rgba(14, 36, 25, 0.86)',
-              color: L.stamp,
+              border: `4px solid ${stampColor}`,
+              background: forestA(0.9),
+              color: stampColor,
               fontWeight: 900,
               fontSize: 26,
               whiteSpace: 'nowrap',
@@ -445,7 +456,7 @@ function Reveal({ r, stationId }: { r: PlayResponse; stationId: number }) {
               pointerEvents: 'none',
             }}
           >
-            <TierSymbols tier={r.card.tier} size={22} color={L.stamp} />
+            <TierSymbols tier={r.card.tier} size={22} color={stampColor} />
             {t(TIER_LABEL_KEY[r.card.tier])}
           </span>
         ) : null}
@@ -464,7 +475,7 @@ function Reveal({ r, stationId }: { r: PlayResponse; stationId: number }) {
       >
         <span
           style={{
-            ...pill('#E8C95A'),
+            ...chip,
             animation: showPills ? `pop .5s cubic-bezier(.3, 1.6, .5, 1) ${instant ? '1.3s' : '0s'} both` : 'none',
           }}
         >
@@ -473,7 +484,7 @@ function Reveal({ r, stationId }: { r: PlayResponse; stationId: number }) {
         {r.previous_step == null && checkinGp > 0 ? (
           <span
             style={{
-              ...pill('#FFFDF8'),
+              ...chip,
               animation: showPills ? `pop .5s cubic-bezier(.3, 1.6, .5, 1) ${instant ? '1.5s' : '.15s'} both` : 'none',
             }}
           >
@@ -484,7 +495,7 @@ function Reveal({ r, stationId }: { r: PlayResponse; stationId: number }) {
           <span
             key={b.kind + i}
             style={{
-              ...pill('#F6EDCF'),
+              ...chip,
               animation: showPills
                 ? `pop .5s cubic-bezier(.3, 1.6, .5, 1) ${(0.3 + i * 0.15).toFixed(2)}s both`
                 : 'none',
@@ -502,7 +513,7 @@ function Reveal({ r, stationId }: { r: PlayResponse; stationId: number }) {
             textAlign: 'center',
             fontWeight: 800,
             fontSize: 16,
-            color: '#CFE0D2',
+            color: creamA(0.92),
           }}
         >
           {r.upgraded
@@ -522,23 +533,17 @@ function Reveal({ r, stationId }: { r: PlayResponse; stationId: number }) {
           visibility: showInfo ? 'visible' : 'hidden',
         }}
       >
-        {r.quiz_available && cardId != null ? (
+        {quizShown ? (
           <Link
             to={P.quiz(cardId)}
             style={{
+              ...goldButton,
               position: 'relative',
               overflow: 'hidden',
               display: 'flex',
               justifyContent: 'center',
               alignItems: 'center',
-              height: 64,
-              borderRadius: 22,
-              background: '#E8C95A',
-              border: `3px solid ${DARK}`,
-              boxShadow: `0 6px 0 ${DARK}`,
-              color: INK,
-              fontWeight: 900,
-              fontSize: 22,
+              fontSize: 20,
               textDecoration: 'none',
               animation: 'pulse 1.6s ease-in-out infinite',
             }}
@@ -549,8 +554,9 @@ function Reveal({ r, stationId }: { r: PlayResponse; stationId: number }) {
                 position: 'absolute',
                 top: 0,
                 bottom: 0,
+                left: 0,
                 width: '40%',
-                background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.6), transparent)',
+                background: `linear-gradient(105deg, transparent, ${creamA(0.6)}, transparent)`,
                 animation: 'shine 2.4s ease-in-out infinite',
               }}
             />
@@ -568,12 +574,12 @@ function Reveal({ r, stationId }: { r: PlayResponse; stationId: number }) {
             <Link
               to={P.intro(stationId)}
               aria-label={`${t('result_again')} · ${t('result_plays_left_n', { n: r.plays_left })}`}
-              style={bigBtn('#FFFDF8', INK)}
+              style={{ ...secondaryButton, ...btnLayout }}
             >
-              {t('result_again')} <span style={{ fontSize: 14, color: '#55685C' }}>({fmtNum(r.plays_left)})</span>
+              {t('result_again')} <span style={{ fontSize: 14, color: mutedOnCream }}>({fmtNum(r.plays_left)})</span>
             </Link>
           ) : null}
-          <Link to={R.MapScreen} style={bigBtn('#2F7D4A', '#FFFFFF')}>
+          <Link to={R.MapScreen} style={{ ...(mapIsMain ? goldButton : primaryButton), ...btnLayout }}>
             {t('common_map')}
           </Link>
         </div>
@@ -591,14 +597,7 @@ function Reveal({ r, stationId }: { r: PlayResponse; stationId: number }) {
           {r.run_just_completed ? (
             <Link
               to={R.RunComplete}
-              style={{
-                ...bigBtn('#E8C95A', INK),
-                height: 48,
-                padding: '0 18px',
-                width: '100%',
-                boxSizing: 'border-box',
-                borderRadius: 999,
-              }}
+              style={{ ...goldButton, ...btnLayout, width: '100%' }}
             >
               {t('result_finish_run')}
             </Link>
@@ -609,12 +608,12 @@ function Reveal({ r, stationId }: { r: PlayResponse; stationId: number }) {
                 margin: 0,
                 padding: '6px 12px',
                 borderRadius: 14,
-                border: '2px dashed #CFE0D2',
+                border: `2px dashed ${creamA(0.7)}`,
                 textAlign: 'center',
                 fontWeight: 800,
                 fontSize: 16,
                 lineHeight: 1.35,
-                color: '#CFE0D2',
+                color: creamA(0.95),
               }}
             >
               {t('result_flagged')}
@@ -631,7 +630,7 @@ function Reveal({ r, stationId }: { r: PlayResponse; stationId: number }) {
 function Waiting({ refused }: { refused?: boolean }) {
   const { t } = useTranslation();
   return (
-    <Shell tier="rare">
+    <Shell>
       <div
         style={{ position: 'relative', textAlign: 'center', animation: 'pop .6s cubic-bezier(.3, 1.6, .5, 1) both' }}
       >
@@ -651,7 +650,7 @@ function Waiting({ refused }: { refused?: boolean }) {
           fontWeight: 800,
           fontSize: 18,
           lineHeight: 1.4,
-          color: '#F7F2E6',
+          color: cream,
         }}
       >
         {t(refused ? 'result_refused_body' : 'result_waiting_body')}
@@ -667,11 +666,11 @@ function Waiting({ refused }: { refused?: boolean }) {
         }}
       >
         {refused ? (
-          <Link to={R.Scanner} style={bigBtn('#FFFDF8', INK)}>
+          <Link to={R.Scanner} style={{ ...secondaryButton, ...btnLayout }}>
             {t('common_try_again')}
           </Link>
         ) : null}
-        <Link to={R.MapScreen} style={bigBtn('#2F7D4A', '#FFFFFF')}>
+        <Link to={R.MapScreen} style={{ ...goldButton, ...btnLayout }}>
           {t('common_map')}
         </Link>
       </div>

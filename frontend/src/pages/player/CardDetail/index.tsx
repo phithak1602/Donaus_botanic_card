@@ -14,8 +14,11 @@ import { routeForError } from '../Station/errors';
 import { plantCardProps } from './cardProps';
 import { SpinCard } from '@/components/PlantCard';
 import { BackButton, PAGE_HEADER_ROW } from '@/components/PageHeader';
+import { buttonGreen, cream, creamA, forest, forestGround, gold, goldA, goldButton, goldPill, goldRim, primaryButton, secondaryButton } from '@/theme/themeA';
 
-const DARK = '#0E2419';
+const CARD_SCALE = 1.3;
+const CARD_W = 240;
+const CARD_H = 336;
 const ff = "Prompt, 'Noto Sans SC'";
 
 export default function CardDetail() {
@@ -77,15 +80,17 @@ ${url}`);
       aria-selected={on}
       onClick={onClick}
       style={{
-        height: 44,
+        height: 48,
         padding: '0 18px',
-        borderRadius: 12,
+        borderRadius: 15,
         border: 'none',
-        background: on ? '#E8C95A' : 'transparent',
+        background: on ? buttonGreen : 'transparent',
+        boxShadow: on ? `inset 0 -4px 0 ${gold}` : 'none',
         fontFamily: ff,
-        fontWeight: 900,
+        fontWeight: 800,
         fontSize: 17,
-        color: on ? '#1B3B2B' : '#CFE0D2',
+        color: on ? cream : forest,
+        cursor: 'pointer',
       }}
     >
       {label}
@@ -101,9 +106,9 @@ ${url}`);
         margin: '0 auto',
         minHeight: '100dvh',
         boxSizing: 'border-box',
-        background: '#1B3B2B',
+        ...forestGround,
         fontFamily: "Prompt, 'Noto Sans SC', sans-serif",
-        color: '#F7F2E6',
+        color: cream,
         display: 'flex',
         flexDirection: 'column',
         padding: '16px 16px 26px',
@@ -122,7 +127,7 @@ ${url}`);
           height: 760,
           margin: '-380px 0 0 -380px',
           borderRadius: '50%',
-          background: 'repeating-conic-gradient(rgba(232, 201, 90, 0.4) 0 8deg, rgba(232, 201, 90, 0) 8deg 20deg)',
+          background: `repeating-conic-gradient(${goldA(0.4)} 0 8deg, ${goldA(0)} 8deg 20deg)`,
           WebkitMaskImage: 'radial-gradient(circle, #000 10%, transparent 58%)',
           maskImage: 'radial-gradient(circle, #000 10%, transparent 58%)',
           animation: 'spin 22s linear infinite',
@@ -135,7 +140,7 @@ ${url}`);
           left: 34,
           top: 160,
           fontSize: 26,
-          color: '#E8C95A',
+          color: gold,
           animation: 'twinkle 1.6s ease-in-out infinite',
         }}
       >
@@ -148,7 +153,7 @@ ${url}`);
           right: 30,
           top: 470,
           fontSize: 22,
-          color: '#E8C95A',
+          color: gold,
           animation: 'twinkle 2s ease-in-out .6s infinite',
         }}
       >
@@ -159,7 +164,7 @@ ${url}`);
         <div
           role="tablist"
           aria-label={t('carddetail_card_side')}
-          style={{ marginLeft: 'auto', display: 'flex', background: DARK, borderRadius: 16, padding: 2, gap: 4 }}
+          style={{ ...goldPill, marginLeft: 'auto', display: 'flex', borderRadius: 18, gap: 0 }}
         >
           {tab(front, t('common_page'), () => setSide('front'))}
           {tab(!front, t('carddetail_back'), () => setSide('back'))}
@@ -169,34 +174,34 @@ ${url}`);
       <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', paddingTop: 12, minHeight: 470 }}>
         {d ? (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            <div style={{ transform: 'scale(1.3)', transformOrigin: 'top center', height: 336 * 1.3 }}>
-              <SpinCard side={side} onSide={setSide}>
-                {(face) => <PlantCard {...plantCardProps(d.card, (date) => t('carddetail_got_on_date', { date }))} side={face} width={240} />}
-              </SpinCard>
+            <div style={{ ...goldRim(20), width: CARD_W * CARD_SCALE + 8, height: CARD_H * CARD_SCALE + 8 }}>
+              <div style={{ transform: `scale(${CARD_SCALE})`, transformOrigin: 'top left', width: CARD_W, height: CARD_H }}>
+                <SpinCard side={side} onSide={setSide}>
+                  {(face) => <PlantCard {...plantCardProps(d.card, (date) => t('carddetail_got_on_date', { date }))} side={face} width={CARD_W} />}
+                </SpinCard>
+              </div>
             </div>
-            <p style={{ margin: '6px 0 0', fontWeight: 700, fontSize: 16, color: '#CFE0D2', textAlign: 'center' }}>{t('carddetail_rotate_hint')}</p>
+            <p style={{ margin: '10px 0 0', fontWeight: 700, fontSize: 16, color: cream, textAlign: 'center' }}>{t('carddetail_rotate_hint')}</p>
           </div>
-        ) : q.error ? (
+        ) : !q.error ? (
+          <span aria-hidden="true" className="bcq-skeleton" style={{ display: 'block', width: CARD_W * CARD_SCALE + 8, height: CARD_H * CARD_SCALE + 8, borderRadius: 20, background: creamA(0.6) }} />
+        ) : (
           <button
             type="button"
             onClick={() => q.refetch()}
             style={{
+              ...secondaryButton,
               alignSelf: 'center',
               height: 56,
               padding: '0 24px',
-              borderRadius: 18,
-              border: `3px solid ${DARK}`,
-              boxShadow: `0 4px 0 ${DARK}`,
-              background: '#FFFDF8',
-              color: '#1B3B2B',
               fontFamily: ff,
-              fontWeight: 900,
               fontSize: 18,
+              cursor: 'pointer',
             }}
           >
             {t('common_try_again')}
           </button>
-        ) : null}
+        )}
       </div>
 
       <div style={{ position: 'relative', marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -209,13 +214,7 @@ ${url}`);
               display: 'flex',
               justifyContent: 'center',
               alignItems: 'center',
-              height: 56,
-              borderRadius: 20,
-              background: '#E8C95A',
-              border: `3px solid ${DARK}`,
-              boxShadow: `0 5px 0 ${DARK}`,
-              color: '#1B3B2B',
-              fontWeight: 900,
+              ...goldButton,
               fontSize: 20,
               textDecoration: 'none',
             }}
@@ -226,6 +225,7 @@ ${url}`);
                 position: 'absolute',
                 top: 0,
                 bottom: 0,
+                left: 0,
                 width: '40%',
                 background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.6), transparent)',
                 animation: 'shine 2.4s ease-in-out infinite',
@@ -241,17 +241,12 @@ ${url}`);
             onClick={() => void share()}
             aria-live="polite"
             style={{
+              ...secondaryButton,
               gridColumn: 1,
-              height: 62,
-              borderRadius: 20,
-              border: `3px solid ${DARK}`,
-              background: '#FFFDF8',
-              boxShadow: `0 5px 0 ${DARK}`,
               fontFamily: ff,
-              fontWeight: 900,
               fontSize: shareNote ? 17 : 20,
-              color: '#1B3B2B',
               cursor: 'pointer',
+              opacity: d ? 1 : 0.6,
             }}
           >
             {shareNote === 'copied' ? t('carddetail_link_copied') : shareNote === 'failed' ? t('carddetail_share_failed') : t('common_share')}
@@ -266,13 +261,7 @@ ${url}`);
                 display: 'flex',
                 justifyContent: 'center',
                 alignItems: 'center',
-                height: 62,
-                borderRadius: 20,
-                background: '#2F7D4A',
-                border: `3px solid ${DARK}`,
-                boxShadow: `0 5px 0 ${DARK}`,
-                color: '#FFFFFF',
-                fontWeight: 900,
+                ...primaryButton,
                 fontSize: 20,
                 textDecoration: 'none',
                 animation: 'pulse 1.6s ease-in-out infinite',
@@ -284,6 +273,7 @@ ${url}`);
                   position: 'absolute',
                   top: 0,
                   bottom: 0,
+                  left: 0,
                   width: '40%',
                   background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent)',
                   animation: 'shine 2.6s ease-in-out infinite',

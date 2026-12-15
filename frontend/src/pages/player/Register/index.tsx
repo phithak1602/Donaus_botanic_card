@@ -35,8 +35,10 @@ import { OtpInput, type OtpInputHandle } from '@/components/OtpInput';
 import { MainButton, PageHeader, StepBar, errorTextStyle, purchaseErrorKey } from '@/components/PurchaseUi';
 import { DESIGN_SAMPLE } from './designSample';
 import { ExistingAccounts } from './ExistingAccounts';
+import { buttonGreen, cream, forest, forestGround, goldButton, goldDeep, goldRim, goldRimInner, inputField, inputFocusOutline, lime, lineOnCream, mutedOnCream, saleRed, withAlpha } from '@/theme/themeA';
 
-const INK = '#1B3B2B';
+const INK = forest;
+const PANEL_R = 28;
 const OTP_LEN = 6;
 
 const labelStyle: React.CSSProperties = {
@@ -47,17 +49,12 @@ const labelStyle: React.CSSProperties = {
   fontSize: 18,
 };
 const inputStyle: React.CSSProperties = {
-  height: 60,
+  ...inputField,
+  height: 56,
   margin: 0,
-  borderRadius: 18,
-  border: `3px solid ${INK}`,
-  background: '#FFFDF8',
-  boxShadow: `0 4px 0 ${INK}`,
-  padding: '0 16px',
   fontFamily: "Prompt, 'Noto Sans SC', sans-serif",
-  fontSize: 22,
+  fontSize: 20,
   fontWeight: 700,
-  color: INK,
 };
 const pageStyle: React.CSSProperties = {
   width: '100%',
@@ -65,9 +62,9 @@ const pageStyle: React.CSSProperties = {
   margin: '0 auto',
   minHeight: '100dvh',
   boxSizing: 'border-box',
-  background: '#F7F2E6',
+  ...forestGround,
   fontFamily: "Prompt, 'Noto Sans SC', sans-serif",
-  color: INK,
+  color: cream,
   display: 'flex',
   flexDirection: 'column',
   padding: '20px 20px 26px',
@@ -75,20 +72,26 @@ const pageStyle: React.CSSProperties = {
   position: 'relative',
   overflow: 'hidden',
 };
-const checkStyle: React.CSSProperties = { width: 28, height: 28, margin: 0, accentColor: '#2F7D4A', flexShrink: 0 };
+const panelInner: React.CSSProperties = {
+  ...goldRimInner(PANEL_R),
+  background: cream,
+  color: INK,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 14,
+  padding: '18px 16px',
+};
+const checkStyle: React.CSSProperties = { width: 28, height: 28, margin: 0, accentColor: buttonGreen, flexShrink: 0 };
 /** one consent = one big tap area, apart from the next (owner, 2026-12-08: the two boxes were too close to tick) */
 const consentRow: React.CSSProperties = {
   display: 'flex',
   gap: 12,
   alignItems: 'center',
   minHeight: 56,
-  padding: '8px 12px',
-  borderRadius: 16,
-  border: '2px solid rgba(27, 59, 43, 0.22)',
-  background: 'rgba(255, 253, 248, 0.85)',
-  boxSizing: 'border-box',
+  padding: '4px 0',
   cursor: 'pointer',
 };
+const consentDivider: React.CSSProperties = { ...consentRow, borderTop: `2px solid ${lineOnCream}` };
 
 /** 0812345678 → 081-234-5678 (Thai mobile), anything else as typed digits */
 function formatPhone(raw: string) {
@@ -110,6 +113,15 @@ function useCountdown(until: number | null) {
     return () => window.clearInterval(id);
   }, [until]);
   return until == null ? 0 : Math.max(0, Math.ceil((until - now) / 1000));
+}
+
+function Panel({ children, overlay }: { children: React.ReactNode; overlay?: React.ReactNode }) {
+  return (
+    <div style={{ ...goldRim(PANEL_R), position: 'relative' }}>
+      <div style={panelInner}>{children}</div>
+      {overlay}
+    </div>
+  );
 }
 
 export default function Register() {
@@ -168,6 +180,16 @@ export default function Register() {
   const createUser = useCreateUser();
   const joinMut = useJoinGroup();
   const resendLeft = useCountdown(resendUntil);
+  const [focus, setFocus] = useState<string | null>(null);
+  const fx = (name: string) => ({
+    onFocus: () => setFocus(name),
+    onBlur: () => setFocus((f) => (f === name ? null : f)),
+  });
+  const fieldStyle = (name: string, field: NonNullable<typeof error>['field']): React.CSSProperties => ({
+    ...inputStyle,
+    ...(error?.field === field ? { borderColor: saleRed } : null),
+    ...(focus === name ? inputFocusOutline : null),
+  });
 
   const isKid = age === 'under15';
   const consentsOk = termsOk && pdpaOk && (!isKid || parentOk);
@@ -398,30 +420,32 @@ export default function Register() {
           title={t('register_signed_in_title')}
         />
         <StepBar step={2} label={t('register_step_2_of_3')} />
-        <SignedInCard player={signedInAs} />
-        {isGroup ? (
-          <label style={labelStyle}>
-            {t(mode === 'school' ? 'register_school_name' : 'register_team_name')}
-            <input
-              ref={groupRef}
-              value={groupName}
-              onChange={(e) => setGroupName(e.target.value)}
-              readOnly={!!join}
-              maxLength={60}
-              autoComplete="organization"
-              {...errFor('group')}
-              style={{
-                ...inputStyle,
-                boxSizing: 'border-box',
-                width: '100%',
-                ...(join ? { background: '#EFE8D8' } : null),
-              }}
-            />
-          </label>
-        ) : null}
-        <p id={errId} role="alert" style={{ ...errorTextStyle, minHeight: 22 }}>
-          {error ? t(error.key) : ''}
-        </p>
+        <Panel>
+          <SignedInCard player={signedInAs} />
+          {isGroup ? (
+            <label style={labelStyle}>
+              {t(mode === 'school' ? 'register_school_name' : 'register_team_name')}
+              <input
+                ref={groupRef}
+                value={groupName}
+                onChange={(e) => setGroupName(e.target.value)}
+                readOnly={!!join}
+                maxLength={60}
+                autoComplete="organization"
+                {...errFor('group')}
+                {...fx('group')}
+                style={{
+                  ...fieldStyle('group', 'group'),
+                  width: '100%',
+                  ...(join ? { background: lineOnCream } : null),
+                }}
+              />
+            </label>
+          ) : null}
+          <p id={errId} role="alert" style={{ ...errorTextStyle, minHeight: 22 }}>
+            {error ? t(error.key) : ''}
+          </p>
+        </Panel>
         <div style={{ flex: 1 }} />
         <MainButton onClick={continueSignedIn} busy={busy}>
           {t('common_next')}
@@ -440,7 +464,7 @@ export default function Register() {
             fontFamily: 'inherit',
             fontWeight: 800,
             fontSize: 17,
-            color: INK,
+            color: cream,
             textDecoration: 'underline',
             cursor: 'pointer',
             opacity: logout.isPending ? 0.5 : 1,
@@ -457,42 +481,62 @@ export default function Register() {
       <PageHeader back={join ? R.JoinGroup : R.Mode} backLabel={t('common_back_2')} title={t('register_sign_up')} />
       <StepBar step={2} label={t('register_step_2_of_3')} />
 
-      <label style={labelStyle}>
-        {t('register_game_name')}
-        <input
-          ref={nickRef}
-          value={nickname}
-          onChange={(e) => setNickname(e.target.value)}
-          maxLength={20}
-          autoComplete="nickname"
-          enterKeyHint="next"
-          {...errFor('nickname')}
-          style={inputStyle}
-        />
-      </label>
-
-      {isGroup ? (
-        <label style={labelStyle}>
-          {t(mode === 'school' ? 'register_school_name' : 'register_team_name')}
-          <input
-            ref={groupRef}
-            value={groupName}
-            onChange={(e) => setGroupName(e.target.value)}
-            readOnly={!!join}
-            maxLength={60}
-            autoComplete="organization"
-            {...errFor('group')}
+      <Panel
+        overlay={
+          <img
+            src={IMG.mascot_pruk}
+            alt=""
+            aria-hidden="true"
             style={{
-              ...inputStyle,
-              boxSizing: 'border-box',
-              width: '100%',
-              ...(join ? { background: '#EFE8D8' } : null),
+              position: 'absolute',
+              right: 10,
+              bottom: 8,
+              width: 92,
+              height: 124,
+              objectFit: 'contain',
+              transformOrigin: '50% 100%',
+              animation: 'bob__Register 2.4s ease-in-out infinite',
+              pointerEvents: 'none',
             }}
           />
+        }
+      >
+        <label style={labelStyle}>
+          {t('register_game_name')}
+          <input
+            ref={nickRef}
+            value={nickname}
+            onChange={(e) => setNickname(e.target.value)}
+            maxLength={20}
+            autoComplete="nickname"
+            enterKeyHint="next"
+            {...errFor('nickname')}
+            {...fx('nickname')}
+            style={fieldStyle('nickname', 'nickname')}
+          />
         </label>
-      ) : null}
 
-      <>
+        {isGroup ? (
+          <label style={labelStyle}>
+            {t(mode === 'school' ? 'register_school_name' : 'register_team_name')}
+            <input
+              ref={groupRef}
+              value={groupName}
+              onChange={(e) => setGroupName(e.target.value)}
+              readOnly={!!join}
+              maxLength={60}
+              autoComplete="organization"
+              {...errFor('group')}
+              {...fx('group')}
+              style={{
+                ...fieldStyle('group', 'group'),
+                width: '100%',
+                ...(join ? { background: lineOnCream } : null),
+              }}
+            />
+          </label>
+        ) : null}
+
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <label htmlFor="phone" style={{ fontWeight: 800, fontSize: 18 }}>
             {t('common_phone')}
@@ -516,7 +560,8 @@ export default function Register() {
                 }
               }}
               {...errFor('phone')}
-              style={{ ...inputStyle, flex: 1, minWidth: 0 }}
+              {...fx('phone')}
+              style={{ ...fieldStyle('phone', 'phone'), flex: 1, minWidth: 0 }}
             />
             <button
               type="button"
@@ -525,19 +570,18 @@ export default function Register() {
               disabled={!verified && (sending || checking || resendLeft > 0)}
               aria-busy={sending || undefined}
               style={{
-                height: 60,
+                ...goldButton,
+                height: 56,
                 minWidth: 132,
                 margin: 0,
                 padding: '0 16px',
-                borderRadius: 18,
-                border: `3px solid ${INK}`,
-                background: '#E8C95A',
-                color: INK,
+                borderRadius: 16,
+                border: `3px solid ${goldDeep}`,
+                boxShadow: `0 4px 0 ${goldDeep}`,
                 fontFamily: "Prompt, 'Noto Sans SC'",
-                fontWeight: 900,
                 fontSize: 18,
-                boxShadow: `0 4px 0 ${INK}`,
                 flexShrink: 0,
+                opacity: !verified && (sending || resendLeft > 0) ? 0.6 : 1,
                 cursor: !verified && (sending || resendLeft > 0) ? 'default' : 'pointer',
               }}
             >
@@ -549,7 +593,7 @@ export default function Register() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
             <span style={{ fontWeight: 800, fontSize: 18 }}>OTP</span>
             {resendLeft > 0 && !verified ? (
-              <span role="timer" style={{ fontWeight: 800, fontSize: 16, color: '#C8553D' }}>
+              <span role="timer" style={{ fontWeight: 800, fontSize: 16, color: saleRed, fontVariantNumeric: 'tabular-nums' }}>
                 {mmss(resendLeft)}
               </span>
             ) : null}
@@ -565,9 +609,8 @@ export default function Register() {
                 alignItems: 'center',
                 gap: 10,
                 padding: '0 16px',
-                borderRadius: 18,
-                border: `3px solid ${INK}`,
-                background: '#E3F0DC',
+                borderRadius: 14,
+                background: withAlpha(lime, 0.3),
                 fontWeight: 800,
                 fontSize: 18,
                 lineHeight: 1.6,
@@ -578,7 +621,7 @@ export default function Register() {
                 height="24"
                 viewBox="0 0 24 24"
                 fill="none"
-                stroke="#2F7D4A"
+                stroke={buttonGreen}
                 strokeWidth="3"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -599,53 +642,50 @@ export default function Register() {
             />
           )}
         </div>
-      </>
 
-      <div
-        role="radiogroup"
-        aria-label={t('register_age')}
-        style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}
-      >
-        {ages.map(([id, label]) => {
-          const on = age === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              onClick={() => setAge(id)}
-              style={{
-                height: 58,
-                margin: 0,
-                padding: '1px 6px',
-                borderRadius: 18,
-                border: `3px solid ${error?.field === 'age' ? '#C8553D' : INK}`,
-                background: on ? INK : '#FFFDF8',
-                boxShadow: `0 4px 0 ${INK}`,
-                fontFamily: "Prompt, 'Noto Sans SC'",
-                fontWeight: 800,
-                fontSize: 19,
-                color: on ? '#F7F2E6' : INK,
-              }}
-            >
-              {label}
-            </button>
-          );
-        })}
-      </div>
+        <div
+          role="radiogroup"
+          aria-label={t('register_age')}
+          style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}
+        >
+          {ages.map(([id, label]) => {
+            const on = age === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => setAge(id)}
+                style={{
+                  height: 56,
+                  margin: 0,
+                  padding: '1px 6px',
+                  borderRadius: 16,
+                  border: `3px solid ${error?.field === 'age' ? saleRed : on ? buttonGreen : goldDeep}`,
+                  background: on ? buttonGreen : cream,
+                  boxSizing: 'border-box',
+                  fontFamily: "Prompt, 'Noto Sans SC'",
+                  fontWeight: 800,
+                  fontSize: 19,
+                  color: on ? cream : INK,
+                }}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
 
-      {/* the consents fill the free space above Next; the mascot stands at its bottom right (design: right 8 px,
-          112 px above the page bottom). minHeight keeps it off the age buttons when the page is full (team mode). */}
-      <div style={{ position: 'relative', flex: '1 0 auto', minHeight: 146 }}>
         <div
           style={{
             display: 'flex',
             flexDirection: 'column',
-            gap: 14,
+            gap: 0,
             fontWeight: 700,
             fontSize: 17,
-            paddingRight: 104,
+            minHeight: 132,
+            paddingRight: 100,
           }}
         >
           {isKid ? (
@@ -659,7 +699,7 @@ export default function Register() {
               {t('register_parent_consent')}
             </label>
           ) : null}
-          <label style={consentRow}>
+          <label style={isKid ? consentDivider : consentRow}>
             <input
               type="checkbox"
               checked={termsOk}
@@ -672,13 +712,13 @@ export default function Register() {
                 to={P.legal('terms')}
                 target="_blank"
                 rel="noopener"
-                style={{ color: '#2F7D4A', textDecoration: 'underline' }}
+                style={{ color: buttonGreen, textDecoration: 'underline' }}
               >
                 {t('register_terms')}
               </Link>
             </span>
           </label>
-          <label style={consentRow}>
+          <label style={consentDivider}>
             <input type="checkbox" checked={pdpaOk} onChange={(e) => setPdpaOk(e.target.checked)} style={checkStyle} />
             <span>
               {t('register_consent')}{' '}
@@ -686,35 +726,17 @@ export default function Register() {
                 to={P.legal('privacy')}
                 target="_blank"
                 rel="noopener"
-                style={{ color: '#2F7D4A', textDecoration: 'underline' }}
+                style={{ color: buttonGreen, textDecoration: 'underline' }}
               >
                 PDPA
               </Link>
             </span>
           </label>
-          {error ? (
-            <p id={errId} role="alert" style={errorTextStyle}>
-              {t(error.key)}
-            </p>
-          ) : null}
         </div>
-        <img
-          src={IMG.mascot_pruk}
-          alt=""
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            right: -12,
-            bottom: -2,
-            width: 110,
-            height: 148,
-            objectFit: 'contain',
-            transformOrigin: '50% 100%',
-            animation: 'bob__Register 2.4s ease-in-out infinite',
-            pointerEvents: 'none',
-          }}
-        />
-      </div>
+        <p id={errId} role="alert" style={{ ...errorTextStyle, minHeight: 22, paddingRight: 100 }}>
+          {error ? t(error.key) : ''}
+        </p>
+      </Panel>
 
       <MainButton onClick={submit} disabled={!consentsOk} busy={busy}>
         {t('common_next')}
@@ -761,18 +783,15 @@ function SignedInCard({ player }: { player: Me }) {
         display: 'flex',
         flexDirection: 'column',
         gap: 2,
-        padding: '14px 18px',
-        borderRadius: 18,
-        border: `3px solid ${INK}`,
-        background: '#FFFDF8',
-        boxShadow: `0 4px 0 ${INK}`,
+        paddingBottom: 14,
+        borderBottom: `2px solid ${lineOnCream}`,
         lineHeight: 1.6,
       }}
     >
       <span style={{ fontWeight: 800, fontSize: 16 }}>{t('register_signed_in_as')}</span>
       <span style={{ fontWeight: 900, fontSize: 24, overflowWrap: 'anywhere' }}>{player.nickname}</span>
       <span style={{ fontWeight: 700, fontSize: 16, fontVariantNumeric: 'tabular-nums' }}>{player.phone_masked}</span>
-      <span style={{ fontWeight: 700, fontSize: 16 }}>{t('register_signed_in_hint')}</span>
+      <span style={{ fontWeight: 700, fontSize: 16, color: mutedOnCream }}>{t('register_signed_in_hint')}</span>
     </section>
   );
 }

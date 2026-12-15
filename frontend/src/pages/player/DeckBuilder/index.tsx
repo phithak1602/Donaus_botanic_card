@@ -16,11 +16,11 @@ import { LANG_TAG, currentLang, fmtNum } from '@/i18n';
 import { routeForError } from '../Station/errors';
 import { ELEMENT_BG, ELEMENT_KEY, SEEDLING_FRAME, duelCardImg, duelCardName, frameOf } from './duelCard';
 import { BackButton, PAGE_HEADER_ROW, PAGE_TITLE } from '@/components/PageHeader';
+import { buttonGreen, cream, creamA, dangerButton, errorTone, forest, forestA, forestGround, gold, goldA, goldDeep, goldPill, goldRim, goldRimInner, lime, lineOnCream, mutedOnCream, primaryButton, secondaryButton } from '@/theme/themeA';
 
-const INK = '#1B3B2B';
-const DARK = '#0E2419';
-const CREAM = '#FFFDF8';
+const INK = forest;
 const POP = 'pop__DeckBuilder .45s cubic-bezier(.3,1.6,.5,1)';
+const KEYFRAMES = `@keyframes deck-glow{0%,100%{box-shadow:0 3px 0 ${goldDeep}, 0 0 0 0 ${goldA(0)}}50%{box-shadow:0 3px 0 ${goldDeep}, 0 0 14px 3px ${goldA(0.75)}}}`;
 
 /** selection: card ids in slot order, null = borrowed seedling; shorter than `turns` = empty slots */
 type Sel = (number | null)[];
@@ -137,11 +137,12 @@ function Builder({ data, loading, failed, retry }: { data: DeckResponse | undefi
   const noCards = !!data && data.pool.length === 0;
 
   return (
-    <div lang={LANG_TAG[lang]} style={{ width: '100%', maxWidth: 480, margin: '0 auto', minHeight: '100dvh', boxSizing: 'border-box', background: INK, fontFamily: "Prompt, 'Noto Sans SC', sans-serif", color: '#F7F2E6', display: 'flex', flexDirection: 'column', padding: '16px 16px 26px', gap: 14 }}>
+    <div lang={LANG_TAG[lang]} style={{ width: '100%', maxWidth: 480, margin: '0 auto', minHeight: '100dvh', boxSizing: 'border-box', ...forestGround, fontFamily: "Prompt, 'Noto Sans SC', sans-serif", color: cream, display: 'flex', flexDirection: 'column', padding: '16px 16px 26px', gap: 14 }}>
+      <style>{KEYFRAMES}</style>
       <div style={PAGE_HEADER_ROW}>
         <BackButton to={R.DuelLobby} />
         <h1 style={PAGE_TITLE}>{t('duellobby_deck_n', { n: sel ? cur.length : '–', max: turns })}</h1>
-        <span role="status" aria-label={t('deckbuilder_total_aria', { atk: fmtNum(total, 'en') })} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 46, padding: '0 14px', borderRadius: 999, background: '#E8C95A', color: INK, border: `3px solid ${DARK}`, boxSizing: 'border-box', fontWeight: 900, fontSize: 20 }}>
+        <span role="status" aria-label={t('deckbuilder_total_aria', { atk: fmtNum(total, 'en') })} style={{ ...goldPill, display: 'inline-flex', alignItems: 'center', gap: 6, height: 48, padding: '0 14px', borderRadius: 999, color: INK, fontWeight: 800, fontSize: 20, fontVariantNumeric: 'tabular-nums' }}>
           <img src={IMG.swords} alt="" aria-hidden="true" style={{ width: 26, height: 26, objectFit: 'contain', animation: 'clash__DeckBuilder 1.4s ease-in-out infinite' }} />
           {fmtNum(total, 'en')}
         </span>
@@ -155,14 +156,14 @@ function Builder({ data, loading, failed, retry }: { data: DeckResponse | undefi
               type="button"
               onClick={() => removeSlot(i)}
               aria-label={t('deckbuilder_remove_aria', { name: duelCardName(c, t, lang) })}
-              style={{ position: 'relative', display: 'block', width: '100%', height: 96, margin: 0, padding: 0, borderRadius: 12, border: `3px solid ${frameOf(c)}`, background: CREAM, overflow: 'hidden', boxSizing: 'border-box', animation: `${POP} ${(i * 0.08).toFixed(2)}s both` }}
+              style={{ position: 'relative', display: 'block', width: '100%', height: 96, margin: 0, padding: 0, borderRadius: 12, border: `3px solid ${frameOf(c)}`, background: cream, overflow: 'hidden', boxSizing: 'border-box', cursor: 'pointer', animation: `${POP} ${(i * 0.08).toFixed(2)}s both` }}
             >
               <GameImage src={duelCardImg(c)} alt="" style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: 62, objectFit: 'cover', display: 'block' }} />
-              <span style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 13, color: INK, background: frameOf(c) }}>{fmtNum(c.atk, 'en')}</span>
+              <span style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 13, color: INK, background: cream, borderTop: `3px solid ${frameOf(c)}`, boxSizing: 'border-box', fontVariantNumeric: 'tabular-nums' }}>{fmtNum(c.atk, 'en')}</span>
             </button>
           ) : (
-            <div key={`${i}-empty`} role="img" aria-label={t('deckbuilder_empty_slot', { atk: fmtNum(borrowedAtk, 'en') })} style={{ position: 'relative', height: 96, borderRadius: 12, border: '3px dashed #5D7768', background: 'transparent', overflow: 'hidden', boxSizing: 'border-box' }}>
-              <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 13, color: '#CFE0D2' }}>+</span>
+            <div key={`${i}-empty`} role="img" aria-label={t('deckbuilder_empty_slot', { atk: fmtNum(borrowedAtk, 'en') })} style={{ position: 'relative', height: 96, borderRadius: 12, border: `3px dashed ${creamA(0.5)}`, background: 'transparent', overflow: 'hidden', boxSizing: 'border-box' }}>
+              <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 24, lineHeight: 1, color: gold }}>+</span>
             </div>
           ),
         )}
@@ -170,7 +171,8 @@ function Builder({ data, loading, failed, retry }: { data: DeckResponse | undefi
 
       <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
         {ELEMENTS.map((e) => (
-          <span key={e} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 36, padding: '0 12px', borderRadius: 999, background: ELEMENT_BG[e], border: `2px solid ${DARK}`, fontWeight: 900, fontSize: 16, opacity: elements[e] ? 1 : 0.55 }}>
+          <span key={e} style={{ ...goldPill, display: 'inline-flex', alignItems: 'center', gap: 6, height: 40, padding: '0 12px', borderRadius: 999, color: INK, fontWeight: 800, fontSize: 16, opacity: elements[e] ? 1 : 0.6 }}>
+            <span aria-hidden="true" style={{ width: 12, height: 12, flexShrink: 0, borderRadius: '50%', background: ELEMENT_BG[e] }} />
             {t(ELEMENT_KEY[e], { n: fmtNum(elements[e]) })}
           </span>
         ))}
@@ -181,16 +183,17 @@ function Builder({ data, loading, failed, retry }: { data: DeckResponse | undefi
           <PoolTile key={c.card_id} card={c} on={cur.includes(c.card_id)} index={i} name={duelCardName(c, t, lang)} onClick={() => toggle(c)} />
         ))}
         {data ? <PoolTile card={seedling} on={hasSeedling} index={data.pool.length} name={t('common_seedling_loan')} label={t('deckbuilder_seedling_aria', { atk: fmtNum(borrowedAtk, 'en') })} onClick={toggleSeedlings} /> : null}
+        {loading ? [0, 1, 2, 3].map((i) => <span key={i} aria-hidden="true" className="bcq-skeleton" style={{ display: 'block', height: 72, borderRadius: 18, background: creamA(0.6) }} />) : null}
       </div>
 
-      {noCards ? <p style={{ margin: 0, textAlign: 'center', fontWeight: 700, fontSize: 16, color: '#CFE0D2' }}>{t('deckbuilder_no_cards')}</p> : null}
-      {loading ? <p style={{ margin: 0, textAlign: 'center', fontWeight: 700, fontSize: 16, color: '#CFE0D2' }}>{t('me_loading')}</p> : null}
+      {noCards ? <p style={{ margin: 0, textAlign: 'center', fontWeight: 700, fontSize: 16, lineHeight: 1.6, color: cream }}>{t('deckbuilder_no_cards')}</p> : null}
+      {loading ? <p style={{ margin: 0, textAlign: 'center', fontWeight: 700, fontSize: 16, lineHeight: 1.6, color: cream }}>{t('me_loading')}</p> : null}
       {failed ? (
-        <button type="button" onClick={retry} style={{ height: 52, borderRadius: 18, border: `3px solid ${DARK}`, boxShadow: `0 4px 0 ${DARK}`, background: CREAM, color: INK, fontWeight: 900, fontSize: 17 }}>
+        <button type="button" onClick={retry} style={{ ...secondaryButton, height: 52, fontFamily: 'inherit', fontSize: 17, cursor: 'pointer' }}>
           {t('me_load_failed')} {t('common_try_again')}
         </button>
       ) : null}
-      <p role="status" aria-live="polite" style={{ margin: 0, textAlign: 'center', fontWeight: 800, fontSize: 16, color: notice?.kind === 'error' ? '#F6C9BE' : notice?.kind === 'ok' ? '#BFE3B4' : '#CFE0D2' }}>
+      <p role="status" aria-live="polite" style={{ margin: 0, minHeight: 26, textAlign: 'center', fontWeight: 800, fontSize: 16, lineHeight: 1.6, color: notice?.kind === 'error' ? errorTone : notice?.kind === 'ok' ? lime : cream }}>
         {notice?.text}
       </p>
 
@@ -198,9 +201,9 @@ function Builder({ data, loading, failed, retry }: { data: DeckResponse | undefi
         type="button"
         onClick={ready}
         disabled={!data || save.isPending}
-        style={{ position: 'relative', overflow: 'hidden', marginTop: 'auto', display: 'flex', justifyContent: 'center', alignItems: 'center', height: 70, boxSizing: 'content-box', padding: 0, borderRadius: 22, background: '#C8553D', border: `3px solid ${DARK}`, boxShadow: `0 7px 0 ${DARK}`, color: '#FFFFFF', fontWeight: 900, fontSize: 28, textShadow: '0 2px 0 #7A2E20', animation: 'pulse 1.4s ease-in-out infinite', opacity: !data ? 0.6 : 1 }}
+        style={{ ...primaryButton, position: 'relative', overflow: 'hidden', marginTop: 'auto', display: 'flex', justifyContent: 'center', alignItems: 'center', height: 76, padding: 0, borderRadius: 22, fontFamily: 'inherit', fontSize: 28, animation: 'pulse 1.4s ease-in-out infinite', opacity: !data ? 0.6 : 1, cursor: 'pointer' }}
       >
-        <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, width: '40%', background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent)', animation: 'shine 2.4s ease-in-out infinite' }} />
+        <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '40%', background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent)', animation: 'shine 2.4s ease-in-out infinite' }} />
         {save.isPending ? t('deckbuilder_saving') : t('deckbuilder_ready_to_duel')}
       </button>
 
@@ -232,17 +235,17 @@ function PoolTile({ card: c, on, index, name, label, onClick }: { card: DuelCard
       onClick={onClick}
       aria-pressed={on}
       aria-label={label ?? `${name} ATK ${c.atk}`}
-      style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, height: 72, padding: '6px 10px 6px 6px', borderRadius: 18, border: `3px solid ${on ? '#E8C95A' : DARK}`, background: CREAM, boxShadow: `0 4px 0 ${DARK}`, textAlign: 'left', fontFamily: "Prompt, 'Noto Sans SC'", color: INK, animation: on ? `glow__DeckBuilder 2s ease-in-out ${(index * 0.2).toFixed(1)}s infinite` : 'none' }}
+      style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, height: 72, padding: '6px 10px 6px 6px', borderRadius: 18, border: `3px solid ${on ? buttonGreen : gold}`, background: on ? lineOnCream : cream, boxShadow: `0 3px 0 ${goldDeep}`, boxSizing: 'border-box', textAlign: 'left', fontFamily: "Prompt, 'Noto Sans SC'", color: INK, cursor: 'pointer', animation: on ? `deck-glow 2s ease-in-out ${(index * 0.2).toFixed(1)}s infinite` : 'none' }}
     >
-      <span style={{ width: 54, height: 54, flexShrink: 0, borderRadius: 12, overflow: 'hidden', background: CREAM, border: `3px solid ${frame}`, boxSizing: 'border-box' }}>
+      <span style={{ width: 54, height: 54, flexShrink: 0, borderRadius: 12, overflow: 'hidden', background: cream, border: `3px solid ${frame}`, boxSizing: 'border-box' }}>
         <GameImage src={duelCardImg(c)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
       </span>
       <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', lineHeight: 1.15 }}>
-        <span style={{ fontWeight: 800, fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
-        <span style={{ fontWeight: 900, fontSize: 19 }}>{c.atk.toLocaleString('en-US')}</span>
+        <span style={{ fontWeight: 800, fontSize: 14, color: mutedOnCream, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
+        <span style={{ fontWeight: 800, fontSize: 19, fontVariantNumeric: 'tabular-nums' }}>{c.atk.toLocaleString('en-US')}</span>
       </span>
-      <span aria-hidden="true" style={{ position: 'absolute', right: -8, top: -8, width: 28, height: 28, borderRadius: '50%', background: '#2F7D4A', border: `3px solid ${DARK}`, display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: on ? 1 : 0, animation: on ? 'pop__DeckBuilder .4s cubic-bezier(.3,1.6,.5,1) both' : 'none' }}>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round">
+      <span aria-hidden="true" style={{ position: 'absolute', right: -8, top: -8, width: 28, height: 28, borderRadius: '50%', background: buttonGreen, border: `3px solid ${gold}`, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: on ? 1 : 0, animation: on ? 'pop__DeckBuilder .4s cubic-bezier(.3,1.6,.5,1) both' : 'none' }}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={cream} strokeWidth="4" strokeLinecap="round">
           <path d="M5 12l5 5 9-10" />
         </svg>
       </span>
@@ -259,28 +262,30 @@ function UnsavedSheet({ saving, onSave, onDiscard, onStay }: { saving: boolean; 
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onStay]);
-  const btn = (bg: string, fg: string): CSSProperties => ({ height: 56, borderRadius: 18, border: `3px solid ${DARK}`, boxShadow: `0 4px 0 ${DARK}`, background: bg, color: fg, fontWeight: 900, fontSize: 18 });
+  const btn = (base: CSSProperties): CSSProperties => ({ ...base, fontFamily: 'inherit', fontSize: 18, cursor: 'pointer' });
   return (
-    <div role="presentation" onClick={onStay} style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(14, 36, 25, 0.7)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+    <div role="presentation" onClick={onStay} style={{ position: 'fixed', inset: 0, zIndex: 50, background: forestA(0.7), display: 'flex', alignItems: 'flex-end', justifyContent: 'center', padding: 12, boxSizing: 'border-box', fontFamily: "Prompt, 'Noto Sans SC', sans-serif" }}>
       <div
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="deck-unsaved-title"
         aria-describedby="deck-unsaved-body"
         onClick={(e) => e.stopPropagation()}
-        style={{ width: '100%', maxWidth: 480, boxSizing: 'border-box', background: CREAM, color: INK, borderRadius: '26px 26px 0 0', border: `3px solid ${DARK}`, borderBottom: 'none', padding: '20px 16px calc(20px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 12, animation: 'rise .3s ease-out both' }}
+        style={{ ...goldRim(28), width: '100%', maxWidth: 456, animation: 'rise .3s ease-out both' }}
       >
-        <h2 id="deck-unsaved-title" style={{ margin: 0, fontWeight: 900, fontSize: 22 }}>{t('deckbuilder_unsaved_title')}</h2>
-        <p id="deck-unsaved-body" style={{ margin: 0, fontWeight: 700, fontSize: 16, color: '#55685C' }}>{t('deckbuilder_unsaved_body')}</p>
-        <button ref={first} type="button" disabled={saving} onClick={onSave} style={btn('#2F7D4A', '#FFFFFF')}>
-          {saving ? t('deckbuilder_saving') : t('deckbuilder_save_leave')}
-        </button>
-        <button type="button" onClick={onDiscard} style={btn('#F6C9BE', INK)}>
-          {t('deckbuilder_discard')}
-        </button>
-        <button type="button" onClick={onStay} style={btn('#E4EFE3', INK)}>
-          {t('deckbuilder_stay')}
-        </button>
+        <div style={{ ...goldRimInner(28), background: cream, color: INK, padding: '20px 16px calc(16px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <h2 id="deck-unsaved-title" style={{ margin: 0, fontWeight: 800, fontSize: 22, lineHeight: 1.4 }}>{t('deckbuilder_unsaved_title')}</h2>
+          <p id="deck-unsaved-body" style={{ margin: 0, fontWeight: 700, fontSize: 16, lineHeight: 1.6, color: mutedOnCream }}>{t('deckbuilder_unsaved_body')}</p>
+          <button ref={first} type="button" disabled={saving} onClick={onSave} style={btn(primaryButton)}>
+            {saving ? t('deckbuilder_saving') : t('deckbuilder_save_leave')}
+          </button>
+          <button type="button" onClick={onDiscard} style={btn(dangerButton)}>
+            {t('deckbuilder_discard')}
+          </button>
+          <button type="button" onClick={onStay} style={btn(secondaryButton)}>
+            {t('deckbuilder_stay')}
+          </button>
+        </div>
       </div>
     </div>
   );

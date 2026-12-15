@@ -52,6 +52,16 @@ afterEach(() => {
 });
 
 describe("GuideTour", () => {
+  it("puts the theme class on the portal root", () => {
+    render(
+      <div>
+        <button data-tour="a">ก</button>
+        <GuideTour steps={STEPS} open onClose={() => undefined} theme={{ ...THEME, className: "x-root" }} labels={LABELS} />
+      </div>,
+    );
+    expect(screen.getByRole("dialog").parentElement?.className).toBe("x-root");
+  });
+
   it("shows nothing while closed", () => {
     render(<Page open={false} onClose={() => undefined} />);
     expect(screen.queryByRole("dialog")).toBeNull();

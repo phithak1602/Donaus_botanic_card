@@ -1,14 +1,18 @@
 // Pieces shared by the live duel pages (DuelRoom, DuelMatching, DuelMatch states, DuelOutcome): the dark page
 // frame, the score header (rival left, me right), mini hand cards, colours from the design files.
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type FocusEvent, type ReactNode } from 'react';
 import type { TFunction } from 'i18next';
 import { DUEL_BOTS, type DuelCardView, type DuelOpponentView, type Element, type Lang, type Tier } from '@bcq/shared';
 import { IMG, cardArt } from '@/assets/manifest';
 import { VISUAL_MODE } from '@/app/env';
 import { GameImage } from '@/components/GameImage';
+import { buttonGreen, cream, creamA, forest, forestA, forestGround, gold, goldA, goldDeep, goldRim, goldRimInner, habitatDry, habitatNone, habitatWater, lime, primaryButton, purple, tierHeritage, tierRare, tierSeedling } from '@/theme/themeA';
+
+const VH = typeof CSS !== 'undefined' && CSS.supports('height', '1dvh') ? 'dvh' : 'vh';
+export const fitClamp = (min: number, vh: number, max: number) => `clamp(${min}px, ${vh}${VH}, ${max}px)`;
 
 export const FONT = "Prompt, 'Noto Sans SC', sans-serif";
-export const INK = '#0E2419';
+export const INK = forest;
 
 /** the design frame of every duel screen (390 wide, dark green) */
 export const pageStyle = (padding: string, gap: number, extra?: CSSProperties): CSSProperties => ({
@@ -17,9 +21,9 @@ export const pageStyle = (padding: string, gap: number, extra?: CSSProperties): 
   margin: '0 auto',
   minHeight: '100dvh',
   boxSizing: 'border-box',
-  background: '#1B3B2B',
+  ...forestGround,
   fontFamily: FONT,
-  color: '#F7F2E6',
+  color: cream,
   display: 'flex',
   flexDirection: 'column',
   position: 'relative',
@@ -30,17 +34,17 @@ export const pageStyle = (padding: string, gap: number, extra?: CSSProperties): 
 });
 
 /** habitat colour of the ATK strip (DuelPick.dc.html EL) */
-export const ELEMENT_BG: Record<Element | 'none', string> = { forest: '#2F7D4A', water: '#2B7FAE', dry: '#C8553D', none: '#8A9A8E' };
+export const ELEMENT_BG: Record<Element | 'none', string> = { forest: buttonGreen, water: habitatWater, dry: habitatDry, none: habitatNone };
 export const ELEMENT_KEY: Record<Element, string> = { forest: 'duelpick_forest', water: 'common_water', dry: 'common_dry' };
 /** hand-card frame per tier (DuelPick / DuelSuddenDeath samples) */
 export const TIER_FRAME_MINI: Record<Tier | 'none', string> = {
-  seedling: '#C9B07E',
-  common: '#6FBF73',
-  rare: '#5FA8D3',
-  epic: '#E8C95A',
-  legend: '#B48BE0',
-  heritage: '#8B5FBF',
-  none: '#C9B07E',
+  seedling: tierSeedling,
+  common: lime,
+  rare: tierRare,
+  epic: gold,
+  legend: purple,
+  heritage: tierHeritage,
+  none: tierSeedling,
 };
 
 /** quick stickers of DuelPick (labels duelpick_*) → the sticker ids of DuelArena (duelarena_st1..6) */
@@ -93,66 +97,83 @@ export function useNow(ms = 250) {
   return VISUAL_MODE ? Date.now() : now;
 }
 
+const LIGHT_AVATAR = new Set<string>([purple, gold, lime, cream]);
+
 export function Avatar({ label, bg, size = 44, fontSize = 15, border = 3 }: { label: string; bg: string; size?: number; fontSize?: number; border?: number }) {
   return (
-    <span aria-hidden="true" style={{ width: size, height: size, borderRadius: '50%', background: bg, border: `${border}px solid ${INK}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize, flexShrink: 0, overflow: 'hidden', whiteSpace: 'nowrap' }}>
+    <span aria-hidden="true" style={{ width: size, height: size, borderRadius: '50%', background: bg, color: LIGHT_AVATAR.has(bg) ? forest : cream, border: `${border}px solid ${cream}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize, flexShrink: 0, overflow: 'hidden', whiteSpace: 'nowrap' }}>
       {label}
     </span>
   );
 }
 
+type ScoreSide = { init: string; score: number; name?: string };
+
+const scoreShadow = `0 2px 0 ${forest}, 1px 0 0 ${forest}, -1px 0 0 ${forest}`;
+
+const sideCaption: CSSProperties = { textShadow: `0 1px 0 ${forest}`, maxWidth: 104, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 800, fontSize: 14, lineHeight: 1.6, color: cream };
+
 /** rival avatar + score · centre · my score + avatar (DuelPick / DuelReveal / DuelArena / DuelSuddenDeath) */
-export function ScoreHeader({ opp, mine, center, scoreAria }: { opp: { init: string; score: number }; mine: { init: string; score: number }; center: ReactNode; scoreAria: string }) {
+export function ScoreHeader({ opp, mine, center, scoreAria, scrim }: { opp: ScoreSide; mine: ScoreSide; center: ReactNode; scoreAria: string; scrim?: boolean }) {
+  const scrimStyle: CSSProperties = scrim ? { background: forestA(0.6), borderRadius: 18, padding: '2px 8px' } : {};
   return (
     <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
       <span className="sr-only">{scoreAria}</span>
-      <div aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <Avatar label={opp.init} bg="#C8553D" />
-        <span style={{ fontWeight: 900, fontSize: 32 }}>{opp.score}</span>
+      <div aria-hidden="true" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', ...scrimStyle }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <Avatar label={opp.init} bg={purple} size={46} fontSize={19} />
+          <span style={{ fontWeight: 900, fontSize: 32, lineHeight: 1.3, textShadow: scoreShadow }}>{opp.score}</span>
+        </div>
+        {opp.name && <span style={sideCaption}>{opp.name}</span>}
       </div>
       {center}
-      <div aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <span style={{ fontWeight: 900, fontSize: 32, color: '#E8C95A' }}>{mine.score}</span>
-        <Avatar label={mine.init} bg="#2F7D4A" />
+      <div aria-hidden="true" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', ...scrimStyle }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ fontWeight: 900, fontSize: 32, lineHeight: 1.3, color: gold, textShadow: scoreShadow }}>{mine.score}</span>
+          <Avatar label={mine.init} bg={gold} size={46} fontSize={19} />
+        </div>
+        {mine.name && <span style={sideCaption}>{mine.name}</span>}
       </div>
     </div>
   );
 }
 
 /** face-down card (cardback art) */
-export function CardBack({ w, h, style, inner }: { w: number; h: number; style?: CSSProperties; inner?: CSSProperties }) {
+export function CardBack({ w, h, style, inner, rim }: { w: number; h: number; style?: CSSProperties; inner?: CSSProperties; rim?: boolean }) {
+  if (rim) {
+    return (
+      <div style={{ ...goldRim(16), width: w, height: h, ...style, ...inner }}>
+        <div style={{ ...goldRimInner(16), position: 'relative', width: '100%', height: '100%', background: forest }}>
+          <GameImage src={IMG.cardback} alt="" aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+        </div>
+      </div>
+    );
+  }
   return (
     <div style={style}>
-      <div style={{ width: w, height: h, borderRadius: 16, position: 'relative', overflow: 'hidden', background: '#1B5A33', border: `4px solid ${INK}`, boxShadow: `0 6px 0 ${INK}`, display: 'flex', alignItems: 'center', justifyContent: 'center', ...inner }}>
+      <div style={{ width: w, height: h, borderRadius: 16, position: 'relative', overflow: 'hidden', background: forest, border: `4px solid ${gold}`, boxShadow: `0 6px 0 ${goldDeep}`, display: 'flex', alignItems: 'center', justifyContent: 'center', ...inner }}>
         <GameImage src={IMG.cardback} alt="" aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
       </div>
     </div>
   );
 }
 
-/** the big red pulsing button with the shine (DuelPick "ลงการ์ด!", DuelSuddenDeath, DuelRoom) */
-export const bigRed = (enabled: boolean, h = 68, fontSize = 26): CSSProperties => ({
+/** the big green pulsing button with the shine (DuelPick "ลงการ์ด!", DuelSuddenDeath, DuelRoom) */
+export const bigButton = (enabled: boolean, h = 68, fontSize = 26): CSSProperties => ({
   position: 'relative',
   overflow: 'hidden',
   marginTop: 'auto',
   display: 'flex',
   justifyContent: 'center',
   alignItems: 'center',
-  height: h,
-  borderRadius: 22,
-  background: '#C8553D',
-  border: `3px solid ${INK}`,
-  boxShadow: `0 7px 0 ${INK}`,
-  color: '#FFFFFF',
+  ...primaryButton,
+  height: h + 6,
   fontFamily: FONT,
-  fontWeight: 900,
   fontSize,
-  textShadow: '0 2px 0 #7A2E20',
   animation: enabled ? 'pulse 1.6s ease-in-out infinite' : 'none',
   opacity: enabled ? 1 : 0.6,
   cursor: enabled ? 'pointer' : 'default',
   padding: 0,
-  boxSizing: 'content-box',
 });
 
 /** a 48-px-tall invisible hit area inside a smaller design button (the button needs position: relative) */
@@ -161,7 +182,7 @@ export function HitArea() {
 }
 
 export function Shine({ dur = '2.6s' }: { dur?: string }) {
-  return <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, width: '40%', background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent)', animation: `shine ${dur} ease-in-out infinite` }} />;
+  return <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '40%', background: `linear-gradient(105deg, transparent, ${creamA(0.22)}, transparent)`, animation: `shine ${dur} ease-in-out infinite` }} />;
 }
 
 /** spinning gold rays behind a scene */
@@ -177,7 +198,7 @@ export function Rays({ top, alpha }: { top: number; alpha: number }) {
         height: 760,
         margin: '-380px 0 0 -380px',
         borderRadius: '50%',
-        background: `repeating-conic-gradient(rgba(232, 201, 90, ${alpha}) 0 8deg, rgba(232, 201, 90, 0) 8deg 20deg)`,
+        background: `repeating-conic-gradient(${goldA(alpha)} 0 8deg, ${goldA(0)} 8deg 20deg)`,
         WebkitMaskImage: 'radial-gradient(circle, #000 10%, transparent 58%)',
         maskImage: 'radial-gradient(circle, #000 10%, transparent 58%)',
         animation: 'spin 22s linear infinite',
@@ -186,19 +207,20 @@ export function Rays({ top, alpha }: { top: number; alpha: number }) {
   );
 }
 
-/** back arrow tile (DuelRoom / DuelMatching header) */
-export function BackTile({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button type="button" onClick={onClick} aria-label={label} style={{ width: 48, height: 48, flexShrink: 0, borderRadius: 16, background: '#FFFDF8', border: `3px solid ${INK}`, boxSizing: 'border-box', boxShadow: `0 4px 0 ${INK}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1B3B2B', padding: 0, cursor: 'pointer' }}>
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
-        <path d="M15 5l-7 7 7 7" />
-      </svg>
-    </button>
-  );
-}
-
 /** mm:ss */
 export const clock = (ms: number) => {
   const s = Math.max(0, Math.floor(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
+
+export function focusRingOnCream(e: FocusEvent<HTMLElement>) {
+  if (e.currentTarget.matches(':focus-visible')) {
+    e.currentTarget.style.outline = `3px solid ${buttonGreen}`;
+    e.currentTarget.style.outlineOffset = '2px';
+  }
+}
+
+export function clearFocusRing(e: FocusEvent<HTMLElement>) {
+  e.currentTarget.style.outline = '';
+  e.currentTarget.style.outlineOffset = '';
+}

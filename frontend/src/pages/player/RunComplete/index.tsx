@@ -13,10 +13,10 @@ import { R } from '@/app/paths';
 import { currentLang, fmtNum, LANG_TAG } from '@/i18n';
 import { useFixtures } from '@/api/client';
 import { useRunPageId, useRunSummary, type RunPageState } from '@/api/run';
+import { buttonGreen, cream, creamA, forest, forestGround, gold, goldButton, goldDeep, goldPill, goldRim, goldRimInner, goldA, leaf, lime, mutedOnCream, primaryButton, purple, secondaryButton } from '@/theme/themeA';
 import { STARS } from '../Profile/format';
 
-const INK = '#0E2419';
-const GREEN = '#1B3B2B';
+const INK = forest;
 
 const FIREWORKS = [
   { x: 10, y: 40, delay: '0s' },
@@ -24,7 +24,7 @@ const FIREWORKS = [
   { x: 230, y: 420, delay: '1.1s' },
 ];
 const BITS = (() => {
-  const cs = ['#E8C95A', '#7FC8A9', '#C8553D', '#5FA8D3', '#E8B4C8', '#B48BE0'];
+  const cs = [gold, lime, cream, leaf, goldDeep, purple];
   return Array.from({ length: 20 }, (_, i) => ({
     x: (i * 41) % 370,
     w: i % 2 ? 10 : 7,
@@ -53,9 +53,9 @@ const root: CSSProperties = {
   margin: '0 auto',
   minHeight: '100dvh',
   boxSizing: 'border-box',
-  background: GREEN,
+  ...forestGround,
   fontFamily: "Prompt, 'Noto Sans SC', sans-serif",
-  color: '#F7F2E6',
+  color: cream,
   display: 'flex',
   flexDirection: 'column',
   padding: '22px 18px 26px',
@@ -63,19 +63,16 @@ const root: CSSProperties = {
   position: 'relative',
   overflow: 'hidden',
 };
-const smallBtn = (bg: string): CSSProperties => ({
+const smallBtn = (base: CSSProperties): CSSProperties => ({
+  ...base,
   display: 'flex',
   justifyContent: 'center',
   alignItems: 'center',
-  height: 56,
-  borderRadius: 18,
-  background: bg,
-  border: `3px solid ${INK}`,
-  boxShadow: `0 5px 0 ${INK}`,
-  color: GREEN,
-  fontWeight: 900,
+  height: 60,
   fontSize: 17,
   textAlign: 'center',
+  textDecoration: 'none',
+  fontFamily: "Prompt, 'Noto Sans SC'",
 });
 
 export default function RunComplete() {
@@ -97,10 +94,10 @@ export default function RunComplete() {
             <p role="alert" style={{ margin: 0, fontWeight: 800, fontSize: 20, textAlign: 'center' }}>
               {t('statusscreen_something_went_wrong')}
             </p>
-            <button type="button" onClick={() => summary.refetch()} style={{ ...smallBtn('#FFFDF8'), padding: '0 24px' }}>
+            <button type="button" onClick={() => summary.refetch()} style={{ ...smallBtn(secondaryButton), padding: '0 24px' }}>
               {t('common_try_again')}
             </button>
-            <Link to={R.MapScreen} style={{ fontWeight: 900, fontSize: 17, color: '#E8C95A' }}>
+            <Link to={R.MapScreen} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 48, fontWeight: 800, fontSize: 17, color: gold }}>
               {t('common_back_to_map')}
             </Link>
           </>
@@ -112,8 +109,8 @@ export default function RunComplete() {
                 width: 64,
                 height: 64,
                 borderRadius: '50%',
-                border: '6px solid rgba(247, 242, 230, 0.2)',
-                borderTopColor: '#E8C95A',
+                border: `6px solid ${creamA(0.2)}`,
+                borderTopColor: gold,
                 animation: 'spin 1s linear infinite',
               }}
             />
@@ -212,7 +209,7 @@ function RunCompleteView({ s, queryRun }: { s: RunSummary; queryRun: number | nu
     if (r === 'copied' || r === 'failed') flash(r);
   }
 
-  const titleShadow = `0 3px 0 ${INK}, 3px 0 0 ${INK}, -3px 0 0 ${INK}, 0 -3px 0 ${INK}, 2px 2px 0 ${INK}, -2px -2px 0 ${INK}, 2px -2px 0 ${INK}, -2px 2px 0 ${INK}, 0 8px 0 #000`;
+  const titleShadow = `0 3px 0 ${INK}, 3px 0 0 ${INK}, -3px 0 0 ${INK}, 0 -3px 0 ${INK}, 2px 2px 0 ${INK}, -2px -2px 0 ${INK}, 2px -2px 0 ${INK}, -2px 2px 0 ${INK}, 0 8px 0 ${forest}`;
 
   return (
     <div lang={LANG_TAG[lang]} style={root}>
@@ -226,7 +223,7 @@ function RunCompleteView({ s, queryRun }: { s: RunSummary; queryRun: number | nu
           height: 820,
           margin: '-410px 0 0 -410px',
           borderRadius: '50%',
-          background: 'repeating-conic-gradient(rgba(232, 201, 90, 0.35) 0 8deg, rgba(232, 201, 90, 0) 8deg 20deg)',
+          background: `repeating-conic-gradient(${goldA(0.35)} 0 8deg, ${goldA(0)} 8deg 20deg)`,
           WebkitMaskImage: 'radial-gradient(circle, #000 10%, transparent 60%)',
           maskImage: 'radial-gradient(circle, #000 10%, transparent 60%)',
           animation: 'spin 20s linear infinite',
@@ -277,10 +274,10 @@ function RunCompleteView({ s, queryRun }: { s: RunSummary; queryRun: number | nu
         <h1
           style={{
             margin: 0,
-            fontWeight: 900,
+            fontWeight: 800,
             fontSize: 52,
             lineHeight: 1.05,
-            color: '#E8C95A',
+            color: cream,
             textShadow: titleShadow,
           }}
         >
@@ -305,66 +302,67 @@ function RunCompleteView({ s, queryRun }: { s: RunSummary; queryRun: number | nu
         ))}
       </div>
 
-      <div
-        style={{
-          position: 'relative',
-          background: '#FFFDF8',
-          color: GREEN,
-          border: `3px solid ${INK}`,
-          boxShadow: `0 6px 0 ${INK}`,
-          borderRadius: 26,
-          padding: '14px 16px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: 12,
-        }}
-      >
-        <div style={{ flex: 1 }}>
-          <div style={{ fontWeight: 800, fontSize: 15, color: '#55685C' }}>{t('runcomplete_run_score')}</div>
-          <div style={{ fontWeight: 900, fontSize: 40, lineHeight: 1.05 }}>{fmtNum(s.run_score, lang)}</div>
-        </div>
-        {s.rank_today != null ? (
-          <div
-            role="img"
-            aria-label={t('runcomplete_rank_today_aria', { rank: s.rank_today, mode: t(`common_${s.mode}`) })}
-            style={{
-              width: 86,
-              height: 86,
-              borderRadius: '50%',
-              background: '#E8C95A',
-              border: `3px solid ${INK}`,
-              boxShadow: `0 4px 0 ${INK}`,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              lineHeight: 1,
-              animation: 'pop__RunComplete .6s cubic-bezier(.3, 1.6, .5, 1) .6s both',
-            }}
-          >
-            <span aria-hidden="true" style={{ fontWeight: 900, fontSize: 30 }}>
-              {t('runcomplete_rank_n', { rank: s.rank_today })}
-            </span>
-            <span aria-hidden="true" style={{ fontWeight: 800, fontSize: 13 }}>
-              {t('common_today')}
-            </span>
-            <span aria-hidden="true" style={{ fontSize: 11, marginTop: 2 }}>
-              {STARS[s.mode]}
-            </span>
+      <div style={{ ...goldRim(28), position: 'relative' }}>
+        <div
+          style={{
+            ...goldRimInner(28),
+            background: cream,
+            color: INK,
+            padding: '14px 16px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+          }}
+        >
+          <div style={{ flex: 1 }}>
+            <div style={{ fontWeight: 700, fontSize: 15, color: mutedOnCream }}>{t('runcomplete_run_score')}</div>
+            <div style={{ fontWeight: 800, fontSize: 40, lineHeight: 1.2, fontVariantNumeric: 'tabular-nums' }}>{fmtNum(s.run_score, lang)}</div>
           </div>
-        ) : null}
+          {s.rank_today != null ? (
+            <div
+              role="img"
+              aria-label={t('runcomplete_rank_today_aria', { rank: s.rank_today, mode: t(`common_${s.mode}`) })}
+              style={{
+                width: 86,
+                height: 86,
+                borderRadius: '50%',
+                background: gold,
+                border: `3px solid ${goldDeep}`,
+                boxShadow: `0 4px 0 ${goldDeep}`,
+                boxSizing: 'border-box',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                lineHeight: 1,
+                animation: 'pop__RunComplete .6s cubic-bezier(.3, 1.6, .5, 1) .6s both',
+              }}
+            >
+              <span aria-hidden="true" style={{ fontWeight: 800, fontSize: 30 }}>
+                {t('runcomplete_rank_n', { rank: s.rank_today })}
+              </span>
+              <span aria-hidden="true" style={{ fontWeight: 700, fontSize: 13 }}>
+                {t('common_today')}
+              </span>
+              <span aria-hidden="true" style={{ fontSize: 13, marginTop: 2 }}>
+                {STARS[s.mode]}
+              </span>
+            </div>
+          ) : null}
+        </div>
       </div>
 
       <div
         role="group"
         aria-label={t('runcomplete_gp_balance_aria', { gp: fmtNum(s.gp_balance, lang), baht: s.discount_baht })}
         style={{
+          ...goldPill,
           position: 'relative',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           gap: 10,
-          background: 'rgba(247, 242, 230, 0.1)',
+          color: INK,
           borderRadius: 20,
           padding: 10,
         }}
@@ -375,10 +373,10 @@ function RunCompleteView({ s, queryRun }: { s: RunSummary; queryRun: number | nu
           aria-hidden="true"
           style={{ width: 40, height: 40, objectFit: 'contain' }}
         />
-        <span aria-hidden="true" style={{ fontWeight: 900, fontSize: 30 }}>
+        <span aria-hidden="true" style={{ fontWeight: 800, fontSize: 30, fontVariantNumeric: 'tabular-nums' }}>
           {t('runcomplete_gp_n', { gp: fmtNum(s.gp_balance, lang) })}
         </span>
-        <span aria-hidden="true" style={{ fontWeight: 800, fontSize: 18, color: '#E8C95A' }}>
+        <span aria-hidden="true" style={{ fontWeight: 800, fontSize: 18, color: buttonGreen, fontVariantNumeric: 'tabular-nums' }}>
           {t('runcomplete_baht_eq', { baht: fmtNum(s.discount_baht, lang) })}
         </span>
       </div>
@@ -394,20 +392,20 @@ function RunCompleteView({ s, queryRun }: { s: RunSummary; queryRun: number | nu
             display: 'flex',
             flexWrap: 'wrap',
             justifyContent: 'center',
-            gap: 8,
+            gap: 10,
           }}
         >
           {bonuses.map((b) => (
             <li
               key={b.kind}
               style={{
+                ...goldPill,
                 padding: '4px 14px',
                 borderRadius: 999,
-                background: '#E8C95A',
-                color: GREEN,
-                border: `2px solid ${INK}`,
-                fontWeight: 900,
+                color: INK,
+                fontWeight: 800,
                 fontSize: 16,
+                fontVariantNumeric: 'tabular-nums',
               }}
             >
               {t(BONUS_KEY[b.kind], { gp: fmtNum(b.gp, lang) })}
@@ -421,17 +419,12 @@ function RunCompleteView({ s, queryRun }: { s: RunSummary; queryRun: number | nu
           to={photoTo}
           state={photoState}
           style={{
+            ...primaryButton,
             position: 'relative',
             overflow: 'hidden',
             height: 66,
             textDecoration: 'none',
-            borderRadius: 22,
-            border: `3px solid ${INK}`,
-            background: '#2F7D4A',
-            boxShadow: `0 6px 0 ${INK}`,
-            color: '#FFFFFF',
             fontFamily: "Prompt, 'Noto Sans SC'",
-            fontWeight: 900,
             fontSize: 22,
             display: 'flex',
             alignItems: 'center',
@@ -446,8 +439,9 @@ function RunCompleteView({ s, queryRun }: { s: RunSummary; queryRun: number | nu
               position: 'absolute',
               top: 0,
               bottom: 0,
+              left: 0,
               width: '40%',
-              background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent)',
+              background: `linear-gradient(105deg, transparent, ${creamA(0.5)}, transparent)`,
               animation: 'shine 2.6s ease-in-out infinite',
             }}
           />
@@ -466,28 +460,14 @@ function RunCompleteView({ s, queryRun }: { s: RunSummary; queryRun: number | nu
           {t('runcomplete_photo_with_pruk')}
         </Link>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
-          <Link to={R.Rewards} style={smallBtn('#E8C95A')}>
+          <Link to={R.Rewards} style={smallBtn(goldButton)}>
             {t('runcomplete_discount')}
           </Link>
-          <Link to={`${R.Leaderboard}?mode=${s.mode}`} style={smallBtn('#FFFDF8')}>
+          <Link to={`${R.Leaderboard}?mode=${s.mode}`} style={smallBtn(secondaryButton)}>
             {t('common_ranks')}
           </Link>
           {/* a <button> in the design too: border-box (56 px tall with its border) */}
-          <button
-            type="button"
-            onClick={onShare}
-            style={{
-              height: 56,
-              borderRadius: 18,
-              background: '#FFFDF8',
-              border: `3px solid ${INK}`,
-              boxShadow: `0 5px 0 ${INK}`,
-              color: GREEN,
-              fontFamily: "Prompt, 'Noto Sans SC'",
-              fontWeight: 900,
-              fontSize: 17,
-            }}
-          >
+          <button type="button" onClick={onShare} style={smallBtn(secondaryButton)}>
             {t('common_share')}
           </button>
         </div>
@@ -502,12 +482,10 @@ function RunCompleteView({ s, queryRun }: { s: RunSummary; queryRun: number | nu
             right: 16,
             bottom: 170,
             padding: '12px 16px',
+            ...goldPill,
             borderRadius: 20,
-            background: '#FFFDF8',
-            color: GREEN,
-            border: `3px solid ${INK}`,
-            boxShadow: `0 5px 0 ${INK}`,
-            fontWeight: 900,
+            color: INK,
+            fontWeight: 800,
             fontSize: 18,
             textAlign: 'center',
             animation: 'pop .4s cubic-bezier(.3,1.6,.5,1) both',

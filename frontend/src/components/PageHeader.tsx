@@ -4,16 +4,14 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Link, type To } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { HomeButton } from './HomeButton';
-
-const DARK = '#0E2419';
-const INK = '#1B3B2B';
+import { HomeButton, homeButtonStyle } from './HomeButton';
+import { cream } from '@/theme/themeA';
 
 /** the title style, for pages that keep their own row (e.g. a dropdown next to the title) */
-export const PAGE_TITLE: CSSProperties = { margin: 0, flex: 1, minWidth: 0, fontWeight: 900, fontSize: 26, lineHeight: '32px', overflowWrap: 'anywhere' };
+export const PAGE_TITLE: CSSProperties = { margin: 0, flex: 1, minWidth: 0, fontWeight: 800, fontSize: 26, lineHeight: '32px', color: cream, overflowWrap: 'anywhere' };
 export const PAGE_HEADER_ROW: CSSProperties = { display: 'flex', alignItems: 'center', gap: 12, minHeight: 48 };
 
-export const backButtonStyle: CSSProperties = { width: 48, height: 48, flexShrink: 0, borderRadius: 16, background: '#FFFDF8', border: `3px solid ${DARK}`, boxSizing: 'border-box', boxShadow: `0 4px 0 ${DARK}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: INK, padding: 0, cursor: 'pointer' };
+export const backButtonStyle: CSSProperties = { ...homeButtonStyle, padding: 0, cursor: 'pointer' };
 
 function Arrow() {
   return (

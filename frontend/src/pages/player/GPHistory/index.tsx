@@ -13,9 +13,10 @@ import { LANG_TAG, currentLang, fmtNum } from '@/i18n';
 import { routeForError } from '../Station/errors';
 import { bkkLongDate, loc, whenParts } from '../Rewards/format';
 import { BackButton, PAGE_HEADER_ROW, PAGE_TITLE } from '@/components/PageHeader';
+import { buttonGreen, cream, creamA, forest, forestGround, gold, goldDeep, goldRim, goldRimInner, listRow, mutedOnCream, saleRed, secondaryButton } from '@/theme/themeA';
 
-const INK = '#1B3B2B';
-const DARK = '#0E2419';
+const INK = forest;
+const ROW_H = 74;
 
 const TABS: [LedgerFilter, string][] = [
   ['all', 'gphistory_all'],
@@ -70,24 +71,27 @@ export default function GPHistory() {
   const errRoute = q.error ? routeForError(q.error) : null;
   if (errRoute && errRoute !== R.ErrOffline) return <Navigate to={errRoute} replace />;
 
-  const tabBtn = (on: boolean): CSSProperties => ({ flex: 1, height: 48, borderRadius: 16, border: `3px solid ${INK}`, background: on ? INK : '#FFFDF8', color: on ? '#F7F2E6' : INK, fontWeight: 900, fontSize: 17 });
+  const tabBtn = (on: boolean): CSSProperties => ({ flex: 1, height: 48, borderRadius: 16, border: `3px solid ${gold}`, boxShadow: `0 3px 0 ${goldDeep}`, boxSizing: 'border-box', background: on ? buttonGreen : cream, color: on ? cream : INK, fontFamily: 'inherit', fontWeight: 800, fontSize: 17 });
+  const moreBtn: CSSProperties = { ...secondaryButton, height: 52, fontFamily: 'inherit', fontSize: 17 };
 
   return (
-    <div lang={LANG_TAG[lang]} style={{ width: '100%', maxWidth: 480, margin: '0 auto', minHeight: '100dvh', boxSizing: 'border-box', background: '#F7F2E6', fontFamily: "Prompt, 'Noto Sans SC', sans-serif", color: INK, display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden', padding: '16px 16px 24px', gap: 14 }}>
+    <div lang={LANG_TAG[lang]} style={{ width: '100%', maxWidth: 480, margin: '0 auto', minHeight: '100dvh', boxSizing: 'border-box', ...forestGround, fontFamily: "Prompt, 'Noto Sans SC', sans-serif", color: cream, display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden', padding: '16px 16px 24px', gap: 14 }}>
       <div style={PAGE_HEADER_ROW}>
         <BackButton to={R.Rewards} />
         <h1 style={PAGE_TITLE}>{t('gphistory_title')}</h1>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', borderRadius: 24, background: INK, color: '#F7F2E6', border: `3px solid ${DARK}`, boxShadow: `0 5px 0 ${DARK}` }}>
-        <img src={IMG.coin} alt="" aria-hidden="true" style={{ width: 52, height: 52, objectFit: 'contain' }} />
-        <div style={{ flex: 1 }}>
-          <div style={{ fontWeight: 900, fontSize: 34, lineHeight: 1, color: '#E8C95A' }}>{head ? t('rewards_n_gp', { gp: fmtNum(head.gp_balance) }) : '–'}</div>
-          {head?.expires_at ? <div style={{ fontWeight: 700, fontSize: 15, lineHeight: '23.8px', color: '#CFE0D2' }}>{t('gphistory_expiry_d', { date: bkkLongDate(head.expires_at, lang) })}</div> : null}
+      <div style={goldRim(24)}>
+        <div style={{ ...goldRimInner(24), display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', background: cream, color: INK }}>
+          <img src={IMG.coin} alt="" aria-hidden="true" style={{ width: 52, height: 52, objectFit: 'contain' }} />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontWeight: 800, fontSize: 34, lineHeight: 1.2, fontVariantNumeric: 'tabular-nums' }}>{head ? t('rewards_n_gp', { gp: fmtNum(head.gp_balance) }) : '–'}</div>
+            <div style={{ minHeight: 24, fontWeight: 700, fontSize: 15, lineHeight: '23.8px', color: mutedOnCream }}>{head?.expires_at ? t('gphistory_expiry_d', { date: bkkLongDate(head.expires_at, lang) }) : null}</div>
+          </div>
         </div>
       </div>
 
-      <div role="tablist" style={{ display: 'flex', gap: 8 }}>
+      <div role="tablist" style={{ display: 'flex', gap: 8, paddingBottom: 3 }}>
         {TABS.map(([id, key]) => (
           <button key={id} type="button" role="tab" aria-selected={tab === id} aria-controls="gphistory-list" onClick={() => setTab(id)} style={tabBtn(tab === id)}>
             {t(key)}
@@ -95,20 +99,32 @@ export default function GPHistory() {
         ))}
       </div>
 
-      <div id="gphistory-list" role="list" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      {q.isPending && !q.error ? (
+        <span role="status" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>
+          {t('me_loading')}
+        </span>
+      ) : null}
+      <div id="gphistory-list" role="list" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {rows.map((r) => (
           <Row key={r.id} r={r} />
         ))}
-        {pages && rows.length === 0 ? <p style={{ margin: '12px 0', textAlign: 'center', fontWeight: 700, fontSize: 16, color: '#55685C' }}>{t('gphistory_empty')}</p> : null}
+        {q.isPending && !q.error ? (
+          <>
+            {[0, 1, 2, 3, 4].map((i) => (
+              <span key={i} aria-hidden="true" className="bcq-skeleton" style={{ display: 'block', height: ROW_H, borderRadius: 20, background: creamA(0.6) }} />
+            ))}
+          </>
+        ) : null}
+        {pages && rows.length === 0 ? <p style={{ margin: '12px 0', textAlign: 'center', fontWeight: 700, fontSize: 16, lineHeight: 1.6, color: cream }}>{t('gphistory_empty')}</p> : null}
       </div>
 
       {q.hasNextPage ? (
-        <button type="button" disabled={q.isFetchingNextPage} onClick={() => q.fetchNextPage()} style={{ height: 52, borderRadius: 18, border: `3px solid ${INK}`, boxShadow: `0 4px 0 ${INK}`, background: '#FFFDF8', color: INK, fontWeight: 900, fontSize: 17 }}>
+        <button type="button" disabled={q.isFetchingNextPage} onClick={() => q.fetchNextPage()} style={moreBtn}>
           {t('gphistory_load_more')}
         </button>
       ) : null}
       {q.error && !pages ? (
-        <button type="button" onClick={() => q.refetch()} style={{ height: 52, borderRadius: 18, border: `3px solid ${INK}`, boxShadow: `0 4px 0 ${INK}`, background: '#FFFDF8', color: INK, fontWeight: 900, fontSize: 17 }}>
+        <button type="button" onClick={() => q.refetch()} style={moreBtn}>
           {t('common_try_again')}
         </button>
       ) : null}
@@ -122,13 +138,14 @@ function Row({ r }: { r: LedgerItem }) {
   const w = whenParts(r.created_at, lang);
   const when = w.today ? t('rewards_today_at', { time: w.time }) : t('rewards_date_at', { date: w.date, time: w.time });
   const delta = `${r.delta > 0 ? '+' : '−'}${fmtNum(Math.abs(r.delta))}`;
+  const gain = r.delta > 0;
   return (
-    <div role="listitem" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderRadius: 18, background: '#FFFDF8', border: `3px solid ${INK}` }}>
+    <div role="listitem" style={{ ...listRow, minHeight: ROW_H, display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px' }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontWeight: 900, fontSize: 17, lineHeight: 1.2, overflowWrap: 'anywhere' }}>{rowLabel(r, t, lang)}</div>
-        <div style={{ fontWeight: 700, fontSize: 14, lineHeight: '22.1px', color: '#55685C' }}>{when}</div>
+        <div style={{ fontWeight: 800, fontSize: 17, lineHeight: 1.3, overflowWrap: 'anywhere' }}>{rowLabel(r, t, lang)}</div>
+        <div style={{ fontWeight: 700, fontSize: 14, lineHeight: '22.1px', color: mutedOnCream }}>{when}</div>
       </div>
-      <span style={{ fontWeight: 900, fontSize: 20, color: r.delta > 0 ? '#2F7D4A' : '#C8553D' }}>{delta}</span>
+      <span style={{ fontWeight: 800, fontSize: 20, fontVariantNumeric: 'tabular-nums', color: gain ? buttonGreen : saleRed }}>{delta}</span>
     </div>
   );
 }

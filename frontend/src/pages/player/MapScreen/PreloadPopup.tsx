@@ -9,19 +9,19 @@ import { IMG } from '@/assets/manifest';
 import { GameImage } from '@/components/GameImage';
 import { LANG_TAG, currentLang } from '@/i18n';
 import { promptInstall, useInstallState } from '@/offline/installPrompt';
+import { buttonGreen, cream, forest, forestA, gold, goldRim, goldRimInner, lime, lineOnCream, mutedOnCream, primaryButton, secondaryButton } from '@/theme/themeA';
 import { mb, startPreload, usePreloadProgress, type PartId, type PartState, type PreloadProgress } from '@/offline/preload';
 
 const FONT = "Prompt, 'Noto Sans SC', sans-serif";
-const DARK = '#0E2419';
 const PARTS: { id: PartId; label: string }[] = [
   { id: 'cards', label: 'preload_cards' },
   { id: 'games', label: 'preload_games' },
   { id: '3d', label: 'preload_3d' },
 ];
 const STATE: Record<PartState, { key: string; bg: string; mark: string }> = {
-  done: { key: 'preload_done', bg: '#6FBF73', mark: '✓' },
-  loading: { key: 'preload_loading', bg: '#E8C95A', mark: '…' },
-  waiting: { key: 'preload_waiting', bg: '#E2DACB', mark: '' },
+  done: { key: 'preload_done', bg: lime, mark: '✓' },
+  loading: { key: 'preload_loading', bg: gold, mark: '…' },
+  waiting: { key: 'preload_waiting', bg: lineOnCream, mark: '' },
 };
 const CLOSE_AFTER_MS = 700;
 
@@ -62,61 +62,65 @@ export function PreloadPopup({ onClose, frozen }: { onClose: () => void; /** fix
       aria-modal="true"
       aria-labelledby="preload-title"
       lang={LANG_TAG[currentLang()]}
-      style={{ position: 'fixed', inset: 0, zIndex: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, boxSizing: 'border-box', background: 'rgba(14, 36, 25, 0.6)', fontFamily: FONT }}
+      style={{ position: 'fixed', inset: 0, zIndex: 60, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, boxSizing: 'border-box', background: forestA(0.6), fontFamily: FONT }}
     >
       <div
         ref={boxRef}
         tabIndex={-1}
-        style={{ outline: 'none', position: 'relative', overflow: 'hidden', width: '100%', maxWidth: 400, maxHeight: '100%', overflowY: 'auto', boxSizing: 'border-box', padding: '18px 16px 16px', borderRadius: 28, background: '#1B3B2B', color: '#F7F2E6', border: `3px solid ${DARK}`, boxShadow: `0 8px 0 ${DARK}`, display: 'flex', flexDirection: 'column', gap: 12, animation: 'pop .4s cubic-bezier(.3,1.6,.5,1) both' }}
+        style={{ ...goldRim(28), outline: 'none', position: 'relative', width: '100%', maxWidth: 400, maxHeight: '100%', display: 'flex', animation: 'pop .4s cubic-bezier(.3,1.6,.5,1) both' }}
       >
-        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10 }}>
-          <GameImage src={IMG.mascot_pruk} alt="" style={{ height: 76, objectFit: 'contain', flexShrink: 0, animation: 'bob 2.4s ease-in-out infinite' }} />
-          <h2 id="preload-title" style={{ margin: 0, fontWeight: 900, fontSize: 26, lineHeight: 1.15, textShadow: `0 3px 0 ${DARK}` }}>
-            {t('preload_title')}
-          </h2>
-        </div>
-        <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={t('preload_title')} style={{ position: 'relative', height: 32, borderRadius: 999, background: DARK, border: `3px solid ${DARK}`, overflow: 'hidden' }}>
-          <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${pct}%`, borderRadius: 999, background: 'linear-gradient(90deg, #6FBF73, #E8C95A)', transition: 'width .3s' }} />
-          <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 16, color: '#FFFDF8', textShadow: `0 2px 0 ${DARK}` }}>
-            {p.estBytes > 0 ? t('preload_size_n', { done: mb(p.bytes), total: mb(p.estBytes) }) : `${pct}%`}
-          </span>
-        </div>
-        <div role="list" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {PARTS.map((part) => {
-            const st = STATE[p.parts[part.id]];
-            return (
-              <div key={part.id} role="listitem" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 12px', borderRadius: 16, background: '#FFFDF8', color: '#1B3B2B', border: `3px solid ${DARK}`, fontWeight: 800, fontSize: 17 }}>
-                <span aria-hidden="true" style={{ width: 28, height: 28, flexShrink: 0, borderRadius: '50%', background: st.bg, border: `2px solid ${DARK}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 16 }}>
-                  {st.mark}
-                </span>
-                <span style={{ flex: 1, minWidth: 0 }}>{t(part.label)}</span>
-                <span style={{ fontSize: 16, color: '#55685C', whiteSpace: 'nowrap' }}>{t(st.key)}</span>
-              </div>
-            );
-          })}
-        </div>
-        <p style={{ margin: 0, textAlign: 'center', fontWeight: 700, fontSize: 16, color: '#CFE0D2' }}>{t('preload_why')}</p>
-        {showInstall ? (
-          <button type="button" onClick={() => void onInstall()} style={{ minHeight: 52, borderRadius: 18, border: `3px solid ${DARK}`, background: '#FFFDF8', color: '#1B3B2B', fontFamily: FONT, fontWeight: 900, fontSize: 18 }}>
-            {t('preload_install')}
+        <div style={{ ...goldRimInner(28), flex: 1, minWidth: 0, overflowY: 'auto', boxSizing: 'border-box', padding: '18px 16px 16px', background: cream, color: forest, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10 }}>
+            <GameImage src={IMG.mascot_pruk} alt="" style={{ height: 76, objectFit: 'contain', flexShrink: 0, animation: 'bob 2.4s ease-in-out infinite' }} />
+            <h2 id="preload-title" style={{ margin: 0, fontWeight: 800, fontSize: 26, lineHeight: 1.3 }}>
+              {t('preload_title')}
+            </h2>
+          </div>
+          <div>
+            <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={t('preload_title')} style={{ height: 18, borderRadius: 999, background: lineOnCream, overflow: 'hidden', position: 'relative' }}>
+              <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${pct}%`, borderRadius: 999, background: `linear-gradient(90deg, ${buttonGreen}, ${gold})`, transition: 'width .3s' }} />
+            </div>
+            <div style={{ marginTop: 6, textAlign: 'center', fontWeight: 800, fontSize: 16, lineHeight: 1.6, color: mutedOnCream, fontVariantNumeric: 'tabular-nums' }}>
+              {p.estBytes > 0 ? t('preload_size_n', { done: mb(p.bytes), total: mb(p.estBytes) }) : `${pct}%`}
+            </div>
+          </div>
+          <div role="list" style={{ display: 'flex', flexDirection: 'column' }}>
+            {PARTS.map((part, idx) => {
+              const st = STATE[p.parts[part.id]];
+              return (
+                <div key={part.id} role="listitem" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 4px', borderTop: idx === 0 ? 0 : `2px solid ${lineOnCream}`, color: forest, fontWeight: 800, fontSize: 17, lineHeight: 1.6 }}>
+                  <span aria-hidden="true" style={{ width: 28, height: 28, flexShrink: 0, borderRadius: '50%', background: st.bg, color: forest, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 16 }}>
+                    {st.mark}
+                  </span>
+                  <span style={{ flex: 1, minWidth: 0 }}>{t(part.label)}</span>
+                  <span style={{ fontSize: 16, color: mutedOnCream, whiteSpace: 'nowrap' }}>{t(st.key)}</span>
+                </div>
+              );
+            })}
+          </div>
+          <p style={{ margin: 0, textAlign: 'center', fontWeight: 700, fontSize: 16, lineHeight: 1.6, color: mutedOnCream }}>{t('preload_why')}</p>
+          {showInstall ? (
+            <button type="button" onClick={() => void onInstall()} style={{ ...secondaryButton, height: 'auto', minHeight: 52, fontFamily: FONT, fontSize: 18, cursor: 'pointer' }}>
+              {t('preload_install')}
+            </button>
+          ) : null}
+          {iosHint ? (
+            <p role="status" style={{ margin: 0, textAlign: 'center', fontWeight: 800, fontSize: 16, lineHeight: 1.6, color: forest }}>
+              {t('preload_ios_hint')}
+            </p>
+          ) : null}
+          <button
+            type="button"
+            onClick={onClose}
+            style={
+              p.finished
+                ? { ...primaryButton, height: 'auto', minHeight: 60, fontFamily: FONT, fontSize: 20, cursor: 'pointer' }
+                : { minHeight: 60, border: 0, background: 'transparent', color: mutedOnCream, fontFamily: FONT, fontWeight: 800, fontSize: 16, textDecoration: 'underline', cursor: 'pointer' }
+            }
+          >
+            {t(p.finished ? 'preload_go' : 'preload_later')}
           </button>
-        ) : null}
-        {iosHint ? (
-          <p role="status" style={{ margin: 0, textAlign: 'center', fontWeight: 800, fontSize: 16, color: '#FFFDF8' }}>
-            {t('preload_ios_hint')}
-          </p>
-        ) : null}
-        <button
-          type="button"
-          onClick={onClose}
-          style={
-            p.finished
-              ? { minHeight: 56, borderRadius: 20, border: `3px solid ${DARK}`, boxShadow: `0 5px 0 ${DARK}`, background: '#2F7D4A', color: '#FFFFFF', fontFamily: FONT, fontWeight: 900, fontSize: 20 }
-              : { minHeight: 48, border: 0, background: 'transparent', color: '#CFE0D2', fontFamily: FONT, fontWeight: 800, fontSize: 16, textDecoration: 'underline' }
-          }
-        >
-          {t(p.finished ? 'preload_go' : 'preload_later')}
-        </button>
+        </div>
       </div>
     </div>,
     document.body,

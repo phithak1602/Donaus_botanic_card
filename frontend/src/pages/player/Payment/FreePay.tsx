@@ -9,9 +9,11 @@ import { currentLang, fmtDate, LANG_TAG } from "@/i18n";
 import { isApiError } from "@/api/client";
 import { createOrder, useMe } from "@/api/onboarding";
 import { usePublicSettings } from "@/api/settings";
+import { buttonGreen, cream, errorTone, forest, forestGround, goldPill, goldRim, goldRimInner, mutedOnCream } from "@/theme/themeA";
 import { MainButton, PageHeader, StepBar, purchaseErrorKey } from "@/components/PurchaseUi";
 
-const INK = "#1B3B2B";
+const INK = forest;
+const PANEL_R = 26;
 
 const MODE_LABEL: Record<Mode, string> = {
   easy: "payment_mode_easy",
@@ -82,9 +84,9 @@ export default function FreePay({ kind, mode, seats, groupName }: FreePayProps) 
         margin: "0 auto",
         minHeight: "100dvh",
         boxSizing: "border-box",
-        background: "#F7F2E6",
+        ...forestGround,
         fontFamily: "Prompt, 'Noto Sans SC', sans-serif",
-        color: INK,
+        color: cream,
         display: "flex",
         flexDirection: "column",
         padding: "20px 20px 26px",
@@ -96,30 +98,22 @@ export default function FreePay({ kind, mode, seats, groupName }: FreePayProps) 
       <PageHeader back={R.Register} backLabel={t("common_back_2")} title={t("payment_free_title")} />
       <StepBar step={3} label={t("payment_step_3_of_3")} />
 
-      <p
-        style={{
-          margin: "8px 0 0",
-          textAlign: "center",
-          fontWeight: 900,
-          fontSize: 40,
-          lineHeight: 1.6,
-          color: "#FFFDF8",
-          textShadow: `0 3px 0 ${INK}, 3px 0 0 ${INK}, -3px 0 0 ${INK}, 0 -3px 0 ${INK}, 2px 2px 0 ${INK}, -2px -2px 0 ${INK}, 2px -2px 0 ${INK}, -2px 2px 0 ${INK}, 0 7px 0 #0E2419`,
-        }}
-      >
-        {t("mode_free")}
-      </p>
+      <div style={goldRim(PANEL_R)}>
+        <div style={{ ...goldRimInner(PANEL_R), background: cream, color: INK, display: "flex", flexDirection: "column", gap: 10, padding: "16px 16px" }}>
+          <p style={{ margin: 0, textAlign: "center", fontWeight: 900, fontSize: 40, lineHeight: 1.6, color: INK }}>{t("mode_free")}</p>
 
-      <div style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: 8 }}>
-        <span style={{ background: INK, color: "#F7F2E6", borderRadius: 999, padding: "4px 14px", fontWeight: 800, fontSize: 16, lineHeight: 1.6 }}>{t(MODE_LABEL[mode])}</span>
-        <span style={{ background: "#BFE3B4", border: `2px solid ${INK}`, borderRadius: 999, padding: "2px 12px", fontWeight: 800, fontSize: 16, lineHeight: 1.6 }}>{kindLabel}</span>
+          <div style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: 8 }}>
+            <span style={{ background: buttonGreen, color: cream, borderRadius: 999, padding: "5px 17px", fontWeight: 800, fontSize: 16, lineHeight: 1.6 }}>{t(MODE_LABEL[mode])}</span>
+            <span style={{ ...goldPill, borderRadius: 999, padding: "2px 14px", fontWeight: 800, fontSize: 16, lineHeight: 1.6 }}>{kindLabel}</span>
+          </div>
+
+          <p data-testid="day-pass" style={{ margin: 0, textAlign: "center", fontWeight: 900, fontSize: 22, lineHeight: 1.6, fontVariantNumeric: "tabular-nums" }}>
+            {t("payment_day_pass_d", { date: passDate })}
+          </p>
+          <p style={{ margin: 0, textAlign: "center", fontWeight: 700, fontSize: 17, lineHeight: 1.6, color: mutedOnCream }}>{t("mode_day_pass_note_free")}</p>
+          <p style={{ margin: 0, textAlign: "center", fontWeight: 700, fontSize: 16, lineHeight: 1.6, color: mutedOnCream }}>{t("payment_free_note")}</p>
+        </div>
       </div>
-
-      <p data-testid="day-pass" style={{ margin: 0, textAlign: "center", fontWeight: 900, fontSize: 22, lineHeight: 1.6, fontVariantNumeric: "tabular-nums" }}>
-        {t("payment_day_pass_d", { date: passDate })}
-      </p>
-      <p style={{ margin: 0, textAlign: "center", fontWeight: 700, fontSize: 17, lineHeight: 1.6, color: "#3F5747" }}>{t("mode_day_pass_note_free")}</p>
-      <p style={{ margin: 0, textAlign: "center", fontWeight: 700, fontSize: 16, lineHeight: 1.6, color: "#55685C" }}>{t("payment_free_note")}</p>
 
       <MainButton onClick={start} busy={busy}>
         {t("payment_free_start")}
@@ -136,7 +130,7 @@ export default function FreePay({ kind, mode, seats, groupName }: FreePayProps) 
           fontWeight: 800,
           fontSize: 16,
           lineHeight: 1.6,
-          color: "#C8553D",
+          color: errorTone,
         }}
       >
         {msg ? t(msg, hours ? { open: hours.open, close: hours.close } : {}) : null}

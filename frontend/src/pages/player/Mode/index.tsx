@@ -17,6 +17,8 @@ import { usePublicSettings } from '@/api/settings';
 import { useMe } from '@/api/onboarding';
 import { DemoSlot } from '@/demo';
 import { PAGE_TITLE } from '@/components/PageHeader';
+import { StepBar } from '@/components/PurchaseUi';
+import { buttonGreen, cream, errorTone, forest, forestGround, gold, goldDeep, goldPill, lime, lineOnCream, primaryButton } from '@/theme/themeA';
 
 const FONT = "Prompt, 'Noto Sans SC', sans-serif";
 const BTN_FONT = "Prompt, 'Noto Sans SC'"; // as in the design's buttons
@@ -117,12 +119,10 @@ export default function Mode() {
     width: 62,
     height: 62,
     borderRadius: 20,
-    border: '3px solid #1B3B2B',
-    background: '#FFFDF8',
-    boxShadow: '0 5px 0 #1B3B2B',
+    ...goldPill,
     fontSize: 34,
     fontWeight: 800,
-    color: '#1B3B2B',
+    color: forest,
     lineHeight: 1,
   };
 
@@ -137,9 +137,9 @@ export default function Mode() {
         margin: '0 auto',
         minHeight: '100dvh',
         boxSizing: 'border-box',
-        background: '#F7F2E6',
+        ...forestGround,
         fontFamily: FONT,
-        color: '#1B3B2B',
+        color: cream,
         display: 'flex',
         flexDirection: 'column',
         padding: '20px 20px 26px',
@@ -188,14 +188,11 @@ export default function Mode() {
             width: 48,
             height: 48,
             borderRadius: 16,
-            background: '#FFFDF8',
-            border: '3px solid #1B3B2B',
-            boxSizing: 'border-box',
-            boxShadow: '0 4px 0 #1B3B2B',
+            ...goldPill,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: '#1B3B2B',
+            color: forest,
           }}
         >
           <svg
@@ -213,38 +210,12 @@ export default function Mode() {
         </Link>
         <h1 style={PAGE_TITLE}>{t('mode_choose_mode')}</h1>
       </div>
-      <div
-        role="img"
-        aria-label={t('mode_step_1_of_3')}
-        style={{ position: 'relative', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6 }}
-      >
-        <span
-          style={{
-            position: 'relative',
-            overflow: 'hidden',
-            height: 12,
-            borderRadius: 999,
-            background: '#2F7D4A',
-            border: '2px solid #1B3B2B',
-          }}
-        >
-          <span
-            style={{
-              position: 'absolute',
-              top: 0,
-              bottom: 0,
-              width: '40%',
-              background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.7), transparent)',
-              animation: 'shine 2s ease-in-out infinite',
-            }}
-          />
-        </span>
-        <span style={{ height: 12, borderRadius: 999, background: '#E2DACB', border: '2px solid #CFC6B4' }} />
-        <span style={{ height: 12, borderRadius: 999, background: '#E2DACB', border: '2px solid #CFC6B4' }} />
+      <div style={{ position: 'relative' }}>
+        <StepBar step={1} label={t('mode_step_1_of_3')} />
       </div>
       <p
         data-testid="mode-day-pass"
-        style={{ position: 'relative', margin: 0, fontWeight: 700, fontSize: 16, lineHeight: 1.6, textAlign: 'center', color: '#1B3B2B', visibility: s ? 'visible' : 'hidden' }}
+        style={{ position: 'relative', margin: 0, ...goldPill, borderRadius: 18, padding: '6px 14px', fontWeight: 700, fontSize: 16, lineHeight: 1.6, textAlign: 'center', color: forest, visibility: s ? 'visible' : 'hidden' }}
       >
         {t(free ? 'mode_day_pass_note_free' : 'mode_day_pass_note')}
       </p>
@@ -265,16 +236,16 @@ export default function Mode() {
               style={{
                 height: 156,
                 borderRadius: 22,
-                border: '3px solid #1B3B2B',
-                background: on ? '#1B3B2B' : '#FFFDF8',
-                boxShadow: '0 6px 0 #1B3B2B',
+                ...goldPill,
+                background: on ? buttonGreen : cream,
+                boxShadow: `${on ? `0 0 0 3px ${cream}, ` : ''}0 6px 0 ${on ? forest : goldDeep}`,
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: 6,
                 fontFamily: BTN_FONT,
-                color: on ? '#F7F2E6' : '#1B3B2B',
+                color: on ? cream : forest,
                 animation: on ? 'pulse 1.8s ease-in-out infinite' : 'none',
               }}
             >
@@ -283,8 +254,7 @@ export default function Mode() {
                 style={{
                   fontSize: 24,
                   letterSpacing: 1,
-                  color: '#E8C95A',
-                  textShadow: '0 2px 0 #1B3B2B',
+                  color: on ? gold : goldDeep,
                   animation: on ? 'twinkle__Mode 1.2s ease-in-out infinite' : 'none',
                 }}
               >
@@ -298,7 +268,8 @@ export default function Mode() {
                   whiteSpace: 'nowrap',
                   borderRadius: 999,
                   padding: '2px 10px',
-                  background: on ? '#C9A227' : '#ECE6D8',
+                  background: on ? gold : lineOnCream,
+                  color: forest,
                 }}
               >
                 ATK {atk != null ? num.format(atk) : '–'}
@@ -324,16 +295,16 @@ export default function Mode() {
               style={{
                 height: 136,
                 borderRadius: 22,
-                border: '3px solid #1B3B2B',
-                background: on ? '#BFE3B4' : '#FFFDF8',
-                boxShadow: '0 6px 0 #1B3B2B',
+                ...goldPill,
+                background: on ? lime : cream,
+                boxShadow: `${on ? `0 0 0 3px ${cream}, ` : ''}0 6px 0 ${on ? forest : goldDeep}`,
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: 4,
                 fontFamily: BTN_FONT,
-                color: '#1B3B2B',
+                color: forest,
               }}
             >
               <span
@@ -341,7 +312,7 @@ export default function Mode() {
                   width: 50,
                   height: 50,
                   borderRadius: '50%',
-                  background: on ? '#FFFDF8' : '#E4EFE3',
+                  background: on ? cream : lineOnCream,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -353,7 +324,7 @@ export default function Mode() {
                   height="30"
                   viewBox="0 0 24 24"
                   fill="none"
-                  stroke="#1B3B2B"
+                  stroke="currentColor"
                   strokeWidth="2.4"
                   strokeLinecap="round"
                   aria-hidden="true"
@@ -362,7 +333,7 @@ export default function Mode() {
                 </svg>
               </span>
               <span style={{ fontWeight: 900, fontSize: 21 }}>{t(it.key)}</span>
-              <span style={{ fontWeight: 700, fontSize: 15 }}>
+              <span style={{ fontWeight: 700, fontSize: 15, fontVariantNumeric: 'tabular-nums' }}>
                 {free ? t('mode_free') : p == null ? '' : t(it.id === 'solo' ? 'mode_price' : 'mode_price_person', { price: num.format(p) })}
               </span>
             </button>
@@ -440,7 +411,7 @@ export default function Mode() {
             aria-hidden="true"
             style={{ width: 40, height: 40, objectFit: 'contain' }}
           />
-          <span style={{ fontWeight: 900, fontSize: 40 }}>{total}</span>
+          <span style={{ fontWeight: 900, fontSize: 40, fontVariantNumeric: 'tabular-nums' }}>{total}</span>
         </div>
         <button
           type="button"
@@ -452,16 +423,12 @@ export default function Mode() {
             display: 'flex',
             justifyContent: 'center',
             alignItems: 'center',
+            ...primaryButton,
             height: 68,
             borderRadius: 22,
-            background: '#2F7D4A',
-            border: '3px solid #1B3B2B',
-            boxShadow: '0 7px 0 #1B3B2B',
-            color: '#FFFFFF',
             fontFamily: FONT,
             fontWeight: 900,
             fontSize: 26,
-            textShadow: '0 2px 0 #1B5A33',
             animation: 'pulse 1.6s ease-in-out infinite',
             boxSizing: 'content-box',
             padding: 0,
@@ -473,6 +440,7 @@ export default function Mode() {
               position: 'absolute',
               top: 0,
               bottom: 0,
+              left: 0,
               width: '40%',
               background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent)',
               animation: 'shine 2.6s ease-in-out infinite',
@@ -482,11 +450,11 @@ export default function Mode() {
         </button>
       </div>
       {settings.isError ? (
-        <p role="alert" style={{ position: 'relative', margin: 0, minHeight: 38, alignSelf: 'center', textAlign: 'center', fontWeight: 800, fontSize: 16, color: '#C8553D' }}>
+        <p role="alert" style={{ position: 'relative', margin: 0, minHeight: 38, alignSelf: 'center', textAlign: 'center', fontWeight: 800, fontSize: 16, color: errorTone }}>
           {t('statusscreen_something_went_wrong')}
         </p>
       ) : signedOut ? (
-        <Link to={R.Login} style={{ position: 'relative', alignSelf: 'center', minHeight: 48, display: 'flex', alignItems: 'center', fontWeight: 800, fontSize: 17, color: '#1B3B2B', textDecoration: 'underline' }}>
+        <Link to={R.Login} style={{ position: 'relative', alignSelf: 'center', minHeight: 48, display: 'flex', alignItems: 'center', fontWeight: 800, fontSize: 17, color: cream, textDecoration: 'underline' }}>
           {t('main_have_an_account_sign_in')}
         </Link>
       ) : (

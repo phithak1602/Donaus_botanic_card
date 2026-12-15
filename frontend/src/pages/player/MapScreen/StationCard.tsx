@@ -14,9 +14,10 @@ import { P } from '@/app/paths';
 import { fmtNum } from '@/i18n';
 import { contentFor } from '../Station/stationContent';
 import { pickText } from './mapGeo';
+import { buttonGreen, cream, forest, forestA, gold, goldDeep, lime, lineOnCream, mutedOnCream, saleRed } from '@/theme/themeA';
 import { canOpen, roundDistance, type MapStation } from './stations';
 
-const INK = '#1B3B2B';
+const INK = forest;
 
 export interface StationCardProps {
   s: MapStation;
@@ -41,13 +42,13 @@ export function StationCard({ s, lang, distance, bearing, onClose, arrived = fal
   const house = v ? pickText(v.name, lang) : '';
   const dist = distance != null ? roundDistance(distance) : null;
   const badge = s.closed
-    ? { key: 'mapscreen_badge_closed', bg: '#E2DACB', fg: '#55685C' }
+    ? { key: 'mapscreen_badge_closed', bg: lineOnCream, fg: mutedOnCream }
     : s.state === 'perfect'
-      ? { key: 'mapscreen_badge_perfect', bg: '#E8C95A', fg: INK }
+      ? { key: 'mapscreen_badge_perfect', bg: gold, fg: INK }
       : s.state === 'passed'
-        ? { key: 'mapscreen_badge_played', bg: '#2F7D4A', fg: '#FFFFFF' }
+        ? { key: 'mapscreen_badge_played', bg: buttonGreen, fg: cream }
         : s.state === 'ready'
-          ? { key: 'mapscreen_badge_ready', bg: '#BFE3B4', fg: INK }
+          ? { key: 'mapscreen_badge_ready', bg: lime, fg: INK }
           : null;
   const open = canOpen(s);
   const line: CSSProperties = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
@@ -69,14 +70,14 @@ export function StationCard({ s, lang, distance, bearing, onClose, arrived = fal
       aria-label={t('mapscreen_station_n', { n: s.id })}
       data-testid="station-card"
       data-station={s.id}
-      style={{ position: 'relative', outline: 'none', background: '#FFFDF8', border: `3px solid ${INK}`, boxShadow: `0 5px 0 ${INK}, 0 12px 28px rgba(14, 36, 25, 0.35)`, borderRadius: 24, padding: 12, display: 'flex', flexDirection: 'column', gap: 10, animation: 'pop .35s cubic-bezier(.3,1.6,.5,1) both' }}
+      style={{ position: 'relative', outline: 'none', background: cream, border: `3px solid ${gold}`, boxShadow: `0 4px 0 ${goldDeep}, 0 12px 28px ${forestA(0.35)}`, borderRadius: 24, padding: 12, display: 'flex', flexDirection: 'column', gap: 10, animation: 'pop .35s cubic-bezier(.3,1.6,.5,1) both' }}
     >
       <button
         type="button"
         onClick={onClose}
         aria-label={t('common_close')}
         data-sfx="close"
-        style={{ position: 'absolute', right: -10, top: -12, width: 44, height: 44, padding: 0, borderRadius: '50%', border: `3px solid ${INK}`, background: '#C8553D', boxShadow: `0 3px 0 ${INK}`, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1 }}
+        style={{ position: 'absolute', right: -10, top: -12, width: 44, height: 44, padding: 0, borderRadius: '50%', border: `3px solid ${cream}`, background: saleRed, boxShadow: `0 3px 0 ${forest}`, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1 }}
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" aria-hidden="true">
           <path d="M6 6l12 12M18 6L6 18" />
@@ -95,16 +96,16 @@ export function StationCard({ s, lang, distance, bearing, onClose, arrived = fal
           </div>
           {house ? <div style={{ ...two, fontWeight: 800, fontSize: 16, lineHeight: 1.25 }}>{t('mapscreen_house', { name: house })}</div> : null}
           {plant ? (
-            <div style={{ minWidth: 0, display: 'flex', alignItems: 'flex-start', gap: 5, fontWeight: 700, fontSize: 16, lineHeight: 1.25, color: '#55685C' }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="#BFE3B4" stroke="#2F7D4A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }}>
+            <div style={{ minWidth: 0, display: 'flex', alignItems: 'flex-start', gap: 5, fontWeight: 700, fontSize: 16, lineHeight: 1.25, color: mutedOnCream }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill={lime} stroke={buttonGreen} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }}>
                 <path d="M12 21v-9M12 12c-3 0-7-2-7-7 4 0 7 2 7 7zM12 12c3 0 7-2 7-7-4 0-7 2-7 7z" />
               </svg>
               <span style={two}>{t('mapscreen_station_plant', { name: plant })}</span>
             </div>
           ) : null}
           {game ? (
-            <div style={{ minWidth: 0, display: 'flex', alignItems: 'flex-start', gap: 5, fontWeight: 700, fontSize: 16, lineHeight: 1.25, color: '#55685C' }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="#F7E6B8" stroke="#B8902A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }}>
+            <div style={{ minWidth: 0, display: 'flex', alignItems: 'flex-start', gap: 5, fontWeight: 700, fontSize: 16, lineHeight: 1.25, color: mutedOnCream }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill={gold} stroke={goldDeep} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }}>
                 <path d="M6 8h12a4 4 0 0 1 4 4v1a4 4 0 0 1-7 2.6L14 14h-4l-1 1.6A4 4 0 0 1 2 13v-1a4 4 0 0 1 4-4zM7 11v3M5.5 12.5h3M16 11.5h.01M18 13.5h.01" />
               </svg>
               <span style={two}>{t('mapscreen_station_game', { name: game })}</span>
@@ -117,7 +118,7 @@ export function StationCard({ s, lang, distance, bearing, onClose, arrived = fal
               <span
                 role="img"
                 aria-label={t('mapscreen_direction_aria', { n: s.id })}
-                style={{ width: 40, height: 40, borderRadius: '50%', background: '#E8C95A', border: `3px solid ${INK}`, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                style={{ width: 40, height: 40, borderRadius: '50%', background: gold, border: `3px solid ${INK}`, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               >
                 <svg width="22" height="22" viewBox="0 0 24 24" style={{ transform: `rotate(${Math.round(bearing)}deg)`, transition: 'transform .4s' }} aria-hidden="true">
                   <path d="M12 2l7 18-7-4-7 4z" fill={INK} />
@@ -128,33 +129,33 @@ export function StationCard({ s, lang, distance, bearing, onClose, arrived = fal
               </span>
             </>
           ) : (
-            <span style={{ fontWeight: 700, fontSize: 16, lineHeight: 1.15, color: '#55685C', textAlign: 'center' }}>{t('mapscreen_turn_on_location')}</span>
+            <span style={{ fontWeight: 700, fontSize: 16, lineHeight: 1.15, color: mutedOnCream, textAlign: 'center' }}>{t('mapscreen_turn_on_location')}</span>
           )}
         </div>
       </div>
 
       {arrived ? (
-        <p role="status" data-testid="station-arrived" style={{ margin: 0, fontWeight: 800, fontSize: 17, lineHeight: 1.6, color: '#2F7D4A' }}>
+        <p role="status" data-testid="station-arrived" style={{ margin: 0, fontWeight: 800, fontSize: 17, lineHeight: 1.6, color: buttonGreen }}>
           {t('mapscreen_arrived', { n: s.id })}
         </p>
       ) : null}
       <div style={{ display: 'flex', gap: 8 }}>
         {open ? (
           <>
-            <Link to={P.station(s.id)} style={{ ...BTN, flex: 1, background: '#2F7D4A', color: '#FFFFFF', fontSize: 18 }}>
+            <Link to={P.station(s.id)} style={{ ...BTN, ...GREEN, flex: 1, fontSize: 18 }}>
               <span style={line}>{t('mapscreen_open_station')}</span>
             </Link>
             {/* already checked in: scanning again is the second button, an icon (the two labels did not fit side by side) */}
-            <Link to={P.scanAt(s.id)} aria-label={t('mapscreen_scan_here')} title={t('mapscreen_scan_here')} style={{ ...BTN, width: 50, flexShrink: 0, padding: 0, background: '#FFFDF8' }}>
+            <Link to={P.scanAt(s.id)} aria-label={t('mapscreen_scan_here')} title={t('mapscreen_scan_here')} style={{ ...BTN, width: 50, flexShrink: 0, padding: 0, background: cream }}>
               <ScanIcon color={INK} />
             </Link>
           </>
         ) : (
           <Link
             to={P.scanAt(s.id)}
-            style={{ ...BTN, position: 'relative', overflow: 'hidden', flex: 1, background: '#2F7D4A', color: '#FFFFFF', fontSize: 18 }}
+            style={{ ...BTN, ...GREEN, position: 'relative', overflow: 'hidden', flex: 1, fontSize: 18 }}
           >
-            <ScanIcon color="#FFFFFF" />
+            <ScanIcon color={cream} />
             <span style={line}>{t('mapscreen_scan_here')}</span>
           </Link>
         )}
@@ -165,7 +166,7 @@ export function StationCard({ s, lang, distance, bearing, onClose, arrived = fal
             disabled={mockBusy}
             aria-label={`จำลองสแกนจุด ${s.id}`}
             data-testid="mock-scan"
-            style={{ flexShrink: 0, minHeight: 50, padding: '0 8px', borderRadius: 16, border: '2px dashed #2F7D4A', background: '#EEF6EA', color: INK, fontFamily: "Prompt, 'Noto Sans SC', sans-serif", fontWeight: 800, fontSize: 16, cursor: 'pointer', whiteSpace: 'nowrap', opacity: mockBusy ? 0.7 : 1 }}
+            style={{ flexShrink: 0, minHeight: 50, padding: '0 8px', borderRadius: 16, border: `2px dashed ${buttonGreen}`, background: cream, color: INK, fontFamily: "Prompt, 'Noto Sans SC', sans-serif", fontWeight: 800, fontSize: 16, cursor: 'pointer', whiteSpace: 'nowrap', opacity: mockBusy ? 0.7 : 1 }}
           >
             จำลอง
           </button>
@@ -175,7 +176,8 @@ export function StationCard({ s, lang, distance, bearing, onClose, arrived = fal
   );
 }
 
-const BTN: CSSProperties = { minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 50, padding: '0 12px', borderRadius: 16, border: `3px solid ${INK}`, boxShadow: `0 4px 0 ${INK}`, boxSizing: 'border-box', color: INK, fontWeight: 900, whiteSpace: 'nowrap' };
+const BTN: CSSProperties = { minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 50, padding: '0 12px', borderRadius: 16, border: `3px solid ${gold}`, boxShadow: `0 4px 0 ${goldDeep}`, boxSizing: 'border-box', color: INK, fontWeight: 900, whiteSpace: 'nowrap' };
+const GREEN: CSSProperties = { background: buttonGreen, color: cream, boxShadow: `0 4px 0 ${forest}` };
 
 function ScanIcon({ color }: { color: string }) {
   return (
@@ -191,11 +193,11 @@ function StationThumb({ art, icon }: { art: string | null; icon: { icon: ImageNa
   const [broken, setBroken] = useState(false);
   const box: CSSProperties = { width: 'clamp(54px, 17vw, 66px)', height: 'clamp(54px, 17vw, 66px)', flexShrink: 0, borderRadius: 14, border: `3px solid ${INK}`, boxSizing: 'border-box' };
   if (art && !broken) {
-    return <GameImage src={cardArt(art)} alt="" onError={() => setBroken(true)} style={{ ...box, objectFit: 'cover', background: '#DCE8D6' }} />;
+    return <GameImage src={cardArt(art)} alt="" onError={() => setBroken(true)} style={{ ...box, objectFit: 'cover', background: lineOnCream }} />;
   }
   return (
-    <span aria-hidden="true" style={{ ...box, display: 'flex', alignItems: 'center', justifyContent: 'center', background: icon?.tint ?? '#DCE8D6', overflow: 'hidden' }}>
-      <GameImage src={icon ? IMG[icon.icon] : IMG.placeholder_card_art} alt="" style={{ width: '78%', height: '78%', objectFit: 'contain', filter: 'drop-shadow(0 2px 0 rgba(27, 59, 43, 0.25))' }} />
+    <span aria-hidden="true" style={{ ...box, display: 'flex', alignItems: 'center', justifyContent: 'center', background: icon?.tint ?? lineOnCream, overflow: 'hidden' }}>
+      <GameImage src={icon ? IMG[icon.icon] : IMG.placeholder_card_art} alt="" style={{ width: '78%', height: '78%', objectFit: 'contain', filter: `drop-shadow(0 2px 0 ${forestA(0.25)})` }} />
     </span>
   );
 }

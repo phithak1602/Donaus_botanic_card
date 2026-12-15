@@ -12,8 +12,9 @@ import { useSign } from '@/api/walk';
 import { PlantCard, SpinCard } from '@/components/PlantCard';
 import { GameImage } from '@/components/GameImage';
 import { routeForError } from '../Station/errors';
+import { backButtonStyle } from '@/components/PageHeader';
+import { cream, creamA, forest, forestGround, gold, goldA, goldDeep, goldPill, primaryButton, secondaryButton } from '@/theme/themeA';
 
-const DARK = '#0E2419';
 const ff = "Prompt, 'Noto Sans SC', sans-serif";
 
 /** the design's "sign 7/25" counter: optional until the contract has it (see report) */
@@ -25,9 +26,9 @@ const root: React.CSSProperties = {
   margin: '0 auto',
   minHeight: '100dvh',
   boxSizing: 'border-box',
-  background: '#1B3B2B',
+  ...forestGround,
   fontFamily: ff,
-  color: '#F7F2E6',
+  color: cream,
   display: 'flex',
   flexDirection: 'column',
   position: 'relative',
@@ -78,33 +79,20 @@ function SignPage({ plantId }: { plantId: number }) {
           height: 760,
           margin: '-380px 0 0 -380px',
           borderRadius: '50%',
-          background: 'repeating-conic-gradient(rgba(232, 201, 90, 0.4) 0 8deg, rgba(232, 201, 90, 0) 8deg 20deg)',
+          background: `repeating-conic-gradient(${goldA(0.4)} 0 8deg, ${goldA(0)} 8deg 20deg)`,
           WebkitMaskImage: 'radial-gradient(circle, #000 10%, transparent 58%)',
           maskImage: 'radial-gradient(circle, #000 10%, transparent 58%)',
           animation: 'spin 22s linear infinite',
         }}
       />
-      {twinkle({ left: 40, top: 120 }, 22, '#E8C95A', '0s')}
-      {twinkle({ right: 60, top: 200 }, 18, '#FFFDF8', '.6s')}
-      {twinkle({ right: 30, top: 440 }, 20, '#E8C95A', '1s')}
+      {twinkle({ left: 40, top: 120 }, 22, gold, '0s')}
+      {twinkle({ right: 60, top: 200 }, 18, cream, '.6s')}
+      {twinkle({ right: 30, top: 440 }, 20, gold, '1s')}
       <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10 }}>
         <Link
           to={R.MapScreen}
           aria-label={t('common_back')}
-          style={{
-            width: 50,
-            height: 50,
-            flexShrink: 0,
-            borderRadius: 16,
-            background: '#FFFDF8',
-            border: `3px solid ${DARK}`,
-            boxSizing: 'border-box',
-            boxShadow: `0 4px 0 ${DARK}`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#1B3B2B',
-          }}
+          style={backButtonStyle}
         >
           <svg
             width="24"
@@ -122,14 +110,15 @@ function SignPage({ plantId }: { plantId: number }) {
         {v?.signs_scanned != null && v.signs_total ? (
           <span
             style={{
+              ...goldPill,
               marginLeft: 'auto',
               height: 40,
               padding: '0 14px',
               borderRadius: 999,
-              background: 'rgba(247, 242, 230, 0.14)',
+              color: forest,
               display: 'inline-flex',
               alignItems: 'center',
-              fontWeight: 900,
+              fontWeight: 800,
               fontSize: 16,
             }}
           >
@@ -143,12 +132,19 @@ function SignPage({ plantId }: { plantId: number }) {
           <h1
             style={{
               margin: 0,
-              fontWeight: 900,
+              alignSelf: 'center',
+              maxWidth: '100%',
+              boxSizing: 'border-box',
+              padding: '6px 28px',
+              borderRadius: 28,
+              background: forest,
+              border: `3px solid ${gold}`,
+              boxShadow: `0 4px 0 ${goldDeep}`,
+              fontWeight: 800,
               fontSize: 40,
-              lineHeight: 1.1,
+              lineHeight: 1.3,
               textAlign: 'center',
-              color: '#E8C95A',
-              textShadow: `0 3px 0 ${DARK}, 3px 0 0 ${DARK}, -3px 0 0 ${DARK}, 0 -3px 0 ${DARK}, 0 6px 0 #000`,
+              color: gold,
               animation: 'pop .6s cubic-bezier(.3,1.6,.5,1) both',
             }}
           >
@@ -199,14 +195,12 @@ function SignPage({ plantId }: { plantId: number }) {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 8,
+                  ...goldPill,
                   height: 54,
                   padding: '0 16px 0 8px',
                   borderRadius: 999,
-                  background: '#FFFDF8',
-                  color: '#1B3B2B',
-                  border: `3px solid ${DARK}`,
-                  boxShadow: `0 5px 0 ${DARK}`,
-                  fontWeight: 900,
+                  color: forest,
+                  fontWeight: 800,
                   fontSize: 24,
                 }}
               >
@@ -220,14 +214,14 @@ function SignPage({ plantId }: { plantId: number }) {
             ) : null}
             <span
               style={{
+                ...goldPill,
                 display: 'inline-flex',
                 alignItems: 'center',
-                height: 54,
+                minHeight: 54,
                 padding: '0 16px',
                 borderRadius: 999,
-                background: 'rgba(247, 242, 230, 0.14)',
-                border: `3px solid ${DARK}`,
-                fontWeight: 900,
+                color: forest,
+                fontWeight: 800,
                 fontSize: 16,
                 lineHeight: 1.2,
                 textAlign: 'center',
@@ -243,16 +237,11 @@ function SignPage({ plantId }: { plantId: number }) {
           onClick={() => q.refetch()}
           style={{
             alignSelf: 'center',
+            ...secondaryButton,
             marginTop: 120,
             height: 56,
             padding: '0 24px',
-            borderRadius: 18,
-            border: `3px solid ${DARK}`,
-            boxShadow: `0 4px 0 ${DARK}`,
-            background: '#FFFDF8',
-            color: '#1B3B2B',
             fontFamily: ff,
-            fontWeight: 900,
             fontSize: 18,
           }}
         >
@@ -269,15 +258,9 @@ function SignPage({ plantId }: { plantId: number }) {
           display: 'flex',
           justifyContent: 'center',
           alignItems: 'center',
+          ...primaryButton,
           height: 68,
-          borderRadius: 22,
-          background: '#2F7D4A',
-          border: `3px solid ${DARK}`,
-          boxShadow: `0 7px 0 ${DARK}`,
-          color: '#FFFFFF',
-          fontWeight: 900,
           fontSize: 26,
-          textShadow: '0 2px 0 #1B5A33',
           textDecoration: 'none',
           animation: 'pulse 1.6s ease-in-out infinite',
         }}
@@ -288,8 +271,9 @@ function SignPage({ plantId }: { plantId: number }) {
             position: 'absolute',
             top: 0,
             bottom: 0,
+            left: 0,
             width: '40%',
-            background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent)',
+            background: `linear-gradient(105deg, transparent, ${creamA(0.5)}, transparent)`,
             animation: 'shine 2.6s ease-in-out infinite',
           }}
         />

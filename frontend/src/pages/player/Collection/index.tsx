@@ -16,8 +16,9 @@ import { PAGE_HEADER_ROW, PAGE_TITLE } from '@/components/PageHeader';
 import { routeForError } from '../Station/errors';
 import { PlantCard } from '@/components/PlantCard';
 import { plantCardProps } from '../CardDetail/cardProps';
+import { buttonGreen, cream, creamA, forest, forestGround, gold, goldA, goldDeep, goldPill, lime, lineOnCream, mutedOnCream, secondaryButton } from '@/theme/themeA';
 
-const INK = '#1B3B2B';
+const INK = forest;
 const ff = "Prompt, 'Noto Sans SC'";
 
 type TabId = 'hero' | 'explore' | 'know' | 'heritage' | 'secret';
@@ -41,6 +42,9 @@ const TABS: TabId[] = ['hero', 'explore', 'know', 'heritage', 'secret'];
 /** cards per row (owner, 2026-12-10, mockup A): 3 bigger cards with the plant's name and ATK under each */
 const COLS = 3;
 const GAP_X = 10;
+const CARD_RATIO = 1.4;
+const TAB_BORDER = 6;
+const TAB_GAP = 6;
 
 export default function Collection() {
   const { t } = useTranslation();
@@ -75,8 +79,8 @@ export default function Collection() {
     if (!el) return;
     const check = () => {
       const tabs = [...el.querySelectorAll<HTMLElement>('[role=tab]')];
-      const need = tabs.reduce((w, b) => w + Math.max(...[...b.children].map((c) => (c as HTMLElement).scrollWidth)) + 6, 0) + 2 * (tabs.length - 1);
-      const rows = need > el.clientWidth - 6 ? 2 : 1;
+      const need = tabs.reduce((w, b) => w + Math.max(...[...b.children].map((c) => (c as HTMLElement).scrollWidth)) + 6 + TAB_BORDER, 0) + TAB_GAP * (tabs.length - 1);
+      const rows = need > el.clientWidth ? 2 : 1;
       setTabRows((old) => (old === rows ? old : rows));
     };
     check();
@@ -113,9 +117,9 @@ export default function Collection() {
         margin: '0 auto',
         minHeight: '100dvh',
         boxSizing: 'border-box',
-        background: '#F7F2E6',
+        ...forestGround,
         fontFamily: "Prompt, 'Noto Sans SC', sans-serif",
-        color: INK,
+        color: cream,
         display: 'flex',
         flexDirection: 'column',
       }}
@@ -131,7 +135,7 @@ export default function Collection() {
             aria-haspopup="listbox"
             aria-expanded={seasonOpen}
             onClick={() => setSeasonOpen((o) => !o)}
-            style={{ flexShrink: 0, height: 44, padding: '0 12px', borderRadius: 999, border: `3px solid ${INK}`, background: '#FFFDF8', boxShadow: `0 3px 0 ${INK}`, color: INK, fontFamily: ff, fontWeight: 800, fontSize: 16, whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            style={{ ...goldPill, flexShrink: 0, height: 48, padding: '0 14px', borderRadius: 999, color: INK, fontFamily: ff, fontWeight: 800, fontSize: 16, whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}
           >
             {seasonName}
             <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true">
@@ -142,7 +146,7 @@ export default function Collection() {
             <ul
               role="listbox"
               aria-label={t('collection_season_n', { n: '' }).trim()}
-              style={{ position: 'absolute', zIndex: 5, right: 0, top: 54, margin: 0, padding: 6, listStyle: 'none', background: '#FFFDF8', border: `3px solid ${INK}`, borderRadius: 16, boxShadow: `0 4px 0 ${INK}`, minWidth: 160 }}
+              style={{ ...goldPill, position: 'absolute', zIndex: 5, right: 0, top: 54, margin: 0, padding: 6, listStyle: 'none', borderRadius: 16, minWidth: 160 }}
             >
               {picker.map(({ id: n, name }) => (
                 <li key={n} role="option" aria-selected={n === current}>
@@ -152,7 +156,7 @@ export default function Collection() {
                       setSeason(n);
                       setSeasonOpen(false);
                     }}
-                    style={{ boxSizing: 'border-box', width: '100%', minHeight: 48, padding: '0 12px', border: 'none', borderRadius: 10, background: n === current ? '#F6EDCF' : 'transparent', color: INK, fontFamily: ff, fontWeight: 800, fontSize: 16, textAlign: 'left' }}
+                    style={{ boxSizing: 'border-box', width: '100%', minHeight: 48, padding: '0 12px', border: 'none', borderRadius: 10, background: n === current ? lineOnCream : 'transparent', boxShadow: n === current ? `inset 5px 0 0 ${buttonGreen}` : 'none', color: INK, fontFamily: ff, fontWeight: 800, fontSize: 16, textAlign: 'left', cursor: 'pointer' }}
                   >
                     {n === current ? seasonName : name}
                   </button>
@@ -165,16 +169,16 @@ export default function Collection() {
         <div
           role="group"
           aria-label={t('collection_collected')}
-          style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', borderRadius: 20, background: INK, color: '#F7F2E6', border: '3px solid #0E2419', boxShadow: '0 4px 0 #0E2419' }}
+          style={{ ...goldPill, display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', borderRadius: 20, color: INK }}
         >
           <span style={{ fontWeight: 800, fontSize: 16, whiteSpace: 'nowrap' }}>{t('collection_collected')}</span>
-          <span aria-hidden="true" style={{ flex: 1, minWidth: 30, height: 12, borderRadius: 999, background: 'rgba(247, 242, 230, 0.2)', overflow: 'hidden' }}>
-            <span style={{ display: 'block', height: '100%', width: `${species.length ? Math.max(4, (owned / species.length) * 100) : 0}%`, borderRadius: 999, background: 'linear-gradient(90deg, #BFE3B4, #E8C95A)', transition: 'width .6s ease-out' }} />
+          <span aria-hidden="true" style={{ flex: 1, minWidth: 30, height: 12, borderRadius: 999, background: lineOnCream, overflow: 'hidden' }}>
+            <span style={{ display: 'block', height: '100%', width: `${species.length ? Math.max(4, (owned / species.length) * 100) : 0}%`, borderRadius: 999, background: `linear-gradient(90deg, ${lime}, ${buttonGreen})`, transition: 'width .6s ease-out' }} />
           </span>
-          <span style={{ fontWeight: 900, fontSize: 20, color: '#E8C95A', whiteSpace: 'nowrap' }}>{data ? t('collection_species_of', { n: fmtNum(owned), total: fmtNum(species.length) }) : '–'}</span>
+          <span style={{ fontWeight: 800, fontSize: 20, color: INK, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{data ? t('collection_species_of', { n: fmtNum(owned), total: fmtNum(species.length) }) : '–'}</span>
         </div>
 
-        <div ref={tabsRef} role="tablist" aria-label={t('collection_card_type')} style={{ display: tabRows === 1 ? 'flex' : 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2, padding: 3, borderRadius: 18, background: '#E6DFCF', border: `3px solid ${INK}` }}>
+        <div ref={tabsRef} role="tablist" aria-label={t('collection_card_type')} style={{ display: tabRows === 1 ? 'flex' : 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: TAB_GAP, paddingBottom: 3 }}>
           {TABS.map((id) => {
             const on = tab === id;
             const list = cards.filter(IN_TAB[id]);
@@ -189,10 +193,10 @@ export default function Collection() {
                 aria-selected={on}
                 aria-label={`${name} ${count}`}
                 onClick={() => setTab(id)}
-                style={{ flex: '1 1 0', minWidth: tabRows === 1 ? 'max-content' : 0, minHeight: 52, padding: '4px 3px', border: 'none', borderRadius: 13, background: on ? INK : 'transparent', boxShadow: on ? '0 3px 0 #0E2419' : 'none', color: on ? '#E8C95A' : INK, fontFamily: ff, fontWeight: 800, fontSize: 16, lineHeight: 1.15, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+                style={{ flex: '1 1 0', minWidth: tabRows === 1 ? 'max-content' : 0, minHeight: 56, padding: '4px 3px', border: `3px solid ${gold}`, boxSizing: 'border-box', borderRadius: 14, background: on ? buttonGreen : cream, boxShadow: on ? `0 3px 0 ${goldDeep}, inset 0 -4px 0 ${gold}` : `0 3px 0 ${goldDeep}`, color: on ? cream : INK, fontFamily: ff, fontWeight: 800, fontSize: 16, lineHeight: 1.15, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
               >
                 <span>{name}</span>
-                <span style={{ fontWeight: 900, color: on ? '#F7F2E6' : '#55685C' }}>{count}</span>
+                <span style={{ fontWeight: 800, color: on ? cream : mutedOnCream }}>{count}</span>
               </button>
             );
           })}
@@ -203,7 +207,7 @@ export default function Collection() {
         ref={gridRef}
         role="tabpanel"
         style={{
-          padding: '4px 16px 0',
+          padding: '4px 16px 32px',
           display: 'grid',
           gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))`,
           gap: `14px ${GAP_X}px`,
@@ -214,21 +218,20 @@ export default function Collection() {
         {shown.map((c, i) => (
           <Tile key={c.template_id} c={c} i={i} w={cardW} />
         ))}
+        {!data && !q.error ? [0, 1, 2, 3, 4, 5].map((i) => <TileSkeleton key={i} w={cardW} />) : null}
         {q.error && !data ? (
           <button
             type="button"
             onClick={() => q.refetch()}
             style={{
+              ...secondaryButton,
               gridColumn: '1 / -1',
               marginTop: 40,
               height: 56,
-              borderRadius: 18,
-              border: `3px solid ${INK}`,
-              boxShadow: `0 4px 0 ${INK}`,
-              background: '#FFFDF8',
-              color: INK,
-              fontWeight: 900,
+              width: '100%',
+              fontFamily: ff,
               fontSize: 18,
+              cursor: 'pointer',
             }}
           >
             {t('common_try_again')}
@@ -244,10 +247,10 @@ export default function Collection() {
 function Tile({ c, i, w }: { c: Card; i: number; w: number }) {
   const { t } = useTranslation();
   const enter = `rise__Collection .5s ease-out ${(i * 0.06).toFixed(2)}s both`;
-  const box: CSSProperties = { position: 'relative', width: w, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, color: INK, textDecoration: 'none', animation: enter };
-  const card: CSSProperties = { borderRadius: Math.round(w * 0.053), boxShadow: `0 3px 0 ${INK}` };
+  const box: CSSProperties = { position: 'relative', width: w, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, color: cream, textDecoration: 'none', animation: enter };
+  const card: CSSProperties = { borderRadius: Math.round(w * 0.053), boxShadow: `0 3px 0 ${goldDeep}` };
   const label = (text: string, fs: number, fg: string) => (
-    <span style={{ maxWidth: '100%', fontWeight: 900, fontSize: fs, lineHeight: 1.3, color: fg, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{text}</span>
+    <span style={{ maxWidth: '100%', fontWeight: 800, fontSize: fs, lineHeight: 1.3, color: fg, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{text}</span>
   );
 
   if (!c.owned || c.id == null) {
@@ -262,15 +265,15 @@ function Tile({ c, i, w }: { c: Card; i: number; w: number }) {
         <span style={{ position: 'relative', display: 'block' }}>
           <PlantCard cardName={name} tier="common" side="cover" width={w} effects={false} style={{ ...card, filter: 'grayscale(.85) brightness(.8)', opacity: 0.7 }} />
           <span aria-hidden="true" style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <span style={{ width: 36, height: 36, borderRadius: '50%', background: 'rgba(255, 253, 248, 0.92)', border: `2px solid ${INK}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="#CFC6B4" stroke="#55685C" strokeWidth="2.2" aria-hidden="true" style={{ animation: `wobble 3s ease-in-out ${(i * 0.3).toFixed(1)}s infinite` }}>
+            <span style={{ width: 36, height: 36, borderRadius: '50%', background: creamA(0.92), border: `2px solid ${INK}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill={lineOnCream} stroke={mutedOnCream} strokeWidth="2.2" aria-hidden="true" style={{ animation: `wobble 3s ease-in-out ${(i * 0.3).toFixed(1)}s infinite` }}>
                 <rect x="5" y="11" width="14" height="10" rx="2" />
                 <path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" />
               </svg>
             </span>
           </span>
         </span>
-        {label(name, 16, '#55685C')}
+        {label(name, 16, creamA(0.8))}
       </div>
     );
   }
@@ -279,8 +282,18 @@ function Tile({ c, i, w }: { c: Card; i: number; w: number }) {
   return (
     <Link to={P.card(c.id)} aria-label={hasAtk ? `${c.cardName} ATK ${fmtNum(c.atk!)}` : c.cardName} style={box}>
       <PlantCard {...plantCardProps(c)} width={w} effects={false} style={card} />
-      {label(c.cardName, 16, INK)}
-      {hasAtk ? label(`ATK ${fmtNum(c.atk!)}`, 16, '#B23A1F') : null}
+      {label(c.cardName, 16, cream)}
+      {hasAtk ? label(`ATK ${fmtNum(c.atk!)}`, 16, gold) : null}
     </Link>
+  );
+}
+
+function TileSkeleton({ w }: { w: number }) {
+  return (
+    <div aria-hidden="true" style={{ width: w, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+      <span className="bcq-skeleton" style={{ display: 'block', width: w, height: Math.round(w * CARD_RATIO), borderRadius: Math.round(w * 0.053), background: creamA(0.6) }} />
+      <span className="bcq-skeleton" style={{ display: 'block', width: '70%', height: 21, borderRadius: 8, background: creamA(0.6) }} />
+      <span className="bcq-skeleton" style={{ display: 'block', width: '45%', height: 21, borderRadius: 8, background: goldA(0.6) }} />
+    </div>
   );
 }

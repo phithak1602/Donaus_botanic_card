@@ -14,7 +14,7 @@ import { P } from '@/app/paths';
 import { fmtNum } from '@/i18n';
 import { contentFor } from '../Station/stationContent';
 import { pickText } from './mapGeo';
-import { buttonGreen, cream, forest, gold, goldDeep, lineOnCream, mutedOnCream, saleRed } from '@/theme/themeA';
+import { buttonGreen, cream, forest, gold, goldDeep, lime, lineOnCream, mutedOnCream, saleRed } from '@/theme/themeA';
 import { canOpen, roundDistance, type MapStation } from './stations';
 
 const INK = forest;
@@ -48,7 +48,7 @@ export function StationCard({ s, lang, distance, bearing, onClose, arrived = fal
       : s.state === 'passed'
         ? { key: 'mapscreen_badge_played', bg: buttonGreen, fg: cream }
         : s.state === 'ready'
-          ? { key: 'mapscreen_badge_ready', bg: '#BFE3B4', fg: INK }
+          ? { key: 'mapscreen_badge_ready', bg: lime, fg: INK }
           : null;
   const open = canOpen(s);
   const line: CSSProperties = { minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
@@ -97,7 +97,7 @@ export function StationCard({ s, lang, distance, bearing, onClose, arrived = fal
           {house ? <div style={{ ...two, fontWeight: 800, fontSize: 16, lineHeight: 1.25 }}>{t('mapscreen_house', { name: house })}</div> : null}
           {plant ? (
             <div style={{ minWidth: 0, display: 'flex', alignItems: 'flex-start', gap: 5, fontWeight: 700, fontSize: 16, lineHeight: 1.25, color: mutedOnCream }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="#BFE3B4" stroke="#2F7D4A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill={lime} stroke={buttonGreen} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }}>
                 <path d="M12 21v-9M12 12c-3 0-7-2-7-7 4 0 7 2 7 7zM12 12c3 0 7-2 7-7-4 0-7 2-7 7z" />
               </svg>
               <span style={two}>{t('mapscreen_station_plant', { name: plant })}</span>
@@ -105,7 +105,7 @@ export function StationCard({ s, lang, distance, bearing, onClose, arrived = fal
           ) : null}
           {game ? (
             <div style={{ minWidth: 0, display: 'flex', alignItems: 'flex-start', gap: 5, fontWeight: 700, fontSize: 16, lineHeight: 1.25, color: mutedOnCream }}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="#F7E6B8" stroke="#B8902A" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill={gold} stroke={goldDeep} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }}>
                 <path d="M6 8h12a4 4 0 0 1 4 4v1a4 4 0 0 1-7 2.6L14 14h-4l-1 1.6A4 4 0 0 1 2 13v-1a4 4 0 0 1 4-4zM7 11v3M5.5 12.5h3M16 11.5h.01M18 13.5h.01" />
               </svg>
               <span style={two}>{t('mapscreen_station_game', { name: game })}</span>
@@ -166,7 +166,7 @@ export function StationCard({ s, lang, distance, bearing, onClose, arrived = fal
             disabled={mockBusy}
             aria-label={`จำลองสแกนจุด ${s.id}`}
             data-testid="mock-scan"
-            style={{ flexShrink: 0, minHeight: 50, padding: '0 8px', borderRadius: 16, border: '2px dashed #2F7D4A', background: '#EEF6EA', color: INK, fontFamily: "Prompt, 'Noto Sans SC', sans-serif", fontWeight: 800, fontSize: 16, cursor: 'pointer', whiteSpace: 'nowrap', opacity: mockBusy ? 0.7 : 1 }}
+            style={{ flexShrink: 0, minHeight: 50, padding: '0 8px', borderRadius: 16, border: `2px dashed ${buttonGreen}`, background: cream, color: INK, fontFamily: "Prompt, 'Noto Sans SC', sans-serif", fontWeight: 800, fontSize: 16, cursor: 'pointer', whiteSpace: 'nowrap', opacity: mockBusy ? 0.7 : 1 }}
           >
             จำลอง
           </button>
@@ -193,10 +193,10 @@ function StationThumb({ art, icon }: { art: string | null; icon: { icon: ImageNa
   const [broken, setBroken] = useState(false);
   const box: CSSProperties = { width: 'clamp(54px, 17vw, 66px)', height: 'clamp(54px, 17vw, 66px)', flexShrink: 0, borderRadius: 14, border: `3px solid ${INK}`, boxSizing: 'border-box' };
   if (art && !broken) {
-    return <GameImage src={cardArt(art)} alt="" onError={() => setBroken(true)} style={{ ...box, objectFit: 'cover', background: '#DCE8D6' }} />;
+    return <GameImage src={cardArt(art)} alt="" onError={() => setBroken(true)} style={{ ...box, objectFit: 'cover', background: lineOnCream }} />;
   }
   return (
-    <span aria-hidden="true" style={{ ...box, display: 'flex', alignItems: 'center', justifyContent: 'center', background: icon?.tint ?? '#DCE8D6', overflow: 'hidden' }}>
+    <span aria-hidden="true" style={{ ...box, display: 'flex', alignItems: 'center', justifyContent: 'center', background: icon?.tint ?? lineOnCream, overflow: 'hidden' }}>
       <GameImage src={icon ? IMG[icon.icon] : IMG.placeholder_card_art} alt="" style={{ width: '78%', height: '78%', objectFit: 'contain', filter: 'drop-shadow(0 2px 0 rgba(27, 59, 43, 0.25))' }} />
     </span>
   );

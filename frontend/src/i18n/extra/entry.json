@@ -45,5 +45,10 @@
   "profile_transfer_expired": ["QR หมดอายุแล้ว", "This QR has expired", "二维码已过期"],
   "profile_transfer_new": ["สร้าง QR ใหม่", "Make a new QR", "生成新二维码"],
   "profile_transfer_qr_alt": ["QR สำหรับย้ายไปเครื่องใหม่", "QR code to move to a new phone", "转移到新手机的二维码"],
-  "login_transfer_failed": ["QR ย้ายเครื่องหมดอายุหรือถูกใช้แล้ว ขอ QR ใหม่จากเครื่องเดิม หรือเข้าสู่ระบบด้วยเบอร์โทร", "That QR has expired or was used already. Get a new one on the old phone, or sign in with your number.", "该二维码已过期或已被使用。请在旧手机上重新生成，或用手机号登录。"]
+  "login_transfer_failed": ["QR ย้ายเครื่องหมดอายุหรือถูกใช้แล้ว ขอ QR ใหม่จากเครื่องเดิม หรือเข้าสู่ระบบด้วยเบอร์โทร", "That QR has expired or was used already. Get a new one on the old phone, or sign in with your number.", "该二维码已过期或已被使用。请在旧手机上重新生成，或用手机号登录。"],
+  "main_playing_as": ["เล่นในชื่อ {{name}}", "Playing as {{name}}", "当前玩家：{{name}}"],
+  "register_signed_in_title": ["ยืนยันผู้เล่น", "Confirm player", "确认玩家"],
+  "register_signed_in_as": ["เล่นในชื่อ", "Playing as", "当前玩家"],
+  "register_signed_in_hint": ["การ์ดและแต้ม GP เก็บอยู่ในบัญชีนี้", "Your cards and GP stay in this account", "卡牌和 GP 保存在此账号中"],
+  "register_use_other_account": ["ใช้บัญชีอื่น", "Use another account", "使用其他账号"]
 }

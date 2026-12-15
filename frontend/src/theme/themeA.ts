@@ -11,6 +11,7 @@ export const purple = "#C77CFF";
 export const mutedOnCream = "#3D5A48";
 export const lineOnCream = "#EADFB8";
 export const saleRed = "#B42318";
+export const errorTone = "#E8A08F";
 
 export const goldRimGradient = "linear-gradient(160deg, #FFE68A, #D9A520 45%, #FFE68A 70%, #B8891A)";
 export const goldGlow = "0 0 24px rgba(251,210,74,0.45)";
@@ -100,6 +101,8 @@ export const inputField: CSSProperties = {
   color: forest,
   border: `2px solid ${goldDeep}`,
   padding: "0 14px",
+  fontSize: 16,
+  fontFamily: "inherit",
   fontWeight: 500,
   boxSizing: "border-box",
 };

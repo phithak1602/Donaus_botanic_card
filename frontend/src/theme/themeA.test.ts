@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cream, creamA, forest, forestA, gold, goldA, goldRim, goldRimInner, iconTile, leaf, lime, listRow, purple, withAlpha } from "./themeA";
+import { cream, creamA, dangerButton, forest, forestA, gold, goldA, goldRim, goldRimInner, iconTile, inputField, inputFocusOutline, leaf, lime, listRow, primaryButton, purple, secondaryButton, withAlpha } from "./themeA";
 
 describe("themeA helpers", () => {
   it("inner radius is outer minus 4 and never negative", () => {
@@ -26,7 +26,24 @@ describe("themeA helpers", () => {
     expect(iconTile(lime).color).toBe(forest);
   });
 
-  it("listRow keeps the 3px gold border", () => {
-    expect(listRow.border).toBe("3px solid #FBD24A");
+  it("listRow border uses the gold constant", () => {
+    expect(listRow.border).toBe(`3px solid ${gold}`);
+  });
+
+  it("inputField is touch sized and at least 16px", () => {
+    expect(Number(inputField.minHeight)).toBeGreaterThanOrEqual(52);
+    expect(inputField.fontSize).toBe(16);
+  });
+
+  it("inputFocusOutline uses outline only, no border keys", () => {
+    expect(inputFocusOutline.outline).toBeDefined();
+    expect(Object.keys(inputFocusOutline).filter((k) => k.startsWith("border"))).toEqual([]);
+  });
+
+  it("all buttons share height and radius", () => {
+    expect(secondaryButton.height).toBe(primaryButton.height);
+    expect(secondaryButton.borderRadius).toBe(primaryButton.borderRadius);
+    expect(dangerButton.height).toBe(primaryButton.height);
+    expect(dangerButton.borderRadius).toBe(primaryButton.borderRadius);
   });
 });

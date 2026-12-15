@@ -7,7 +7,7 @@ import { IMG, mascotSrc, type MascotId } from '@/assets/manifest';
 import { GameImage } from './GameImage';
 import { currentLang } from '@/i18n';
 import { LANG_TAG } from '@/i18n';
-import { cream, creamA, forestGround, gold, goldRim, goldRimInner, lime, primaryButton, secondaryButton } from '@/theme/themeA';
+import { cream, creamA, errorTone, forestGround, gold, goldRim, goldRimInner, lime, primaryButton, secondaryButton } from '@/theme/themeA';
 
 export type StatusIcon = 'qr' | 'replay' | 'clock' | 'wifi' | 'closed' | 'card';
 export type StatusTone = 'warn' | 'err' | 'info';
@@ -20,7 +20,7 @@ const ICON_IMG: Record<StatusIcon, string> = {
   closed: IMG.st_closed,
   card: IMG.st_card,
 };
-const TONES: Record<StatusTone, string> = { warn: gold, err: '#E8A08F', info: lime };
+const TONES: Record<StatusTone, string> = { warn: gold, err: errorTone, info: lime };
 
 let rays = '';
 for (let i = 0; i < 18; i++) {

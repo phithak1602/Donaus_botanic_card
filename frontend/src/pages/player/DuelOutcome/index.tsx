@@ -3,7 +3,7 @@
 // (navigation state); after a reload GET /me/duels/:id redraws the same page. A win against a person pays GP
 // (+duel_win_gp up to duel_daily_cap a day, the server decides); bots never pay; a loss never costs a card.
 // "ดวลอีก" starts the same kind of match again (same bot level / random queue / friend room).
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { playSound } from '@/games/_shared/sound';
@@ -18,7 +18,47 @@ import { DUEL_FAKE } from '@/api/duelSocket';
 import { GameImage } from '@/components/GameImage';
 import type { DuelOutcomeState } from '../DuelMatch';
 import { FROM_MATCH_POLL_MS, outcomeRedirect } from './redirect';
-import { FONT, INK, Rays, Shine, cardName, fmt, pageStyle } from '../DuelMatch/ui';
+import { FONT, Shine, cardName, fmt } from '../DuelMatch/ui';
+import { buttonGreen, cream, creamA, forest, forestGround, gold, goldA, goldDeep, goldPill, goldRim, goldRimInner, leaf, lime, listRow, mutedOnCream, primaryButton, purple, saleRed, secondaryButton } from '@/theme/themeA';
+
+const page = (padding: string, gap: number, extra?: CSSProperties): CSSProperties => ({
+  width: '100%',
+  maxWidth: 480,
+  margin: '0 auto',
+  minHeight: '100dvh',
+  boxSizing: 'border-box',
+  ...forestGround,
+  fontFamily: FONT,
+  color: cream,
+  display: 'flex',
+  flexDirection: 'column',
+  position: 'relative',
+  overflow: 'hidden',
+  padding,
+  gap,
+  ...extra,
+});
+
+function Rays({ top, alpha }: { top: number; alpha: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      style={{
+        position: 'absolute',
+        left: '50%',
+        top,
+        width: 760,
+        height: 760,
+        margin: '-380px 0 0 -380px',
+        borderRadius: '50%',
+        background: `repeating-conic-gradient(${goldA(alpha)} 0 8deg, ${goldA(0)} 8deg 20deg)`,
+        WebkitMaskImage: 'radial-gradient(circle, #000 10%, transparent 58%)',
+        maskImage: 'radial-gradient(circle, #000 10%, transparent 58%)',
+        animation: 'spin 22s linear infinite',
+      }}
+    />
+  );
+}
 
 interface Model {
   result: DuelOutcome | 'abandoned';
@@ -61,7 +101,9 @@ function fromDetail(d: DuelMatchDetail): Model {
   };
 }
 
-const CONFETTI_COLORS = ['#E8C95A', '#C8553D', '#5FA8D3', '#E8B4C8', '#BFE3B4', '#FFFDF8', '#8B5FBF'];
+const RESULT_GROUND: CSSProperties = { background: `radial-gradient(120% 60% at 50% 100%, ${leaf} 0%, ${forest} 70%)` };
+
+const CONFETTI_COLORS = [gold, leaf, purple, lime, cream, goldDeep, saleRed];
 const CONFETTI = Array.from({ length: 14 }, (_, i) => ({
   x: (i * 29 + 8) % 384,
   w: 8 + (i % 3) * 3,
@@ -125,8 +167,8 @@ export default function DuelOutcomePage() {
   }, [outcome]);
   if (!m) {
     return (
-      <div lang={LANG_TAG[lang]} style={pageStyle('16px', 12, { alignItems: 'center', justifyContent: 'center' })}>
-        <p role="status" style={{ margin: 0, fontWeight: 800, fontSize: 18, color: '#CFE0D2' }}>
+      <div lang={LANG_TAG[lang]} style={page('16px', 12, { alignItems: 'center', justifyContent: 'center' })}>
+        <p role="status" style={{ margin: 0, fontWeight: 700, fontSize: 18, color: cream }}>
           {t('duel_live_loading')}
         </p>
       </div>
@@ -145,7 +187,7 @@ export default function DuelOutcomePage() {
             ? t('duel_live_abandoned')
             : null;
   const reasonLine = reasonText && (
-    <p style={{ position: 'relative', margin: 0, fontWeight: 800, fontSize: 16, color: '#CFE0D2', textAlign: 'center' }}>{reasonText}</p>
+    <p style={{ position: 'relative', margin: 0, fontWeight: 700, fontSize: 16, color: creamA(0.9), textAlign: 'center' }}>{reasonText}</p>
   );
 
   const buttons = (win: boolean) => (
@@ -153,14 +195,14 @@ export default function DuelOutcomePage() {
       <Link
         to={R.DuelLobby}
         replace
-        style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: 66, borderRadius: win ? 22 : 20, background: '#FFFDF8', border: `3px solid ${INK}`, boxShadow: `0 6px 0 ${INK}`, color: '#1B3B2B', fontWeight: 900, fontSize: 22, textDecoration: 'none' }}
+        style={{ ...secondaryButton, display: 'flex', justifyContent: 'center', alignItems: 'center', height: 64, fontSize: 22, textDecoration: 'none' }}
       >
         {t('common_back')}
       </Link>
       <Link
         to={again}
         replace
-        style={{ position: 'relative', overflow: 'hidden', display: 'flex', justifyContent: 'center', alignItems: 'center', height: 66, borderRadius: 22, background: '#C8553D', border: `3px solid ${INK}`, boxShadow: win ? `0 6px 0 ${INK}` : `0 7px 0 ${INK}`, color: '#FFFFFF', fontWeight: 900, fontSize: win ? 22 : 24, textShadow: '0 2px 0 #7A2E20', animation: win ? 'pulse 1.5s ease-in-out infinite' : 'pulse 1.6s ease-in-out infinite', textDecoration: 'none' }}
+        style={{ ...primaryButton, position: 'relative', overflow: 'hidden', display: 'flex', justifyContent: 'center', alignItems: 'center', height: 64, fontSize: win ? 22 : 24, animation: win ? 'pulse 1.5s ease-in-out infinite' : 'pulse 1.6s ease-in-out infinite', textDecoration: 'none' }}
       >
         <Shine dur={win ? '2.4s' : '2.6s'} />
         {t(win ? 'duelresult_duel_again' : 'duellose_duel_again')}
@@ -172,15 +214,15 @@ export default function DuelOutcomePage() {
     const cap = m.gpToday?.cap ?? 0;
     const earned = m.gpToday?.earned ?? 0;
     return (
-      <div lang={LANG_TAG[lang]} style={pageStyle('14px 16px 26px', 10, { alignItems: 'center' })}>
+      <div lang={LANG_TAG[lang]} style={page('14px 16px 26px', 10, { alignItems: 'center', ...RESULT_GROUND })}>
         <Rays top={150} alpha={0.4} />
         {CONFETTI.map((c, i) => (
           <span key={i} aria-hidden="true" style={{ position: 'absolute', top: 0, left: c.x, width: c.w, height: c.h, background: c.color, borderRadius: 2, animation: `fall ${c.dur} linear ${c.delay} infinite` }} />
         ))}
-        <span aria-hidden="true" style={{ position: 'absolute', left: 60, top: 110, fontSize: 26, color: '#E8C95A', animation: 'twinkle 1.6s ease-in-out infinite' }}>✦</span>
-        <span aria-hidden="true" style={{ position: 'absolute', right: 56, top: 90, fontSize: 20, color: '#FFFDF8', animation: 'twinkle 1.6s ease-in-out .6s infinite' }}>✦</span>
-        <span aria-hidden="true" style={{ position: 'absolute', right: 80, top: 230, fontSize: 24, color: '#E8C95A', animation: 'twinkle 1.6s ease-in-out 1s infinite' }}>✦</span>
-        <h1 style={{ position: 'relative', margin: '6px 0 0', fontWeight: 900, fontSize: 52, lineHeight: 1.05, color: '#E8C95A', textShadow: '0 3px 0 #0E2419, 3px 0 0 #0E2419, -3px 0 0 #0E2419, 0 -3px 0 #0E2419, 0 7px 0 #000', animation: 'pop .6s cubic-bezier(.3, 1.6, .5, 1) both' }}>
+        <span aria-hidden="true" style={{ position: 'absolute', left: 60, top: 110, fontSize: 26, color: gold, animation: 'twinkle 1.6s ease-in-out infinite' }}>✦</span>
+        <span aria-hidden="true" style={{ position: 'absolute', right: 56, top: 90, fontSize: 20, color: cream, animation: 'twinkle 1.6s ease-in-out .6s infinite' }}>✦</span>
+        <span aria-hidden="true" style={{ position: 'absolute', right: 80, top: 230, fontSize: 24, color: gold, animation: 'twinkle 1.6s ease-in-out 1s infinite' }}>✦</span>
+        <h1 style={{ position: 'relative', margin: '6px 0 0', fontWeight: 800, fontSize: 52, lineHeight: 1.3, color: gold, animation: 'pop .6s cubic-bezier(.3, 1.6, .5, 1) both' }}>
           {t('duelresult_you_win')}
         </h1>
         <GameImage src={IMG.mascot_chompu} alt={t('duelresult_chompoonut_is_happy')} style={{ position: 'relative', height: 150, objectFit: 'contain', animation: 'jump 1.1s ease-in-out infinite' }} />
@@ -194,15 +236,15 @@ export default function DuelOutcomePage() {
               <li
                 key={tv.no}
                 aria-label={t('duel_live_turn_row_aria', { n: tv.no, name, a: fmt(tv.you.atk_final), b: fmt(tv.opponent.atk_final), result: t(RESULT_WORD[tv.result]) })}
-                style={{ display: 'flex', alignItems: 'center', gap: 8, height: 44, padding: '0 12px', borderRadius: 14, background: won ? '#FFFDF8' : 'rgba(247, 242, 230, 0.12)', border: `3px solid ${INK}`, boxSizing: 'border-box', color: won ? '#1B3B2B' : '#F7F2E6', animation: `slide .4s ease-out ${(0.5 + i * 0.1).toFixed(1)}s both` }}
+                style={{ ...(won ? listRow : { background: creamA(0.12), border: `3px solid ${creamA(0.35)}`, borderRadius: 14, boxSizing: 'border-box' as const, color: cream }), display: 'flex', alignItems: 'center', gap: 8, height: 48, padding: '0 12px', borderRadius: 14, animation: `slide .4s ease-out ${(0.5 + i * 0.1).toFixed(1)}s both` }}
               >
-                <span aria-hidden="true" style={{ width: 28, height: 28, borderRadius: '50%', background: won ? '#2F7D4A' : tv.result === 'draw' ? '#8A9A8E' : '#C8553D', border: '2px solid #0E2419', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 14, color: '#FFFFFF', flexShrink: 0 }}>
+                <span aria-hidden="true" style={{ width: 28, height: 28, borderRadius: '50%', background: won ? buttonGreen : tv.result === 'draw' ? mutedOnCream : saleRed, border: `2px solid ${cream}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 14, color: cream, flexShrink: 0 }}>
                   {tv.no}
                 </span>
-                <span aria-hidden="true" style={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
-                <span aria-hidden="true" style={{ fontWeight: 900, fontSize: 17 }}>{fmt(tv.you.atk_final)}</span>
+                <span aria-hidden="true" style={{ flex: 1, minWidth: 0, fontWeight: 700, fontSize: 16, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
+                <span aria-hidden="true" style={{ fontWeight: 800, fontSize: 17 }}>{fmt(tv.you.atk_final)}</span>
                 <span aria-hidden="true" style={{ fontWeight: 700, fontSize: 13, opacity: 0.7 }}>vs</span>
-                <span aria-hidden="true" style={{ fontWeight: 900, fontSize: 17, opacity: 0.8 }}>{fmt(tv.opponent.atk_final)}</span>
+                <span aria-hidden="true" style={{ fontWeight: 800, fontSize: 17, opacity: 0.8 }}>{fmt(tv.opponent.atk_final)}</span>
               </li>
             );
           })}
@@ -210,14 +252,14 @@ export default function DuelOutcomePage() {
         <div
           role="img"
           aria-label={m.isBot ? `GP +0 · ${t('duellobby_no_gp')}` : t('duel_live_gp_aria', { gp: m.gpAwarded, earned, cap })}
-          style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, padding: '8px 18px 8px 8px', borderRadius: 999, background: '#FFFDF8', color: '#1B3B2B', border: `3px solid ${INK}`, boxShadow: `0 5px 0 ${INK}`, animation: 'pop .5s cubic-bezier(.3, 1.6, .5, 1) 1s both' }}
+          style={{ ...goldPill, position: 'relative', display: 'flex', alignItems: 'center', gap: 10, padding: '5px 18px 5px 8px', borderRadius: 999, color: forest, animation: 'pop .5s cubic-bezier(.3, 1.6, .5, 1) 1s both' }}
         >
           <GameImage src={IMG.coin} alt="" style={{ width: 46, height: 46, flexShrink: 0, objectFit: 'contain' }} />
-          <span style={{ fontWeight: 900, fontSize: 30 }}>+{m.gpAwarded}</span>
-          <span style={{ fontWeight: 800, fontSize: 15, color: '#55685C' }}>{m.isBot ? t('duellobby_no_gp') : `${earned}/${cap}`}</span>
+          <span style={{ fontWeight: 800, fontSize: 30, fontVariantNumeric: 'tabular-nums' }}>+{m.gpAwarded}</span>
+          <span style={{ fontWeight: 700, fontSize: 16, color: mutedOnCream }}>{m.isBot ? t('duellobby_no_gp') : `${earned}/${cap}`}</span>
         </div>
         {!m.isBot && m.gpAwarded === 0 && cap > 0 && (
-          <p style={{ position: 'relative', margin: 0, fontWeight: 800, fontSize: 16, color: '#CFE0D2' }}>{t(earned >= cap ? 'duel_live_cap_reached' : 'duel_live_no_gp_unplayed')}</p>
+          <p style={{ position: 'relative', margin: 0, fontWeight: 700, fontSize: 16, color: creamA(0.9), textAlign: 'center' }}>{t(earned >= cap ? 'duel_live_cap_reached' : 'duel_live_no_gp_unplayed')}</p>
         )}
         {buttons(true)}
       </div>
@@ -227,28 +269,30 @@ export default function DuelOutcomePage() {
   // lose · draw · called off
   const title = m.result === 'lose' ? t('duellose_so_close') : m.result === 'draw' ? t('duel_live_draw_title') : t('duel_live_abandoned_title');
   return (
-    <div lang={LANG_TAG[lang]} style={pageStyle('16px 16px 26px', 12)}>
+    <div lang={LANG_TAG[lang]} style={page('16px 16px 26px', 12, RESULT_GROUND)}>
       <Rays top={160} alpha={0.18} />
       <div style={{ position: 'relative', flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, paddingTop: 10 }}>
-        <h1 style={{ margin: 0, fontWeight: 900, fontSize: 50, lineHeight: 1.1, textAlign: 'center', color: '#FFFDF8', textShadow: '0 3px 0 #0E2419, 3px 0 0 #0E2419, -3px 0 0 #0E2419, 0 -3px 0 #0E2419, 0 6px 0 #000', animation: 'pop .6s cubic-bezier(.3,1.6,.5,1) both' }}>
+        <h1 style={{ margin: 0, fontWeight: 800, fontSize: 50, lineHeight: 1.3, textAlign: 'center', color: cream, animation: 'pop .6s cubic-bezier(.3,1.6,.5,1) both' }}>
           {title}
         </h1>
         <GameImage src={IMG.mascot_chompu} alt={t('duellose_chompoonut_cheers_you_on')} style={{ height: 170, objectFit: 'contain', animation: 'bob 2.4s ease-in-out infinite' }} />
         <Score you={m.score.you} opp={m.score.opponent} win={false} />
         {reasonLine}
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8, animation: 'rise .5s ease-out .5s both' }}>
-          <span style={{ height: 46, padding: '0 16px', borderRadius: 999, background: '#BFE3B4', color: '#1B3B2B', border: `3px solid ${INK}`, display: 'inline-flex', alignItems: 'center', fontWeight: 900, fontSize: 18 }}>{t('duellose_cards_kept')}</span>
-          <span style={{ height: 46, padding: '0 16px', borderRadius: 999, background: 'rgba(247, 242, 230, 0.14)', border: `3px solid ${INK}`, display: 'inline-flex', alignItems: 'center', fontWeight: 900, fontSize: 18 }}>GP +0</span>
+          <span style={{ ...goldPill, background: lime, height: 48, padding: '0 16px', borderRadius: 999, color: forest, display: 'inline-flex', alignItems: 'center', fontWeight: 800, fontSize: 18 }}>{t('duellose_cards_kept')}</span>
+          <span style={{ ...goldPill, height: 48, padding: '0 16px', borderRadius: 999, color: forest, display: 'inline-flex', alignItems: 'center', fontWeight: 800, fontSize: 18 }}>GP +0</span>
         </div>
-        <div style={{ alignSelf: 'stretch', marginTop: 6, borderRadius: 22, background: '#FFFDF8', color: '#1B3B2B', border: `3px solid ${INK}`, boxShadow: `0 5px 0 ${INK}`, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12, animation: 'rise .5s ease-out .7s both' }}>
-          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#9A7A12" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true" style={{ flexShrink: 0 }}>
-            <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z" />
-          </svg>
-          <span style={{ fontWeight: 900, fontSize: 18, lineHeight: 1.3 }}>
-            {t('duellose_forest_water_dry_forest')}
-            <br />
-            {bonusPct != null && <span style={{ fontWeight: 800, fontSize: 15, color: '#55685C' }}>{t('duel_live_element_win', { pct: bonusPct })}</span>}
-          </span>
+        <div style={{ ...goldRim(22), alignSelf: 'stretch', marginTop: 6, animation: 'rise .5s ease-out .7s both' }}>
+          <div style={{ ...goldRimInner(22), background: cream, color: forest, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12 }}>
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke={goldDeep} strokeWidth="2.4" strokeLinecap="round" aria-hidden="true" style={{ flexShrink: 0 }}>
+              <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z" />
+            </svg>
+            <span style={{ fontWeight: 800, fontSize: 18, lineHeight: 1.4 }}>
+              {t('duellose_forest_water_dry_forest')}
+              <br />
+              {bonusPct != null && <span style={{ fontWeight: 700, fontSize: 16, color: mutedOnCream }}>{t('duel_live_element_win', { pct: bonusPct })}</span>}
+            </span>
+          </div>
         </div>
       </div>
       {buttons(false)}
@@ -263,11 +307,11 @@ function Score({ you, opp, win }: { you: number; opp: number; win: boolean }) {
       role="img"
       aria-label={t('duel_live_final_score', { me: you, opp })}
       // 53 px = the line box of the design screenshot (its fallback font), so the rows below sit where the design has them
-      style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 14, fontWeight: 900, fontFamily: FONT, lineHeight: '53px', animation: 'pop .5s cubic-bezier(.3, 1.6, .5, 1) .3s both' }}
+      style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 14, fontWeight: 800, fontFamily: FONT, fontVariantNumeric: 'tabular-nums', lineHeight: '53px', animation: 'pop .5s cubic-bezier(.3, 1.6, .5, 1) .3s both' }}
     >
-      <span style={{ fontSize: 46, color: win ? '#E8C95A' : '#FFFDF8', textShadow: '0 4px 0 #0E2419' }}>{you}</span>
-      <span style={{ fontSize: 26, color: '#CFE0D2' }}>–</span>
-      <span style={{ fontSize: 46, color: win ? '#FFFDF8' : '#E8A08F', textShadow: '0 4px 0 #0E2419' }}>{opp}</span>
+      <span style={{ fontSize: 46, color: win ? gold : cream }}>{you}</span>
+      <span style={{ fontSize: 26, color: creamA(0.85) }}>–</span>
+      <span style={{ fontSize: 46, color: cream }}>{opp}</span>
     </div>
   );
 }

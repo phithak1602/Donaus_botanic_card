@@ -16,17 +16,14 @@ import { routeForError } from '../Station/errors';
 import { bkkToday } from '../Profile/format';
 import { duelCardImg, duelCardName, frameOf } from '../DeckBuilder/duelCard';
 import { BackButton, PAGE_HEADER_ROW, PAGE_TITLE } from '@/components/PageHeader';
-
-const INK = '#1B3B2B';
-const DARK = '#0E2419';
-const CREAM = '#FFFDF8';
+import { buttonGreen, cream, creamA, forest, forestA, forestGround, gold, goldDeep, lineOnCream, listRow, mutedOnCream, primaryButton, saleRed, secondaryButton, lime } from '@/theme/themeA';
 
 const TROPHY_KEY: Record<DuelTrophyId, string> = { first_win: 'duelhistory_t1', beat_hard_bot: 'duelhistory_t2', win_streak_3: 'duelhistory_t3' };
 const RESULT_VIEW: Record<DuelHistoryItem['result'], { key: string; bg: string }> = {
-  win: { key: 'duelhistory_win', bg: '#2F7D4A' },
-  lose: { key: 'duelhistory_lose', bg: '#C8553D' },
-  draw: { key: 'duelhistory_draw', bg: '#55685C' },
-  abandoned: { key: 'duelhistory_void', bg: '#8A9A90' },
+  win: { key: 'duelhistory_win', bg: buttonGreen },
+  lose: { key: 'duelhistory_lose', bg: saleRed },
+  draw: { key: 'duelhistory_draw', bg: mutedOnCream },
+  abandoned: { key: 'duelhistory_void', bg: forest },
 };
 
 export function opponentName(m: Pick<DuelHistoryItem, 'opponent'>, t: TFunction): string {
@@ -57,14 +54,14 @@ export default function DuelHistory() {
 
   const d = q.data;
   const stats = [
-    { v: d ? fmtNum(d.stats.wins) : '–', label: t('duelhistory_won'), bg: '#BFE3B4' },
-    { v: d ? fmtNum(d.stats.losses) : '–', label: t('duelhistory_lost'), bg: '#F6C9BE' },
-    { v: d ? t('duelhistory_gp_n', { earned: fmtNum(d.gp_today.earned), cap: fmtNum(d.gp_today.cap) }) : '–', label: t('duelhistory_gp_today'), bg: '#E8C95A' },
+    { v: d ? fmtNum(d.stats.wins) : '–', label: t('duelhistory_won'), bg: lime },
+    { v: d ? fmtNum(d.stats.losses) : '–', label: t('duelhistory_lost'), bg: cream },
+    { v: d ? t('duelhistory_gp_n', { earned: fmtNum(d.gp_today.earned), cap: fmtNum(d.gp_today.cap) }) : '–', label: t('duelhistory_gp_today'), bg: gold },
   ];
-  const msg: CSSProperties = { margin: '8px 0', textAlign: 'center', fontWeight: 700, fontSize: 16, color: '#CFE0D2' };
+  const msg: CSSProperties = { margin: '8px 0', textAlign: 'center', fontWeight: 700, fontSize: 16, color: cream };
 
   return (
-    <div lang={LANG_TAG[lang]} style={{ width: '100%', maxWidth: 480, margin: '0 auto', minHeight: '100dvh', boxSizing: 'border-box', background: INK, fontFamily: "Prompt, 'Noto Sans SC', sans-serif", color: '#F7F2E6', display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden', padding: '16px 16px 24px', gap: 14 }}>
+    <div lang={LANG_TAG[lang]} style={{ width: '100%', maxWidth: 480, margin: '0 auto', minHeight: '100dvh', boxSizing: 'border-box', ...forestGround, fontFamily: "Prompt, 'Noto Sans SC', sans-serif", color: cream, display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden', padding: '16px 16px 24px', gap: 14 }}>
       <div style={PAGE_HEADER_ROW}>
         <BackButton to={R.DuelLobby} />
         <h1 style={PAGE_TITLE}>{t('duelhistory_title')}</h1>
@@ -72,29 +69,29 @@ export default function DuelHistory() {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, textAlign: 'center' }}>
         {stats.map((s, i) => (
-          <div key={i} style={{ padding: '10px 4px', borderRadius: 20, background: s.bg, color: INK, border: `3px solid ${DARK}`, boxShadow: `0 4px 0 ${DARK}` }}>
-            <div style={{ fontWeight: 900, fontSize: 30, lineHeight: 1.05 }}>{s.v}</div>
-            <div style={{ fontWeight: 800, fontSize: 14, lineHeight: '22px' }}>{s.label}</div>
+          <div key={i} style={{ ...listRow, background: s.bg, padding: '10px 4px' }}>
+            <div style={{ fontWeight: 800, fontSize: 30, lineHeight: 1.3, fontVariantNumeric: 'tabular-nums' }}>{s.v}</div>
+            <div style={{ fontWeight: 700, fontSize: 14, lineHeight: '22px' }}>{s.label}</div>
           </div>
         ))}
       </div>
 
-      <h2 style={{ margin: '4px 0 0', fontWeight: 900, fontSize: 21, lineHeight: '33px' }}>{t('duelhistory_trophies')}</h2>
+      <h2 style={{ margin: '4px 0 0', fontWeight: 800, fontSize: 21, lineHeight: '33px' }}>{t('duelhistory_trophies')}</h2>
       <div role="list" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
         {(d?.trophies ?? (['first_win', 'beat_hard_bot', 'win_streak_3'] as const).map((id) => ({ id, earned: false, earned_at: null }))).map((tr) => (
           <div
             key={tr.id}
             role="listitem"
             aria-label={`${t(TROPHY_KEY[tr.id])} · ${t(tr.earned ? 'duelhistory_earned' : 'duelhistory_not_earned')}`}
-            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '10px 4px', borderRadius: 20, background: 'rgba(247, 242, 230, 0.1)', border: `3px solid ${DARK}`, opacity: tr.earned ? 1 : 0.45 }}
+            style={tr.earned ? { ...listRow, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '10px 4px' } : { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '10px 4px', borderRadius: 20, boxSizing: 'border-box', background: creamA(0.1), border: `3px solid ${creamA(0.35)}`, color: cream }}
           >
-            <img src={IMG.trophy} alt="" aria-hidden="true" style={{ width: 54, height: 54, objectFit: 'contain', filter: tr.earned ? 'none' : 'grayscale(1)' }} />
-            <span style={{ fontWeight: 800, fontSize: 14, textAlign: 'center', lineHeight: 1.2 }}>{t(TROPHY_KEY[tr.id])}</span>
+            <img src={IMG.trophy} alt="" aria-hidden="true" style={{ width: 54, height: 54, objectFit: 'contain', filter: tr.earned ? 'none' : 'grayscale(1)', opacity: tr.earned ? 1 : 0.55 }} />
+            <span style={{ fontWeight: 700, fontSize: 14, textAlign: 'center', lineHeight: 1.2 }}>{t(TROPHY_KEY[tr.id])}</span>
           </div>
         ))}
       </div>
 
-      <h2 style={{ margin: '4px 0 0', fontWeight: 900, fontSize: 21, lineHeight: '33px' }}>{t('duelhistory_recent')}</h2>
+      <h2 style={{ margin: '4px 0 0', fontWeight: 800, fontSize: 21, lineHeight: '33px' }}>{t('duelhistory_recent')}</h2>
       <div role="list" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {d?.recent.map((m) => {
           const res = RESULT_VIEW[m.result];
@@ -106,14 +103,14 @@ export default function DuelHistory() {
                 onClick={() => setOpen(m)}
                 aria-haspopup="dialog"
                 aria-label={`${t(res.key)} ${m.score} · ${t('duelhistory_detail_aria', { name: who })}`}
-                style={{ width: '100%', display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 18, background: CREAM, color: INK, border: `3px solid ${DARK}`, textAlign: 'left', fontFamily: 'inherit', fontSize: 16, lineHeight: 'normal', margin: 0 }}
+                style={{ ...listRow, width: '100%', minHeight: 64, display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 18, textAlign: 'left', fontFamily: 'inherit', fontSize: 16, lineHeight: 'normal', margin: 0, cursor: 'pointer' }}
               >
-                <span style={{ width: 54, flexShrink: 0, textAlign: 'center', padding: '4px 0', borderRadius: 12, background: res.bg, color: '#FFFFFF', fontWeight: 900, fontSize: 15, lineHeight: '23px' }}>{t(res.key)}</span>
+                <span style={{ width: 56, flexShrink: 0, textAlign: 'center', padding: '4px 0', borderRadius: 12, background: res.bg, color: cream, fontWeight: 800, fontSize: 16, lineHeight: '23px' }}>{t(res.key)}</span>
                 <span style={{ display: 'block', flex: 1, minWidth: 0 }}>
-                  <span style={{ display: 'block', fontWeight: 900, fontSize: 17, lineHeight: '27px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{who}</span>
-                  <span style={{ display: 'block', fontWeight: 700, fontSize: 14, lineHeight: '22px', color: '#55685C' }}>{noteOf(m, t, lang)}</span>
+                  <span style={{ display: 'block', fontWeight: 800, fontSize: 17, lineHeight: '27px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{who}</span>
+                  <span style={{ display: 'block', fontWeight: 700, fontSize: 14, lineHeight: '22px', color: mutedOnCream }}>{noteOf(m, t, lang)}</span>
                 </span>
-                <span style={{ fontWeight: 900, fontSize: 20 }}>{m.score}</span>
+                <span style={{ fontWeight: 800, fontSize: 20, fontVariantNumeric: 'tabular-nums' }}>{m.score}</span>
               </button>
             </div>
           );
@@ -121,13 +118,13 @@ export default function DuelHistory() {
         {d && d.recent.length === 0 ? <p style={msg}>{t('duelhistory_empty')}</p> : null}
         {q.isPending ? <p style={msg}>{t('me_loading')}</p> : null}
         {q.error && !d ? (
-          <button type="button" onClick={() => q.refetch()} style={{ height: 52, borderRadius: 18, border: `3px solid ${DARK}`, boxShadow: `0 4px 0 ${DARK}`, background: CREAM, color: INK, fontWeight: 900, fontSize: 17 }}>
+          <button type="button" onClick={() => q.refetch()} style={{ ...secondaryButton, fontSize: 17, cursor: 'pointer' }}>
             {t('me_load_failed')} {t('common_try_again')}
           </button>
         ) : null}
       </div>
 
-      <Link to={R.DuelLobby} style={{ marginTop: 'auto', display: 'flex', justifyContent: 'center', alignItems: 'center', height: 64, borderRadius: 22, border: `3px solid ${DARK}`, boxShadow: `0 6px 0 ${DARK}`, fontWeight: 900, fontSize: 22, background: '#C8553D', color: '#FFFFFF' }}>
+      <Link to={R.DuelLobby} style={{ ...primaryButton, marginTop: 'auto', display: 'flex', justifyContent: 'center', alignItems: 'center', height: 64, fontSize: 22 }}>
         {t('duelhistory_again')}
       </Link>
 
@@ -157,47 +154,47 @@ function MatchSheet({ item, onClose }: { item: DuelHistoryItem; onClose: () => v
   const when = item.ended_at ? fmtDate(item.ended_at, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }, lang) : null;
 
   return (
-    <div role="presentation" onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(14, 36, 25, 0.7)', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+    <div role="presentation" onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 50, background: forestA(0.7), display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="duel-sheet-title"
         onClick={(e) => e.stopPropagation()}
-        style={{ width: '100%', maxWidth: 480, maxHeight: '85dvh', overflowY: 'auto', boxSizing: 'border-box', background: CREAM, color: INK, borderRadius: '26px 26px 0 0', border: `3px solid ${DARK}`, borderBottom: 'none', padding: '16px 16px calc(20px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 12, animation: 'rise .3s ease-out both' }}
+        style={{ width: '100%', maxWidth: 480, maxHeight: '85dvh', overflowY: 'auto', boxSizing: 'border-box', background: cream, color: forest, borderRadius: '26px 26px 0 0', border: `3px solid ${gold}`, borderBottom: 'none', boxShadow: `0 -3px 0 ${goldDeep}`, padding: '16px 16px calc(20px + env(safe-area-inset-bottom))', display: 'flex', flexDirection: 'column', gap: 12, animation: 'rise .3s ease-out both' }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={{ width: 54, flexShrink: 0, textAlign: 'center', padding: '4px 0', borderRadius: 12, background: res.bg, color: '#FFFFFF', fontWeight: 900, fontSize: 15 }}>{t(res.key)}</span>
+          <span style={{ width: 56, flexShrink: 0, textAlign: 'center', padding: '4px 0', borderRadius: 12, background: res.bg, color: cream, fontWeight: 800, fontSize: 16 }}>{t(res.key)}</span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <h2 id="duel-sheet-title" style={{ margin: 0, fontWeight: 900, fontSize: 20, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{who}</h2>
-            <div style={{ fontWeight: 700, fontSize: 16, color: '#55685C' }}>{[when, noteOf(item, t, lang)].filter(Boolean).join(textSep(lang))}</div>
+            <h2 id="duel-sheet-title" style={{ margin: 0, fontWeight: 800, fontSize: 20, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{who}</h2>
+            <div style={{ fontWeight: 700, fontSize: 16, color: mutedOnCream }}>{[when, noteOf(item, t, lang)].filter(Boolean).join(textSep(lang))}</div>
           </div>
-          <span style={{ fontWeight: 900, fontSize: 24 }}>{item.score}</span>
+          <span style={{ fontWeight: 800, fontSize: 24, fontVariantNumeric: 'tabular-nums' }}>{item.score}</span>
         </div>
-        {reason ? <p style={{ margin: 0, fontWeight: 800, fontSize: 16, color: '#C8553D' }}>{reason}</p> : null}
+        {reason ? <p style={{ margin: 0, fontWeight: 700, fontSize: 16, color: saleRed }}>{reason}</p> : null}
 
         {q.isPending ? <p style={{ margin: 0, textAlign: 'center', fontWeight: 700, fontSize: 16 }}>{t('me_loading')}</p> : null}
         {q.error ? (
-          <button type="button" onClick={() => q.refetch()} style={{ height: 52, borderRadius: 18, border: `3px solid ${DARK}`, background: '#E4EFE3', color: INK, fontWeight: 900, fontSize: 17 }}>
+          <button type="button" onClick={() => q.refetch()} style={{ ...secondaryButton, fontSize: 17, cursor: 'pointer' }}>
             {t('me_load_failed')} {t('common_try_again')}
           </button>
         ) : null}
         {m ? (
-          <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {m.turns.map((turn) => (
-              <li key={turn.no} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 8, borderRadius: 16, border: `2px solid ${DARK}`, background: turn.result === 'win' ? '#E4EFE3' : turn.result === 'lose' ? '#F9E2DC' : '#F1EEE4' }}>
-                <span style={{ width: 52, flexShrink: 0, textAlign: 'center', fontWeight: 900, fontSize: 14, lineHeight: 1.2 }}>
+          <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column' }}>
+            {m.turns.map((turn, i) => (
+              <li key={turn.no} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 0', borderTop: i === 0 ? 'none' : `1px solid ${lineOnCream}` }}>
+                <span style={{ width: 52, flexShrink: 0, textAlign: 'center', fontWeight: 800, fontSize: 14, lineHeight: 1.2 }}>
                   {turn.sudden_death ? t('duelhistory_mode_sudden') : t('duelhistory_turn_n', { no: turn.no })}
                   <span style={{ display: 'block', fontSize: 14, color: RESULT_VIEW[turn.result].bg }}>{t(RESULT_VIEW[turn.result].key)}</span>
                 </span>
                 <TurnSide side={turn.you} label={t('duelhistory_you')} />
-                <span aria-hidden="true" style={{ fontWeight: 900, fontSize: 14, color: '#55685C' }}>VS</span>
+                <span aria-hidden="true" style={{ fontWeight: 800, fontSize: 14, color: mutedOnCream }}>VS</span>
                 <TurnSide side={turn.opponent} label={who} />
               </li>
             ))}
           </ol>
         ) : null}
 
-        <button ref={closeRef} type="button" onClick={onClose} style={{ height: 56, borderRadius: 18, border: `3px solid ${DARK}`, boxShadow: `0 4px 0 ${DARK}`, background: '#C8553D', color: '#FFFFFF', fontWeight: 900, fontSize: 18 }}>
+        <button ref={closeRef} type="button" onClick={onClose} style={{ ...primaryButton, fontSize: 18, cursor: 'pointer' }}>
           {t('duelhistory_close')}
         </button>
       </div>
@@ -212,12 +209,12 @@ function TurnSide({ side, label }: { side: DuelTurnSide; label: string }) {
   const tags = [side.forfeit ? t('duelhistory_missed') : null, side.random ? t('duelhistory_auto') : null, side.bonus ? t('duelhistory_bonus') : null].filter(Boolean);
   return (
     <span style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
-      {c ? <GameImage src={duelCardImg(c)} alt="" style={{ width: 40, height: 40, flexShrink: 0, objectFit: 'cover', borderRadius: 8, border: `3px solid ${frameOf(c)}`, boxSizing: 'border-box', background: CREAM }} /> : null}
+      {c ? <GameImage src={duelCardImg(c)} alt="" style={{ width: 40, height: 40, flexShrink: 0, objectFit: 'cover', borderRadius: 8, border: `3px solid ${frameOf(c)}`, boxSizing: 'border-box', background: cream }} /> : null}
       <span style={{ minWidth: 0, display: 'flex', flexDirection: 'column', lineHeight: 1.2 }}>
         <span className="sr-only">{label}: </span>
         <span style={{ fontWeight: 800, fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c ? duelCardName(c, t, lang) : t('duelhistory_missed')}</span>
-        <span style={{ fontWeight: 900, fontSize: 16 }}>{fmtNum(side.atk_final, 'en')}</span>
-        {tags.length ? <span style={{ fontWeight: 700, fontSize: 14, color: '#55685C' }}>{tags.join(textSep(lang))}</span> : null}
+        <span style={{ fontWeight: 800, fontSize: 16 }}>{fmtNum(side.atk_final, 'en')}</span>
+        {tags.length ? <span style={{ fontWeight: 700, fontSize: 14, color: mutedOnCream }}>{tags.join(textSep(lang))}</span> : null}
       </span>
     </span>
   );

@@ -4,6 +4,8 @@
 // the 24-hour tests (orders.test.ts "park open 24 hours") switch it on themselves and reload settings.
 // The seed pairs any two decks in the random duel queue (match_atk_band_pct 100, migration 012); the tests keep the
 // GDD's ±15 % so duel.test.ts still checks that the band keeps far decks apart.
+// The seed plays free inside the greenhouse zone (migration 015); the tests run paid and without a zone, and the free
+// play / zone tests (orders.test.ts, checkins.test.ts) switch them on themselves.
 import mysql from 'mysql2/promise';
 import { config } from '../src/config';
 
@@ -15,6 +17,12 @@ try {
     "UPDATE settings SET setting_value = JSON_SET(setting_value, '$.always_open', JSON_EXTRACT('false', '$')) WHERE setting_key = 'park_hours'",
   );
   await conn.query("UPDATE settings SET setting_value = JSON_SET(setting_value, '$.match_atk_band_pct', 15) WHERE setting_key = 'duel'");
+  await conn.query(
+    "UPDATE settings SET setting_value = JSON_SET(setting_value, '$.free_play', JSON_EXTRACT('false', '$')) WHERE setting_key = 'payment'",
+  );
+  await conn.query(
+    "UPDATE settings SET setting_value = JSON_SET(setting_value, '$.enabled', JSON_EXTRACT('false', '$')) WHERE setting_key = 'play_zone'",
+  );
 } finally {
   await conn.end();
 }

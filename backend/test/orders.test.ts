@@ -300,3 +300,70 @@ describe('signed webhook (PAYMENT_PROVIDER=http)', () => {
     await request(app).get(`/api/payments/mock/checkout/${o.order_code}`).expect(404);
   });
 });
+
+describe("free play (settings.payment.free_play, migration 015)", () => {
+  const setFreePlay = async (on: boolean) => {
+    await getPool().query(
+      "UPDATE settings SET setting_value = JSON_SET(setting_value, '$.free_play', JSON_EXTRACT(?, '$')) WHERE setting_key = 'payment'",
+      [on ? "true" : "false"],
+    );
+    await reloadSettings();
+  };
+  afterEach(() => setFreePlay(false));
+
+  it("on: a free solo order is paid at once with amount 0 and its run exists", async () => {
+    await setFreePlay(true);
+    const { agent } = await signUp(app);
+    const r = await buy(agent, { method: "free", mode: "easy" });
+    expect(r.status).toBe(201);
+    expect(r.body.order).toMatchObject({ kind: "solo", mode: "easy", seats: 1, price_each: 0, amount: 0, method: "free", status: "paid" });
+    expect(r.body.order.paid_at).not.toBeNull();
+    expect(r.body.order.run_id).toEqual(expect.any(Number));
+    expect(r.body.promptpay_qr).toBeUndefined();
+    const cur = (await agent.get("/api/me/run/current").expect(200)).body;
+    expect(cur.run).toMatchObject({ id: r.body.order.run_id, status: "active", mode: "easy" });
+    const row = await one<{ method: string; amount: string | number }>(getPool(), "SELECT method, amount FROM orders WHERE id = ?", [r.body.order.id]);
+    expect(row?.method).toBe("free");
+    expect(Number(row?.amount)).toBe(0);
+  });
+
+  it("on: a free team order gets its group code like a paid one", async () => {
+    await setFreePlay(true);
+    const { agent } = await signUp(app);
+    const r = await buy(agent, { method: "free", kind: "team", seats: 3, group_name: "ทีมฟรี" });
+    expect(r.status).toBe(201);
+    expect(r.body.order).toMatchObject({ kind: "team", seats: 3, amount: 0, status: "paid" });
+    expect(r.body.order.group).toMatchObject({ name: "ทีมฟรี", join_code: expect.stringMatching(/^[2-9A-HJ-NP-Z]{6}$/) });
+  });
+
+  it("on: PromptPay, card and invoice are refused with PAYMENT_OFF and no order is made", async () => {
+    await setFreePlay(true);
+    const { agent, me } = await signUp(app);
+    for (const body of [
+      { method: "promptpay" },
+      { method: "card" },
+      { method: "invoice", kind: "school", seats: 20, group_name: "โรงเรียน", invoice: { org: "a", tax_id: "1", email: "a@b.co" } },
+    ]) {
+      const r = await buy(agent, body);
+      expect(r.status, JSON.stringify(body)).toBe(409);
+      expect(r.body.error.code).toBe("PAYMENT_OFF");
+    }
+    const n = await one<{ n: number }>(getPool(), "SELECT COUNT(*) AS n FROM orders WHERE buyer_user_id = ?", [me.id]);
+    expect(Number(n?.n)).toBe(0);
+  });
+
+  it("off: method free is refused", async () => {
+    await setFreePlay(false);
+    const { agent } = await signUp(app);
+    const r = await buy(agent, { method: "free" });
+    expect(r.status).toBe(400);
+    expect(r.body.error.code).toBe("METHOD_NOT_ALLOWED");
+  });
+
+  it("public settings tell the web app whether play is free", async () => {
+    await setFreePlay(true);
+    expect((await request(app).get("/api/settings/public").expect(200)).body.free_play).toBe(true);
+    await setFreePlay(false);
+    expect((await request(app).get("/api/settings/public").expect(200)).body.free_play).toBe(false);
+  });
+});

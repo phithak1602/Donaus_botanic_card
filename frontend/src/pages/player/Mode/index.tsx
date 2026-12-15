@@ -94,8 +94,9 @@ export default function Mode() {
 
   const range = bounds(type, s);
   const seats = s ? clamp(seatsRaw, range) : seatsRaw;
+  const free = s?.free_play === true;
   const each = priceOf(type, s);
-  const total = each != null ? `${num.format(each * seats)} ${t('common_s_5')}` : '';
+  const total = free ? t('mode_free') : each != null ? `${num.format(each * seats)} ${t('common_s_5')}` : '';
 
   function pickType(k: OrderKind) {
     setType(k);
@@ -241,6 +242,12 @@ export default function Mode() {
         <span style={{ height: 12, borderRadius: 999, background: '#E2DACB', border: '2px solid #CFC6B4' }} />
         <span style={{ height: 12, borderRadius: 999, background: '#E2DACB', border: '2px solid #CFC6B4' }} />
       </div>
+      <p
+        data-testid="mode-day-pass"
+        style={{ position: 'relative', margin: 0, fontWeight: 700, fontSize: 16, lineHeight: 1.6, textAlign: 'center', color: '#1B3B2B', visibility: s ? 'visible' : 'hidden' }}
+      >
+        {t(free ? 'mode_day_pass_note_free' : 'mode_day_pass_note')}
+      </p>
 
       <section
         aria-label={t('mode_difficulty')}
@@ -356,7 +363,7 @@ export default function Mode() {
               </span>
               <span style={{ fontWeight: 900, fontSize: 21 }}>{t(it.key)}</span>
               <span style={{ fontWeight: 700, fontSize: 15 }}>
-                {p == null ? '' : t(it.id === 'solo' ? 'mode_price' : 'mode_price_person', { price: num.format(p) })}
+                {free ? t('mode_free') : p == null ? '' : t(it.id === 'solo' ? 'mode_price' : 'mode_price_person', { price: num.format(p) })}
               </span>
             </button>
           );

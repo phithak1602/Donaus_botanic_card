@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RunStationProgress, StationView } from '@bcq/shared';
 import { ART_BOX, DESIGN_BOX, DESIGN_PX_PER_M, DESIGN_SAMPLE_POSITION, LANDMARKS, MAP_BOUNDS, MAP_CALIBRATION, STATION_GEO, STATION_IDS, designToBox, distanceM, geoToDesign, mapView, markerSize, onMap, stationCentre } from './mapGeo';
-import { canOpen, mapStations, nearestStation, nextStation, roundDistance } from './stations';
+import { ARRIVE_M, arrivedStation, canOpen, mapStations, nearestStation, nextStation, roundDistance } from './stations';
 import { checkinErrorRoute } from '../Scanner/route';
 import { ApiError } from '@/api/client';
 
@@ -153,5 +153,36 @@ describe('scanner error routes', () => {
     expect(checkinErrorRoute(new ApiError('NO_RUN', 409))).toBe('/start/mode');
     expect(checkinErrorRoute(new ApiError('OFFLINE', 0))).toBe('/err/offline');
     expect(checkinErrorRoute(new ApiError('HTTP_500', 500))).toBeNull();
+  });
+});
+
+describe('arriving at a station', () => {
+  const views = IDS.map((id) => view(id));
+  const at = (id: number, northM = 0, accuracy = 5) => ({ lat: STATION_GEO[id].lat + northM / 111_320, lng: STATION_GEO[id].lng, accuracy });
+
+  it('names the station the player stands at', () => {
+    expect(arrivedStation(mapStations(views, [], IDS), at(8))).toBe(8);
+  });
+
+  it('picks the closest one where the west row stands 12 m apart', () => {
+    expect(arrivedStation(mapStations(views, [], IDS), at(3, 2))).toBe(3);
+  });
+
+  it('says nothing further away than the radius plus the GPS error it allows', () => {
+    const list = mapStations(views, [], IDS);
+    expect(arrivedStation(list, at(8, ARRIVE_M + 30, 5))).toBeNull();
+    expect(arrivedStation(list, at(8, ARRIVE_M + 10, 15))).toBe(8);
+    expect(arrivedStation(list, at(8, ARRIVE_M * 2 + 5, 500))).toBeNull();
+  });
+
+  it('skips stations already checked in, played, closed or without a position', () => {
+    expect(arrivedStation(mapStations(views, [prog(8, 'ready')], IDS), at(8))).toBeNull();
+    expect(arrivedStation(mapStations(views, [prog(8, 'passed')], IDS), at(8))).toBeNull();
+    expect(arrivedStation(mapStations(IDS.map((id) => view(id, id === 8 ? { active: false } : {})), [], IDS), at(8))).toBeNull();
+    expect(arrivedStation(mapStations(IDS.map((id) => view(id, id === 8 ? { lat: null, lng: null } : {})), [], IDS), at(8))).toBeNull();
+  });
+
+  it('says nothing without a position', () => {
+    expect(arrivedStation(mapStations(views, [], IDS), null)).toBeNull();
   });
 });

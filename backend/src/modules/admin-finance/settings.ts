@@ -140,7 +140,7 @@ const SCHEMAS: Record<string, z.ZodType> = {
   explore_radius_m: int(5, 1000),
   max_players_per_phone: int(1, 50),
   admin: numbersOf(ADMIN_DEFAULTS as unknown as Record<string, number>),
-  payment: numbersOf(PAYMENT_DEFAULTS as unknown as Record<string, number>),
+  payment: numbersOf(PAYMENT_DEFAULTS as unknown as Record<string, number>).extend({ free_play: z.boolean().optional() }),
 };
 
 type Issue = { path: (string | number)[]; message: string };

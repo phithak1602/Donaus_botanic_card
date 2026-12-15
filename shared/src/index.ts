@@ -9,6 +9,7 @@ export * from './rules/leaderboard';
 export * from './rules/play';
 export * from './rules/pricing';
 export * from './rules/checkin';
+export * from './rules/zone';
 export * from './rules/nickname';
 export { computeStep, STEP_FNS } from './rules/steps';
 export * as steps from './rules/steps/engine';

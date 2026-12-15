@@ -69,8 +69,8 @@ const schema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 
   // Trial run on the real server before opening (owner, 2026-12-08: "make the server work like our tests"): with
-  // SMS_PROVIDER=mock the login page gets the OTP filled in and the map shows the "จำลอง" scan buttons, as in
-  // development. Ignored with a real SMS provider. Must be false (or absent) once the game is open to the public.
+  // SMS_PROVIDER=mock the login page gets the OTP filled in, as in development. Ignored with a real SMS provider.
+  // The mock station scans are never on in production, TEST_MODE or not (owner, 2026-12-15).
   TEST_MODE: bool,
 });
 
@@ -87,13 +87,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (c.NODE_ENV === 'production') {
     if (c.SMS_PROVIDER === 'mock') console.warn('[config] SMS_PROVIDER=mock in production: OTP codes are only written to the log');
     if (c.PAYMENT_PROVIDER === 'mock') console.warn('[config] PAYMENT_PROVIDER=mock in production: orders are marked paid without money');
-    if (testShortcuts(c)) console.warn('[config] TEST_MODE=true: the OTP is shown on the login page and the map has mock scan buttons (turn off before opening)');
+    if (testShortcuts(c)) console.warn('[config] TEST_MODE=true: the OTP is shown on the login page (turn off before opening); mock station scans stay off in production');
   }
   return c;
 }
 
-/** Mock SMS shown to the player (OTP filled in, mock station scans): development, or a server trial with TEST_MODE. */
+/** Mock SMS shown to the player (OTP filled in on the login page): development, or a server trial with TEST_MODE. */
 export const testShortcuts = (c: Config) => c.SMS_PROVIDER === 'mock' && (c.NODE_ENV !== 'production' || c.TEST_MODE);
+
+export const mockScanAllowed = (c: Pick<Config, 'NODE_ENV'>) => c.NODE_ENV !== 'production';
 
 let current: Config | null = null;
 export function config(): Config {

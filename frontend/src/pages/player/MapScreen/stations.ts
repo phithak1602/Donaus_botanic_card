@@ -40,6 +40,20 @@ export function nearestStation(list: MapStation[], pos: GeoPoint | null): { id: 
   return best;
 }
 
+export const ARRIVE_M = 20;
+
+export function arrivedStation(list: MapStation[], pos: (GeoPoint & { accuracy?: number }) | null, radius = ARRIVE_M): number | null {
+  if (!pos) return null;
+  const slack = Math.min(Math.max(pos.accuracy ?? 0, 0), radius);
+  let best: { id: number; d: number } | null = null;
+  for (const s of list) {
+    if (s.closed || s.state !== 'locked' || s.view?.lat == null || s.view?.lng == null) continue;
+    const d = distanceM(pos, { lat: s.view.lat, lng: s.view.lng });
+    if (d - slack <= radius && (!best || d < best.d)) best = { id: s.id, d };
+  }
+  return best?.id ?? null;
+}
+
 /** Without a position: the first open station not yet passed (lowest number), for the card under the map. */
 export function nextStation(list: MapStation[]): MapStation | null {
   return list.find((s) => !s.closed && !isDone(s.state)) ?? list.find((s) => !s.closed) ?? null;

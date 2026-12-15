@@ -724,6 +724,15 @@
  },
  "payment": {
   "promptpay_qr_minutes": 10,
-  "card_pending_minutes": 30
+  "card_pending_minutes": 30,
+  "free_play": true
+ },
+ "play_zone": {
+  "enabled": true,
+  "south": 18.886315,
+  "west": 98.8611,
+  "north": 18.888385,
+  "east": 98.86285,
+  "margin_m": 50
  }
 }

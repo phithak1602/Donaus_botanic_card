@@ -1,6 +1,6 @@
 // Business numbers live in the `settings` table (⚙). Cached in memory, reloaded when staff edit them.
 import type { Settings, PublicSettings } from '@bcq/shared';
-import { maxAtkByMode } from '@bcq/shared';
+import { maxAtkByMode, validPlayZone } from '@bcq/shared';
 import { getPool, json, q, type Db } from './db';
 import { log } from './lib/log';
 
@@ -58,5 +58,7 @@ export function publicSettings(s: Settings): PublicSettings {
       duel_win: s.gp_sources.duel_win,
       duel_daily_cap: s.gp_sources.duel_daily_cap,
     },
+    free_play: s.payment?.free_play === true,
+    play_zone: validPlayZone(s.play_zone),
   };
 }

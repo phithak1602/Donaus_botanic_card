@@ -20,6 +20,7 @@ const METHOD: Record<PayMethod, string> = {
   promptpay: 'พร้อมเพย์ (PromptPay)',
   card: 'บัตรเครดิต/เดบิต',
   invoice: 'ใบแจ้งหนี้ (โอนเงิน)',
+  free: 'ไม่มีค่าใช้จ่าย (ช่วงเล่นฟรี)',
 };
 
 const baht = (n: number) =>

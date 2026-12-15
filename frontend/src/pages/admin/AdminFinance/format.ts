@@ -18,7 +18,7 @@ export const bkkDate = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZ
 
 export const KIND_TH = { drink: 'เครื่องดื่ม', food: 'อาหาร', souvenir: 'ของที่ระลึก', plants: 'ต้นไม้', other: 'อื่น ๆ' } as const;
 
-export const METHOD_TH: Record<PayMethod, string> = { promptpay: 'PromptPay', card: 'บัตร', invoice: 'ใบแจ้งหนี้' };
+export const METHOD_TH: Record<PayMethod, string> = { promptpay: 'PromptPay', card: 'บัตร', invoice: 'ใบแจ้งหนี้', free: 'ฟรี' };
 
 export const STATUS_PILL: Record<OrderStatus, [string, PillTone]> = {
   paid: ['ชำระแล้ว', 'ok'],

@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import type { CheckinResponse, MockStationQrResponse } from '@bcq/shared';
-import { config, testShortcuts } from '../../config';
+import { config, mockScanAllowed } from '../../config';
 import { getPool, q } from '../../db';
 import { requirePlayer } from '../../lib/auth';
 import { ah, notFound } from '../../lib/errors';
@@ -13,27 +13,33 @@ import { checkin } from './service';
 
 export const checkinsRouter = Router();
 
-const body = z.object({ qr: z.string().trim().min(1).max(500) });
+const coord = z.number().finite();
+const body = z.object({
+  qr: z.string().trim().min(1).max(500),
+  lat: coord.min(-90).max(90).nullable().optional(),
+  lng: coord.min(-180).max(180).nullable().optional(),
+  accuracy: coord.min(0).max(100_000).nullable().optional(),
+});
 
 checkinsRouter.post(
   '/checkins',
   requirePlayer,
   limiter({ windowMs: 60_000, limit: 20, key: byPlayer }),
   ah(async (req, res) => {
-    const { qr } = parse(body, req.body);
+    const { qr, lat, lng, accuracy } = parse(body, req.body);
     const u = await sessionUser(getPool(), req.player?.sub);
-    const out: CheckinResponse = await checkin(Number(u.id), qr);
+    const out: CheckinResponse = await checkin(Number(u.id), qr, { lat: lat ?? null, lng: lng ?? null, accuracy: accuracy ?? null });
     res.json(out);
   }),
 );
 
 /**
  * Testing the real flow on a phone without the printed codes (owner, 2026-12-08): today's QR text of every open
- * station, for the Scanner's "จำลอง: สแกนสถานี N" buttons. Same rule as the on-screen OTP: only while
- * SMS_PROVIDER=mock and NODE_ENV is not production (or TEST_MODE=true, a trial on the server); otherwise this path does not exist (404). The text still goes
- * through POST /checkins like a real scan.
+ * station, for the map's "จำลอง: สแกนสถานี N" buttons. Development and tests only (owner, 2026-12-15: never on the
+ * production server, TEST_MODE included); otherwise this path does not exist (404) and the buttons are not shown.
+ * The text still goes through POST /checkins like a real scan.
  */
-export const mockScanEnabled = () => testShortcuts(config());
+export const mockScanEnabled = () => mockScanAllowed(config());
 
 checkinsRouter.get(
   '/checkins/mock-qr',

@@ -86,7 +86,9 @@ export const routes: FixtureRoute[] = [
     (_p, body: CreateOrderRequest): CreateOrderResponse => {
       const id = nextId++;
       const now = Date.now();
-      const each = pricePerSeat(body.kind, 'adult', DEFAULT_SETTINGS.prices);
+      const free = body.method === 'free';
+      const paidNow = free || body.method === 'card';
+      const each = free ? 0 : pricePerSeat(body.kind, 'adult', DEFAULT_SETTINGS.prices);
       const order: OrderView = {
         id,
         order_code: `BCQ-${id}`,
@@ -96,14 +98,14 @@ export const routes: FixtureRoute[] = [
         price_each: each,
         amount: each * body.seats,
         method: body.method,
-        status: body.method === 'invoice' ? 'invoiced' : body.method === 'card' ? 'paid' : 'pending',
+        status: body.method === 'invoice' ? 'invoiced' : paidNow ? 'paid' : 'pending',
         created_at: new Date(now - (body.method === 'promptpay' ? QR_AGE_MS : 0)).toISOString(),
-        paid_at: body.method === 'card' ? new Date(now).toISOString() : null,
+        paid_at: paidNow ? new Date(now).toISOString() : null,
         group:
           body.kind === 'solo' || body.method === 'promptpay'
             ? null
             : { ...designGroup(body.kind), name: body.group_name || designGroup(body.kind).name },
-        run_id: body.method === 'card' ? 101 : null,
+        run_id: paidNow ? 101 : null,
       };
       orders.set(id, { order, createdMs: now });
       return {

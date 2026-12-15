@@ -7,6 +7,7 @@ import type {
   AdminExploreSpotsResponse,
   AdminStationPatch,
   AdminStationRow,
+  CheckinRequest,
   CheckinResponse,
   MockStationQrResponse,
   QrPrintRow,
@@ -28,7 +29,7 @@ export const useStationBrief = (id: number | null | undefined) =>
 export function useCheckin() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (qr: string) => api.post<CheckinResponse>('/checkins', { qr }),
+    mutationFn: (body: string | CheckinRequest) => api.post<CheckinResponse>('/checkins', typeof body === 'string' ? { qr: body } : body),
     onSuccess: (r) => {
       if (r.kind === 'station') qc.removeQueries({ queryKey: ['brief', r.station_id], exact: true });
       return qc.invalidateQueries({ queryKey: ['run'] });
@@ -36,7 +37,7 @@ export function useCheckin() {
   });
 }
 
-/** Today's station QR texts while the server runs the mock SMS (dev / LAN testing); null when it does not (404). */
+/** Station QR texts for the map's mock scan buttons (development and tests only); null on production (404). */
 export const useMockStationQrs = (enabled = true) =>
   useQuery({
     queryKey: ['mock-station-qr'],

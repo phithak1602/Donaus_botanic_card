@@ -19,7 +19,8 @@ import { IMG } from '@/assets/manifest';
 import { R } from '@/app/paths';
 import { getFlow, setFlow } from '@/app/flow';
 import { VISUAL_MODE } from '@/app/env';
-import { currentLang, LANG_TAG } from '@/i18n';
+import { currentLang, fmtDate, LANG_TAG } from '@/i18n';
+import { useQueryClient } from '@tanstack/react-query';
 import { isApiError, useFixtures } from '@/api/client';
 import { createOrder, useMe, useOrder } from '@/api/onboarding';
 import { usePublicSettings } from '@/api/settings';
@@ -27,6 +28,7 @@ import { QrImage } from '@/components/QrImage';
 import { MockPayButtons } from '@/components/MockService';
 import { MainButton, PageHeader, StepBar, purchaseErrorKey } from '@/components/PurchaseUi';
 import { DemoSlot } from '@/demo';
+import FreePay from './FreePay';
 
 const INK = '#1B3B2B';
 /** PromptPay QR lifetime if an (older) order response has no promptpay_expires_at (see DECISIONS.md) */
@@ -43,6 +45,7 @@ const METHOD_LABEL: Record<PayMethod, string> = {
   promptpay: 'payment_scan_to_pay',
   card: 'payment_card',
   invoice: 'payment_invoice',
+  free: 'mode_free',
 };
 
 const invLabel: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontWeight: 800, fontSize: 16 };
@@ -70,12 +73,14 @@ const corner = (pos: CSSProperties, radius: string): CSSProperties => ({
 export default function Payment() {
   const fixtures = useFixtures();
   const flow = useMemo(getFlow, []);
+  const free = usePublicSettings().data?.free_play === true;
   // design prop `kind`: from Mode (flow); ?kind= only in fixture mode (design comparison)
   const qsKind = fixtures ? (new URLSearchParams(location.search).get('kind') as OrderKind | null) : null;
   const kind = qsKind ?? flow.kind;
   if (!kind || (!fixtures && !flow.mode)) return <Navigate to={R.Mode} replace />;
   const mode: Mode = flow.mode ?? 'medium';
   const seats = kind === 'solo' ? 1 : (flow.seats ?? DESIGN_SEATS[kind]);
+  if (free) return <FreePay kind={kind} mode={mode} seats={seats} groupName={kind === 'solo' ? undefined : flow.groupName} />;
   return <PaymentPage kind={kind} mode={mode} seats={seats} groupName={kind === 'solo' ? undefined : flow.groupName} />;
 }
 
@@ -95,6 +100,7 @@ function PaymentPage({
   const lang = currentLang();
   const me = useMe();
   const settings = usePublicSettings();
+  const qc = useQueryClient();
   const [method, setMethod] = useState<PayMethod>('promptpay');
   const [pp, setPp] = useState<CreateOrderResponse | null>(null);
   const [busy, setBusy] = useState(false);
@@ -126,6 +132,7 @@ function PaymentPage({
   function onError(e: unknown) {
     if (isApiError(e, 'NO_SESSION')) return nav(R.Login, { replace: true });
     if (isApiError(e, 'RUN_ALREADY_ACTIVE')) return nav(R.MapScreen, { replace: true });
+    if (isApiError(e, 'PAYMENT_OFF')) return void qc.invalidateQueries({ queryKey: ['settings', 'public'] });
     const hours = settings.data?.park_hours;
     setMsg({ key: purchaseErrorKey(e), vars: hours ? { open: hours.open, close: hours.close } : undefined });
   }
@@ -151,10 +158,10 @@ function PaymentPage({
 
   // the QR tab is the default: create its order as soon as the player is known
   useEffect(() => {
-    if (method !== 'promptpay' || pp || ppStarted.current || !me.data) return;
+    if (method !== 'promptpay' || pp || ppStarted.current || !me.data || !settings.data || settings.data.free_play) return;
     ppStarted.current = true;
     void startPromptPay();
-  }, [method, pp, me.data]);
+  }, [method, pp, me.data, settings.data]);
 
   // poll the PromptPay order (useOrder refetches every 2 s while pending)
   const status = useOrder(pp?.order.id);
@@ -306,6 +313,9 @@ function PaymentPage({
           >
             {kindLabel}
           </span>
+        </div>
+        <div data-testid="day-pass" style={{ marginTop: 8, fontWeight: 800, fontSize: 17, lineHeight: 1.6, fontVariantNumeric: 'tabular-nums' }}>
+          {t('payment_day_pass_d', { date: fmtDate(new Date(), { day: 'numeric', month: 'short', year: 'numeric' }, lang) })}
         </div>
       </div>
 

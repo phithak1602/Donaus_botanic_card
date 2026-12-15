@@ -50,6 +50,7 @@ function numbers<T extends object>(raw: unknown, defaults: T): T {
 }
 export const adminCfg = (s: Settings) => numbers((s as unknown as Record<string, unknown>).admin, ADMIN_DEFAULTS);
 export const paymentCfg = (s: Settings) => numbers((s as unknown as Record<string, unknown>).payment, PAYMENT_DEFAULTS);
+export const freePlay = (s: Settings): boolean => s.payment?.free_play === true;
 
 // ── date ranges ──
 
@@ -228,7 +229,7 @@ export function sendCsv(res: Response, filename: string, head: string[], rows: u
 }
 
 export const KIND_TH: Record<OrderKind, string> = { solo: 'คนเดียว', team: 'ทีม', school: 'โรงเรียน' };
-export const METHOD_TH: Record<PayMethod, string> = { promptpay: 'PromptPay', card: 'บัตร', invoice: 'ใบแจ้งหนี้' };
+export const METHOD_TH: Record<PayMethod, string> = { promptpay: 'PromptPay', card: 'บัตร', invoice: 'ใบแจ้งหนี้', free: 'ฟรี' };
 export const STATUS_TH: Record<OrderStatus, string> = {
   pending: 'รอชำระ',
   invoiced: 'รอชำระ (ใบแจ้งหนี้)',

@@ -3,6 +3,7 @@
 -- Import order: schema.sql, then seed.sql.
 -- Structure version 1.0.6: migrations 002-007 are folded in (seed.sql records 1.0.1-1.0.7 in schema_version;
 -- 008 / 1.0.7 changes data only: park_hours.always_open, in seed.sql).
+-- 015 / 1.0.14 adds 'free' to orders.method (folded in below); its settings rows are in seed.sql.
 -- A database already in use is never re-imported: it gets database/migrations/ (tools/apply-migrations.sh).
 -- All DATETIME values are stored in UTC. The app converts to Asia/Bangkok for display and "today" rules.
 -- Text the player sees in several languages is stored in *_th / *_en / *_zh columns, or as JSON {"th": "", "en": "", "zh": ""}.
@@ -199,7 +200,7 @@ CREATE TABLE orders (
   seats           SMALLINT UNSIGNED NOT NULL DEFAULT 1,
   price_each      DECIMAL(10,2) NOT NULL,
   amount          DECIMAL(10,2) NOT NULL,
-  method          ENUM('promptpay','card','invoice') NOT NULL,
+  method          ENUM('promptpay','card','invoice','free') NOT NULL COMMENT 'free = settings.payment.free_play (migration 015)',
   gateway_ref     VARCHAR(100) NULL,
   status          ENUM('pending','paid','invoiced','failed','refunded','partially_refunded') NOT NULL DEFAULT 'pending',
   invoice         JSON NULL COMMENT 'org name, tax id, email, due date',

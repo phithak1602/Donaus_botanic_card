@@ -27,7 +27,7 @@
   - [ ] `JWT_SECRET` สุ่มใหม่ยาว ≥ 48 byte
   - [ ] `PUBLIC_BASE_URL`, `CORS_ORIGINS` = โดเมนจริง (https) · `COOKIE_SECURE=true` · `TRUST_PROXY=1`
   - [ ] `SMS_PROVIDER` และ `PAYMENT_PROVIDER` เป็นผู้ให้บริการจริง **ไม่ใช่ mock** (mock แสดง OTP ใน log และจ่ายเงินให้เอง)
-  - [ ] `TEST_MODE=false` (หรือไม่มีบรรทัดนี้) · true = OTP เติมให้เองและมีปุ่มจำลองสแกน ใช้เฉพาะช่วงทดลองบน server
+  - [ ] `TEST_MODE=false` (หรือไม่มีบรรทัดนี้) · true = OTP เติมให้เองในหน้าเข้าสู่ระบบ ใช้เฉพาะช่วงทดลองบน server (ปุ่มจำลองสแกนไม่มีบน production เลย ตั้งแต่ 2026-12-15)
   - [ ] `UPLOAD_DIR` อยู่นอกโฟลเดอร์ dist
   - [ ] `ADMIN_ALLOWED_IPS` ถ้าต้องการจำกัดเครื่องที่เข้าหลังบ้าน
 - [ ] **sharp (ย่อภาพ/ภาพแชร์)**: เป็นไลบรารี native จึงไม่อยู่ใน bundle ใน `/var/www/botanic-card-quest/backend/` รัน `npm i sharp@0.35.6 --omit=dev` ครั้งเดียว (ข้อยกเว้นของ "ไม่ต้อง npm install บน server" ใน 13)

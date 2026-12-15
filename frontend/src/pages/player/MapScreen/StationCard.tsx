@@ -14,7 +14,7 @@ import { P } from '@/app/paths';
 import { fmtNum } from '@/i18n';
 import { contentFor } from '../Station/stationContent';
 import { pickText } from './mapGeo';
-import { canOpen, isDone, roundDistance, type MapStation } from './stations';
+import { canOpen, roundDistance, type MapStation } from './stations';
 
 const INK = '#1B3B2B';
 
@@ -27,12 +27,13 @@ export interface StationCardProps {
   bearing: number | null;
   /** ✕, Escape */
   onClose: () => void;
+  arrived?: boolean;
   /** mock mode: send today's QR of this station */
   onMockScan?: () => void;
   mockBusy?: boolean;
 }
 
-export function StationCard({ s, lang, distance, bearing, onClose, onMockScan, mockBusy }: StationCardProps) {
+export function StationCard({ s, lang, distance, bearing, onClose, arrived = false, onMockScan, mockBusy }: StationCardProps) {
   const { t } = useTranslation();
   const v = s.view;
   const game = v ? t(`gameintro_${contentFor(v.game).s}_title`) : '';
@@ -132,6 +133,11 @@ export function StationCard({ s, lang, distance, bearing, onClose, onMockScan, m
         </div>
       </div>
 
+      {arrived ? (
+        <p role="status" data-testid="station-arrived" style={{ margin: 0, fontWeight: 800, fontSize: 17, lineHeight: 1.6, color: '#2F7D4A' }}>
+          {t('mapscreen_arrived', { n: s.id })}
+        </p>
+      ) : null}
       <div style={{ display: 'flex', gap: 8 }}>
         {open ? (
           <>
@@ -146,7 +152,7 @@ export function StationCard({ s, lang, distance, bearing, onClose, onMockScan, m
         ) : (
           <Link
             to={P.scanAt(s.id)}
-            style={{ ...BTN, position: 'relative', overflow: 'hidden', flex: 1, background: '#2F7D4A', color: '#FFFFFF', fontSize: 18, animation: isDone(s.state) ? undefined : 'pulse 1.6s ease-in-out infinite' }}
+            style={{ ...BTN, position: 'relative', overflow: 'hidden', flex: 1, background: '#2F7D4A', color: '#FFFFFF', fontSize: 18 }}
           >
             <ScanIcon color="#FFFFFF" />
             <span style={line}>{t('mapscreen_scan_here')}</span>

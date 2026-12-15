@@ -37,10 +37,7 @@ export function TabBar({ active = 'map', style }: { active?: TabId; style?: Reac
               style={{ width: on ? 54 : 36, height: on ? 54 : 36, marginTop: on ? -26 : 0, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: on ? '#E8C95A' : 'transparent', border: on ? '3px solid #0E2419' : 'none', boxShadow: on ? '0 4px 0 #0E2419' : 'none', boxSizing: 'border-box' }}
             >
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={on ? '#1B3B2B' : '#CFE0D2'} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <g>
-                  <path d={d.icon} />
-                  <animateTransform attributeName="transform" type="translate" values={on ? '0 0;0 -2;0 0' : '0 0;0 0'} dur="1.2s" repeatCount="indefinite" />
-                </g>
+                <path d={d.icon} />
               </svg>
             </span>
             {t(d.label)}

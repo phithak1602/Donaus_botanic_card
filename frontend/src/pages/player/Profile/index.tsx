@@ -24,6 +24,7 @@ import { TransferDevice } from './TransferDevice';
 const INK = '#1B3B2B';
 const DARK = '#0E2419';
 const FONT = "Prompt, 'Noto Sans SC', sans-serif";
+const RECENT_H = 47;
 
 type ToggleKey = 'big' | 'sun_mode' | 'sound' | 'family_mode';
 const TOGGLES: [ToggleKey, string][] = [
@@ -172,11 +173,18 @@ export default function Profile() {
           ))}
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {recent.map((r) => (
-            <RecentRun key={r.id} r={r} />
-          ))}
-          {runs.data && recent.length === 0 ? <p style={{ margin: 0, fontWeight: 700, fontSize: 16, color: '#55685C' }}>{t('profile_no_runs')}</p> : null}
+        <div data-testid="me-recent" style={{ display: 'flex', flexDirection: 'column', justifyContent: runs.data && recent.length > 0 ? 'flex-start' : 'center', gap: 8, minHeight: RECENT_H * 2 + 8 }}>
+          {runs.data ? (
+            recent.length > 0 ? (
+              recent.map((r) => <RecentRun key={r.id} r={r} />)
+            ) : (
+              <p style={{ margin: 0, fontWeight: 700, fontSize: 16, lineHeight: 1.6, color: '#55685C', textAlign: 'center' }}>{t('profile_no_runs')}</p>
+            )
+          ) : runs.isError ? (
+            <p role="alert" style={{ margin: 0, fontWeight: 700, fontSize: 16, lineHeight: 1.6, color: '#55685C', textAlign: 'center' }}>{t('profile_load_failed')}</p>
+          ) : (
+            [0, 1].map((i) => <span key={i} aria-hidden="true" className="bcq-skeleton" style={{ height: RECENT_H, boxSizing: 'border-box', borderRadius: 16, background: '#ECE6D8' }} />)
+          )}
         </div>
 
         <div style={panel}>
@@ -261,7 +269,7 @@ function RecentRun({ r }: { r: MyRunItem }) {
   const day = runDay(r.play_date, t, lang);
   const when = r.kind === 'solo' ? day : t('me_when_kind', { when: day, kind: t(KIND_KEY[r.kind]) });
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#FFFDF8', border: `3px solid ${INK}`, borderRadius: 16, padding: '8px 12px' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, height: RECENT_H, boxSizing: 'border-box', background: '#FFFDF8', border: `3px solid ${INK}`, borderRadius: 16, padding: '8px 12px' }}>
       <span role="img" aria-label={t('me_mode_aria', { mode: t(MODE_KEY[r.mode]) })} style={{ fontSize: 15, lineHeight: '25px', color: '#9A7A12' }}>
         {STARS[r.mode]}
       </span>

@@ -32,7 +32,7 @@ import { StationCard } from './StationCard';
 import { HeadingLayer } from './HeadingLayer';
 import { ART_BOX, DESIGN_BOX, LANDMARKS, MAP_CALIBRATION, MARKER, PARKING_PX, STATION_IDS, mapView, markerSize, pickText, stationCentre } from './mapGeo';
 import { distanceM } from './mapGeo';
-import { isDone, mapStations, nearestStation, type MapStation } from './stations';
+import { ARRIVE_M, arrivedStation, isDone, mapStations, nearestStation, type MapStation } from './stations';
 import { useGeo } from './useGeo';
 import { ExplorerAlert } from '../ExplorerAR/ExplorerAlert';
 import { DemoSlot } from '@/demo';
@@ -66,9 +66,9 @@ export default function MapScreen() {
 
   // the station whose popup is open (null = none)
   const [picked, setPicked] = useState<number | null>(null);
+  const [arrivedAt, setArrivedAt] = useState<number | null>(null);
   const closePopup = useCallback(() => setPicked(null), []);
-  // mock mode (server NODE_ENV not production, owner 2026-12-15): "จำลองสแกนจุด N" on the card; not in the demo / visual tests
-  const mockQr = useMockStationQrs(!VISUAL_MODE && !FIXTURE_MODE);
+  const mockQr = useMockStationQrs(import.meta.env.DEV && !VISUAL_MODE && !FIXTURE_MODE);
   const scan = useScanSubmit();
 
   // download popup: once per app version (fixture / demo: ?preload=1 shows the design's frozen state)
@@ -90,6 +90,18 @@ export default function MapScreen() {
   const run = current.data?.run ?? null;
   const list = useMemo(() => mapStations(stationsQ.data, run?.stations, IDS), [stationsQ.data, run?.stations]);
   const nearest = useMemo(() => nearestStation(list, pos), [list, pos]);
+  const arrived = useMemo(() => (VISUAL_MODE ? null : arrivedStation(list, pos)), [list, pos]);
+  const stillNear = useMemo(() => arrivedStation(list, pos, ARRIVE_M + 15), [list, pos]);
+  const prompted = useRef<Set<number>>(new Set());
+  useEffect(() => {
+    for (const id of [...prompted.current]) if (id !== stillNear) prompted.current.delete(id);
+    if (arrived == null || prompted.current.has(arrived) || preload) return;
+    if (picked != null && picked !== arrived) return;
+    prompted.current.add(arrived);
+    setPicked(arrived);
+    setArrivedAt(arrived);
+    navigator.vibrate?.(80);
+  }, [arrived, stillNear, picked, preload]);
 
   if (current.isSuccess && !current.isFetching && !run) return <Navigate to={R.Mode} replace />;
   if (run?.status === 'expired') return <Navigate to={R.ErrRunExpired} replace />;
@@ -125,7 +137,10 @@ export default function MapScreen() {
   const distance = pos && shownLatLng ? distanceM(pos, shownLatLng) : null;
   const bearing = mePx && shownAt && distance != null ? (Math.atan2(shownAt[0] - mePx[0], -(shownAt[1] - mePx[1])) * 180) / Math.PI : null;
 
-  const tap = (s: MapStation) => setPicked(s.id);
+  const tap = (s: MapStation) => {
+    setPicked(s.id);
+    setArrivedAt(s.id === arrived ? s.id : null);
+  };
   // the popup goes to the half of the map away from the station
   const popupAtTop = shownAt ? shownAt[1] > box.h / 2 : false;
   const mockCode = shown ? mockQr.data?.stations.find((x) => x.id === shown.id)?.qr : undefined;
@@ -164,7 +179,7 @@ export default function MapScreen() {
             <span style={{ position: 'absolute', top: 0, bottom: 0, width: '20%', background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.7), transparent)', animation: 'shine 2.4s ease-in-out infinite' }} />
           </span>
         </div>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 48, boxSizing: 'border-box', padding: '0 14px 0 8px', borderRadius: 999, background: '#FFFDF8', border: `3px solid ${INK}`, boxShadow: `0 3px 0 ${INK}`, fontWeight: 900, fontSize: 18 }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 48, boxSizing: 'border-box', padding: '0 14px 0 8px', borderRadius: 999, background: '#FFFDF8', border: `3px solid ${INK}`, boxShadow: `0 3px 0 ${INK}`, fontWeight: 900, fontSize: 18, fontVariantNumeric: 'tabular-nums' }}>
           <GameImage src={IMG.coin} alt="" aria-hidden="true" style={{ width: 28, height: 28, objectFit: 'contain' }} />
           {fmtNum(gp, lang)}
         </span>
@@ -246,6 +261,7 @@ export default function MapScreen() {
               distance={distance}
               bearing={bearing}
               onClose={closePopup}
+              arrived={arrivedAt === shown.id}
               onMockScan={mockCode ? () => scan.submit(mockCode) : undefined}
               mockBusy={scan.status === 'checking'}
             />

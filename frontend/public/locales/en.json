@@ -1365,5 +1365,6 @@
  "errlocation_unavailable_s": "Turn on your phone's location (GPS), move to an open spot or near the greenhouse door, then tap Try again.",
  "erroutofzone_h": "You are outside the play area",
  "erroutofzone_s": "The game can only be played in the greenhouse complex. Walk to the greenhouses and scan the QR again.",
- "erroutofzone_p": "See the map"
+ "erroutofzone_p": "See the map",
+ "mapscreen_arrived": "You are at station {{n}}. Scan the QR code on its sign."
 }

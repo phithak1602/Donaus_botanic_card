@@ -39,5 +39,10 @@
     "The game can only be played in the greenhouse complex. Walk to the greenhouses and scan the QR again.",
     "游戏仅限在温室建筑群内进行。请前往温室区，然后再次扫描二维码。"
   ],
-  "erroutofzone_p": ["ดูแผนที่", "See the map", "查看地图"]
+  "erroutofzone_p": ["ดูแผนที่", "See the map", "查看地图"],
+  "mapscreen_arrived": [
+    "มาถึงโรงเรือน {{n}} แล้ว สแกน QR ที่ป้ายหน้าโรงเรือนได้เลย",
+    "You are at station {{n}}. Scan the QR code on its sign.",
+    "你已到达第 {{n}} 站，请扫描站牌上的二维码。"
+  ]
 }

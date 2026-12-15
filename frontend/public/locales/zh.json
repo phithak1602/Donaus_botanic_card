@@ -1365,5 +1365,6 @@
  "errlocation_unavailable_s": "请打开手机定位（GPS），走到开阔处或温室门口附近，然后点击重试。",
  "erroutofzone_h": "您在游戏区域之外",
  "erroutofzone_s": "游戏仅限在温室建筑群内进行。请前往温室区，然后再次扫描二维码。",
- "erroutofzone_p": "查看地图"
+ "erroutofzone_p": "查看地图",
+ "mapscreen_arrived": "你已到达第 {{n}} 站，请扫描站牌上的二维码。"
 }

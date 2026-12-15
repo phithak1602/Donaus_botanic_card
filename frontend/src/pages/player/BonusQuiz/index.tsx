@@ -12,13 +12,13 @@ import { FIXTURE_MODE } from '@/app/env';
 import { P, R } from '@/app/paths';
 import { LANG_TAG, currentLang, fmtNum } from '@/i18n';
 import { routeForError } from '../Station/errors';
-import { PAGE_TITLE } from '@/components/PageHeader';
+import { PAGE_TITLE, backButtonStyle } from '@/components/PageHeader';
+import { buttonGreen, cream, creamA, errorTone, forest, forestGround, gold, goldPill, goldRim, lime, lineOnCream, listRow, primaryButton, purple, saleRed, secondaryButton } from '@/theme/themeA';
 
-const INK = '#1B3B2B';
 const ff = "Prompt, 'Noto Sans SC'";
 const KEYS = ['common_a', 'bonusquiz_b', 'bonusquiz_c', 'bonusquiz_d'];
-const KEY_BG = ['#E8C95A', '#B9D9EA', '#E8B4C8', '#BFE3B4'];
-const BIT_COLORS = ['#E8C95A', '#2F7D4A', '#C8553D', '#2B7FAE', '#E8B4C8'];
+const KEY_BG = [gold, lime, purple, lineOnCream];
+const BIT_COLORS = [gold, lime, errorTone, purple, cream];
 const BITS = Array.from({ length: 14 }, (_, i) => ({
   x: `${(i * 29) % 370}px`,
   c: BIT_COLORS[i % 5],
@@ -90,12 +90,12 @@ function QuizPage({ id }: { id: number }) {
         margin: '0 auto',
         minHeight: '100dvh',
         boxSizing: 'border-box',
-        background: '#F7F2E6',
+        ...forestGround,
         fontFamily: "Prompt, 'Noto Sans SC', sans-serif",
-        color: INK,
+        color: cream,
         display: 'flex',
         flexDirection: 'column',
-        padding: '18px 18px 26px',
+        padding: '16px 16px 26px',
         gap: 14,
         position: 'relative',
         overflow: 'hidden',
@@ -125,21 +125,7 @@ function QuizPage({ id }: { id: number }) {
           type="button"
           aria-label={t('common_back_2')}
           onClick={() => (window.history.length > 1 ? nav(-1) : nav(P.card(id)))}
-          style={{
-            width: 48,
-            height: 48,
-            padding: 0,
-            flexShrink: 0,
-            borderRadius: 16,
-            background: '#FFFDF8',
-            border: `3px solid ${INK}`,
-            boxSizing: 'border-box',
-            boxShadow: `0 4px 0 ${INK}`,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: INK,
-          }}
+          style={backButtonStyle}
         >
           <svg
             width="24"
@@ -158,15 +144,14 @@ function QuizPage({ id }: { id: number }) {
         {quiz ? (
           <span
             style={{
+              ...goldPill,
               height: 42,
               padding: '0 14px',
               borderRadius: 999,
-              background: '#E8C95A',
-              border: `3px solid ${INK}`,
-              boxSizing: 'border-box',
+              color: forest,
               display: 'inline-flex',
               alignItems: 'center',
-              fontWeight: 900,
+              fontWeight: 800,
               fontSize: 18,
               whiteSpace: 'nowrap',
             }}
@@ -176,33 +161,34 @@ function QuizPage({ id }: { id: number }) {
         ) : null}
       </div>
 
-      <div
-        style={{
-          position: 'relative',
-          background: INK,
-          color: '#FFFDF8',
-          borderRadius: 26,
-          padding: '22px 18px 22px 18px',
-          boxShadow: '0 6px 0 #0E2419',
-          minHeight: 150,
-          display: 'flex',
-          alignItems: 'center',
-        }}
-      >
-        <div style={{ fontWeight: 900, fontSize: 27, lineHeight: 1.3, paddingRight: 92 }}>{quiz?.q ?? ''}</div>
-        <img
-          src={IMG.mascot_cattleya}
-          alt={t('common_cattleya')}
+      <div style={{ ...goldRim(26), position: 'relative' }}>
+        <div
           style={{
-            position: 'absolute',
-            right: -6,
-            bottom: -10,
-            width: 116,
-            height: 130,
-            objectFit: 'contain',
-            animation: 'bob 2.2s ease-in-out infinite',
+            position: 'relative',
+            background: cream,
+            color: forest,
+            borderRadius: 22,
+            padding: '22px 18px 22px 18px',
+            minHeight: 142,
+            display: 'flex',
+            alignItems: 'center',
           }}
-        />
+        >
+          <div style={{ fontWeight: 800, fontSize: 27, lineHeight: 1.3, paddingRight: 92 }}>{quiz?.q ?? ''}</div>
+          <img
+            src={IMG.mascot_cattleya}
+            alt={t('common_cattleya')}
+            style={{
+              position: 'absolute',
+              right: -6,
+              bottom: -10,
+              width: 116,
+              height: 130,
+              objectFit: 'contain',
+              animation: 'bob 2.2s ease-in-out infinite',
+            }}
+          />
+        </div>
       </div>
 
       {quiz ? (
@@ -226,14 +212,13 @@ function QuizPage({ id }: { id: number }) {
                 disabled={pick != null && !chosen}
                 onClick={() => choose(i)}
                 style={{
+                  ...listRow,
                   position: 'relative',
                   height: 112,
                   borderRadius: 22,
-                  border: `3px solid ${INK}`,
-                  background: showRight ? '#2F7D4A' : showWrong ? '#C8553D' : chosen ? '#F6EDCF' : '#FFFDF8',
-                  boxShadow: `0 6px 0 ${INK}`,
+                  background: showRight ? buttonGreen : showWrong ? saleRed : chosen ? lineOnCream : cream,
                   fontFamily: ff,
-                  color: lit ? '#FFFFFF' : INK,
+                  color: lit ? cream : forest,
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
@@ -254,18 +239,18 @@ function QuizPage({ id }: { id: number }) {
                     height: 36,
                     borderRadius: '50%',
                     background: KEY_BG[i % 4],
-                    border: `3px solid ${INK}`,
-                    color: INK,
+                    border: `3px solid ${forest}`,
+                    color: forest,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    fontWeight: 900,
-                    fontSize: 17,
+                    fontWeight: 800,
+                    fontSize: 19,
                   }}
                 >
                   {t(KEYS[i % 4])}
                 </span>
-                <span style={{ fontWeight: 900, fontSize: 22 }}>{text}</span>
+                <span style={{ fontWeight: 800, fontSize: 22 }}>{text}</span>
                 <span
                   aria-hidden="true"
                   style={{
@@ -275,14 +260,14 @@ function QuizPage({ id }: { id: number }) {
                     width: 40,
                     height: 40,
                     borderRadius: '50%',
-                    background: '#FFFDF8',
-                    border: `3px solid ${INK}`,
+                    background: cream,
+                    border: `3px solid ${forest}`,
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    fontWeight: 900,
+                    fontWeight: 800,
                     fontSize: 22,
-                    color: isAnswer ? '#2F7D4A' : '#A63E2A',
+                    color: isAnswer ? buttonGreen : saleRed,
                     opacity: lit ? 1 : 0,
                     animation: lit ? 'pop .5s cubic-bezier(.3,1.6,.5,1) both' : 'none',
                   }}
@@ -298,16 +283,11 @@ function QuizPage({ id }: { id: number }) {
           type="button"
           onClick={() => q.refetch()}
           style={{
+            ...secondaryButton,
             alignSelf: 'center',
             height: 56,
             padding: '0 24px',
-            borderRadius: 18,
-            border: `3px solid ${INK}`,
-            boxShadow: `0 4px 0 ${INK}`,
-            background: '#FFFDF8',
-            color: INK,
             fontFamily: ff,
-            fontWeight: 900,
             fontSize: 18,
           }}
         >
@@ -321,9 +301,9 @@ function QuizPage({ id }: { id: number }) {
           style={{
             position: 'relative',
             textAlign: 'center',
-            fontWeight: 900,
+            fontWeight: 800,
             fontSize: 30,
-            color: '#2F7D4A',
+            color: lime,
             animation: 'pop .5s cubic-bezier(.3, 1.6, .5, 1) both',
           }}
         >
@@ -336,9 +316,9 @@ function QuizPage({ id }: { id: number }) {
           style={{
             position: 'relative',
             textAlign: 'center',
-            fontWeight: 900,
+            fontWeight: 800,
             fontSize: 26,
-            color: '#A63E2A',
+            color: errorTone,
             animation: 'pop .5s cubic-bezier(.3, 1.6, .5, 1) both',
           }}
         >
@@ -355,15 +335,9 @@ function QuizPage({ id }: { id: number }) {
           display: 'flex',
           justifyContent: 'center',
           alignItems: 'center',
+          ...primaryButton,
           height: 68,
-          borderRadius: 22,
-          background: '#2F7D4A',
-          border: `3px solid ${INK}`,
-          boxShadow: `0 7px 0 ${INK}`,
-          color: '#FFFFFF',
-          fontWeight: 900,
           fontSize: 26,
-          textShadow: '0 2px 0 #1B5A33',
           textDecoration: 'none',
           animation: 'pulse 1.6s ease-in-out infinite',
         }}
@@ -375,7 +349,7 @@ function QuizPage({ id }: { id: number }) {
             top: 0,
             bottom: 0,
             width: '40%',
-            background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent)',
+            background: `linear-gradient(105deg, transparent, ${creamA(0.5)}, transparent)`,
             animation: 'shine 2.6s ease-in-out infinite',
           }}
         />

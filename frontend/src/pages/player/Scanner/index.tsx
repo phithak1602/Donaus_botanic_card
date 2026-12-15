@@ -20,10 +20,10 @@ import { useStations } from '@/api/walk';
 import { pickText } from '../MapScreen/mapGeo';
 import { ScanCamera, nativeQrSupported } from './ScanCamera';
 import { useScanSubmit } from './useScanSubmit';
-import { PAGE_TITLE } from '@/components/PageHeader';
+import { PAGE_TITLE, backButtonStyle } from '@/components/PageHeader';
+import { cream, forest, forestA, gold, goldA, goldPill, inputField, primaryButton } from '@/theme/themeA';
 
 const FONT = "Prompt, 'Noto Sans SC', sans-serif";
-const DARK = '#0E2419';
 
 type Engine = 'native' | 'lib' | null;
 
@@ -78,7 +78,7 @@ export default function Scanner() {
   const message = status === 'checking' ? t('scanner_checking') : status === 'failed' ? t('common_try_again') : camErr ? t('fallbacknotice_camera_unavailable') : null;
 
   return (
-    <div lang={LANG_TAG[lang]} style={{ ['--scan-size' as string]: `max(110px, min(250px, 64vw, 100dvh - ${message ? 470 : 350}px))`, width: '100%', maxWidth: 480, margin: '0 auto', minHeight: '100dvh', boxSizing: 'border-box', background: DARK, fontFamily: FONT, color: '#F7F2E6', display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden', padding: '14px 16px 16px', gap: 12 }}>
+    <div lang={LANG_TAG[lang]} style={{ ['--scan-size' as string]: `max(110px, min(250px, 64vw, 100dvh - ${message ? 470 : 350}px))`, width: '100%', maxWidth: 480, margin: '0 auto', minHeight: '100dvh', boxSizing: 'border-box', background: forest, fontFamily: FONT, color: cream, display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden', padding: '14px 16px 16px', gap: 12 }}>
       <GameImage src={IMG.bg_orchid_house} alt="" aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: 'blur(2px) brightness(.55)' }} />
       {cameraOn && engine && !camErr && (
         <div key={attempt} style={{ position: 'absolute', inset: 0 }}>
@@ -91,21 +91,21 @@ export default function Scanner() {
         <Link
           to={R.MapScreen}
           aria-label={t('common_back_to_map')}
-          style={{ width: 48, height: 48, flexShrink: 0, borderRadius: 16, background: '#FFFDF8', border: `3px solid ${DARK}`, boxSizing: 'border-box', boxShadow: `0 4px 0 ${DARK}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1B3B2B' }}
+          style={backButtonStyle}
         >
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
             <path d="M15 5l-7 7 7 7" />
           </svg>
         </Link>
-        <h1 style={{ ...PAGE_TITLE, textShadow: `0 3px 0 ${DARK}` }}>{t('scanner_title')}</h1>
+        <h1 style={{ ...PAGE_TITLE, flex: '0 1 auto', marginRight: 'auto', padding: '8px 16px', borderRadius: 16, background: forestA(0.85), border: `3px solid ${gold}`, boxSizing: 'border-box' }}>{t('scanner_title')}</h1>
         {torchOk && (
           <button
             type="button"
             aria-pressed={torch}
             onClick={toggleTorch}
-            style={{ height: 48, padding: '0 14px', borderRadius: 14, border: `3px solid ${DARK}`, background: torch ? '#E8C95A' : '#FFFDF8', color: '#1B3B2B', fontWeight: 900, fontSize: 15, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            style={{ ...goldPill, height: 48, padding: '0 14px', borderRadius: 14, background: torch ? gold : cream, color: forest, fontWeight: 800, fontSize: 15, display: 'inline-flex', alignItems: 'center', gap: 6 }}
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B3B2B" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M8 2h8l-1 6H9zM9 8h6v12a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2zM12 12v3" />
             </svg>
             {t('scanner_torch')}
@@ -114,7 +114,7 @@ export default function Scanner() {
       </div>
 
       {targetId ? (
-        <p data-testid="scan-target" style={{ position: 'relative', zIndex: 1, margin: 0, alignSelf: 'center', maxWidth: '100%', boxSizing: 'border-box', padding: '8px 16px', borderRadius: 999, background: '#E8C95A', color: '#1B3B2B', border: `3px solid ${DARK}`, fontWeight: 900, fontSize: 17, textAlign: 'center' }}>
+        <p data-testid="scan-target" style={{ position: 'relative', zIndex: 1, margin: 0, alignSelf: 'center', maxWidth: '100%', boxSizing: 'border-box', padding: '8px 16px', borderRadius: 999, background: forestA(0.85), color: cream, border: `3px solid ${gold}`, fontWeight: 800, fontSize: 17, textAlign: 'center' }}>
           {t('scanner_target_n', { n: targetId, name: pickText(target?.name, lang) })}
         </p>
       ) : null}
@@ -124,14 +124,14 @@ export default function Scanner() {
           CSS-zoomed, see app/routes.tsx). The frame takes the room left in the middle and its size follows the
           screen height (--scan-size), so the page never scrolls. */}
       <div style={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12 }}>
-        <div ref={frame} role="img" aria-label={t('scanner_frame')} style={{ position: 'relative', flexShrink: 0, width: 'var(--scan-size)', height: 'var(--scan-size)', borderRadius: 28, boxShadow: '0 0 0 2000px rgba(14, 36, 25, 0.35)' }}>
-          <span aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, width: 50, height: 50, borderLeft: '7px solid #E8C95A', borderTop: '7px solid #E8C95A', borderRadius: '24px 0 0 0' }} />
-          <span aria-hidden="true" style={{ position: 'absolute', right: 0, top: 0, width: 50, height: 50, borderRight: '7px solid #E8C95A', borderTop: '7px solid #E8C95A', borderRadius: '0 24px 0 0' }} />
-          <span aria-hidden="true" style={{ position: 'absolute', left: 0, bottom: 0, width: 50, height: 50, borderLeft: '7px solid #E8C95A', borderBottom: '7px solid #E8C95A', borderRadius: '0 0 0 24px' }} />
-          <span aria-hidden="true" style={{ position: 'absolute', right: 0, bottom: 0, width: 50, height: 50, borderRight: '7px solid #E8C95A', borderBottom: '7px solid #E8C95A', borderRadius: '0 0 24px 0' }} />
-          <span aria-hidden="true" style={{ position: 'absolute', left: 16, right: 16, height: 4, borderRadius: 2, background: '#E8C95A', boxShadow: '0 0 14px 4px rgba(232, 201, 90, 0.7)', animation: 'scanline__Scanner 2s ease-in-out infinite alternate' }} />
+        <div ref={frame} role="img" aria-label={t('scanner_frame')} style={{ position: 'relative', flexShrink: 0, width: 'var(--scan-size)', height: 'var(--scan-size)', borderRadius: 28, boxShadow: `0 0 0 2000px ${forestA(0.35)}` }}>
+          <span aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, width: 50, height: 50, borderLeft: `7px solid ${gold}`, borderTop: `7px solid ${gold}`, borderRadius: '24px 0 0 0' }} />
+          <span aria-hidden="true" style={{ position: 'absolute', right: 0, top: 0, width: 50, height: 50, borderRight: `7px solid ${gold}`, borderTop: `7px solid ${gold}`, borderRadius: '0 24px 0 0' }} />
+          <span aria-hidden="true" style={{ position: 'absolute', left: 0, bottom: 0, width: 50, height: 50, borderLeft: `7px solid ${gold}`, borderBottom: `7px solid ${gold}`, borderRadius: '0 0 0 24px' }} />
+          <span aria-hidden="true" style={{ position: 'absolute', right: 0, bottom: 0, width: 50, height: 50, borderRight: `7px solid ${gold}`, borderBottom: `7px solid ${gold}`, borderRadius: '0 0 24px 0' }} />
+          <span aria-hidden="true" style={{ position: 'absolute', left: 16, right: 16, height: 4, borderRadius: 2, background: gold, boxShadow: `0 0 14px 4px ${goldA(0.7)}`, animation: 'scanline__Scanner 2s ease-in-out infinite alternate' }} />
         </div>
-        <p style={{ position: 'relative', margin: 0, fontWeight: 900, fontSize: 20, lineHeight: 1.3, textAlign: 'center', textShadow: `0 2px 0 ${DARK}` }}>{t('scanner_hint')}</p>
+        <p style={{ position: 'relative', margin: 0, padding: '6px 16px', borderRadius: 20, background: forestA(0.85), border: `3px solid ${gold}`, boxSizing: 'border-box', fontWeight: 800, fontSize: 18, lineHeight: 1.3, textAlign: 'center' }}>{t('scanner_hint')}</p>
       </div>
 
       <div style={{ position: 'relative', display: 'flex', alignItems: 'flex-end', gap: 8 }}>
@@ -155,15 +155,15 @@ export default function Scanner() {
             value={code}
             onChange={(e) => setCode(e.target.value)}
             placeholder={t('scanner_manual')}
-            style={{ flex: 1, minWidth: 0, height: 56, boxSizing: 'border-box', padding: '0 14px', borderRadius: 18, background: '#FFFDF8', border: `3px solid ${DARK}`, boxShadow: `0 5px 0 ${DARK}`, color: '#1B3B2B', fontFamily: FONT, fontWeight: 800, fontSize: 17 }}
+            style={{ ...inputField, flex: 1, minWidth: 0, height: 56, borderRadius: 18, fontFamily: FONT, fontWeight: 800, fontSize: 17 }}
           />
           <button
             type="submit"
             aria-label={t('scanner_go')}
             disabled={status === 'checking'}
-            style={{ width: 56, height: 56, flexShrink: 0, boxSizing: 'border-box', padding: 0, borderRadius: 18, background: '#2F7D4A', border: `3px solid ${DARK}`, boxShadow: `0 5px 0 ${DARK}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            style={{ ...primaryButton, width: 56, height: 56, flexShrink: 0, padding: 0, borderRadius: 18, boxShadow: `0 4px 0 ${forest}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
           >
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={cream} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M5 12h14M13 6l6 6-6 6" />
             </svg>
           </button>
@@ -173,13 +173,13 @@ export default function Scanner() {
       {/* what is happening (checking, camera unavailable, try again); no fixed height, so the page fits the screen */}
       <div aria-live="polite" data-scan-status="" style={{ position: 'relative', minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
         {message && (
-          <span style={{ maxWidth: '100%', boxSizing: 'border-box', padding: '10px 16px', borderRadius: 20, background: 'rgba(14, 36, 25, 0.75)', border: '2px solid #CFE0D2', fontWeight: 800, fontSize: 16, textAlign: 'center' }}>{message}</span>
+          <span style={{ maxWidth: '100%', boxSizing: 'border-box', padding: '10px 16px', borderRadius: 20, background: forestA(0.85), border: `3px solid ${gold}`, color: cream, fontWeight: 800, fontSize: 16, textAlign: 'center' }}>{message}</span>
         )}
         {camErr && status !== 'checking' && (
           <button
             type="button"
             onClick={retryCamera}
-            style={{ height: 48, padding: '0 18px', borderRadius: 14, border: `3px solid ${DARK}`, background: '#FFFDF8', color: '#1B3B2B', fontWeight: 900, fontSize: 16, boxShadow: `0 4px 0 ${DARK}` }}
+            style={{ ...goldPill, height: 48, padding: '0 18px', borderRadius: 14, color: forest, fontWeight: 800, fontSize: 16 }}
           >
             {t('fallbacknotice_try_camera_again')}
           </button>

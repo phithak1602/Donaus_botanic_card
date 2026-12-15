@@ -14,7 +14,7 @@ import { P } from '@/app/paths';
 import { fmtNum } from '@/i18n';
 import { contentFor } from '../Station/stationContent';
 import { pickText } from './mapGeo';
-import { buttonGreen, cream, forest, gold, goldDeep, lime, lineOnCream, mutedOnCream, saleRed } from '@/theme/themeA';
+import { buttonGreen, cream, forest, forestA, gold, goldDeep, lime, lineOnCream, mutedOnCream, saleRed } from '@/theme/themeA';
 import { canOpen, roundDistance, type MapStation } from './stations';
 
 const INK = forest;
@@ -70,7 +70,7 @@ export function StationCard({ s, lang, distance, bearing, onClose, arrived = fal
       aria-label={t('mapscreen_station_n', { n: s.id })}
       data-testid="station-card"
       data-station={s.id}
-      style={{ position: 'relative', outline: 'none', background: cream, border: `3px solid ${gold}`, boxShadow: `0 4px 0 ${goldDeep}, 0 12px 28px rgba(14, 36, 25, 0.35)`, borderRadius: 24, padding: 12, display: 'flex', flexDirection: 'column', gap: 10, animation: 'pop .35s cubic-bezier(.3,1.6,.5,1) both' }}
+      style={{ position: 'relative', outline: 'none', background: cream, border: `3px solid ${gold}`, boxShadow: `0 4px 0 ${goldDeep}, 0 12px 28px ${forestA(0.35)}`, borderRadius: 24, padding: 12, display: 'flex', flexDirection: 'column', gap: 10, animation: 'pop .35s cubic-bezier(.3,1.6,.5,1) both' }}
     >
       <button
         type="button"
@@ -197,7 +197,7 @@ function StationThumb({ art, icon }: { art: string | null; icon: { icon: ImageNa
   }
   return (
     <span aria-hidden="true" style={{ ...box, display: 'flex', alignItems: 'center', justifyContent: 'center', background: icon?.tint ?? lineOnCream, overflow: 'hidden' }}>
-      <GameImage src={icon ? IMG[icon.icon] : IMG.placeholder_card_art} alt="" style={{ width: '78%', height: '78%', objectFit: 'contain', filter: 'drop-shadow(0 2px 0 rgba(27, 59, 43, 0.25))' }} />
+      <GameImage src={icon ? IMG[icon.icon] : IMG.placeholder_card_art} alt="" style={{ width: '78%', height: '78%', objectFit: 'contain', filter: `drop-shadow(0 2px 0 ${forestA(0.25)})` }} />
     </span>
   );
 }

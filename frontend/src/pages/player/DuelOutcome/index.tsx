@@ -3,7 +3,7 @@
 // (navigation state); after a reload GET /me/duels/:id redraws the same page. A win against a person pays GP
 // (+duel_win_gp up to duel_daily_cap a day, the server decides); bots never pay; a loss never costs a card.
 // "ดวลอีก" starts the same kind of match again (same bot level / random queue / friend room).
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { playSound } from '@/games/_shared/sound';
@@ -19,7 +19,7 @@ import { GameImage } from '@/components/GameImage';
 import type { DuelOutcomeState } from '../DuelMatch';
 import { FROM_MATCH_POLL_MS, outcomeRedirect } from './redirect';
 import { FONT, Rays, Shine, cardName, fmt, pageStyle } from '../DuelMatch/ui';
-import { buttonGreen, cream, creamA, forest, gold, goldDeep, goldPill, goldRim, goldRimInner, leaf, lime, listRow, mutedOnCream, primaryButton, purple, saleRed, secondaryButton } from '@/theme/themeA';
+import { buttonGreen, cream, creamA, forest, forestGroundLitBelow, gold, goldDeep, goldPill, goldRim, goldRimInner, leaf, lime, listRow, mutedOnCream, primaryButton, purple, saleRed, secondaryButton } from '@/theme/themeA';
 
 interface Model {
   result: DuelOutcome | 'abandoned';
@@ -62,7 +62,6 @@ function fromDetail(d: DuelMatchDetail): Model {
   };
 }
 
-const RESULT_GROUND: CSSProperties = { background: `radial-gradient(120% 60% at 50% 100%, ${leaf} 0%, ${forest} 70%)` };
 
 const CONFETTI_COLORS = [gold, leaf, purple, lime, cream, goldDeep, saleRed];
 const CONFETTI = Array.from({ length: 14 }, (_, i) => ({
@@ -175,7 +174,7 @@ export default function DuelOutcomePage() {
     const cap = m.gpToday?.cap ?? 0;
     const earned = m.gpToday?.earned ?? 0;
     return (
-      <div lang={LANG_TAG[lang]} style={pageStyle('14px 16px 26px', 10, { alignItems: 'center', ...RESULT_GROUND })}>
+      <div lang={LANG_TAG[lang]} style={pageStyle('14px 16px 26px', 10, { alignItems: 'center', ...forestGroundLitBelow })}>
         <Rays top={150} alpha={0.4} />
         {CONFETTI.map((c, i) => (
           <span key={i} aria-hidden="true" style={{ position: 'absolute', top: 0, left: c.x, width: c.w, height: c.h, background: c.color, borderRadius: 2, animation: `fall ${c.dur} linear ${c.delay} infinite` }} />
@@ -230,7 +229,7 @@ export default function DuelOutcomePage() {
   // lose · draw · called off
   const title = m.result === 'lose' ? t('duellose_so_close') : m.result === 'draw' ? t('duel_live_draw_title') : t('duel_live_abandoned_title');
   return (
-    <div lang={LANG_TAG[lang]} style={pageStyle('16px 16px 26px', 12, RESULT_GROUND)}>
+    <div lang={LANG_TAG[lang]} style={pageStyle('16px 16px 26px', 12, forestGroundLitBelow)}>
       <Rays top={160} alpha={0.18} />
       <div style={{ position: 'relative', flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, paddingTop: 10 }}>
         <h1 style={{ margin: 0, fontWeight: 800, fontSize: 50, lineHeight: 1.3, textAlign: 'center', color: cream, animation: 'pop .6s cubic-bezier(.3,1.6,.5,1) both' }}>

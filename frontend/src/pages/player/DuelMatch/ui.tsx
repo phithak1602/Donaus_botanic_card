@@ -6,7 +6,7 @@ import { DUEL_BOTS, type DuelCardView, type DuelOpponentView, type Element, type
 import { IMG, cardArt } from '@/assets/manifest';
 import { VISUAL_MODE } from '@/app/env';
 import { GameImage } from '@/components/GameImage';
-import { buttonGreen, cream, creamA, forest, forestA, forestGround, gold, goldA, goldDeep, goldPill, goldRim, goldRimInner, lime, purple } from '@/theme/themeA';
+import { buttonGreen, cream, creamA, forest, forestA, forestGround, gold, goldA, goldDeep, goldPill, goldRim, goldRimInner, habitatDry, habitatNone, habitatWater, lime, purple, tierHeritage, tierRare, tierSeedling } from '@/theme/themeA';
 
 export const FONT = "Prompt, 'Noto Sans SC', sans-serif";
 export const INK = forest;
@@ -31,17 +31,17 @@ export const pageStyle = (padding: string, gap: number, extra?: CSSProperties): 
 });
 
 /** habitat colour of the ATK strip (DuelPick.dc.html EL) */
-export const ELEMENT_BG: Record<Element | 'none', string> = { forest: buttonGreen, water: '#1F6F9E', dry: '#B4452F', none: '#5F6F65' };
+export const ELEMENT_BG: Record<Element | 'none', string> = { forest: buttonGreen, water: habitatWater, dry: habitatDry, none: habitatNone };
 export const ELEMENT_KEY: Record<Element, string> = { forest: 'duelpick_forest', water: 'common_water', dry: 'common_dry' };
 /** hand-card frame per tier (DuelPick / DuelSuddenDeath samples) */
 export const TIER_FRAME_MINI: Record<Tier | 'none', string> = {
-  seedling: '#C9B07E',
+  seedling: tierSeedling,
   common: lime,
-  rare: '#5FA8D3',
+  rare: tierRare,
   epic: gold,
   legend: purple,
-  heritage: '#8B5FBF',
-  none: '#C9B07E',
+  heritage: tierHeritage,
+  none: tierSeedling,
 };
 
 /** quick stickers of DuelPick (labels duelpick_*) → the sticker ids of DuelArena (duelarena_st1..6) */

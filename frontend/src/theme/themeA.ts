@@ -66,6 +66,17 @@ export const forestGround: CSSProperties = {
   background: `radial-gradient(120% 60% at 50% 0%, ${leaf} 0%, ${forest} 70%)`,
 };
 
+export const forestGroundLitBelow: CSSProperties = {
+  background: `radial-gradient(120% 60% at 50% 100%, ${leaf} 0%, ${forest} 70%)`,
+};
+
+export const habitatWater = "#1F6F9E";
+export const habitatDry = "#B4452F";
+export const habitatNone = "#5F6F65";
+export const tierSeedling = "#C9B07E";
+export const tierRare = "#5FA8D3";
+export const tierHeritage = "#8B5FBF";
+
 export function withAlpha(hex: string, alpha: number): string {
   const h = hex.replace("#", "");
   const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;

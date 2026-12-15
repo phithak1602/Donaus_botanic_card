@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bronze, cream, creamA, dangerButton, forest, forestA, gold, goldA, goldButton, goldRim, goldRimInner, iconTile, inputField, inputFocusOutline, leaf, lime, listRow, primaryButton, purple, qrWhite, secondaryButton, silver, withAlpha } from "./themeA";
+import { bronze, forestGroundLitBelow, habitatDry, habitatNone, habitatWater, tierHeritage, tierRare, tierSeedling, cream, creamA, dangerButton, forest, forestA, gold, goldA, goldButton, goldRim, goldRimInner, iconTile, inputField, inputFocusOutline, leaf, lime, listRow, primaryButton, purple, qrWhite, secondaryButton, silver, withAlpha } from "./themeA";
 
 describe("themeA helpers", () => {
   it("inner radius is outer minus 4 and never negative", () => {
@@ -59,5 +59,14 @@ describe("themeA helpers", () => {
 
   it("qrWhite is pure white for QR backgrounds", () => {
     expect(qrWhite).toBe("#FFFFFF");
+  });
+
+  it("forestGroundLitBelow is forest lit from the bottom edge", () => {
+    expect(forestGroundLitBelow.background).toBe(`radial-gradient(120% 60% at 50% 100%, ${leaf} 0%, ${forest} 70%)`);
+  });
+
+  it("habitat and tier colours of the duel hand are fixed", () => {
+    expect([habitatWater, habitatDry, habitatNone]).toEqual(["#1F6F9E", "#B4452F", "#5F6F65"]);
+    expect([tierSeedling, tierRare, tierHeritage]).toEqual(["#C9B07E", "#5FA8D3", "#8B5FBF"]);
   });
 });

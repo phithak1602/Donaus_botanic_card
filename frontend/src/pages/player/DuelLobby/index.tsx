@@ -2,7 +2,7 @@
 // (3 strongest cards, deck n/turns, total ATK, habitat counts) → DeckBuilder; with a friend → /duel/room; random
 // match → /duel/match; mascot bots (no GP) → /duel/match?bot=easy|medium|hard (the live-match pages start the bot
 // match); history pill → /duel/history. GET /me/duels gives GP from duels today / cap and the live activity: an
-// ongoing match, an open room or the random queue shows a "go back" banner.
+// ongoing match, an open room or the random queue shows a "go back" banner at the end, so it pushes nothing when it loads.
 import type { CSSProperties } from 'react';
 import { Link, Navigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -22,10 +22,10 @@ const INK = '#1B3B2B';
 const DARK = '#0E2419';
 const CREAM = '#FFFDF8';
 
-const BOT_VIEW: Record<BotLevel, { stars: string; level: string; speed: string; delay: string }> = {
-  easy: { stars: '★☆☆', level: 'common_easy', speed: '2.6s', delay: '.3s' },
-  medium: { stars: '★★☆', level: 'common_medium', speed: '2.1s', delay: '.38s' },
-  hard: { stars: '★★★', level: 'common_hard', speed: '1.6s', delay: '.46s' },
+const BOT_VIEW: Record<BotLevel, { stars: string; level: string; delay: string }> = {
+  easy: { stars: '★☆☆', level: 'common_easy', delay: '.3s' },
+  medium: { stars: '★★☆', level: 'common_medium', delay: '.38s' },
+  hard: { stars: '★★★', level: 'common_hard', delay: '.46s' },
 };
 
 /** where an unfinished activity continues */
@@ -53,7 +53,7 @@ export default function DuelLobby() {
   const top = [...(deck?.deck ?? [])].sort((a, b) => Number(a.seedling) - Number(b.seedling) || b.atk - a.atk);
   const thumb = (c: DuelSlotCard | undefined) => ({ src: c ? duelCardImg(c) : IMG.pot, frame: c ? frameOf(c) : SEEDLING_FRAME });
   const [c1, c2, c3] = [thumb(top[0]), thumb(top[1]), thumb(top[2])];
-  const cardImg = (w: number, h: number, frame: string, anim: string): CSSProperties => ({ display: 'block', width: w, height: h, objectFit: 'cover', borderRadius: 8, border: `3px solid ${frame}`, animation: anim });
+  const cardImg = (w: number, h: number, frame: string): CSSProperties => ({ display: 'block', width: w, height: h, objectFit: 'cover', borderRadius: 8, border: `3px solid ${frame}` });
 
   const big: CSSProperties = { height: 150, padding: '0 8px', textAlign: 'center', borderRadius: 24, border: `3px solid ${DARK}`, boxShadow: `0 6px 0 ${DARK}`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8, color: INK };
   const max = deck?.rules.turns ?? 5;
@@ -71,23 +71,15 @@ export default function DuelLobby() {
           </Link>
         </div>
 
-        {resume ? (
-          <Link to={resume.to} role="status" style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 56, padding: '8px 14px', boxSizing: 'border-box', borderRadius: 18, background: '#E8C95A', color: INK, border: `3px solid ${DARK}`, boxShadow: `0 4px 0 ${DARK}`, fontWeight: 900, fontSize: 16, animation: 'pulse 1.4s ease-in-out infinite' }}>
-            <span aria-hidden="true" style={{ width: 14, height: 14, flexShrink: 0, borderRadius: '50%', background: '#C8553D', border: `2px solid ${DARK}` }} />
-            <span style={{ flex: 1 }}>{t(resume.key)}</span>
-            <span aria-hidden="true" style={{ fontSize: 24 }}>›</span>
-          </Link>
-        ) : null}
-
         <Link to={R.DeckBuilder} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 14, background: CREAM, color: INK, border: `3px solid ${DARK}`, boxShadow: `0 6px 0 ${DARK}`, borderRadius: 24, padding: '12px 16px', height: 108, boxSizing: 'border-box' }}>
           <span style={{ position: 'relative', width: 110, height: 84 }}>
             <span style={{ position: 'absolute', left: 0, top: 8, transform: 'rotate(-12deg)' }}>
-              <GameImage src={c3.src} alt="" style={cardImg(52, 72, c3.frame, 'bob__DuelLobby 2.4s ease-in-out infinite')} />
+              <GameImage src={c3.src} alt="" style={cardImg(52, 72, c3.frame)} />
             </span>
             <span style={{ position: 'absolute', left: 50, top: 8, transform: 'rotate(12deg)' }}>
-              <GameImage src={c2.src} alt="" style={cardImg(52, 72, c2.frame, 'bob__DuelLobby 2.4s ease-in-out .4s infinite')} />
+              <GameImage src={c2.src} alt="" style={cardImg(52, 72, c2.frame)} />
             </span>
-            <GameImage src={c1.src} alt="" style={{ ...cardImg(56, 78, c1.frame, 'bob__DuelLobby 2.4s ease-in-out .2s infinite'), position: 'absolute', left: 25, top: 0 }} />
+            <GameImage src={c1.src} alt="" style={{ ...cardImg(56, 78, c1.frame), position: 'absolute', left: 25, top: 0 }} />
           </span>
           <span style={{ flex: 1 }}>
             <span style={{ display: 'block', fontWeight: 900, fontSize: 22 }}>{t('duellobby_deck_n', { n: deck ? deck.deck.length : '–', max })}</span>
@@ -117,8 +109,7 @@ export default function DuelLobby() {
           </Link>
           <Link to={R.DuelMatching} style={{ ...big, position: 'relative', overflow: 'hidden', background: '#5FA8D3', animation: 'rise .5s ease-out .2s both' }}>
             <span style={{ position: 'relative', width: 54, height: 54, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: '50%', border: `4px solid ${CREAM}`, animation: 'ping__DuelLobby 1.6s ease-out infinite' }} />
-              <span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: '50%', border: `4px solid ${CREAM}`, animation: 'ping__DuelLobby 1.6s ease-out .8s infinite' }} />
+              <span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: '50%', border: `4px solid ${CREAM}` }} />
               <span style={{ width: 22, height: 22, borderRadius: '50%', background: INK }} />
             </span>
             <span style={{ fontWeight: 900, fontSize: 22 }}>{t('common_random_match')}</span>
@@ -140,7 +131,7 @@ export default function DuelLobby() {
                 aria-label={t('duellobby_bot_aria', { name, level: t(b.level) })}
                 style={{ position: 'relative', height: 140, borderRadius: 22, background: CREAM, border: `3px solid ${DARK}`, boxShadow: `0 5px 0 ${DARK}`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 8, color: INK, animation: `rise .5s ease-out ${b.delay} both` }}
               >
-                <GameImage src={mascotSrc(DUEL_BOTS[level].mascot)} alt={name} style={{ height: 84, objectFit: 'contain', animation: `bob__DuelLobby ${b.speed} ease-in-out infinite` }} />
+                <GameImage src={mascotSrc(DUEL_BOTS[level].mascot)} alt={name} style={{ height: 84, objectFit: 'contain' }} />
                 <span aria-hidden="true" style={{ fontSize: 16, lineHeight: '26px', letterSpacing: 1, color: '#9A7A12' }}>{b.stars}</span>
                 <span style={{ fontWeight: 900, fontSize: 15, lineHeight: '18px' }}>{t(b.level)}</span>
               </Link>
@@ -152,6 +143,14 @@ export default function DuelLobby() {
           <p style={{ margin: '2px 0 0', textAlign: 'center', fontWeight: 800, fontSize: 16, color: '#CFE0D2' }}>
             {t('duellobby_gp_line', { gp: fmtNum(deck.rules.duel_win_gp), earned: fmtNum(gp.earned), cap: fmtNum(gp.cap) })}
           </p>
+        ) : null}
+
+        {resume ? (
+          <Link to={resume.to} role="status" style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 56, padding: '8px 14px', boxSizing: 'border-box', borderRadius: 18, background: '#E8C95A', color: INK, border: `3px solid ${DARK}`, boxShadow: `0 4px 0 ${DARK}`, fontWeight: 900, fontSize: 16 }}>
+            <span aria-hidden="true" style={{ width: 14, height: 14, flexShrink: 0, borderRadius: '50%', background: '#C8553D', border: `2px solid ${DARK}` }} />
+            <span style={{ flex: 1 }}>{t(resume.key)}</span>
+            <span aria-hidden="true" style={{ fontSize: 24 }}>›</span>
+          </Link>
         ) : null}
       </div>
       <div style={{ height: 16 }} />

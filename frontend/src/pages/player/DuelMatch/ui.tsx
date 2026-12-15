@@ -139,7 +139,7 @@ export function ScoreHeader({ opp, mine, center, scoreAria, scrim }: { opp: Scor
 export function CardBack({ w, h, style, inner }: { w: number; h: number; style?: CSSProperties; inner?: CSSProperties }) {
   return (
     <div style={style}>
-      <div style={{ width: w, height: h, borderRadius: 16, position: 'relative', overflow: 'hidden', background: '#1B5A33', border: `4px solid ${gold}`, boxShadow: `0 6px 0 ${goldDeep}`, display: 'flex', alignItems: 'center', justifyContent: 'center', ...inner }}>
+      <div style={{ width: w, height: h, borderRadius: 16, position: 'relative', overflow: 'hidden', background: forest, border: `4px solid ${gold}`, boxShadow: `0 6px 0 ${goldDeep}`, display: 'flex', alignItems: 'center', justifyContent: 'center', ...inner }}>
         <GameImage src={IMG.cardback} alt="" aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
       </div>
     </div>

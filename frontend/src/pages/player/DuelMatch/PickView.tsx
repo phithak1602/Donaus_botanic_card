@@ -52,13 +52,13 @@ export function PickView(p: {
   const line = turn?.oppPicked ? t('duelpick_rival_has_picked_time_out_random') : turn ? t('duel_live_rival_picking') : t('duel_live_get_ready');
 
   return (
-    <div style={pageStyle('14px 14px 24px', 10)}>
+    <div style={pageStyle('10px 14px 14px', 8)}>
       {p.header}
-      <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 18, height: 230 }}>
+      <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 18, height: 'clamp(150px, 24dvh, 230px)' }}>
         {turn?.oppPicked ? (
-          <CardBack w={130} h={182} inner={{ transform: 'rotate(-4deg)', animation: 'bob 2s ease-in-out infinite', borderColor: purple }} />
+          <CardBack w={130} h={182} style={{ height: '88%' }} inner={{ width: 'auto', height: '100%', aspectRatio: '130 / 182', transform: 'rotate(-4deg)', animation: 'bob 2s ease-in-out infinite', borderColor: purple }} />
         ) : (
-          <div aria-hidden="true" style={{ width: 130, height: 182, borderRadius: 16, border: `4px dashed ${purple}` }} />
+          <div aria-hidden="true" style={{ height: '88%', aspectRatio: '130 / 182', borderRadius: 16, border: `4px dashed ${purple}` }} />
         )}
         <div role="timer" aria-label={t('duel_live_seconds_left', { s: secs })} style={{ position: 'relative', width: 120, height: 120 }}>
           <svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true">
@@ -82,7 +82,7 @@ export function PickView(p: {
         </div>
       </div>
       <p style={{ margin: 0, textAlign: 'center', fontWeight: 800, fontSize: 16, color: cream }}>{line}</p>
-      <div role="group" aria-label={t('duel_live_hand')} style={{ position: 'relative', height: 250, display: 'flex', justifyContent: 'center', alignItems: 'flex-end', gap: 6 }}>
+      <div role="group" aria-label={t('duel_live_hand')} style={{ position: 'relative', height: 190, display: 'flex', justifyContent: 'center', alignItems: 'flex-end', gap: 6 }}>
         {hand.map((c, i) => {
           const used = !allowed.includes(i);
           const on = chosen === i;

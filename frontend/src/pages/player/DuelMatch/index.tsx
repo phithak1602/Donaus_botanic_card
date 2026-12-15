@@ -360,7 +360,7 @@ export default function DuelMatch() {
         type="button"
         onClick={() => setAskLeave(true)}
         aria-label={isBot ? t('duel_live_leave_bot_yes') : t('duel_live_leave')}
-        style={{ minHeight: 48, minWidth: 48, padding: '0 14px', borderRadius: 999, background: cream, color: forest, border: `3px solid ${buttonGreen}`, boxSizing: 'border-box', fontFamily: FONT, fontWeight: 900, fontSize: 15, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+        style={{ minHeight: 48, minWidth: 48, padding: '0 14px', borderRadius: 999, background: cream, color: forest, border: `3px solid ${buttonGreen}`, boxSizing: 'border-box', fontFamily: FONT, fontWeight: 900, fontSize: 16, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6 }}
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" aria-hidden="true">
           <path d="M6 6l12 12M18 6L6 18" />

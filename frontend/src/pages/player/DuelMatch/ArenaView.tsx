@@ -104,7 +104,7 @@ export function ArenaView(p: {
   const title = youWin ? t('duelarena_you_won_this_turn') : oppWin ? t('duel_live_turn_lost') : t('duel_live_turn_draw');
 
   return (
-    <div style={pageStyle('14px 14px 22px', 12)}>
+    <div style={pageStyle('12px 14px 12px', 10)}>
       <div aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: '50%', background: withAlpha(purple, 0.16), clipPath: 'polygon(0 0, 100% 0, 100% 70%, 0 100%)' }} />
       {p.header}
       <div role="img" aria-label={barsAria} style={{ position: 'relative', display: 'flex', justifyContent: 'center', gap: 6 }}>
@@ -118,7 +118,7 @@ export function ArenaView(p: {
           );
         })}
       </div>
-      <div style={{ position: 'relative', height: 250, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 4 }}>
+      <div style={{ position: 'relative', height: 230, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 4 }}>
         <div style={{ animation: 'inleft .7s cubic-bezier(.2, .9, .3, 1) both' }}>
           <div style={oppWin ? { width: 150, height: 210, borderRadius: 13, animation: 'glow__DuelArena 1.4s ease-in-out 1s infinite' } : { width: 150, height: 210, overflow: 'visible', animation: youWin ? 'hit .5s ease-in-out .9s both' : undefined }}>
             <div style={{ opacity: youWin ? 0.85 : 1 }}>
@@ -191,7 +191,7 @@ export function ArenaView(p: {
           {isQueued ? t('duel_live_queued') : t('duelarena_play')}
         </button>
       </div>
-      <div data-arena-status="" style={{ position: 'relative', minHeight: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 16, color: cream }}>
+      <div data-arena-status="" style={{ position: 'relative', minHeight: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 16, color: cream }}>
         {r.match_over ? t('duel_live_match_over') : secs != null ? t('duel_live_next_in', { s: secs }) : ''}
       </div>
 

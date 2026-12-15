@@ -130,7 +130,7 @@ export default function DuelLobby() {
                 style={{ ...listRow, position: 'relative', height: 140, borderRadius: 22, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 8, animation: `rise .5s ease-out ${b.delay} both` }}
               >
                 <GameImage src={mascotSrc(DUEL_BOTS[level].mascot)} alt={name} style={{ height: 84, objectFit: 'contain' }} />
-                <span aria-hidden="true" style={{ fontSize: 16, lineHeight: '26px', letterSpacing: 1, color: goldDeep }}>{b.stars}</span>
+                <span aria-hidden="true" style={{ fontSize: 16, lineHeight: '26px', letterSpacing: 1, color: mutedOnCream }}>{b.stars}</span>
                 <span style={{ fontWeight: 800, fontSize: 15, lineHeight: '18px' }}>{t(b.level)}</span>
               </Link>
             );

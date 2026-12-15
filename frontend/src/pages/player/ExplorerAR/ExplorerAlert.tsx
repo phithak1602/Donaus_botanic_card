@@ -39,33 +39,33 @@ function AlertView({ spotId, plantId, art, distance, onLater }: { spotId: number
       >
         <GameImage src={IMG.map_greenhouse} alt="" aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: 'brightness(.45)' }} />
         <div style={{ ...goldRim(30), position: 'relative', margin: '20px 16px 0', animation: 'drop .6s cubic-bezier(.3,1.4,.5,1) both' }}>
-        <div style={{ background: cream, color: forest, borderRadius: 26, padding: 20, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
-          <div style={{ position: 'relative', width: 200, height: 200, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: lime, border: `3px solid ${forest}` }} />
-            <span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: '50%', border: `5px solid ${buttonGreen}`, animation: 'ping 1.6s ease-out infinite' }} />
-            <span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: '50%', border: `5px solid ${buttonGreen}`, animation: 'ping 1.6s ease-out .8s infinite' }} />
-            <span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: `conic-gradient(${withAlpha(buttonGreen, 0.55)} 0deg, transparent 70deg)`, animation: 'spin 2.4s linear infinite' }} />
-            <span style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', animation: 'bob 2s ease-in-out infinite' }}>
-              <GameImage src={src} alt={t('exploreralert_mystery_plant_silhouette')} style={{ height: 150, objectFit: 'contain', filter: 'brightness(0) opacity(.8)' }} />
-              <span aria-hidden="true" style={{ position: 'absolute', fontWeight: 800, fontSize: 46, color: gold, textShadow: `0 3px 0 ${forest}` }}>
-                ?
+          <div style={{ background: cream, color: forest, borderRadius: 26, padding: 20, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
+            <div style={{ position: 'relative', width: 200, height: 200, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: lime, border: `3px solid ${forest}` }} />
+              <span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: '50%', border: `5px solid ${buttonGreen}`, animation: 'ping 1.6s ease-out infinite' }} />
+              <span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: '50%', border: `5px solid ${buttonGreen}`, animation: 'ping 1.6s ease-out .8s infinite' }} />
+              <span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: `conic-gradient(${withAlpha(buttonGreen, 0.55)} 0deg, transparent 70deg)`, animation: 'spin 2.4s linear infinite' }} />
+              <span style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', animation: 'bob 2s ease-in-out infinite' }}>
+                <GameImage src={src} alt={t('exploreralert_mystery_plant_silhouette')} style={{ height: 150, objectFit: 'contain', filter: 'brightness(0) opacity(.8)' }} />
+                <span aria-hidden="true" style={{ position: 'absolute', fontWeight: 800, fontSize: 46, color: gold, textShadow: `0 3px 0 ${forest}` }}>
+                  ?
+                </span>
               </span>
-            </span>
-          </div>
-          <div id="explorer-alert-h" style={{ fontWeight: 800, fontSize: 34, textAlign: 'center', lineHeight: 1.1 }}>
-            {t('exploreralert_plant_nearby')}
-          </div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            {distance != null ? (
-              <span style={{ ...goldPill, height: 44, padding: '0 16px', borderRadius: 999, color: forest, display: 'inline-flex', alignItems: 'center', fontWeight: 800, fontSize: 22 }}>
-                {t('exploreralert_dist_m', { m: fmtNum(Math.round(distance), lang) })}
+            </div>
+            <div id="explorer-alert-h" style={{ fontWeight: 800, fontSize: 34, textAlign: 'center', lineHeight: 1.3 }}>
+              {t('exploreralert_plant_nearby')}
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              {distance != null ? (
+                <span style={{ ...goldPill, height: 44, padding: '0 16px', borderRadius: 999, color: forest, display: 'inline-flex', alignItems: 'center', fontWeight: 800, fontSize: 22 }}>
+                  {t('exploreralert_dist_m', { m: fmtNum(Math.round(distance), lang) })}
+                </span>
+              ) : null}
+              <span style={{ ...goldPill, height: 44, padding: '0 16px', borderRadius: 999, color: forest, display: 'inline-flex', alignItems: 'center', fontWeight: 800, fontSize: 18 }}>
+                {t('exploreralert_explorer_card')}
               </span>
-            ) : null}
-            <span style={{ ...goldPill, height: 44, padding: '0 16px', borderRadius: 999, color: forest, display: 'inline-flex', alignItems: 'center', fontWeight: 800, fontSize: 18 }}>
-              {t('exploreralert_explorer_card')}
-            </span>
+            </div>
           </div>
-        </div>
         </div>
         <div style={{ position: 'relative', marginTop: 'auto', padding: '0 16px 26px', display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>

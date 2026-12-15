@@ -4,7 +4,9 @@ import request from 'supertest';
 import { createApp } from '../src/app';
 import { closePool, getPool, one } from '../src/db';
 import { normalisePhone, maskPhone } from '../src/lib/phone';
-import { sign } from '../src/lib/auth';
+import jwt from 'jsonwebtoken';
+import { sign, verify, type PlayerClaims } from '../src/lib/auth';
+import { config } from '../src/config';
 import { claimTransfer } from '../src/modules/auth';
 import { addMinutes, now, setClockOffsetForTests } from '../src/lib/time';
 import { insertUser, newPhone, otpVerify, resetClock, resetPlayerData, setBangkokTime, signUp } from './helpers';
@@ -130,6 +132,27 @@ describe('POST /auth/verify', () => {
     expect(me.body.id).toBe(id);
     const row = await one<{ v: Date | null }>(getPool(), 'SELECT phone_verified_at AS v FROM users WHERE id = ?', [id]);
     expect(row?.v).not.toBeNull();
+  });
+
+  it('a player session lasts 24 hours, then the player signs in again', async () => {
+    const phone = newPhone();
+    await insertUser(phone, 'ใบบัว');
+    const r = await otpVerify(request.agent(app), phone, 'login');
+    const raw = r.headers['set-cookie'] as unknown as string[] | string | undefined;
+    const cookie = (Array.isArray(raw) ? raw : [raw ?? '']).find((c) => c.includes('bcq_player=')) ?? '';
+    expect(cookie).toMatch(/Max-Age=86400\b/);
+    const token = /bcq_player=([^;]+)/.exec(cookie)?.[1] ?? '';
+    const body = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()) as { iat: number; exp: number };
+    expect(body.exp - body.iat).toBe(86400);
+  });
+
+  it('a player token older than 24 hours is refused, even one issued with the old 30-day expiry', () => {
+    const secret = config().JWT_SECRET;
+    const nowSec = Math.floor(Date.now() / 1000);
+    const old = jwt.sign({ sub: '1', iat: nowSec - 25 * 3600 }, secret, { audience: 'player', expiresIn: 30 * 24 * 3600, algorithm: 'HS256' });
+    const fresh = jwt.sign({ sub: '1', iat: nowSec - 23 * 3600 }, secret, { audience: 'player', expiresIn: 30 * 24 * 3600, algorithm: 'HS256' });
+    expect(verify(old, 'player')).toBeNull();
+    expect(verify<PlayerClaims>(fresh, 'player')?.sub).toBe(1);
   });
 
   it('phone with 3 players → choose → select-player', async () => {

@@ -350,10 +350,10 @@ export default function Main() {
           ) : null}
         </div>
         <div style={{ minHeight: 48, display: 'flex', justifyContent: 'center' }}>
-          {me.isFetched && !signedIn ? (
+          {me.isFetched ? (
             <Link
-              to={R.Login}
-              data-testid="main-sign-in"
+              to={signedIn ? R.Profile : R.Login}
+              data-testid={signedIn ? 'main-playing-as' : 'main-sign-in'}
               style={{
                 minHeight: 48,
                 display: 'flex',
@@ -368,7 +368,7 @@ export default function Main() {
                 textDecoration: 'underline',
               }}
             >
-              {t('main_have_an_account_sign_in')}
+              {me.data ? t('main_playing_as', { name: me.data.nickname }) : t('main_have_an_account_sign_in')}
             </Link>
           ) : null}
         </div>

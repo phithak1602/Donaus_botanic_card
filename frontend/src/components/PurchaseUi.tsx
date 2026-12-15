@@ -3,8 +3,9 @@
 import { Link } from 'react-router';
 import type { CSSProperties, ReactNode } from 'react';
 import { isApiError } from '@/api/client';
+import { cream, creamA, forest, gold, goldDeep, goldPill, primaryButton, saleRed } from '@/theme/themeA';
 
-const INK = '#1B3B2B';
+const INK = forest;
 
 export function PageHeader({ back, backLabel, title }: { back: string; backLabel: string; title: string }) {
   return (
@@ -17,10 +18,7 @@ export function PageHeader({ back, backLabel, title }: { back: string; backLabel
           height: 50,
           flexShrink: 0,
           borderRadius: 16,
-          background: '#FFFDF8',
-          border: `3px solid ${INK}`,
-          boxSizing: 'border-box',
-          boxShadow: `0 4px 0 ${INK}`,
+          ...goldPill,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -40,15 +38,15 @@ export function PageHeader({ back, backLabel, title }: { back: string; backLabel
           <path d="M15 5l-7 7 7 7" />
         </svg>
       </Link>
-      <h1 style={{ margin: 0, fontWeight: 900, fontSize: 30 }}>{title}</h1>
+      <h1 style={{ margin: 0, fontWeight: 800, fontSize: 30, color: cream }}>{title}</h1>
     </div>
   );
 }
 
 /** 3 segments; `step` (1-based) is the current one with the running shine, later ones are empty. */
 export function StepBar({ step, label }: { step: number; label: string }) {
-  const done: CSSProperties = { height: 12, borderRadius: 999, background: '#2F7D4A', border: `2px solid ${INK}` };
-  const todo: CSSProperties = { height: 12, borderRadius: 999, background: '#E2DACB', border: '2px solid #CFC6B4' };
+  const done: CSSProperties = { height: 12, borderRadius: 999, background: gold, border: `2px solid ${goldDeep}` };
+  const todo: CSSProperties = { height: 12, borderRadius: 999, background: creamA(0.25), border: `2px solid ${creamA(0.4)}` };
   return (
     <div
       role="img"
@@ -105,20 +103,14 @@ export function MainButton({
         display: 'flex',
         justifyContent: 'center',
         alignItems: 'center',
+        ...primaryButton,
         height: 68,
-        borderRadius: 22,
-        background: disabled ? '#B9C2BB' : '#2F7D4A',
-        border: `3px solid ${INK}`,
-        boxShadow: `0 7px 0 ${INK}`,
-        color: '#FFFFFF',
+        ...(disabled ? { background: creamA(0.5), color: INK, border: `3px solid ${creamA(0.6)}`, boxShadow: 'none' } : null),
         fontFamily: "Prompt, 'Noto Sans SC', sans-serif",
-        fontWeight: 900,
         fontSize: 26,
-        textShadow: disabled ? undefined : '0 2px 0 #1B5A33',
         animation: off ? undefined : 'pulse 1.6s ease-in-out infinite',
         cursor: disabled ? 'not-allowed' : busy ? 'progress' : 'pointer',
         opacity: busy ? 0.85 : 1,
-        boxSizing: 'content-box',
         padding: 0,
         ...style,
       }}
@@ -146,7 +138,7 @@ export const errorTextStyle: CSSProperties = {
   fontWeight: 800,
   fontSize: 16,
   lineHeight: 1.35,
-  color: '#C8553D',
+  color: saleRed,
 };
 
 /** API error → i18n key (+ values) for the purchase pages. Unknown errors → the generic message. */

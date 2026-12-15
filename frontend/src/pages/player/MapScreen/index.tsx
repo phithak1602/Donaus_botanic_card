@@ -37,7 +37,7 @@ import { useGeo } from './useGeo';
 import { ExplorerAlert } from '../ExplorerAR/ExplorerAlert';
 import { DemoSlot } from '@/demo';
 import MapTour from './MapTour';
-import { cream, forest, forestGround, gold, goldDeep, goldPill, goldRim, goldRimInner, leaf, lineOnCream, mutedOnCream, saleRed } from '@/theme/themeA';
+import { cream, creamA, forest, forestGround, gold, goldA, goldDeep, goldPill, goldRim, goldRimInner, leaf, lineOnCream, mutedOnCream, saleRed } from '@/theme/themeA';
 
 const FONT = "Prompt, 'Noto Sans SC', sans-serif";
 const INK = forest;
@@ -199,83 +199,83 @@ export default function MapScreen() {
 
       {/* the map takes the height that is left; the artwork zooms so the stations fit above the card */}
       <div data-tour="map-area" style={{ ...goldRim(28), display: 'flex', flex: '1 1 0', minHeight: 360, margin: '6px 12px 0' }}>
-      <div ref={boxRef} style={{ ...goldRimInner(28), position: 'relative', flex: 1, minWidth: 0, background: '#C9DDBD' }}>
-        {/* beside the artwork (wide boxes): the same picture, blurred */}
-        <GameImage src={IMG.map_greenhouse} alt="" aria-hidden="true" style={{ position: 'absolute', inset: -24, width: 'calc(100% + 48px)', height: 'calc(100% + 48px)', objectFit: 'cover', filter: 'blur(14px) saturate(0.85) brightness(0.92)' }} />
-        <GameImage
-          src={IMG.map_greenhouse}
-          alt=""
-          aria-hidden="true"
-          onClick={shown ? closePopup : undefined}
-          style={{ position: 'absolute', left: view.ox + ART_BOX.x * view.s, top: view.oy + ART_BOX.y * view.s, width: ART_BOX.w * view.s, height: ART_BOX.h * view.s, maxWidth: 'none', boxShadow: '0 0 18px rgba(14, 36, 25, 0.35)' }}
-        />
-        {LANDMARKS.map((l) => {
-          const [x, y] = at(l.x, l.y);
-          return (
-            <span key={l.key} style={{ position: 'absolute', left: x, top: y, transform: `scale(${labelScale})`, transformOrigin: '0 0', display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: 800, fontSize: 12, color: INK, background: cream, border: `2px solid ${gold}`, borderRadius: 999, padding: '2px 8px 2px 4px' }}>
-              <span aria-hidden="true" style={{ width: 12, height: 12, background: saleRed, border: `2px solid ${INK}`, boxSizing: 'border-box', animation: 'spin__MapScreen 3s ease-in-out infinite' }} />
-              {t(l.key)}
+        <div ref={boxRef} style={{ ...goldRimInner(28), position: 'relative', flex: 1, minWidth: 0, background: '#C9DDBD' }}>
+          {/* beside the artwork (wide boxes): the same picture, blurred */}
+          <GameImage src={IMG.map_greenhouse} alt="" aria-hidden="true" style={{ position: 'absolute', inset: -24, width: 'calc(100% + 48px)', height: 'calc(100% + 48px)', objectFit: 'cover', filter: 'blur(14px) saturate(0.85) brightness(0.92)' }} />
+          <GameImage
+            src={IMG.map_greenhouse}
+            alt=""
+            aria-hidden="true"
+            onClick={shown ? closePopup : undefined}
+            style={{ position: 'absolute', left: view.ox + ART_BOX.x * view.s, top: view.oy + ART_BOX.y * view.s, width: ART_BOX.w * view.s, height: ART_BOX.h * view.s, maxWidth: 'none', boxShadow: '0 0 18px rgba(14, 36, 25, 0.35)' }}
+          />
+          {LANDMARKS.map((l) => {
+            const [x, y] = at(l.x, l.y);
+            return (
+              <span key={l.key} style={{ position: 'absolute', left: x, top: y, transform: `scale(${labelScale})`, transformOrigin: '0 0', display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: 800, fontSize: 12, color: INK, background: cream, border: `2px solid ${gold}`, borderRadius: 999, padding: '2px 8px 2px 4px' }}>
+                <span aria-hidden="true" style={{ width: 12, height: 12, background: saleRed, border: `2px solid ${INK}`, boxSizing: 'border-box', animation: 'spin__MapScreen 3s ease-in-out infinite' }} />
+                {t(l.key)}
+              </span>
+            );
+          })}
+          {me && shownAt ? (
+            <svg aria-hidden="true" width={box.w} height={box.h} style={{ position: 'absolute', left: 0, top: 0, pointerEvents: 'none' }}>
+              <line x1={me.x} y1={me.y} x2={shownAt[0]} y2={shownAt[1]} stroke={cream} strokeWidth="9" strokeLinecap="round" />
+              <line x1={me.x} y1={me.y} x2={shownAt[0]} y2={shownAt[1]} stroke="#2B7FAE" strokeWidth="5" strokeLinecap="round" strokeDasharray="2 11" style={{ animation: 'dash__MapScreen 1s linear infinite' }} />
+            </svg>
+          ) : null}
+          {list.map((s) => (
+            <StationMarker key={s.id} s={s} lang={lang} size={mk} nearest={nearest?.id === s.id} picked={shown?.id === s.id} at={at} onTap={tap} />
+          ))}
+          {arrowAt && (
+            <span aria-hidden="true" style={{ position: 'absolute', left: arrowAt[0], top: arrowAt[1] - arrowLift, transform: 'translateX(-50%)', fontWeight: 900, fontSize: Math.round(22 * Math.max(0.8, mk / MARKER)), lineHeight: 1.4, color: gold, textShadow: `0 2px 0 ${INK}, 2px 0 0 ${INK}, -2px 0 0 ${INK}`, animation: 'arrow 1s ease-in-out infinite' }}>
+              ▼
             </span>
-          );
-        })}
-        {me && shownAt ? (
-          <svg aria-hidden="true" width={box.w} height={box.h} style={{ position: 'absolute', left: 0, top: 0, pointerEvents: 'none' }}>
-            <line x1={me.x} y1={me.y} x2={shownAt[0]} y2={shownAt[1]} stroke={cream} strokeWidth="9" strokeLinecap="round" />
-            <line x1={me.x} y1={me.y} x2={shownAt[0]} y2={shownAt[1]} stroke="#2B7FAE" strokeWidth="5" strokeLinecap="round" strokeDasharray="2 11" style={{ animation: 'dash__MapScreen 1s linear infinite' }} />
-          </svg>
-        ) : null}
-        {list.map((s) => (
-          <StationMarker key={s.id} s={s} lang={lang} size={mk} nearest={nearest?.id === s.id} picked={shown?.id === s.id} at={at} onTap={tap} />
-        ))}
-        {arrowAt && (
-          <span aria-hidden="true" style={{ position: 'absolute', left: arrowAt[0], top: arrowAt[1] - arrowLift, transform: 'translateX(-50%)', fontWeight: 900, fontSize: Math.round(22 * Math.max(0.8, mk / MARKER)), lineHeight: 1.4, color: gold, textShadow: `0 2px 0 ${INK}, 2px 0 0 ${INK}, -2px 0 0 ${INK}`, animation: 'arrow 1s ease-in-out infinite' }}>
-            ▼
-          </span>
-        )}
-        <HeadingLayer me={me} enabled={!VISUAL_MODE} showButton={!(shown && popupAtTop)} />
-        {me && (
-          <>
-            {me.r * 2 > 24 && (
-              <span aria-hidden="true" style={{ position: 'absolute', left: me.x - me.r, top: me.y - me.r, width: me.r * 2, height: me.r * 2, boxSizing: 'border-box', borderRadius: '50%', background: 'rgba(43, 127, 174, 0.16)', border: '2px solid rgba(43, 127, 174, 0.55)', pointerEvents: 'none' }} />
-            )}
-            <div role="img" aria-label={t('mapscreen_your_location')} style={{ position: 'absolute', left: me.x - 12, top: me.y - 12, width: 24, height: 24 }}>
-              <span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: '#2B7FAE', animation: 'ping__MapScreen 1.8s ease-out infinite' }} />
-              <span style={{ position: 'absolute', inset: 2, borderRadius: '50%', background: '#2B7FAE', border: `4px solid ${cream}`, boxShadow: `0 2px 0 ${INK}` }} />
-            </div>
-          </>
-        )}
-        {PARKING_PX && (() => {
-          const [x, y] = at(PARKING_PX[0], PARKING_PX[1]);
-          return <span style={{ position: 'absolute', left: x, top: y, transform: `scale(${labelScale})`, transformOrigin: '0 0', fontWeight: 900, fontSize: 13, color: cream, background: INK, borderRadius: 8, padding: '2px 8px' }}>P</span>;
-        })()}
+          )}
+          <HeadingLayer me={me} enabled={!VISUAL_MODE} showButton={!(shown && popupAtTop)} />
+          {me && (
+            <>
+              {me.r * 2 > 24 && (
+                <span aria-hidden="true" style={{ position: 'absolute', left: me.x - me.r, top: me.y - me.r, width: me.r * 2, height: me.r * 2, boxSizing: 'border-box', borderRadius: '50%', background: 'rgba(43, 127, 174, 0.16)', border: '2px solid rgba(43, 127, 174, 0.55)', pointerEvents: 'none' }} />
+              )}
+              <div role="img" aria-label={t('mapscreen_your_location')} style={{ position: 'absolute', left: me.x - 12, top: me.y - 12, width: 24, height: 24 }}>
+                <span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: '#2B7FAE', animation: 'ping__MapScreen 1.8s ease-out infinite' }} />
+                <span style={{ position: 'absolute', inset: 2, borderRadius: '50%', background: '#2B7FAE', border: `4px solid ${cream}`, boxShadow: `0 2px 0 ${INK}` }} />
+              </div>
+            </>
+          )}
+          {PARKING_PX && (() => {
+            const [x, y] = at(PARKING_PX[0], PARKING_PX[1]);
+            return <span style={{ position: 'absolute', left: x, top: y, transform: `scale(${labelScale})`, transformOrigin: '0 0', fontWeight: 900, fontSize: 13, color: cream, background: INK, borderRadius: 8, padding: '2px 8px' }}>P</span>;
+          })()}
 
-        {/* map data © OpenStreetMap contributors (ODbL): the picture is drawn from it (tools/greenhouse-map.mjs) */}
-        <span style={{ position: 'absolute', right: 6, top: 4, fontSize: 11, lineHeight: 1.3, color: INK, background: 'rgba(255, 249, 230, 0.8)', borderRadius: 6, padding: '0 5px', pointerEvents: 'none' }}>© OpenStreetMap</span>
-        {offMap && !(shown && popupAtTop) ? (
-          <p role="status" style={{ position: 'absolute', left: 0, right: 0, top: 24, width: 'fit-content', marginInline: 'auto', marginBlock: 0, maxWidth: 'calc(100% - 24px)', boxSizing: 'border-box', padding: '6px 14px', borderRadius: 999, background: cream, border: `2px solid ${gold}`, boxShadow: `0 3px 0 ${goldDeep}`, fontWeight: 800, fontSize: 16, textAlign: 'center', pointerEvents: 'none' }}>
-            {t('mapscreen_off_map')}
-          </p>
-        ) : null}
-        {shown ? (
-          <div style={{ position: 'absolute', left: CARD_GAP + 4, right: CARD_GAP + 4, ...(popupAtTop ? { top: CARD_GAP + 6 } : { bottom: CARD_GAP + 2 }) }}>
-            <StationCard
-              key={shown.id}
-              s={shown}
-              lang={lang}
-              distance={distance}
-              bearing={bearing}
-              onClose={closePopup}
-              arrived={arrivedAt === shown.id}
-              onMockScan={mockCode ? () => scan.submit(mockCode) : undefined}
-              mockBusy={scan.status === 'checking'}
-            />
-          </div>
-        ) : (
-          <p aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 10, width: 'fit-content', marginInline: 'auto', marginBlock: 0, maxWidth: 'calc(100% - 24px)', boxSizing: 'border-box', padding: '6px 14px', borderRadius: 999, background: cream, border: `2px solid ${gold}`, boxShadow: `0 3px 0 ${goldDeep}`, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 800, fontSize: 16, pointerEvents: 'none', animation: 'rise .5s ease-out .4s both, hint-out__MapScreen .6s ease-in 6s forwards' }}>
-            {t('mapscreen_pick_station')}
-          </p>
-        )}
-      </div>
+          {/* map data © OpenStreetMap contributors (ODbL): the picture is drawn from it (tools/greenhouse-map.mjs) */}
+          <span style={{ position: 'absolute', right: 6, top: 4, fontSize: 11, lineHeight: 1.3, color: INK, background: creamA(0.8), borderRadius: 6, padding: '0 5px', pointerEvents: 'none' }}>© OpenStreetMap</span>
+          {offMap && !(shown && popupAtTop) ? (
+            <p role="status" style={{ position: 'absolute', left: 0, right: 0, top: 24, width: 'fit-content', marginInline: 'auto', marginBlock: 0, maxWidth: 'calc(100% - 24px)', boxSizing: 'border-box', padding: '6px 14px', borderRadius: 999, background: cream, border: `2px solid ${gold}`, boxShadow: `0 3px 0 ${goldDeep}`, fontWeight: 800, fontSize: 16, textAlign: 'center', pointerEvents: 'none' }}>
+              {t('mapscreen_off_map')}
+            </p>
+          ) : null}
+          {shown ? (
+            <div style={{ position: 'absolute', left: CARD_GAP + 4, right: CARD_GAP + 4, ...(popupAtTop ? { top: CARD_GAP + 6 } : { bottom: CARD_GAP + 2 }) }}>
+              <StationCard
+                key={shown.id}
+                s={shown}
+                lang={lang}
+                distance={distance}
+                bearing={bearing}
+                onClose={closePopup}
+                arrived={arrivedAt === shown.id}
+                onMockScan={mockCode ? () => scan.submit(mockCode) : undefined}
+                mockBusy={scan.status === 'checking'}
+              />
+            </div>
+          ) : (
+            <p aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 10, width: 'fit-content', marginInline: 'auto', marginBlock: 0, maxWidth: 'calc(100% - 24px)', boxSizing: 'border-box', padding: '6px 14px', borderRadius: 999, background: cream, border: `2px solid ${gold}`, boxShadow: `0 3px 0 ${goldDeep}`, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 800, fontSize: 16, pointerEvents: 'none', animation: 'rise .5s ease-out .4s both, hint-out__MapScreen .6s ease-in 6s forwards' }}>
+              {t('mapscreen_pick_station')}
+            </p>
+          )}
+        </div>
       </div>
       {/* room for the tab bar's raised button */}
       <div style={{ flexShrink: 0, height: 30 }} />
@@ -328,9 +328,9 @@ function StationMarker({ s, lang, size, nearest, picked, at, onTap }: { s: MapSt
   const btn: CSSProperties = { position: 'absolute', left: cx - size / 2, top: cy - size / 2, width: size, height: size, padding: 0, margin: 0, border: 0, background: 'transparent', boxSizing: 'content-box', fontFamily: 'inherit', color: 'inherit' };
   return (
     <button type="button" aria-label={label} aria-pressed={picked} data-sfx="open" onClick={() => onTap(s)} style={btn}>
-      {picked ? <span aria-hidden="true" style={{ position: 'absolute', inset: -ring, borderRadius: '50%', border: `${k < 0.8 ? 3 : 4}px solid #2B7FAE`, background: 'rgba(255, 249, 230, 0.6)' }} /> : null}
+      {picked ? <span aria-hidden="true" style={{ position: 'absolute', inset: -ring, borderRadius: '50%', border: `${k < 0.8 ? 3 : 4}px solid #2B7FAE`, background: creamA(0.6) }} /> : null}
       <span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: gold, opacity: nearest ? 1 : 0, animation: 'ping__MapScreen 1.4s ease-out infinite' }} />
-      <span style={{ position: 'absolute', inset: -grow, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: Math.max(14, Math.round((next ? 24 : 18) * k)), background: look.bg, color: look.fg, border: `${k < 0.8 ? 2.5 : 3}px solid ${look.bd}`, boxSizing: 'border-box', boxShadow: next ? `0 0 0 ${Math.max(4, Math.round(6 * k))}px ${gold}73, 0 ${Math.max(2, Math.round(4 * k))}px 0 ${goldDeep}` : `0 ${k < 0.8 ? 2 : 3}px 0 ${INK}`, animation: nearest && !s.closed ? 'pulse 1s ease-in-out infinite' : 'none' }}>
+      <span style={{ position: 'absolute', inset: -grow, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: Math.max(14, Math.round((next ? 24 : 18) * k)), background: look.bg, color: look.fg, border: `${k < 0.8 ? 2.5 : 3}px solid ${look.bd}`, boxSizing: 'border-box', boxShadow: next ? `0 0 0 ${Math.max(4, Math.round(6 * k))}px ${goldA(0.45)}, 0 ${Math.max(2, Math.round(4 * k))}px 0 ${goldDeep}` : `0 ${k < 0.8 ? 2 : 3}px 0 ${INK}`, animation: nearest && !s.closed ? 'pulse 1s ease-in-out infinite' : 'none' }}>
         {done ? (
           <svg width={Math.round(22 * k)} height={Math.round(22 * k)} viewBox="0 0 24 24" fill="none" stroke={cream} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d={CHECK} />

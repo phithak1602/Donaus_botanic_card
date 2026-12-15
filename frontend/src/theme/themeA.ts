@@ -50,3 +50,81 @@ export const primaryButton: CSSProperties = {
 export const forestGround: CSSProperties = {
   background: `radial-gradient(120% 60% at 50% 0%, ${leaf} 0%, ${forest} 70%)`,
 };
+
+export function withAlpha(hex: string, alpha: number): string {
+  const h = hex.replace("#", "");
+  const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
+export function creamA(alpha: number): string {
+  return withAlpha(cream, alpha);
+}
+
+export function goldA(alpha: number): string {
+  return withAlpha(gold, alpha);
+}
+
+export function forestA(alpha: number): string {
+  return withAlpha(forest, alpha);
+}
+
+export const secondaryButton: CSSProperties = {
+  height: 60,
+  borderRadius: 20,
+  background: cream,
+  color: forest,
+  border: `3px solid ${buttonGreen}`,
+  fontWeight: 800,
+  boxSizing: "border-box",
+};
+
+export const dangerButton: CSSProperties = {
+  height: 60,
+  borderRadius: 20,
+  background: saleRed,
+  color: cream,
+  border: `3px solid ${saleRed}`,
+  boxShadow: `0 5px 0 ${forest}`,
+  fontWeight: 800,
+  boxSizing: "border-box",
+};
+
+export const inputField: CSSProperties = {
+  minHeight: 52,
+  borderRadius: 14,
+  background: cream,
+  color: forest,
+  border: `2px solid ${goldDeep}`,
+  padding: "0 14px",
+  fontWeight: 500,
+  boxSizing: "border-box",
+};
+
+export const inputFocusOutline: CSSProperties = { outline: `3px solid ${gold}`, outlineOffset: 0 };
+
+export const listRow: CSSProperties = {
+  background: cream,
+  color: forest,
+  border: `3px solid ${gold}`,
+  boxShadow: `0 3px 0 ${goldDeep}`,
+  borderRadius: 20,
+  boxSizing: "border-box",
+};
+
+export function iconTile(color: string): CSSProperties {
+  return {
+    width: 40,
+    height: 40,
+    flexShrink: 0,
+    borderRadius: 12,
+    background: color,
+    color: color === leaf ? cream : forest,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+  };
+}

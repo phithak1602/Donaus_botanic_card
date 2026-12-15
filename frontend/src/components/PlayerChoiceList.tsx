@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import type { PlayerChoice } from '@bcq/shared';
+import { cream, gold, goldDeep, lime, listRow, mutedOnCream, purple } from '@/theme/themeA';
 
-const AVATAR_BG = ['#E8C95A', '#BFE3B4', '#E8B4C8'];
-const INK = '#1B3B2B';
+const AVATAR_BG = [gold, lime, purple];
 
 const initialOf = (name: string) => Array.from(name.replace(/^น้อง/, '').trim() || name)[0] ?? '?';
 
@@ -39,11 +39,7 @@ export function PlayerChoiceList({ players, label, busyId, onChoose }: PlayerCho
               padding: '10px 14px',
               margin: 0,
               boxSizing: 'border-box',
-              borderRadius: 22,
-              background: '#FFFDF8',
-              border: `3px solid ${INK}`,
-              boxShadow: `0 5px 0 ${INK}`,
-              color: INK,
+              ...listRow,
               font: 'inherit',
               textAlign: 'left',
               animation: `rise .4s ease-out ${(0.1 * i).toFixed(1)}s both`,
@@ -57,21 +53,21 @@ export function PlayerChoiceList({ players, label, busyId, onChoose }: PlayerCho
                 flexShrink: 0,
                 borderRadius: '50%',
                 background: AVATAR_BG[i % AVATAR_BG.length],
-                border: `3px solid ${INK}`,
+                border: `2px solid ${goldDeep}`,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                fontWeight: 900,
+                fontWeight: 800,
                 fontSize: 24,
               }}
             >
               {initialOf(p.nickname)}
             </span>
             <span style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <span style={{ fontWeight: 900, fontSize: 21, lineHeight: 1.15, overflowWrap: 'anywhere' }}>
+              <span style={{ fontWeight: 800, fontSize: 21, lineHeight: 1.15, overflowWrap: 'anywhere' }}>
                 {p.nickname}
               </span>
-              <span style={{ fontWeight: 700, fontSize: 15, color: '#55685C' }}>
+              <span style={{ fontWeight: 500, fontSize: 15, color: mutedOnCream }}>
                 <span style={{ whiteSpace: 'nowrap' }}>{run}</span>{' '}
                 <span style={{ whiteSpace: 'nowrap' }}>{t('loginpick_cards_n', { count: p.cards })}</span>
               </span>
@@ -82,11 +78,11 @@ export function PlayerChoiceList({ players, label, busyId, onChoose }: PlayerCho
                 height: 30,
                 padding: '0 10px',
                 borderRadius: 999,
-                background: adult ? '#FFFDF8' : '#E8F3E4',
-                border: `2px solid ${INK}`,
+                background: adult ? cream : lime,
+                border: `2px solid ${goldDeep}`,
                 display: 'inline-flex',
                 alignItems: 'center',
-                fontWeight: 900,
+                fontWeight: 800,
                 fontSize: 14,
               }}
             >

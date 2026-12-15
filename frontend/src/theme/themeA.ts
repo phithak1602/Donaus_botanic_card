@@ -48,6 +48,17 @@ export const primaryButton: CSSProperties = {
   boxSizing: "border-box",
 };
 
+export const goldButton: CSSProperties = {
+  height: 60,
+  borderRadius: 20,
+  background: gold,
+  color: forest,
+  border: `3px solid ${cream}`,
+  boxShadow: `0 5px 0 ${goldDeep}`,
+  fontWeight: 800,
+  boxSizing: "border-box",
+};
+
 export const forestGround: CSSProperties = {
   background: `radial-gradient(120% 60% at 50% 0%, ${leaf} 0%, ${forest} 70%)`,
 };

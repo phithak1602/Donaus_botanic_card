@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cream, creamA, dangerButton, forest, forestA, gold, goldA, goldRim, goldRimInner, iconTile, inputField, inputFocusOutline, leaf, lime, listRow, primaryButton, purple, secondaryButton, withAlpha } from "./themeA";
+import { cream, creamA, dangerButton, forest, forestA, gold, goldA, goldButton, goldRim, goldRimInner, iconTile, inputField, inputFocusOutline, leaf, lime, listRow, primaryButton, purple, secondaryButton, withAlpha } from "./themeA";
 
 describe("themeA helpers", () => {
   it("inner radius is outer minus 4 and never negative", () => {
@@ -45,5 +45,10 @@ describe("themeA helpers", () => {
     expect(secondaryButton.borderRadius).toBe(primaryButton.borderRadius);
     expect(dangerButton.height).toBe(primaryButton.height);
     expect(dangerButton.borderRadius).toBe(primaryButton.borderRadius);
+    expect(goldButton.height).toBe(primaryButton.height);
+    expect(goldButton.borderRadius).toBe(primaryButton.borderRadius);
+    expect(goldButton.fontWeight).toBe(primaryButton.fontWeight);
+    expect(goldButton.background).toBe(gold);
+    expect(goldButton.color).toBe(forest);
   });
 });

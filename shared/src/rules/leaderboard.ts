@@ -64,11 +64,12 @@ export function compareRows(a: BoardRow, b: BoardRow): number {
 }
 
 /**
- * Build a ranked board. Solo boards keep only each player's best run in the period.
+ * Build a ranked board of one mode (owner 2026-12-15: easy / medium / hard never share a board).
+ * Rows of other modes are dropped before anything else, so a solo board keeps each player's best run of that mode.
  * Hidden (reported name under review) and flagged (unreviewed suspicious) rows are left out.
  */
-export function rankBoard(rows: BoardRow[], opts: { solo: boolean; limit?: number }) {
-  let list = rows.filter((r) => !r.hidden && !r.flagged);
+export function rankBoard(rows: BoardRow[], opts: { solo: boolean; mode: Mode; limit?: number }) {
+  let list = rows.filter((r) => r.mode === opts.mode && !r.hidden && !r.flagged);
   if (opts.solo) {
     const best = new Map<number, BoardRow>();
     for (const r of list) {

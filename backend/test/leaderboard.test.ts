@@ -140,17 +140,22 @@ describe('GET /leaderboard · solo', () => {
     await mkRun(c, { score: 26100, mode: 'medium' });
     await mkRun(await user('ยังไม่ได้เล่น'), { score: 0 });
 
-    const r = await board();
-    expect(r).toMatchObject({ kind: 'solo', period: 'today', today: TEST_DAY, total: 3, mine: null, season: null });
+    const r = await board('solo', 'today', undefined, '&mode=hard');
+    expect(r).toMatchObject({ kind: 'solo', period: 'today', mode: 'hard', today: TEST_DAY, total: 2, mine: null, season: null });
     expect(r.rows).toEqual([
       { rank: 1, name: 'ใบไผ่สายฟ้า', score: 29400, mode: 'hard', is_me: false, user_id: a, group_id: null, date: null },
       { rank: 2, name: 'ต้นกล้าจอมซ่า', score: 27900, mode: 'hard', is_me: false, user_id: b, group_id: null, date: null },
-      { rank: 3, name: 'มือปราบผึ้ง', score: 26100, mode: 'medium', is_me: false, user_id: c, group_id: null, date: null },
     ]);
     expect(Date.parse(r.updated_at)).not.toBeNaN();
+    expect((await board('solo', 'today', undefined, '&mode=medium')).rows).toEqual([
+      { rank: 1, name: 'มือปราบผึ้ง', score: 26100, mode: 'medium', is_me: false, user_id: c, group_id: null, date: null },
+    ]);
+    expect((await board('solo', 'today', undefined, '&mode=easy')).rows).toEqual([
+      { rank: 1, name: 'ต้นกล้าจอมซ่า', score: 12000, mode: 'easy', is_me: false, user_id: b, group_id: null, date: null },
+    ]);
     // type= is an alias of kind=
-    const alias = await request(app).get('/api/leaderboard?type=solo&period=today').expect(200);
-    expect(alias.body.rows).toHaveLength(3);
+    const alias = await request(app).get('/api/leaderboard?type=solo&period=today&mode=hard').expect(200);
+    expect(alias.body.rows).toHaveLength(2);
   });
 
   it('ties: whoever completed all 10 stations first ranks higher; unfinished after; full ties share the rank', async () => {
@@ -313,10 +318,11 @@ describe('GET /leaderboard · team / school', () => {
     const sc = await mkGroup('school', 'โรงเรียนตัวอย่าง ก', host);
     await member(sc, await user('s1'), { score: 50000 });
 
-    const r = await board('team');
-    expect(r.rows).toEqual([
+    expect((await board('team', 'today', undefined, '&mode=hard')).rows).toEqual([
+      { rank: 1, name: 'ทีมกล้วยไม้ป่า', score: 18000, mode: 'hard', is_me: false, user_id: null, group_id: g, date: null },
+    ]);
+    expect((await board('team', 'today', undefined, '&mode=medium')).rows).toEqual([
       { rank: 1, name: 'ครอบครัวรักต้นไม้', score: 21980, mode: 'medium', is_me: false, user_id: null, group_id: g2, date: null },
-      { rank: 2, name: 'ทีมกล้วยไม้ป่า', score: 18000, mode: 'hard', is_me: false, user_id: null, group_id: g, date: null },
     ]);
     // the players also appear on the solo board with their own run
     expect(names(await board('solo'))).toContain('m1');
@@ -380,6 +386,88 @@ describe('GET /leaderboard · team / school', () => {
     ]);
     // the teacher is not in group b → the team board / school today rows are not "me"; mine = not played today
     expect(today.mine.state).toBe('not_played');
+  });
+});
+
+describe('GET /leaderboard · one board per mode (owner 2026-12-15)', () => {
+  it('mode defaults to medium when left out; a bad or repeated mode is a 400', async () => {
+    await mkRun(await user('กลาง'), { score: 20000, mode: 'medium' });
+    await mkRun(await user('ยาก'), { score: 29000, mode: 'hard' });
+    const r = await board();
+    expect(r.mode).toBe('medium');
+    expect(names(r)).toEqual(['กลาง']);
+    for (const bad of ['expert', 'EASY', '', '1']) {
+      const res = await request(app).get(`/api/leaderboard?kind=solo&period=today&mode=${bad}`).expect(400);
+      expect(res.body.error.code).toBe('VALIDATION');
+    }
+    await request(app).get('/api/leaderboard?kind=solo&period=today&mode=easy&mode=hard').expect(400);
+  });
+
+  it('a player only competes with runs of the same mode on every period', async () => {
+    const e = await user('ง่ายเก่ง');
+    const h = await user('ยากธรรมดา');
+    await mkRun(e, { score: 18000, mode: 'easy', completedAt: at('10:00') });
+    await mkRun(h, { score: 15000, mode: 'hard', completedAt: at('10:00') });
+    for (const period of ['today', 'season', 'all']) {
+      clearLeaderboardCache();
+      const easy = await board('solo', period, undefined, '&mode=easy');
+      const hard = await board('solo', period, undefined, '&mode=hard');
+      expect(easy.rows.map((x: any) => [x.rank, x.name, x.mode])).toEqual([[1, 'ง่ายเก่ง', 'easy']]);
+      expect(hard.rows.map((x: any) => [x.rank, x.name, x.mode])).toEqual([[1, 'ยากธรรมดา', 'hard']]);
+      expect((await board('solo', period, undefined, '&mode=medium')).rows).toEqual([]);
+    }
+  });
+
+  it('my row is per mode: ranked on the mode I played, not_played on the others', async () => {
+    const p = await signUp(app, { nickname: 'สองระดับ' });
+    await mkRun(p.me.id, { score: 9000, mode: 'easy', completedAt: at('10:00') });
+    await mkRun(p.me.id, { score: 21000, mode: 'hard', completedAt: at('11:00') });
+    await mkRun(await user('คู่แข่งง่าย'), { score: 12000, mode: 'easy', completedAt: at('10:00') });
+    const easy = await board('solo', 'today', p.agent, '&mode=easy');
+    expect(easy.mine).toEqual({ rank: 2, name: 'สองระดับ', score: 9000, mode: 'easy', state: 'ranked', date: null });
+    const hard = await board('solo', 'today', p.agent, '&mode=hard');
+    expect(hard.mine).toEqual({ rank: 1, name: 'สองระดับ', score: 21000, mode: 'hard', state: 'ranked', date: null });
+    const medium = await board('solo', 'today', p.agent, '&mode=medium');
+    expect(medium.mine).toEqual({ rank: null, name: null, score: null, mode: null, state: 'not_played', date: null });
+  });
+
+  it('team / school boards use the group play_mode', async () => {
+    const o = await user('o');
+    const easyTeam = await mkGroup('team', 'ทีมง่าย', o, 'easy');
+    await member(easyTeam, await user('e1'), { score: 15000, mode: 'easy' });
+    const hardTeam = await mkGroup('team', 'ทีมยาก', o, 'hard');
+    await member(hardTeam, await user('h1'), { score: 25000, mode: 'hard' });
+    const hardSchool = await mkGroup('school', 'โรงเรียนยาก', o, 'hard');
+    await member(hardSchool, await user('s1'), { score: 20000, mode: 'hard' });
+    expect(names(await board('team', 'today', undefined, '&mode=easy'))).toEqual(['ทีมง่าย']);
+    expect(names(await board('team', 'today', undefined, '&mode=hard'))).toEqual(['ทีมยาก']);
+    expect(names(await board('team', 'today', undefined, '&mode=medium'))).toEqual([]);
+    expect(names(await board('school', 'today', undefined, '&mode=hard'))).toEqual(['โรงเรียนยาก']);
+    expect(names(await board('school', 'today', undefined, '&mode=easy'))).toEqual([]);
+  });
+
+  it('the cache keeps one board per mode: a cached easy board is never served for hard', async () => {
+    await mkRun(await user('ง่าย1'), { score: 10000, mode: 'easy' });
+    await mkRun(await user('ยาก1'), { score: 20000, mode: 'hard' });
+    expect(names(await board('solo', 'today', undefined, '&mode=easy'))).toEqual(['ง่าย1']);
+    expect(names(await board('solo', 'today', undefined, '&mode=hard'))).toEqual(['ยาก1']);
+    await mkRun(await user('ง่าย2'), { score: 11000, mode: 'easy' });
+    expect(names(await board('solo', 'today', undefined, '&mode=easy'))).toEqual(['ง่าย1']);
+    clearLeaderboardCache();
+    expect(names(await board('solo', 'today', undefined, '&mode=easy'))).toEqual(['ง่าย2', 'ง่าย1']);
+  });
+
+  it('RunComplete rank_today ranks only against runs of the same mode bought the same day', async () => {
+    const p = await signUp(app, { nickname: 'ผู้เล่นง่าย' });
+    const runId = await mkRun(p.me.id, { score: 15000, mode: 'easy', completedAt: at('10:00') });
+    await mkRun(await user('ยากสูงกว่า1'), { score: 29000, mode: 'hard', completedAt: at('09:00') });
+    await mkRun(await user('ยากสูงกว่า2'), { score: 28000, mode: 'hard', completedAt: at('09:00') });
+    await mkRun(await user('กลางสูงกว่า'), { score: 23000, mode: 'medium', completedAt: at('09:00') });
+    await mkRun(await user('ง่ายสูงกว่า'), { score: 17000, mode: 'easy', completedAt: at('09:00') });
+    await mkRun(await user('ง่ายต่ำกว่า'), { score: 8000, mode: 'easy', completedAt: at('09:00') });
+    const sum = (await p.agent.get(`/api/me/runs/${runId}/summary`).expect(200)).body;
+    expect(sum.rank_today).toBe(2);
+    expect((await board('solo', 'today', p.agent, '&mode=easy')).mine.rank).toBe(sum.rank_today);
   });
 });
 

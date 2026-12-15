@@ -10,11 +10,14 @@ export const BOARD_KINDS: readonly BoardKind[] = ['solo', 'team', 'school'];
 export const BOARD_PERIODS: readonly BoardPeriod[] = ['today', 'season', 'all'];
 /** rows returned per board (07: top 50 + my row) */
 export const BOARD_TOP = 50;
+export const DEFAULT_BOARD_MODE: Mode = 'medium';
 
 /**
- * GET /leaderboard?kind=solo|team|school&period=today|season|all[&season=<id>] (also accepts type= for kind).
+ * GET /leaderboard?kind=solo|team|school&period=today|season|all&mode=easy|medium|hard[&season=<id>] (also accepts type= for kind).
+ * Every board is one mode (owner 2026-12-15): solo rows are runs of that mode, team / school rows are groups whose
+ * play_mode is that mode. mode defaults to medium when left out.
  * Public; with a player cookie the rows of the player (or the player's group) carry is_me and `mine` is filled.
- * The board is cached ~30 s per (kind, period, season, day); updated_at says when it was built.
+ * The board is cached ~30 s per (kind, period, mode, season, day); updated_at says when it was built.
  * Left out: runs with a play waiting for review (flagged), reported names (until staff review), deleted accounts,
  * refunded runs, rows with score 0. Names are nicknames / group names only (PDPA, 09).
  */
@@ -42,7 +45,7 @@ export interface LeaderboardMine {
   name: string | null;
   score: number | null;
   mode: Mode | null;
-  /** ranked · not_played (no run / group in the period, or score 0) · under_review (name reported or result flagged) */
+  /** ranked · not_played (no run / group of this mode in the period, or score 0) · under_review (name reported or result flagged) */
   state: 'ranked' | 'not_played' | 'under_review';
   /** my group's play date when the school name repeats on the board (see LeaderboardRow.date) */
   date: string | null;
@@ -51,6 +54,7 @@ export interface LeaderboardMine {
 export interface LeaderboardResponse {
   kind: BoardKind;
   period: BoardPeriod;
+  mode: Mode;
   /** the season of the season board (current season unless ?season=), null for other periods */
   season: { id: number; name: I18nText } | null;
   /** today's Bangkok date (YYYY-MM-DD) */
@@ -64,7 +68,7 @@ export interface LeaderboardResponse {
   /** ISO time the board was computed */
   updated_at: string;
 }
-/** Errors: VALIDATION (bad kind/period/season) · SEASON_NOT_FOUND (404) */
+/** Errors: VALIDATION (bad kind/period/mode/season) · SEASON_NOT_FOUND (404) */
 
 /** POST /reports/nickname (player session): report an improper nickname (user_id) or group name (group_id). */
 export interface ReportNicknameRequest {

@@ -13,6 +13,7 @@ import { R } from '@/app/paths';
 import { currentLang, fmtNum, LANG_TAG } from '@/i18n';
 import { useFixtures } from '@/api/client';
 import { useRunPageId, useRunSummary, type RunPageState } from '@/api/run';
+import { STARS } from '../Profile/format';
 
 const INK = '#0E2419';
 const GREEN = '#1B3B2B';
@@ -325,7 +326,7 @@ function RunCompleteView({ s, queryRun }: { s: RunSummary; queryRun: number | nu
         {s.rank_today != null ? (
           <div
             role="img"
-            aria-label={t('runcomplete_rank_today_aria', { rank: s.rank_today })}
+            aria-label={t('runcomplete_rank_today_aria', { rank: s.rank_today, mode: t(`common_${s.mode}`) })}
             style={{
               width: 86,
               height: 86,
@@ -346,6 +347,9 @@ function RunCompleteView({ s, queryRun }: { s: RunSummary; queryRun: number | nu
             </span>
             <span aria-hidden="true" style={{ fontWeight: 800, fontSize: 13 }}>
               {t('common_today')}
+            </span>
+            <span aria-hidden="true" style={{ fontSize: 11, marginTop: 2 }}>
+              {STARS[s.mode]}
             </span>
           </div>
         ) : null}
@@ -465,7 +469,7 @@ function RunCompleteView({ s, queryRun }: { s: RunSummary; queryRun: number | nu
           <Link to={R.Rewards} style={smallBtn('#E8C95A')}>
             {t('runcomplete_discount')}
           </Link>
-          <Link to={R.Leaderboard} style={smallBtn('#FFFDF8')}>
+          <Link to={`${R.Leaderboard}?mode=${s.mode}`} style={smallBtn('#FFFDF8')}>
             {t('common_ranks')}
           </Link>
           {/* a <button> in the design too: border-box (56 px tall with its border) */}

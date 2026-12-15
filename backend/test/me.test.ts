@@ -218,6 +218,19 @@ describe('GET /me/stats', () => {
     });
     await request(app).get('/api/me/stats').expect(401);
   });
+
+  it('season rank is taken on the board of the best run mode (owner 2026-12-15: boards are per mode)', async () => {
+    await resetPlayerData();
+    const easy = await paidSolo(app, { mode: 'easy' });
+    const hard = await paidSolo(app, { mode: 'hard' });
+    const hard2 = await paidSolo(app, { mode: 'hard' });
+    await db().query('UPDATE runs SET run_score = 17000 WHERE id = ?', [easy.runId]);
+    await db().query('UPDATE runs SET run_score = 25000 WHERE id = ?', [hard.runId]);
+    await db().query('UPDATE runs SET run_score = 26000 WHERE id = ?', [hard2.runId]);
+    expect((await easy.agent.get('/api/me/stats').expect(200)).body.season_rank).toBe(1);
+    expect((await hard.agent.get('/api/me/stats').expect(200)).body.season_rank).toBe(2);
+    expect((await hard2.agent.get('/api/me/stats').expect(200)).body.season_rank).toBe(1);
+  });
 });
 
 describe('GET /legal/:doc', () => {

@@ -1360,8 +1360,6 @@
  "payment_free_note": "There is no charge for now. Tap the button below to get your pass and start exploring.",
  "payment_free_start": "Get my free pass",
  "paysuccess_free": "Your pass is ready!",
- "main_day_pass_midnight": "Today's play pass is good until midnight",
- "main_day_pass_until_t": "Today's play pass is good until {{time}}",
  "errlocation_denied_h": "Turn on location to play",
  "errlocation_denied_s": "The game works only in the greenhouse area, so it needs your phone's location. Tap the lock icon next to the web address, allow Location, then tap Try again.",
  "errlocation_unavailable_h": "We can't find your location",

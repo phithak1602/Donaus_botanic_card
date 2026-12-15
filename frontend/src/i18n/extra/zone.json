@@ -19,8 +19,6 @@
   ],
   "payment_free_start": ["รับบัตรเล่นฟรี", "Get my free pass", "领取免费通行证"],
   "paysuccess_free": ["ได้บัตรเล่นแล้ว!", "Your pass is ready!", "通行证已领取！"],
-  "main_day_pass_midnight": ["บัตรเล่นวันนี้ ใช้ได้ถึงเที่ยงคืน", "Today's play pass is good until midnight", "今日通行证有效至午夜"],
-  "main_day_pass_until_t": ["บัตรเล่นวันนี้ ใช้ได้ถึง {{time}} น.", "Today's play pass is good until {{time}}", "今日通行证有效至 {{time}}"],
   "errlocation_denied_h": ["เปิดตำแหน่งที่ตั้งก่อนเล่น", "Turn on location to play", "请先开启定位"],
   "errlocation_denied_s": [
     "เกมเล่นได้เฉพาะในกลุ่มเรือนกระจก จึงต้องใช้ตำแหน่งของมือถือ แตะรูปแม่กุญแจข้างช่องที่อยู่เว็บ เลือกอนุญาตตำแหน่ง แล้วกดลองใหม่",

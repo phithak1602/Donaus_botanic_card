@@ -6,7 +6,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import { checkNickname, type AgeGroup, type CurrentRunResponse, type OrderKind, type PlayerChoice } from '@bcq/shared';
+import {
+  checkNickname,
+  type AgeGroup,
+  type CurrentRunResponse,
+  type Me,
+  type OrderKind,
+  type PlayerChoice,
+} from '@bcq/shared';
 import { IMG } from '@/assets/manifest';
 import { P, R } from '@/app/paths';
 import { clearFlow, getFlow, setFlow } from '@/app/flow';
@@ -15,7 +22,15 @@ import { VISUAL_MODE } from '@/app/env';
 import { DemoSlot } from '@/demo';
 import { currentLang, LANG_TAG } from '@/i18n';
 import { api, isApiError, useFixtures } from '@/api/client';
-import { requestOtp, useCreateUser, useJoinGroup, useSelectPlayer, verifyOtp } from '@/api/onboarding';
+import {
+  requestOtp,
+  useCreateUser,
+  useJoinGroup,
+  useLogout,
+  useMe,
+  useSelectPlayer,
+  verifyOtp,
+} from '@/api/onboarding';
 import { OtpInput, type OtpInputHandle } from '@/components/OtpInput';
 import { MainButton, PageHeader, StepBar, errorTextStyle, purchaseErrorKey } from '@/components/PurchaseUi';
 import { DESIGN_SAMPLE } from './designSample';
@@ -43,6 +58,22 @@ const inputStyle: React.CSSProperties = {
   fontSize: 22,
   fontWeight: 700,
   color: INK,
+};
+const pageStyle: React.CSSProperties = {
+  width: '100%',
+  maxWidth: 480,
+  margin: '0 auto',
+  minHeight: '100dvh',
+  boxSizing: 'border-box',
+  background: '#F7F2E6',
+  fontFamily: "Prompt, 'Noto Sans SC', sans-serif",
+  color: INK,
+  display: 'flex',
+  flexDirection: 'column',
+  padding: '20px 20px 26px',
+  gap: 14,
+  position: 'relative',
+  overflow: 'hidden',
 };
 const checkStyle: React.CSSProperties = { width: 28, height: 28, margin: 0, accentColor: '#2F7D4A', flexShrink: 0 };
 /** one consent = one big tap area, apart from the next (owner, 2026-12-08: the two boxes were too close to tick) */
@@ -126,6 +157,9 @@ export default function Register() {
   const [existingError, setExistingError] = useState('');
   const selectPlayer = useSelectPlayer();
   const qc = useQueryClient();
+  const me = useMe();
+  const logout = useLogout();
+  const signedInAs = !fixtures && !verified ? (me.data ?? null) : null;
 
   const nickRef = useRef<HTMLInputElement>(null);
   const groupRef = useRef<HTMLInputElement>(null);
@@ -217,6 +251,30 @@ export default function Register() {
       setFlow({ phoneVerified: undefined, groupName: isGroup ? groupName.trim() : undefined });
       nav(R.Payment);
     }
+  }
+
+  async function continueSignedIn() {
+    if (busy) return;
+    setError(null);
+    if (isGroup && !join && !groupName.trim()) return fail('purchase_err_group_name', 'group');
+    setBusy(true);
+    try {
+      await proceed();
+    } catch (e) {
+      if (isApiError(e, 'GROUP_CODE_INVALID')) return nav(R.ErrGroupCode, { replace: true });
+      if (isApiError(e, 'NO_SESSION')) {
+        await qc.invalidateQueries({ queryKey: ['me'] });
+        return;
+      }
+      fail(purchaseErrorKey(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function signOutForOtherAccount() {
+    setError(null);
+    logout.mutate(undefined, { onError: (e) => fail(purchaseErrorKey(e)) });
   }
 
   async function chooseExisting(p: PlayerChoice) {
@@ -329,27 +387,73 @@ export default function Register() {
     error?.field === f ? { 'aria-invalid': true, 'aria-describedby': errId } : {};
 
   if (leaving) return null;
+  if (!fixtures && me.isPending) return null;
+
+  if (signedInAs) {
+    return (
+      <div lang={LANG_TAG[lang]} style={pageStyle}>
+        <PageHeader
+          back={join ? R.JoinGroup : R.Mode}
+          backLabel={t('common_back_2')}
+          title={t('register_signed_in_title')}
+        />
+        <StepBar step={2} label={t('register_step_2_of_3')} />
+        <SignedInCard player={signedInAs} />
+        {isGroup ? (
+          <label style={labelStyle}>
+            {t(mode === 'school' ? 'register_school_name' : 'register_team_name')}
+            <input
+              ref={groupRef}
+              value={groupName}
+              onChange={(e) => setGroupName(e.target.value)}
+              readOnly={!!join}
+              maxLength={60}
+              autoComplete="organization"
+              {...errFor('group')}
+              style={{
+                ...inputStyle,
+                boxSizing: 'border-box',
+                width: '100%',
+                ...(join ? { background: '#EFE8D8' } : null),
+              }}
+            />
+          </label>
+        ) : null}
+        <p id={errId} role="alert" style={{ ...errorTextStyle, minHeight: 22 }}>
+          {error ? t(error.key) : ''}
+        </p>
+        <div style={{ flex: 1 }} />
+        <MainButton onClick={continueSignedIn} busy={busy}>
+          {t('common_next')}
+        </MainButton>
+        <button
+          type="button"
+          data-testid="register-use-other-account"
+          onClick={signOutForOtherAccount}
+          disabled={logout.isPending || busy}
+          style={{
+            alignSelf: 'center',
+            minHeight: 48,
+            padding: '0 12px',
+            border: 'none',
+            background: 'transparent',
+            fontFamily: 'inherit',
+            fontWeight: 800,
+            fontSize: 17,
+            color: INK,
+            textDecoration: 'underline',
+            cursor: 'pointer',
+            opacity: logout.isPending ? 0.5 : 1,
+          }}
+        >
+          {t('register_use_other_account')}
+        </button>
+      </div>
+    );
+  }
 
   return (
-    <div
-      lang={LANG_TAG[lang]}
-      style={{
-        width: '100%',
-        maxWidth: 480,
-        margin: '0 auto',
-        minHeight: '100dvh',
-        boxSizing: 'border-box',
-        background: '#F7F2E6',
-        fontFamily: "Prompt, 'Noto Sans SC', sans-serif",
-        color: INK,
-        display: 'flex',
-        flexDirection: 'column',
-        padding: '20px 20px 26px',
-        gap: 14,
-        position: 'relative',
-        overflow: 'hidden',
-      }}
-    >
+    <div lang={LANG_TAG[lang]} style={pageStyle}>
       <PageHeader back={join ? R.JoinGroup : R.Mode} backLabel={t('common_back_2')} title={t('register_sign_up')} />
       <StepBar step={2} label={t('register_step_2_of_3')} />
 
@@ -645,5 +749,30 @@ export default function Register() {
         }}
       />
     </div>
+  );
+}
+
+function SignedInCard({ player }: { player: Me }) {
+  const { t } = useTranslation();
+  return (
+    <section
+      data-testid="register-signed-in"
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 2,
+        padding: '14px 18px',
+        borderRadius: 18,
+        border: `3px solid ${INK}`,
+        background: '#FFFDF8',
+        boxShadow: `0 4px 0 ${INK}`,
+        lineHeight: 1.6,
+      }}
+    >
+      <span style={{ fontWeight: 800, fontSize: 16 }}>{t('register_signed_in_as')}</span>
+      <span style={{ fontWeight: 900, fontSize: 24, overflowWrap: 'anywhere' }}>{player.nickname}</span>
+      <span style={{ fontWeight: 700, fontSize: 16, fontVariantNumeric: 'tabular-nums' }}>{player.phone_masked}</span>
+      <span style={{ fontWeight: 700, fontSize: 16 }}>{t('register_signed_in_hint')}</span>
+    </section>
   );
 }

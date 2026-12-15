@@ -1,4 +1,4 @@
-// JWT in httpOnly cookies, one per audience: bcq_player (30 d), bcq_shop (12 h), bcq_staff (8 h).
+// JWT in httpOnly cookies, one per audience: bcq_player (24 h, then sign in again), bcq_shop (12 h), bcq_staff (8 h).
 import type { NextFunction, Request, Response, CookieOptions } from 'express';
 import { createHmac } from 'node:crypto';
 import jwt from 'jsonwebtoken';
@@ -12,7 +12,7 @@ export const HANDOFF_TTL_SECONDS = 2 * 3600;
 export const TRANSFER_TTL_SECONDS = 5 * 60;
 
 export const COOKIE = { player: 'bcq_player', shop: 'bcq_shop', staff: 'bcq_staff' } as const;
-const TTL_SECONDS = { player: 30 * 24 * 3600, shop: 12 * 3600, staff: 8 * 3600, pending: 10 * 60, handoff: HANDOFF_TTL_SECONDS, transfer: TRANSFER_TTL_SECONDS } as const;
+const TTL_SECONDS = { player: 24 * 3600, shop: 12 * 3600, staff: 8 * 3600, pending: 10 * 60, handoff: HANDOFF_TTL_SECONDS, transfer: TRANSFER_TTL_SECONDS } as const;
 
 export interface PlayerClaims {
   aud: 'player';
@@ -63,7 +63,7 @@ export const passwordStamp = (passwordHash: string) => createHmac('sha256', conf
 
 export function verify<T extends Claims>(token: string, aud: Audience): T | null {
   try {
-    const p = jwt.verify(token, config().JWT_SECRET, { audience: aud, algorithms: ['HS256'] }) as any;
+    const p = jwt.verify(token, config().JWT_SECRET, { audience: aud, algorithms: ['HS256'], maxAge: TTL_SECONDS[aud] }) as any;
     if (aud === 'pending') return { aud, phone: p.phone } as T;
     return { ...p, aud, sub: Number(p.sub) } as T;
   } catch {

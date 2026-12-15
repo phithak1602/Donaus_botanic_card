@@ -66,6 +66,16 @@ html.fit-shell #root {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+html:has(body:not(.staff)),
+body:not(.staff),
+body:not(.staff) * {
+  scrollbar-width: none;
+}
+html:has(body:not(.staff))::-webkit-scrollbar,
+body:not(.staff)::-webkit-scrollbar,
+body:not(.staff) *::-webkit-scrollbar {
+  display: none;
+}
 /* Scanner: the scan line runs the height of a frame whose size follows the screen (--scan-size) */
 @keyframes scanline__Scanner {
   0% {

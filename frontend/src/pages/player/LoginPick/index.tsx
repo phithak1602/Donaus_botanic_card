@@ -118,7 +118,7 @@ export default function LoginPick() {
             <path d="M15 5l-7 7 7 7" />
           </svg>
         </Link>
-        <span style={{ fontWeight: 800, fontSize: 16, color: cream }}>
+        <span style={{ ...goldPill, display: 'inline-flex', alignItems: 'center', minHeight: 40, padding: '0 14px', borderRadius: 999, fontWeight: 800, fontSize: 16, lineHeight: 1.6, color: forest }}>
           {t('loginpick_title_n', { count: pick.players.length })}
         </span>
       </div>

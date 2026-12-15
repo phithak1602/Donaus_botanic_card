@@ -16,6 +16,7 @@ export const R = {
   JoinGroup: '/join',
   ErrGroupCode: '/join/invalid',
   Tutorial: '/tutorial',
+  HowTo: '/howto',
   Permissions: '/permissions',
   /** no page any more: the map shows the download as a popup (owner, 2026-12-08); /preload redirects to /map */
   Preload: '/preload',

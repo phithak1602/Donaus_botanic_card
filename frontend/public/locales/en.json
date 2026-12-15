@@ -1301,7 +1301,7 @@
  "runcomplete_gp_n": "{{gp}} GP",
  "runcomplete_baht_eq": "= ฿{{baht}}",
  "runcomplete_rank_n": "#{{rank}}",
- "runcomplete_rank_today_aria": "Rank {{rank}} today",
+ "runcomplete_rank_today_aria": "Rank {{rank}} today on {{mode}}",
  "runcomplete_gp_balance_aria": "{{gp}} GP, worth a {{baht}} baht discount",
  "runcomplete_bonus_complete": "All 10 stations +{{gp}} GP",
  "runcomplete_bonus_perfect": "Step 10 everywhere +{{gp}} GP",

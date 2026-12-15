@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Me } from "@bcq/shared";
@@ -93,7 +93,7 @@ describe("Register for a player who is already signed in", () => {
       fireEvent.click(screen.getByTestId("register-use-other-account"));
     });
     expect(post).toHaveBeenCalledWith("/auth/logout", undefined);
-    expect(screen.queryByTestId("register-signed-in")).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId("register-signed-in")).toBeNull());
     expect(document.querySelector("input[type=tel]")).not.toBeNull();
   });
 

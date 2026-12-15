@@ -134,6 +134,8 @@ export const inputField: CSSProperties = {
 
 export const inputFocusOutline: CSSProperties = { outline: `3px solid ${buttonGreen}`, outlineOffset: 0 };
 
+export const inputFocusOutlineOnForest: CSSProperties = { outline: `3px solid ${gold}`, outlineOffset: 0 };
+
 export const listRow: CSSProperties = {
   background: cream,
   color: forest,

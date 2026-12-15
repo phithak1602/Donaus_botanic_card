@@ -37,7 +37,7 @@ export function RevealView({ header, revealAt, youRandom, now }: { header: React
           {t('duelreveal_cards_locked')}
         </span>
       </div>
-      <p data-reveal-note="" style={{ position: 'relative', margin: 0, minHeight: 24, textAlign: 'center', fontWeight: 900, fontSize: 16, color: cream }}>
+      <p data-reveal-note="" style={{ position: 'relative', margin: 0, minHeight: 26, textAlign: 'center', fontWeight: 900, fontSize: 16, color: cream }}>
         {youRandom ? t('duel_live_you_random') : ''}
       </p>
     </div>

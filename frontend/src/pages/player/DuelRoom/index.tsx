@@ -19,7 +19,7 @@ import { QrImage } from '@/components/QrImage';
 import { QrScanner } from '@/components/QrScanner';
 import { FONT, Shine, bigButton, clock, pageStyle, opponentName, shortName, useNow } from '../DuelMatch/ui';
 import { BackButton, PAGE_HEADER_ROW, PAGE_TITLE } from '@/components/PageHeader';
-import { buttonGreen, cream, creamA, errorTone, forest, gold, goldButton, goldDeep, goldRim, goldRimInner, inputField, listRow, primaryButton, purple, qrWhite, secondaryButton } from '@/theme/themeA';
+import { buttonGreen, cream, creamA, errorTone, forest, gold, goldButton, goldDeep, goldRim, goldRimInner, inputField, inputFocusOutlineOnForest, listRow, primaryButton, purple, qrWhite, secondaryButton } from '@/theme/themeA';
 
 type Tab = 'create' | 'join';
 interface Room {
@@ -315,7 +315,7 @@ export default function DuelRoom() {
             }}
             onFocus={() => setCodeFocus(true)}
             onBlur={() => setCodeFocus(false)}
-            style={{ ...inputField, alignSelf: 'center', width: 240, height: 84, borderRadius: 22, textAlign: 'center', letterSpacing: 18, paddingLeft: 18, fontFamily: FONT, fontWeight: 800, fontSize: 44, ...(codeFocus ? { outline: `3px solid ${gold}`, outlineOffset: 0 } : null) }}
+            style={{ ...inputField, alignSelf: 'center', width: 240, height: 84, borderRadius: 22, textAlign: 'center', letterSpacing: 18, paddingLeft: 18, fontFamily: FONT, fontWeight: 800, fontSize: 44, ...(codeFocus ? inputFocusOutlineOnForest : null) }}
           />
           <button type="button" onClick={() => setScan(true)} style={{ alignSelf: 'center', minHeight: 48, padding: '0 8px', border: 'none', background: 'transparent', fontFamily: FONT, fontWeight: 800, fontSize: 17, color: gold, textDecoration: 'underline', cursor: 'pointer' }}>
             {t('duelroom_scan_instead')}

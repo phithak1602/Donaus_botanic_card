@@ -20,7 +20,7 @@ import { QrScanner } from '@/components/QrScanner';
 import { CODE_LEN, clean, codeFromQr } from './code';
 import { DemoSlot } from '@/demo';
 import { PAGE_TITLE } from '@/components/PageHeader';
-import { buttonGreen, cream, creamA, errorTone, forest, forestGround, gold, goldA, goldPill, goldRim, goldRimInner, inputField, mutedOnCream, primaryButton } from '@/theme/themeA';
+import { buttonGreen, cream, creamA, errorTone, forest, forestGround, gold, goldA, goldPill, goldRim, goldRimInner, inputField, inputFocusOutlineOnForest, mutedOnCream, primaryButton } from '@/theme/themeA';
 
 const STARS: Record<Mode, string> = { easy: '★☆☆', medium: '★★☆', hard: '★★★' };
 const MODE_KEY: Record<Mode, string> = { easy: 'common_easy', medium: 'common_medium', hard: 'common_hard' };
@@ -188,7 +188,7 @@ export default function JoinGroup() {
         onFocus={() => setCodeFocus(true)}
         onBlur={() => setCodeFocus(false)}
         aria-busy={busy}
-        style={{ ...inputField, height: 66, borderRadius: 20, textAlign: 'center', fontWeight: 800, fontSize: 32, letterSpacing: 10, fontFamily: 'Prompt, sans-serif', padding: '1px 2px', minWidth: 0, ...(codeFocus ? { outline: `3px solid ${gold}`, outlineOffset: 0 } : null) }}
+        style={{ ...inputField, height: 66, borderRadius: 20, textAlign: 'center', fontWeight: 800, fontSize: 32, letterSpacing: 10, fontFamily: 'Prompt, sans-serif', padding: '1px 2px', minWidth: 0, ...(codeFocus ? inputFocusOutlineOnForest : null) }}
       />
 
       {group ? (

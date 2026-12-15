@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bronze, forestGroundLitBelow, habitatDry, habitatNone, habitatWater, tierHeritage, tierRare, tierSeedling, cream, creamA, dangerButton, forest, forestA, gold, goldA, goldButton, goldRim, goldRimInner, iconTile, inputField, inputFocusOutline, leaf, lime, listRow, primaryButton, purple, qrWhite, secondaryButton, silver, withAlpha } from "./themeA";
+import { bronze, forestGroundLitBelow, habitatDry, habitatNone, habitatWater, tierHeritage, tierRare, tierSeedling, cream, creamA, dangerButton, forest, forestA, gold, goldA, goldButton, goldRim, goldRimInner, iconTile, inputField, inputFocusOutline, inputFocusOutlineOnForest, leaf, lime, listRow, primaryButton, purple, qrWhite, secondaryButton, silver, withAlpha } from "./themeA";
 
 describe("themeA helpers", () => {
   it("inner radius is outer minus 4 and never negative", () => {
@@ -33,6 +33,11 @@ describe("themeA helpers", () => {
   it("inputField is touch sized and at least 16px", () => {
     expect(Number(inputField.minHeight)).toBeGreaterThanOrEqual(52);
     expect(inputField.fontSize).toBe(16);
+  });
+
+  it("inputFocusOutlineOnForest is a gold outline with no border keys", () => {
+    expect(inputFocusOutlineOnForest.outline).toBe(`3px solid ${gold}`);
+    expect(Object.keys(inputFocusOutlineOnForest).filter((k) => k.startsWith("border"))).toEqual([]);
   });
 
   it("inputFocusOutline uses outline only, no border keys", () => {

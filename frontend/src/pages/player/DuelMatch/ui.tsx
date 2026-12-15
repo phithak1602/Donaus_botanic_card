@@ -6,7 +6,7 @@ import { DUEL_BOTS, type DuelCardView, type DuelOpponentView, type Element, type
 import { IMG, cardArt } from '@/assets/manifest';
 import { VISUAL_MODE } from '@/app/env';
 import { GameImage } from '@/components/GameImage';
-import { buttonGreen, cream, creamA, forest, forestA, forestGround, gold, goldA, goldDeep, goldPill, goldRim, goldRimInner, habitatDry, habitatNone, habitatWater, lime, purple, tierHeritage, tierRare, tierSeedling } from '@/theme/themeA';
+import { buttonGreen, cream, creamA, forest, forestA, forestGround, gold, goldA, goldDeep, goldRim, goldRimInner, habitatDry, habitatNone, habitatWater, lime, primaryButton, purple, tierHeritage, tierRare, tierSeedling } from '@/theme/themeA';
 
 const VH = typeof CSS !== 'undefined' && CSS.supports('height', '1dvh') ? 'dvh' : 'vh';
 export const fitClamp = (min: number, vh: number, max: number) => `clamp(${min}px, ${vh}${VH}, ${max}px)`;
@@ -166,20 +166,14 @@ export const bigButton = (enabled: boolean, h = 68, fontSize = 26): CSSPropertie
   display: 'flex',
   justifyContent: 'center',
   alignItems: 'center',
-  height: h,
-  borderRadius: 22,
-  background: buttonGreen,
-  border: `3px solid ${gold}`,
-  boxShadow: `0 6px 0 ${forest}`,
-  color: cream,
+  ...primaryButton,
+  height: h + 6,
   fontFamily: FONT,
-  fontWeight: 900,
   fontSize,
   animation: enabled ? 'pulse 1.6s ease-in-out infinite' : 'none',
   opacity: enabled ? 1 : 0.6,
   cursor: enabled ? 'pointer' : 'default',
   padding: 0,
-  boxSizing: 'content-box',
 });
 
 /** a 48-px-tall invisible hit area inside a smaller design button (the button needs position: relative) */
@@ -210,17 +204,6 @@ export function Rays({ top, alpha }: { top: number; alpha: number }) {
         animation: 'spin 22s linear infinite',
       }}
     />
-  );
-}
-
-/** back arrow tile (DuelRoom / DuelMatching header) */
-export function BackTile({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button type="button" onClick={onClick} aria-label={label} style={{ width: 48, height: 48, flexShrink: 0, borderRadius: 16, ...goldPill, display: 'flex', alignItems: 'center', justifyContent: 'center', color: forest, padding: 0, cursor: 'pointer' }}>
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
-        <path d="M15 5l-7 7 7 7" />
-      </svg>
-    </button>
   );
 }
 

@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { reducedMotion } from '@/app/prefs';
 import { stalled } from './intro';
+import { cream, creamA, forest, gold, goldDeep } from '@/theme/themeA';
 
 const SRC = `${import.meta.env.BASE_URL}intro/intro.mp4`;
 const POSTER = `${import.meta.env.BASE_URL}intro/intro-poster.webp`;
-const INK = '#1B3B2B';
+const INK = forest;
 const STALL_MS = 8000;
 const LOAD_MS = 8000;
 const AMBIENT_MS = 160;
@@ -150,7 +151,7 @@ export function IntroVideo({ onDone, autoPlay = false }: IntroVideoProps) {
       aria-label={t('intro_aria')}
       data-testid="intro"
       data-phase={phase}
-      style={{ position: 'fixed', inset: 0, zIndex: 1000, background: '#0E2419', overflow: 'hidden' }}
+      style={{ position: 'fixed', inset: 0, zIndex: 1000, background: forest, overflow: 'hidden' }}
     >
       <img src={POSTER} alt="" aria-hidden="true" style={{ ...BACKDROP, objectFit: 'cover' }} />
       <canvas ref={ambient} data-testid="intro-ambient" width={18} height={32} aria-hidden="true" style={BACKDROP} />
@@ -186,10 +187,10 @@ export function IntroVideo({ onDone, autoPlay = false }: IntroVideoProps) {
             boxSizing: 'border-box',
             padding: '8px 26px 8px 20px',
             borderRadius: 999,
-            background: '#E8C95A',
+            background: gold,
             color: INK,
-            border: `3px solid ${INK}`,
-            boxShadow: `0 5px 0 ${INK}`,
+            border: `3px solid ${cream}`,
+            boxShadow: `0 5px 0 ${goldDeep}`,
             fontFamily: 'inherit',
             fontWeight: 900,
             fontSize: 20,
@@ -230,10 +231,10 @@ export function IntroVideo({ onDone, autoPlay = false }: IntroVideoProps) {
               boxSizing: 'border-box',
               padding: '8px 26px 8px 20px',
               borderRadius: 999,
-              background: '#E8C95A',
+              background: gold,
               color: INK,
-              border: `3px solid ${INK}`,
-              boxShadow: `0 5px 0 ${INK}`,
+              border: `3px solid ${cream}`,
+              boxShadow: `0 5px 0 ${goldDeep}`,
               fontWeight: 900,
               fontSize: 20,
               lineHeight: 1.6,
@@ -257,9 +258,9 @@ export function IntroVideo({ onDone, autoPlay = false }: IntroVideoProps) {
           boxSizing: 'border-box',
           padding: '6px 18px',
           borderRadius: 999,
-          background: 'rgba(255, 253, 248, 0.92)',
+          background: creamA(0.92),
           color: INK,
-          border: `3px solid ${INK}`,
+          border: `3px solid ${gold}`,
           fontFamily: 'inherit',
           fontWeight: 800,
           fontSize: 18,

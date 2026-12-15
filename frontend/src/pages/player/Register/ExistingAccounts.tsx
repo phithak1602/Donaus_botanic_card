@@ -2,9 +2,9 @@ import { useTranslation } from 'react-i18next';
 import type { PlayerChoice } from '@bcq/shared';
 import { PlayerChoiceList } from '@/components/PlayerChoiceList';
 import { Sheet } from '@/components/Sheet';
+import { buttonGreen, forest, mutedOnCream, saleRed, secondaryButton } from '@/theme/themeA';
 
 const FONT = "Prompt, 'Noto Sans SC', sans-serif";
-const INK = '#1B3B2B';
 
 interface ExistingAccountsProps {
   players: PlayerChoice[];
@@ -32,7 +32,7 @@ export function ExistingAccounts({
 
   return (
     <Sheet title={t('register_existing_title')} testId="existing-accounts">
-      <p style={{ margin: 0, fontWeight: 700, fontSize: 16, lineHeight: 1.6, color: '#55685C' }}>
+      <p style={{ margin: 0, fontWeight: 700, fontSize: 16, lineHeight: 1.6, color: mutedOnCream }}>
         {t('register_existing_hint')}
       </p>
       <PlayerChoiceList players={players} label={t('register_existing_title')} busyId={busyId} onChoose={onChoose} />
@@ -43,12 +43,12 @@ export function ExistingAccounts({
           onClick={onCreate}
           disabled={locked}
           style={{
+            ...secondaryButton,
+            height: 'auto',
             minHeight: 60,
             padding: '6px 14px',
-            borderRadius: 20,
-            border: `3px dashed ${INK}`,
-            background: 'transparent',
-            color: INK,
+            border: `3px dashed ${buttonGreen}`,
+            color: forest,
             fontFamily: FONT,
             fontWeight: 900,
             fontSize: 18,
@@ -65,7 +65,7 @@ export function ExistingAccounts({
       )}
       <p
         role="alert"
-        style={{ margin: 0, minHeight: 26, textAlign: 'center', fontWeight: 800, fontSize: 16, color: '#C8553D' }}
+        style={{ margin: 0, minHeight: 26, textAlign: 'center', fontWeight: 800, fontSize: 16, color: saleRed }}
       >
         {error}
       </p>

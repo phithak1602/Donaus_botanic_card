@@ -6,11 +6,11 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IMG } from '@/assets/manifest';
 import { GameImage } from '@/components/GameImage';
-import { CardBack, pageStyle } from './ui';
+import { CardBack, fitClamp, pageStyle } from './ui';
 import { cream, forest, gold, goldDeep, goldPill } from '@/theme/themeA';
 
-const CARD_H = 'clamp(120px, 20dvh, 210px)';
-const RING = 'clamp(112px, 17dvh, 150px)';
+const CARD_H = fitClamp(120, 20, 210);
+const RING = fitClamp(112, 17, 150);
 
 export function RevealView({ header, revealAt, youRandom, now }: { header: ReactNode; revealAt: number | null; youRandom: boolean; now: number }) {
   const { t } = useTranslation();
@@ -23,7 +23,7 @@ export function RevealView({ header, revealAt, youRandom, now }: { header: React
         <CardBack w={150} h={210} style={{ animation: 'shake .4s ease-in-out infinite' }} inner={{ width: 'auto', height: CARD_H, aspectRatio: '150 / 210', animation: 'flip__DuelReveal 1s ease-in-out infinite', borderColor: cream }} />
         <div style={{ position: 'relative', width: RING, height: RING, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <span aria-hidden="true" style={{ position: 'absolute', inset: 0, borderRadius: '50%', border: `6px solid ${gold}`, animation: 'ping 1s ease-out infinite' }} />
-          <span role="timer" aria-live="polite" style={{ position: 'absolute', inset: 5, borderRadius: '50%', boxSizing: 'border-box', background: gold, border: `5px solid ${cream}`, boxShadow: `0 8px 0 ${goldDeep}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 'clamp(56px, 10dvh, 88px)', color: forest, animation: 'beat 1s ease-in-out infinite' }}>
+          <span role="timer" aria-live="polite" style={{ position: 'absolute', inset: 5, borderRadius: '50%', boxSizing: 'border-box', background: gold, border: `5px solid ${cream}`, boxShadow: `0 8px 0 ${goldDeep}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: fitClamp(56, 10, 88), color: forest, animation: 'beat 1s ease-in-out infinite' }}>
             {n}
           </span>
         </div>

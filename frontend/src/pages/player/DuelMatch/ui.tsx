@@ -8,6 +8,9 @@ import { VISUAL_MODE } from '@/app/env';
 import { GameImage } from '@/components/GameImage';
 import { buttonGreen, cream, creamA, forest, forestA, forestGround, gold, goldA, goldDeep, goldPill, goldRim, goldRimInner, habitatDry, habitatNone, habitatWater, lime, purple, tierHeritage, tierRare, tierSeedling } from '@/theme/themeA';
 
+const VH = typeof CSS !== 'undefined' && CSS.supports('height', '1dvh') ? 'dvh' : 'vh';
+export const fitClamp = (min: number, vh: number, max: number) => `clamp(${min}px, ${vh}${VH}, ${max}px)`;
+
 export const FONT = "Prompt, 'Noto Sans SC', sans-serif";
 export const INK = forest;
 

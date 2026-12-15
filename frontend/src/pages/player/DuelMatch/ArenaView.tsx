@@ -191,7 +191,7 @@ export function ArenaView(p: {
           {isQueued ? t('duel_live_queued') : t('duelarena_play')}
         </button>
       </div>
-      <div data-arena-status="" style={{ position: 'relative', minHeight: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 16, color: cream }}>
+      <div data-arena-status="" style={{ position: 'relative', minHeight: 26, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 16, color: cream }}>
         {r.match_over ? t('duel_live_match_over') : secs != null ? t('duel_live_next_in', { s: secs }) : ''}
       </div>
 

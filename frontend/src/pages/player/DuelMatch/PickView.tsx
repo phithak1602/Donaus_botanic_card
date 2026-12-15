@@ -7,7 +7,7 @@ import type { DuelHandCard, DuelRulesView } from '@bcq/shared';
 import { currentLang } from '@/i18n';
 import { GameImage } from '@/components/GameImage';
 import { buttonGreen, cream, forest, forestA, gold, goldDeep, goldPill, purple } from '@/theme/themeA';
-import { CardBack, ELEMENT_BG, FONT, HitArea, PICK_STICKERS, Shine, TIER_FRAME_MINI, bigButton, cardImg, cardName, fmt, pageStyle } from './ui';
+import { CardBack, ELEMENT_BG, FONT, HitArea, PICK_STICKERS, Shine, TIER_FRAME_MINI, bigButton, fitClamp, cardImg, cardName, fmt, pageStyle } from './ui';
 
 export interface PickTurn {
   no: number;
@@ -54,7 +54,7 @@ export function PickView(p: {
   return (
     <div style={pageStyle('10px 14px 14px', 8)}>
       {p.header}
-      <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 18, height: 'clamp(150px, 24dvh, 230px)' }}>
+      <div style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 18, height: fitClamp(150, 24, 230) }}>
         {turn?.oppPicked ? (
           <CardBack w={130} h={182} style={{ height: '88%' }} inner={{ width: 'auto', height: '100%', aspectRatio: '130 / 182', transform: 'rotate(-4deg)', animation: 'bob 2s ease-in-out infinite', borderColor: purple }} />
         ) : (

@@ -194,7 +194,7 @@ function Intro({ b, lang }: { b: StationBrief; lang: Lang }) {
           <span aria-hidden="true" style={{ position: 'absolute', width: 200, height: 200, borderRadius: '50%', border: `8px solid ${gold}`, animation: 'ping 1s ease-out infinite' }} />
           <span
             key={shown}
-            style={{ position: 'relative', width: 200, height: 200, borderRadius: '50%', background: gold, border: `6px solid ${cream}`, boxShadow: `0 10px 0 ${goldDeep}`, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 128, color: forest, lineHeight: 1, animation: 'pop .5s cubic-bezier(.3,1.6,.5,1) both' }}
+            style={{ position: 'relative', width: 212, height: 212, borderRadius: '50%', background: gold, border: `6px solid ${cream}`, boxShadow: `0 10px 0 ${goldDeep}`, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 128, color: forest, lineHeight: 1, animation: 'pop .5s cubic-bezier(.3,1.6,.5,1) both' }}
           >
             {shown}
           </span>

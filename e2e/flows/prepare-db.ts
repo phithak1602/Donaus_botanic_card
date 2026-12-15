@@ -31,6 +31,8 @@ export async function openAllDay() {
   if (!(parsed.open === ALL_DAY.open && parsed.close === ALL_DAY.close) && !existsSync(ORIG_FILE))
     writeFileSync(ORIG_FILE, now);
   await setHours(JSON.stringify(ALL_DAY));
+  await db().query("UPDATE settings SET setting_value = JSON_SET(setting_value, '$.free_play', JSON_EXTRACT('false', '$')) WHERE setting_key = 'payment'");
+  await db().query("UPDATE settings SET setting_value = JSON_SET(setting_value, '$.enabled', JSON_EXTRACT('false', '$')) WHERE setting_key = 'play_zone'");
 }
 
 export async function restoreHours() {

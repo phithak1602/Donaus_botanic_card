@@ -1,7 +1,0 @@
-{
-  "main_playing_as": ["เล่นในชื่อ {{name}}", "Playing as {{name}}", "当前玩家：{{name}}"],
-  "register_signed_in_title": ["ยืนยันผู้เล่น", "Confirm player", "确认玩家"],
-  "register_signed_in_as": ["เล่นในชื่อ", "Playing as", "当前玩家"],
-  "register_signed_in_hint": ["การ์ดและแต้ม GP เก็บอยู่ในบัญชีนี้", "Your cards and GP stay in this account", "卡牌和 GP 保存在此账号中"],
-  "register_use_other_account": ["ใช้บัญชีอื่น", "Use another account", "使用其他账号"]
-}

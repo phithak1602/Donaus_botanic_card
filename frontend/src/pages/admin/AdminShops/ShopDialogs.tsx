@@ -1,47 +1,35 @@
 // Dialogs of AdminShops: new shop, other languages + location of a shop, a shop staff account (new / edit),
 // and the password shown once after it was made or reset.
-import { useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent } from 'react';
 import type { AdminShopPatch, AdminShopRow, AdminShopStaff, ShopKind, ShopStaffRole } from '@bcq/shared';
 import { useCreateShop, useCreateShopStaff, usePatchShopStaff } from '@/api/adminShops';
-import { ErrorLine } from '../_shared/AdminShell';
 import { Dialog, DialogActions } from '../_shared/Dialog';
 import Choice from '../_shared/Choice';
-import { C, HEAD, btnOutline, btnPrimary, field } from '../_shared/ui';
+import { C, HEAD, T, W } from '../_shared/ui';
+import { Button, Field, inputStyle } from '../_shared/kit';
 import { KIND_OPTIONS, ROLE_TH, shopErrorText } from './format';
 
-export const label: CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 6,
-  fontFamily: HEAD,
-  fontWeight: 500,
-  fontSize: 13.5,
-  color: C.label,
-};
-const hint: CSSProperties = { fontFamily: 'inherit', fontWeight: 400, fontSize: 13, color: C.muted };
-
-export function Field({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+export function ErrorSlot({ error }: { error: string | null }) {
   return (
-    <label style={label}>
-      {title}
-      {children}
-      {note ? <span style={hint}>{note}</span> : null}
-    </label>
+    <div role={error ? 'alert' : undefined} style={{ minHeight: 23, color: C.danger, fontSize: T.sm, fontWeight: W.strong, lineHeight: 1.6 }}>
+      {error}
+    </div>
   );
 }
 
 export function SubmitRow({ busy, label: text, onCancel }: { busy: boolean; label: string; onCancel: () => void }) {
   return (
     <DialogActions>
-      <button type="button" onClick={onCancel} style={btnOutline}>
-        ยกเลิก
-      </button>
-      <button type="submit" disabled={busy} aria-busy={busy} style={{ ...btnPrimary, opacity: busy ? 0.6 : 1 }}>
+      <Button onClick={onCancel}>ยกเลิก</Button>
+      <Button type="submit" variant="primary" busy={busy}>
         {text}
-      </button>
+      </Button>
     </DialogActions>
   );
 }
+
+export const checkRow = { display: 'flex', alignItems: 'center', gap: 10, fontSize: T.sm, lineHeight: 1.6, color: C.label, minHeight: 32 } as const;
+export const checkBox = { width: 20, height: 20, margin: 0, accentColor: C.green, flexShrink: 0 } as const;
 
 const CODE_RE = /^[A-Z0-9][A-Z0-9-]{1,19}$/;
 
@@ -83,13 +71,13 @@ export function NewShopDialog({ open, onClose, onCreated }: { open: boolean; onC
   return (
     <Dialog open={open} onClose={close} title="เพิ่มร้าน" labelledBy="new-shop-title">
       <form onSubmit={submit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <Field title="ชื่อร้าน">
-          <input name="name_th" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} style={field} />
+        <Field label="ชื่อร้าน">
+          <input name="name_th" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} style={inputStyle} />
         </Field>
-        <Field title="ประเภท">
-          <Choice<ShopKind> label="ประเภท" value={kind} onChange={setKind} options={KIND_OPTIONS.map(([k, t]) => ({ value: k, label: t }))} />
+        <Field label="ประเภท">
+          <Choice<ShopKind> label="ประเภท" value={kind} onChange={setKind} options={KIND_OPTIONS.map(([k, t]) => ({ value: k, label: t }))} style={{ fontSize: T.sm }} />
         </Field>
-        <Field title="รหัสร้าน (ใช้ตอนเข้าสู่ระบบ)" note="เว้นว่าง = ระบบตั้งให้เป็น SHOP-เลขร้าน">
+        <Field label="รหัสร้าน (ใช้ตอนเข้าสู่ระบบ)" hint="เว้นว่าง = ระบบตั้งให้เป็น SHOP-เลขร้าน">
           <input
             name="code"
             value={code}
@@ -98,10 +86,10 @@ export function NewShopDialog({ open, onClose, onCreated }: { open: boolean; onC
             autoCapitalize="characters"
             spellCheck={false}
             maxLength={20}
-            style={field}
+            style={inputStyle}
           />
         </Field>
-        <ErrorLine error={error || (create.error ? shopErrorText(create.error) : null)} />
+        <ErrorSlot error={error || (create.error ? shopErrorText(create.error) : null)} />
         <SubmitRow busy={create.isPending} label="เพิ่มร้าน" onCancel={close} />
       </form>
     </Dialog>
@@ -138,20 +126,20 @@ export function ShopMoreDialog({ shop, onClose, onSave }: { shop: AdminShopRow; 
   return (
     <Dialog open onClose={onClose} title={`${shop.name_th} ภาษาอื่นและที่ตั้ง`} labelledBy="shop-more-title">
       <form onSubmit={submit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <Field title="ชื่อร้าน (English)">
-          <input lang="en" value={v.name_en} onChange={set('name_en')} maxLength={120} style={field} />
+        <Field label="ชื่อร้าน (English)">
+          <input lang="en" value={v.name_en} onChange={set('name_en')} maxLength={120} style={inputStyle} />
         </Field>
-        <Field title="ชื่อร้าน (中文)">
-          <input lang="zh" value={v.name_zh} onChange={set('name_zh')} maxLength={120} style={field} />
+        <Field label="ชื่อร้าน (中文)">
+          <input lang="zh" value={v.name_zh} onChange={set('name_zh')} maxLength={120} style={inputStyle} />
         </Field>
-        <Field title="ที่ตั้ง (ไทย)" note="แสดงในหน้ารายชื่อร้านของผู้เล่น เช่น หน้าโรงเรือน 7 เว้นว่าง = แสดงประเภทร้านแทน">
-          <input value={v.location_th} onChange={set('location_th')} maxLength={160} style={field} />
+        <Field label="ที่ตั้ง (ไทย)" hint="แสดงในหน้ารายชื่อร้านของผู้เล่น เช่น หน้าโรงเรือน 7 เว้นว่าง = แสดงประเภทร้านแทน">
+          <input value={v.location_th} onChange={set('location_th')} maxLength={160} style={inputStyle} />
         </Field>
-        <Field title="ที่ตั้ง (English)">
-          <input lang="en" value={v.location_en} onChange={set('location_en')} maxLength={160} style={field} />
+        <Field label="ที่ตั้ง (English)">
+          <input lang="en" value={v.location_en} onChange={set('location_en')} maxLength={160} style={inputStyle} />
         </Field>
-        <Field title="ที่ตั้ง (中文)">
-          <input lang="zh" value={v.location_zh} onChange={set('location_zh')} maxLength={160} style={field} />
+        <Field label="ที่ตั้ง (中文)">
+          <input lang="zh" value={v.location_zh} onChange={set('location_zh')} maxLength={160} style={inputStyle} />
         </Field>
         <SubmitRow busy={busy} label="บันทึก" onCancel={onClose} />
       </form>
@@ -229,10 +217,10 @@ export function StaffDialog({
   return (
     <Dialog open onClose={onClose} title={staff ? `บัญชี ${staff.display_name}` : `เพิ่มพนักงาน ${shop.name_th}`} labelledBy="shop-staff-title">
       <form onSubmit={submit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <Field title="ชื่อที่แสดง">
-          <input name="display_name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} style={field} />
+        <Field label="ชื่อที่แสดง">
+          <input name="display_name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} style={inputStyle} />
         </Field>
-        <Field title="ชื่อผู้ใช้ (ใช้ตอนเข้าสู่ระบบ)" note={staff ? 'เปลี่ยนชื่อผู้ใช้ไม่ได้ ถ้าต้องการให้สร้างบัญชีใหม่' : undefined}>
+        <Field label="ชื่อผู้ใช้ (ใช้ตอนเข้าสู่ระบบ)" hint={staff ? 'เปลี่ยนชื่อผู้ใช้ไม่ได้ ถ้าต้องการให้สร้างบัญชีใหม่' : undefined}>
           <input
             name="username"
             value={username}
@@ -241,23 +229,23 @@ export function StaffDialog({
             autoCapitalize="none"
             spellCheck={false}
             maxLength={60}
-            style={{ ...field, background: staff ? '#F7F4EC' : '#FFFFFF' }}
+            style={{ ...inputStyle, background: staff ? C.subtle : C.card }}
           />
         </Field>
-        <Field title="ตำแหน่ง">
-          <Choice<ShopStaffRole> label="ตำแหน่ง" value={role} onChange={setRole} options={(Object.keys(ROLE_TH) as ShopStaffRole[]).map((r) => ({ value: r, label: ROLE_TH[r] }))} />
+        <Field label="ตำแหน่ง">
+          <Choice<ShopStaffRole> label="ตำแหน่ง" value={role} onChange={setRole} options={(Object.keys(ROLE_TH) as ShopStaffRole[]).map((r) => ({ value: r, label: ROLE_TH[r] }))} style={{ fontSize: T.sm }} />
         </Field>
         {staff ? (
-          <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 15, minHeight: 32 }}>
-            <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} style={{ width: 20, height: 20 }} />
+          <label style={checkRow}>
+            <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} style={checkBox} />
             เปิดใช้บัญชี (ปิด = ออกจากระบบทันทีและเข้าใหม่ไม่ได้)
           </label>
         ) : (
-          <Field title="รหัสผ่าน" note="เว้นว่าง = ระบบสร้างให้ แสดงครั้งเดียวหลังบันทึก">
-            <input type="password" name="new-password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} style={field} />
+          <Field label="รหัสผ่าน" hint="เว้นว่าง = ระบบสร้างให้ แสดงครั้งเดียวหลังบันทึก">
+            <input type="password" name="new-password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} style={inputStyle} />
           </Field>
         )}
-        <ErrorLine error={error || (m.error ? shopErrorText(m.error) : null)} />
+        <ErrorSlot error={error || (m.error ? shopErrorText(m.error) : null)} />
         <SubmitRow busy={m.isPending} label={staff ? 'บันทึก' : 'เพิ่มบัญชี'} onCancel={onClose} />
       </form>
     </Dialog>
@@ -270,7 +258,7 @@ export function PasswordDialog({ shown, onClose }: { shown: PasswordShown | null
   const row = (k: string, v: string, mono = false) => (
     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '6px 0', borderBottom: `1px solid ${C.rowLine}` }}>
       <span style={{ color: C.muted }}>{k}</span>
-      <strong style={{ fontFamily: mono ? 'ui-monospace, Consolas, monospace' : HEAD, fontSize: mono ? 18 : 15 }}>{v}</strong>
+      <strong style={{ fontFamily: mono ? 'ui-monospace, Consolas, monospace' : HEAD, fontWeight: W.strong, fontSize: mono ? T.lg : T.md }}>{v}</strong>
     </div>
   );
   return (
@@ -285,35 +273,36 @@ export function PasswordDialog({ shown, onClose }: { shown: PasswordShown | null
     >
       {shown ? (
         <>
-          <div style={{ fontSize: 15 }}>
+          <div style={{ fontSize: T.md, lineHeight: 1.6 }}>
             {row('พนักงาน', shown.name)}
             {row('รหัสร้าน', shown.code)}
             {row('ชื่อผู้ใช้', shown.username)}
             {row('รหัสผ่าน', shown.password, true)}
           </div>
-          <p role="note" style={{ margin: 0, fontSize: 14, color: C.danger, lineHeight: 1.5 }}>
+          <p role="note" style={{ margin: 0, fontSize: T.sm, color: C.danger, lineHeight: 1.6 }}>
             รหัสผ่านแสดงครั้งเดียว จดหรือส่งให้พนักงานร้านตอนนี้ ระบบเก็บไว้แบบเข้ารหัสและดูซ้ำไม่ได้
           </p>
           <DialogActions>
-            <button
-              type="button"
-              style={{ ...btnOutline, minWidth: 150 }}
+            <span aria-live="polite" style={{ alignSelf: 'center', minWidth: 80, fontSize: T.sm, fontWeight: W.strong, color: C.green, lineHeight: 1.6 }}>
+              {copied ? 'คัดลอกแล้ว' : ''}
+            </span>
+            <Button
+              style={{ minWidth: 150 }}
               onClick={() => {
                 void navigator.clipboard?.writeText(shown.password).then(() => setCopied(true));
               }}
             >
-              {copied ? 'คัดลอกแล้ว' : 'คัดลอกรหัสผ่าน'}
-            </button>
-            <button
-              type="button"
-              style={btnPrimary}
+              คัดลอกรหัสผ่าน
+            </Button>
+            <Button
+              variant="primary"
               onClick={() => {
                 setCopied(false);
                 onClose();
               }}
             >
               เสร็จแล้ว
-            </button>
+            </Button>
           </DialogActions>
         </>
       ) : null}

@@ -1,7 +1,7 @@
 // AdminCards dialogs: create a season (copies the plants and cards of a season), manage a season (names, dates,
 // publish = draft → live (admin; every card approved; ends the live season after a confirm), end a live season),
 // and change the plant of a station (draft seasons; "ต้องมีภาพครบชุด" needs the graphics team's pictures first).
-import { useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { AdminSeason, AdminSeasonStation, MascotId } from '@bcq/shared';
 import { MASCOT_IDS } from '@bcq/shared';
 import { isApiError } from '@/api/client';
@@ -9,12 +9,21 @@ import { useAdminPlants, useCreatePlant, useCreateSeason, usePatchSeason, usePut
 import { Dialog, DialogActions } from '../_shared/Dialog';
 import { ErrorLine } from '../_shared/AdminShell';
 import Choice from '../_shared/Choice';
-import { C, HEAD, btnOutline, btnPrimary, field, thaiDate } from '../_shared/ui';
+import { C, T, thaiDate } from '../_shared/ui';
+import { Button, Field, buttonStyle, inputStyle } from '../_shared/kit';
 import { CHANGE_LABEL, MASCOT_TH, cardErrorText, gameName } from './cardUi';
 
-const label: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 6, fontFamily: HEAD, fontWeight: 500, fontSize: 13.5, color: C.label };
 const col: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 12 };
-const note: CSSProperties = { margin: 0, fontSize: 13.5, color: C.muted, lineHeight: 1.5 };
+const note: CSSProperties = { margin: 0, fontSize: T.sm, color: C.muted, lineHeight: 1.6 };
+const pair: CSSProperties = { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 };
+
+function ErrorSlot({ error }: { error: ReactNode }) {
+  return (
+    <div style={{ minHeight: 22 }}>
+      <ErrorLine error={error} />
+    </div>
+  );
+}
 
 const BLOCKER_TH: Record<string, string> = {
   NOT_APPROVED: 'ยังมีการ์ดที่ไม่ได้อนุมัติ',
@@ -53,22 +62,18 @@ export function CreateSeasonDialog({ open, seasons, onClose, onCreated }: { open
   return (
     <Dialog open={open} onClose={onClose} title="สร้างฤดูกาล">
       <div style={col}>
-        <label style={label}>
-          ชื่อฤดูกาล (ไทย)
-          <input value={name} placeholder={defaultName} onChange={(e) => setName(e.target.value)} style={field} />
-        </label>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-          <label style={label}>
-            วันเริ่ม
-            <input type="date" value={start} onChange={(e) => setStart(e.target.value)} style={field} />
-          </label>
-          <label style={label}>
-            วันจบ
-            <input type="date" value={end} onChange={(e) => setEnd(e.target.value)} style={field} />
-          </label>
+        <Field label="ชื่อฤดูกาล (ไทย)">
+          <input value={name} placeholder={defaultName} onChange={(e) => setName(e.target.value)} style={inputStyle} />
+        </Field>
+        <div style={pair}>
+          <Field label="วันเริ่ม">
+            <input type="date" value={start} onChange={(e) => setStart(e.target.value)} style={inputStyle} />
+          </Field>
+          <Field label="วันจบ">
+            <input type="date" value={end} onChange={(e) => setEnd(e.target.value)} style={inputStyle} />
+          </Field>
         </div>
-        <label style={label}>
-          เริ่มจากพืชและการ์ดของ
+        <Field label="เริ่มจากพืชและการ์ดของ">
           <Choice
             label="เริ่มจากพืชและการ์ดของ"
             value={from}
@@ -79,16 +84,14 @@ export function CreateSeasonDialog({ open, seasons, onClose, onCreated }: { open
               { value: 'none', label: 'ว่างเปล่า (เลือกพืชเองทุกสถานี)' },
             ]}
           />
-        </label>
+        </Field>
         <p style={note}>คัดลอกพืชประจำสถานีและเนื้อหาการ์ดทั้งหมด (ข้อความ ภาพ คำถาม) การอนุมัติต้องทำใหม่ทุกใบ</p>
-        <ErrorLine error={err || (create.error ? cardErrorText(create.error) : '')} />
+        <ErrorSlot error={err || (create.error ? cardErrorText(create.error) : '')} />
         <DialogActions>
-          <button type="button" onClick={onClose} style={btnOutline}>
-            ยกเลิก
-          </button>
-          <button type="button" disabled={create.isPending} onClick={() => void submit()} style={btnPrimary}>
+          <Button onClick={onClose}>ยกเลิก</Button>
+          <Button variant="primary" busy={create.isPending} onClick={() => void submit()}>
             สร้างฉบับร่าง
-          </button>
+          </Button>
         </DialogActions>
       </div>
     </Dialog>
@@ -117,6 +120,7 @@ export function ManageSeasonDialog({
   const patch = usePatchSeason();
   const live = seasons.find((x) => x.status === 'live' && x.id !== s.id);
   const ended = s.status === 'ended';
+  const patchError = patch.error ? cardErrorText(patch.error) : '';
 
   async function save() {
     await patch.mutateAsync({
@@ -136,81 +140,75 @@ export function ManageSeasonDialog({
   const run = (f: () => Promise<void>) => () => void f().catch(() => undefined);
 
   return (
-    <Dialog open onClose={onClose} title={`จัดการ${s.name_th}`}>
-      <div style={col}>
-        <label style={label}>
-          ชื่อ (ไทย)
-          <input value={name} disabled={ended} onChange={(e) => setName(e.target.value)} style={field} />
-        </label>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-          <label style={label}>
-            ชื่อ (English)
-            <input value={nameEn} disabled={ended} onChange={(e) => setNameEn(e.target.value)} style={field} />
-          </label>
-          <label style={label}>
-            ชื่อ (中文)
-            <input value={nameZh} lang="zh-Hans" disabled={ended} onChange={(e) => setNameZh(e.target.value)} style={field} />
-          </label>
-          <label style={label}>
-            วันเริ่ม
-            <input type="date" value={start} disabled={s.status !== 'draft'} onChange={(e) => setStart(e.target.value)} style={field} />
-          </label>
-          <label style={label}>
-            วันจบ
-            <input type="date" value={end} disabled={ended} onChange={(e) => setEnd(e.target.value)} style={field} />
-          </label>
-        </div>
-        {s.status === 'draft' ? (
-          <p style={note}>
-            {s.blockers.length ? `ยังเผยแพร่ไม่ได้: ${s.blockers.map((b) => BLOCKER_TH[b] ?? b).join(', ')}` : 'การ์ดอนุมัติครบแล้ว พร้อมเผยแพร่'}
-            {' '}เผยแพร่แล้วฤดูกาลเริ่มทันที (ถ้าวันเริ่มยังไม่ถึง) และเปลี่ยนพืช/เลขการ์ดไม่ได้อีก
-          </p>
-        ) : s.status === 'live' ? (
-          <p style={note}>เผยแพร่อยู่ ปิดฤดูกาลแล้วการ์ดของฤดูกาลนี้แก้ไขไม่ได้อีก</p>
-        ) : (
-          <p style={note}>จบเมื่อ {thaiDate(s.end_date)} อ่านอย่างเดียว</p>
-        )}
-        {confirm ? (
-          <div role="alertdialog" aria-label="ยืนยัน" style={{ background: '#FBE9E4', borderRadius: 10, padding: 12, fontSize: 14, lineHeight: 1.5 }}>
-            {confirm === 'publish'
-              ? live
-                ? `${live.name_th} ที่เผยแพร่อยู่จะจบทันที แล้ว${s.name_th}เริ่มใช้แทน ยืนยัน?`
-                : `เผยแพร่${s.name_th} ผู้เล่นที่ซื้อรอบใหม่จะได้การ์ดชุดนี้ ยืนยัน?`
-              : `ปิด${s.name_th}ตอนนี้? ผู้เล่นใหม่จะไม่ได้การ์ดชุดนี้อีก`}
-            <DialogActions>
-              <button type="button" onClick={() => setConfirm(null)} style={btnOutline}>
-                ยกเลิก
-              </button>
-              <button type="button" disabled={patch.isPending} onClick={run(confirm === 'publish' ? publish : end_)} style={{ ...btnPrimary, background: C.issue }}>
-                {confirm === 'publish' ? 'ยืนยันเผยแพร่' : 'ยืนยันปิดฤดูกาล'}
-              </button>
-            </DialogActions>
+    <>
+      <Dialog open onClose={onClose} title={`จัดการ${s.name_th}`}>
+        <div style={col}>
+          <Field label="ชื่อ (ไทย)">
+            <input value={name} disabled={ended} onChange={(e) => setName(e.target.value)} style={inputStyle} />
+          </Field>
+          <div style={pair}>
+            <Field label="ชื่อ (English)">
+              <input value={nameEn} disabled={ended} onChange={(e) => setNameEn(e.target.value)} style={inputStyle} />
+            </Field>
+            <Field label="ชื่อ (中文)">
+              <input value={nameZh} lang="zh-Hans" disabled={ended} onChange={(e) => setNameZh(e.target.value)} style={inputStyle} />
+            </Field>
+            <Field label="วันเริ่ม">
+              <input type="date" value={start} disabled={s.status !== 'draft'} onChange={(e) => setStart(e.target.value)} style={inputStyle} />
+            </Field>
+            <Field label="วันจบ">
+              <input type="date" value={end} disabled={ended} onChange={(e) => setEnd(e.target.value)} style={inputStyle} />
+            </Field>
           </div>
-        ) : null}
-        <ErrorLine error={patch.error ? cardErrorText(patch.error) : ''} />
+          {s.status === 'draft' ? (
+            <p style={note}>
+              {s.blockers.length ? `ยังเผยแพร่ไม่ได้: ${s.blockers.map((b) => BLOCKER_TH[b] ?? b).join(', ')}` : 'การ์ดอนุมัติครบแล้ว พร้อมเผยแพร่'}
+              {' '}เผยแพร่แล้วฤดูกาลเริ่มทันที (ถ้าวันเริ่มยังไม่ถึง) และเปลี่ยนพืช/เลขการ์ดไม่ได้อีก
+            </p>
+          ) : s.status === 'live' ? (
+            <p style={note}>เผยแพร่อยู่ ปิดฤดูกาลแล้วการ์ดของฤดูกาลนี้แก้ไขไม่ได้อีก</p>
+          ) : (
+            <p style={note}>จบเมื่อ {thaiDate(s.end_date)} อ่านอย่างเดียว</p>
+          )}
+          <ErrorSlot error={confirm ? '' : patchError} />
+          <DialogActions>
+            {isAdmin && s.status === 'draft' ? (
+              <Button disabled={!!s.blockers.length || patch.isPending} onClick={() => setConfirm('publish')} style={{ borderColor: C.green, color: C.green }}>
+                เผยแพร่ฤดูกาล
+              </Button>
+            ) : null}
+            {isAdmin && s.status === 'live' ? (
+              <Button disabled={patch.isPending} onClick={() => setConfirm('end')} style={{ borderColor: C.danger, color: C.danger }}>
+                ปิดฤดูกาล
+              </Button>
+            ) : null}
+            <Button onClick={onClose}>ปิด</Button>
+            {!ended ? (
+              <Button variant="primary" busy={patch.isPending} onClick={run(save)}>
+                บันทึก
+              </Button>
+            ) : null}
+          </DialogActions>
+          {!isAdmin && s.status !== 'ended' ? <p style={note}>เผยแพร่/ปิดฤดูกาลได้เฉพาะผู้ดูแลระบบ</p> : null}
+        </div>
+      </Dialog>
+      <Dialog open={confirm !== null} onClose={() => setConfirm(null)} title="ยืนยัน" labelledBy="season-confirm-title">
+        <div role="alert" style={{ fontSize: T.md, lineHeight: 1.6, color: C.label }}>
+          {confirm === 'publish'
+            ? live
+              ? `${live.name_th} ที่เผยแพร่อยู่จะจบทันที แล้ว${s.name_th}เริ่มใช้แทน ยืนยัน?`
+              : `เผยแพร่${s.name_th} ผู้เล่นที่ซื้อรอบใหม่จะได้การ์ดชุดนี้ ยืนยัน?`
+            : `ปิด${s.name_th}ตอนนี้? ผู้เล่นใหม่จะไม่ได้การ์ดชุดนี้อีก`}
+        </div>
+        <ErrorSlot error={confirm ? patchError : ''} />
         <DialogActions>
-          {isAdmin && s.status === 'draft' ? (
-            <button type="button" disabled={!!s.blockers.length || patch.isPending} onClick={() => setConfirm('publish')} style={{ ...btnOutline, borderColor: C.green, color: C.green }}>
-              เผยแพร่ฤดูกาล
-            </button>
-          ) : null}
-          {isAdmin && s.status === 'live' ? (
-            <button type="button" disabled={patch.isPending} onClick={() => setConfirm('end')} style={{ ...btnOutline, borderColor: C.issue, color: C.issue }}>
-              ปิดฤดูกาล
-            </button>
-          ) : null}
-          <button type="button" onClick={onClose} style={btnOutline}>
-            ปิด
-          </button>
-          {!ended ? (
-            <button type="button" disabled={patch.isPending} onClick={run(save)} style={btnPrimary}>
-              บันทึก
-            </button>
-          ) : null}
+          <Button onClick={() => setConfirm(null)}>ยกเลิก</Button>
+          <Button variant="danger" busy={patch.isPending} onClick={run(confirm === 'publish' ? publish : end_)}>
+            {confirm === 'publish' ? 'ยืนยันเผยแพร่' : 'ยืนยันปิดฤดูกาล'}
+          </Button>
         </DialogActions>
-        {!isAdmin && s.status !== 'ended' ? <p style={note}>เผยแพร่/ปิดฤดูกาลได้เฉพาะผู้ดูแลระบบ</p> : null}
-      </div>
-    </Dialog>
+      </Dialog>
+    </>
   );
 }
 
@@ -227,6 +225,7 @@ export function PlantDialog({ season, row, onClose, onDone }: { season: AdminSea
   const [err, setErr] = useState('');
   const [group] = CHANGE_LABEL[row.plant_change];
   const changing = plantId !== '' && Number(plantId) !== row.plant?.id;
+  const replacing = changing || adding;
 
   async function save() {
     setErr('');
@@ -254,8 +253,7 @@ export function PlantDialog({ season, row, onClose, onDone }: { season: AdminSea
           {row.plant_change === 'fixed' ? ' เกมสร้างจากพืชชนิดนี้ เปลี่ยนพืชไม่ได้' : ''}
         </p>
         {!adding ? (
-          <label style={label}>
-            พืช
+          <Field label="พืช">
             <Choice
               label="พืช"
               value={plantId}
@@ -263,43 +261,42 @@ export function PlantDialog({ season, row, onClose, onDone }: { season: AdminSea
               onChange={setPlantId}
               options={[{ value: '', label: 'เลือกพืช' }, ...(plants.data ?? []).map((p) => ({ value: String(p.id), label: `${p.id}. ${p.name_th} (${p.scientific})` }))]}
             />
-          </label>
+          </Field>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            <label style={label}>
-              ชื่อไทยของพืชใหม่
-              <input value={newName} onChange={(e) => setNewName(e.target.value)} style={field} />
-            </label>
-            <label style={label}>
-              ชื่อวิทยาศาสตร์
-              <input value={newSci} onChange={(e) => setNewSci(e.target.value)} style={{ ...field, fontStyle: 'italic' }} />
-            </label>
+          <div style={pair}>
+            <Field label="ชื่อไทยของพืชใหม่">
+              <input value={newName} onChange={(e) => setNewName(e.target.value)} style={inputStyle} />
+            </Field>
+            <Field label="ชื่อวิทยาศาสตร์">
+              <input value={newSci} onChange={(e) => setNewSci(e.target.value)} style={{ ...inputStyle, fontStyle: 'italic' }} />
+            </Field>
           </div>
         )}
         {row.plant_change !== 'fixed' ? (
-          <button type="button" onClick={() => setAdding((x) => !x)} style={{ alignSelf: 'flex-start', border: 0, padding: 0, background: 'none', color: C.green, fontFamily: HEAD, fontSize: 13.5, textDecoration: 'underline' }}>
+          <button type="button" onClick={() => setAdding((x) => !x)} style={{ ...buttonStyle('ghost', 'sm'), alignSelf: 'flex-start', padding: 0, textDecoration: 'underline' }}>
             {adding ? 'เลือกจากรายชื่อพืช' : '+ เพิ่มพืชที่ยังไม่มีในรายชื่อ'}
           </button>
         ) : null}
-        {row.plant_change === 'needs_art' && (changing || adding) ? (
-          <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
-            <input type="checkbox" checked={artReady} onChange={(e) => setArtReady(e.target.checked)} style={{ width: 20, height: 20 }} />
+        {row.plant_change === 'needs_art' ? (
+          <label aria-hidden={!replacing || undefined} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: T.sm, lineHeight: 1.6, visibility: replacing ? 'visible' : 'hidden' }}>
+            <input type="checkbox" checked={artReady} disabled={!replacing} onChange={(e) => setArtReady(e.target.checked)} style={{ width: 20, height: 20, accentColor: C.green }} />
             ทีมกราฟิกเตรียมภาพเฉพาะของเกมสำหรับพืชใหม่ครบแล้ว
           </label>
         ) : null}
-        <label style={label}>
-          มาสคอตประจำสถานี
+        <Field label="มาสคอตประจำสถานี">
           <Choice<MascotId> label="มาสคอตประจำสถานี" value={mascot} onChange={setMascot} options={MASCOT_IDS.map((m) => ({ value: m, label: MASCOT_TH[m] }))} />
-        </label>
-        {changing || adding ? <p style={note}>การ์ดเดิมของสถานีนี้จะถูกแทนด้วยการ์ดของพืชใหม่ (เนื้อหาเริ่มว่าง ต้องกรอกและอนุมัติใหม่)</p> : null}
-        <ErrorLine error={err} />
+        </Field>
+        {row.plant_change !== 'fixed' ? (
+          <p aria-hidden={!replacing || undefined} style={{ ...note, visibility: replacing ? 'visible' : 'hidden' }}>
+            การ์ดเดิมของสถานีนี้จะถูกแทนด้วยการ์ดของพืชใหม่ (เนื้อหาเริ่มว่าง ต้องกรอกและอนุมัติใหม่)
+          </p>
+        ) : null}
+        <ErrorSlot error={err} />
         <DialogActions>
-          <button type="button" onClick={onClose} style={btnOutline}>
-            ยกเลิก
-          </button>
-          <button type="button" disabled={put.isPending || create.isPending} onClick={() => void save()} style={btnPrimary}>
+          <Button onClick={onClose}>ยกเลิก</Button>
+          <Button variant="primary" busy={put.isPending || create.isPending} onClick={() => void save()}>
             บันทึก
-          </button>
+          </Button>
         </DialogActions>
       </div>
     </Dialog>

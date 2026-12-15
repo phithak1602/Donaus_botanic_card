@@ -39,8 +39,10 @@ export function monthTh(month: string): string {
   return m ? `${MONTHS[Number(m[2]) - 1]} ${Number(m[1]) + 543}` : month;
 }
 
-/** 9860 → '9,860.00 ฿' */
-export const baht = (n: number) => `${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ฿`;
+export const count = (n: number) => n.toLocaleString('en-US');
+
+/** 9860 → '9,860.00 บาท' */
+export const baht = (n: number) => `${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} บาท`;
 
 /** Thai message for an AdminShops API error. */
 export function shopErrorText(e: unknown): string {

@@ -21,36 +21,37 @@ import type { PlantCardProps } from '@/components/PlantCard';
 import { cardArt } from '@/assets/manifest';
 import { loadLocale } from '@/i18n';
 import { isApiError } from '@/api/client';
-import { GAME_TH, errorText, thaiDate } from '../_shared/ui';
+import { C, GAME_TH, errorText, thaiDate } from '../_shared/ui';
+import type { PillTone } from '../_shared/kit';
 
-export const CHANGE_LABEL: Record<PlantChange, [string, string]> = {
-  staff: ['เปลี่ยนเองได้', '#E4EFE3'],
-  needs_art: ['ต้องมีภาพครบชุด', '#F6EDCF'],
-  fixed: ['คงที่', '#ECE6D8'],
+export const CHANGE_LABEL: Record<PlantChange, [string, PillTone]> = {
+  staff: ['เปลี่ยนเองได้', 'ok'],
+  needs_art: ['ต้องมีภาพครบชุด', 'warn'],
+  fixed: ['คงที่', 'neutral'],
 };
 
 /** status column of AdminCards (design: อนุมัติ / รอข้อมูล / รอตรวจ) */
-export const REVIEW_LABEL: Record<ReviewStatus, [string, string]> = {
-  approved: ['อนุมัติ', '#2F7D4A'],
-  draft: ['รอข้อมูล', '#9A7A12'],
-  review: ['รอตรวจ', '#A63E2A'],
-  returned: ['ส่งกลับแก้', '#A63E2A'],
+export const REVIEW_LABEL: Record<ReviewStatus, [string, PillTone]> = {
+  approved: ['อนุมัติ', 'ok'],
+  draft: ['รอข้อมูล', 'warn'],
+  review: ['รอตรวจ', 'danger'],
+  returned: ['ส่งกลับแก้', 'danger'],
 };
-/** status pill of AdminCardEdit (design: รอตรวจ on #F7E6B8) */
-export const REVIEW_PILL: Record<ReviewStatus, [string, string]> = {
-  approved: ['อนุมัติแล้ว', '#E4EFE3'],
-  draft: ['ฉบับร่าง', '#ECE6D8'],
-  review: ['รอตรวจ', '#F7E6B8'],
-  returned: ['ส่งกลับแก้', '#F6DDD6'],
+/** status pill of AdminCardEdit */
+export const REVIEW_PILL: Record<ReviewStatus, [string, PillTone]> = {
+  approved: ['อนุมัติแล้ว', 'ok'],
+  draft: ['ฉบับร่าง', 'neutral'],
+  review: ['รอตรวจ', 'warn'],
+  returned: ['ส่งกลับแก้', 'danger'],
 };
 
 /** translation chips: green = checked by the translation reviewer, yellow = not yet */
-export const trBg = (s: TranslationState) => (s === 'checked' ? '#E4EFE3' : '#F6EDCF');
+export const trTone = (s: TranslationState): PillTone => (s === 'checked' ? 'ok' : 'warn');
 export const TR_TITLE: Record<TranslationState, string> = { checked: 'ตรวจคำแปลแล้ว', done: 'แปลครบ รอตรวจ', pending: 'ยังแปลไม่ครบ' };
 
 export const KIND_TH: Record<CardKind, string> = { hero: 'การ์ดหลัก', explorer: 'สำรวจ', knowledge: 'ความรู้', heritage: 'เฉลิมพระเกียรติ', secret: 'ลับ' };
 export const ELEMENT_TH: Record<Element, string> = { forest: 'ป่า', water: 'น้ำ', dry: 'แล้ง' };
-export const ELEMENT_BG: Record<Element, string> = { forest: '#2F7D4A', water: '#3B7EA1', dry: '#C8553D' };
+export const ELEMENT_BG: Record<Element, string> = { forest: C.green, water: C.infoFg, dry: C.issue };
 export const MASCOT_TH: Record<MascotId, string> = { pruk: 'น้องพฤกษ์', chompu: 'น้องชมพูนัชร์', kulab: 'น้องกุหลาบ', cattleya: 'น้องแคทลียา', bua: 'น้องบัว' };
 export const LANG_TAB: Record<Lang, { label: string; tag: string }> = { th: { label: 'ไทย', tag: 'th' }, en: { label: 'English', tag: 'en' }, zh: { label: '中文', tag: 'zh-Hans' } };
 
@@ -113,7 +114,7 @@ export const CATEGORY_TH: Record<string, string> = {
 
 export const gameName = (g: GameId) => GAME_TH[g] ?? g;
 
-/** "EN · CITES II" ⇄ status_iucn + cites (one field in the design) */
+/** "EN CITES II" ⇄ status_iucn + cites (one field in the design) */
 export const statusText = (p: Pick<AdminPlant, 'status_iucn' | 'cites'>) => [p.status_iucn, p.cites ? `CITES ${p.cites}` : null].filter(Boolean).join(' ');
 export function parseStatus(s: string): { status_iucn: string | null; cites: string | null } {
   const m = /(?:^|[\s·,])CITES\b\s*(.*)$/i.exec(s);

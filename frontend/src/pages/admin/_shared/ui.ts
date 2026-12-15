@@ -25,7 +25,20 @@ export const C = {
   offFg: '#8E3A2E',
   offRow: '#FDF6F3',
   switchOff: '#C9C2B3',
+  subtle: '#FAF8F3',
+  dangerBg: '#FBE9E4',
+  warnBg: '#F6EDCF',
+  warnFg: '#6B4E0E',
+  infoBg: '#E6EEF1',
+  infoFg: '#24515E',
+  focus: '#2F7D4A',
 } as const;
+
+export const T = { xs: 13, sm: 14, md: 16, lg: 20, xl: 26, num: 28 } as const;
+export const W = { regular: 400, strong: 600 } as const;
+export const RADIUS = { sm: 8, md: 10, lg: 16, pill: 999 } as const;
+export const POP_SHADOW = '0 10px 30px rgba(27, 59, 43, 0.18)';
+export const NUM: CSSProperties = { fontVariantNumeric: 'tabular-nums' };
 
 /** Body text (Sarabun) and headings/numbers (Prompt), as in the design's inline styles. */
 export const SANS = "Sarabun, 'Noto Sans SC', sans-serif";

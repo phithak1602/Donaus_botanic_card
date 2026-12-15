@@ -7,17 +7,8 @@ import { QrImage } from '@/components/QrImage';
 import { useRotateQr } from '@/api/walk';
 import { Dialog, DialogActions } from '../_shared/Dialog';
 import { ErrorLine } from '../_shared/AdminShell';
-import {
-  C,
-  GAME_TH,
-  HEAD,
-  btnOutline,
-  btnPrimary,
-  errorText,
-  field,
-  isLens,
-  stationLabel,
-} from '../_shared/ui';
+import { C, GAME_TH, HEAD, RADIUS, T, W, errorText, isLens, stationLabel } from '../_shared/ui';
+import { Button, Field, Pill, Skeleton, buttonStyle, inputStyle } from '../_shared/kit';
 
 const REASON_MAX = 160;
 
@@ -74,7 +65,7 @@ export function StationDialog({
 
   return (
     <Dialog open onClose={onClose} title={name}>
-      <div style={{ fontSize: 14, color: C.muted, lineHeight: 1.6 }}>
+      <div style={{ fontSize: T.sm, color: C.muted, lineHeight: 1.6, fontVariantNumeric: 'tabular-nums' }}>
         เกมหลัก {GAME_TH[s.game] ?? s.game} เกมสำรอง {GAME_TH[s.fallback_game] ?? s.fallback_game}
         {s.force_fallback ? ' (ใช้แทนอยู่)' : ''}
         <br />
@@ -86,80 +77,44 @@ export function StationDialog({
         style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 12, borderTop: `1px solid ${C.line}` }}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <h3 id="st-open" style={{ margin: 0, fontFamily: HEAD, fontWeight: 600, fontSize: 16 }}>
+          <h3 id="st-open" style={{ margin: 0, fontFamily: HEAD, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6 }}>
             สถานะ
           </h3>
-          <span
-            style={{
-              fontFamily: HEAD,
-              fontWeight: 600,
-              fontSize: 12.5,
-              padding: '3px 10px',
-              borderRadius: 999,
-              background: s.active ? C.okBg : C.offBg,
-              color: s.active ? C.okFg : C.offFg,
-            }}
-          >
-            {s.active ? 'เปิด' : 'ปิด'}
-          </span>
+          <Pill tone={s.active ? 'ok' : 'danger'}>{s.active ? 'เปิด' : 'ปิด'}</Pill>
         </div>
-        <label
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 6,
-            fontFamily: HEAD,
-            fontWeight: 500,
-            fontSize: 13.5,
-            color: C.label,
-          }}
+        <Field
+          label={s.active ? 'แจ้งปัญหา / เหตุผลที่ปิด' : 'เหตุผลที่ปิด'}
+          hint={<>ปิดสถานี = ผู้เล่นเห็นป้าย &quot;สถานีปิดชั่วคราว&quot; และระบบแนะนำสถานีที่ใกล้ที่สุดแทน</>}
+          error={formError}
+          reserveError
         >
-          {s.active ? 'แจ้งปัญหา / เหตุผลที่ปิด' : 'เหตุผลที่ปิด'}
           <input
             value={reason}
             maxLength={REASON_MAX}
             onChange={(e) => setReason(e.target.value)}
             placeholder="เช่น ซ่อมทางเดิน, คนแน่น"
-            style={field}
+            aria-invalid={formError ? true : undefined}
+            style={formError ? { ...inputStyle, borderColor: C.danger } : inputStyle}
           />
-        </label>
-        <p style={{ margin: 0, fontSize: 13.5, color: C.muted }}>
-          ปิดสถานี = ผู้เล่นเห็นป้าย &quot;สถานีปิดชั่วคราว&quot; และระบบแนะนำสถานีที่ใกล้ที่สุดแทน
-        </p>
-        <ErrorLine error={formError} />
+        </Field>
         <DialogActions>
           {s.active ? (
             <>
-              <button
-                type="button"
-                disabled={busy || trimmed === (s.closed_reason ?? '')}
-                onClick={saveNote}
-                style={{ ...btnOutline, opacity: busy || trimmed === (s.closed_reason ?? '') ? 0.5 : 1 }}
-              >
+              <Button disabled={busy || trimmed === (s.closed_reason ?? '')} onClick={saveNote}>
                 บันทึกข้อความ
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={close}
-                style={{ ...btnPrimary, background: C.danger, opacity: busy ? 0.6 : 1 }}
-              >
+              </Button>
+              <Button variant="danger" busy={busy} onClick={close}>
                 ปิดสถานีชั่วคราว
-              </button>
+              </Button>
             </>
           ) : (
             <>
-              <button
-                type="button"
-                disabled={busy || trimmed === (s.closed_reason ?? '') || !trimmed}
-                onClick={saveNote}
-                style={{ ...btnOutline, opacity: busy || trimmed === (s.closed_reason ?? '') || !trimmed ? 0.5 : 1 }}
-              >
+              <Button disabled={busy || trimmed === (s.closed_reason ?? '') || !trimmed} onClick={saveNote}>
                 บันทึกเหตุผล
-              </button>
-              <button type="button" disabled={busy} onClick={open} style={{ ...btnPrimary, opacity: busy ? 0.6 : 1 }}>
+              </Button>
+              <Button variant="primary" busy={busy} onClick={open}>
                 เปิดสถานี
-              </button>
+              </Button>
             </>
           )}
         </DialogActions>
@@ -176,20 +131,24 @@ export function StationDialog({
             borderTop: `1px solid ${C.line}`,
           }}
         >
-          <h3 id="st-qr" style={{ margin: 0, fontFamily: HEAD, fontWeight: 600, fontSize: 16 }}>
+          <h3 id="st-qr" style={{ margin: 0, fontFamily: HEAD, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6 }}>
             QR สถานี (ถาวร)
           </h3>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             {qr ? (
-              <QrImage value={qr.qr} size={132} alt={`QR เช็กอินสถานี ${s.id}`} dark="#1B3B2B" />
+              <QrImage value={qr.qr} size={132} alt={`QR เช็กอินสถานี ${s.id}`} dark={C.ink} />
+            ) : qrError ? (
+              <div style={{ flex: 'none', width: 132, height: 132, borderRadius: RADIUS.sm, background: C.subtle }} />
             ) : (
-              <div aria-busy={!qrError} style={{ width: 132, height: 132, borderRadius: 8, background: C.bg }} />
+              <div aria-busy style={{ flex: 'none' }}>
+                <Skeleton width={132} height={132} />
+              </div>
             )}
             <div
-              style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 13.5, color: C.muted, minWidth: 0 }}
+              style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: T.sm, lineHeight: 1.6, color: C.muted, minWidth: 0 }}
             >
               {qrError ? <ErrorLine error={qrError} /> : <span>พิมพ์ครั้งเดียวติดที่โรงเรือน รหัสเปลี่ยนเฉพาะเมื่อกดเปลี่ยนรหัส</span>}
-              <Link to={`/admin/stations/qr-print`} style={{ fontFamily: HEAD, fontSize: 14 }}>
+              <Link to={`/admin/stations/qr-print`} style={{ ...buttonStyle('ghost', 'sm'), alignSelf: 'flex-start', padding: 0 }}>
                 พิมพ์ QR ›
               </Link>
             </div>
@@ -198,48 +157,36 @@ export function StationDialog({
             <div
               role="group"
               aria-label="ยืนยันเปลี่ยนรหัส"
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 10,
-                padding: 12,
-                borderRadius: 12,
-                background: C.offRow,
-              }}
+              style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingLeft: 12, borderLeft: `3px solid ${C.danger}` }}
             >
-              <div style={{ fontSize: 14.5, color: C.label, lineHeight: 1.5 }}>
+              <div style={{ fontSize: T.sm, color: C.label, lineHeight: 1.6 }}>
                 เปลี่ยนรหัส QR ของสถานี {s.id} ตอนนี้? ป้ายที่ติดไว้แล้วจะสแกนไม่ได้ทันที ต้องพิมพ์ป้ายใหม่ไปติดแทน
               </div>
-              <ErrorLine error={rotate.error ? errorText(rotate.error) : ''} />
+              <div
+                role={rotate.error ? 'alert' : undefined}
+                style={{ minHeight: 22, fontSize: T.sm, fontWeight: W.strong, lineHeight: 1.6, color: C.danger }}
+              >
+                {rotate.error ? errorText(rotate.error) : ''}
+              </div>
               <DialogActions>
-                <button type="button" onClick={() => setConfirmRotate(false)} style={btnOutline}>
-                  ยกเลิก
-                </button>
-                <button
-                  type="button"
-                  disabled={rotate.isPending}
-                  aria-busy={rotate.isPending}
-                  onClick={doRotate}
-                  style={{ ...btnPrimary, background: C.danger, opacity: rotate.isPending ? 0.6 : 1 }}
-                >
+                <Button onClick={() => setConfirmRotate(false)}>ยกเลิก</Button>
+                <Button variant="danger" busy={rotate.isPending} onClick={doRotate}>
                   ยืนยันเปลี่ยนรหัส
-                </button>
+                </Button>
               </DialogActions>
             </div>
           ) : (
             <DialogActions>
-              <button type="button" onClick={() => setConfirmRotate(true)} style={btnOutline}>
-                เปลี่ยนรหัสสถานีนี้
-              </button>
+              <Button onClick={() => setConfirmRotate(true)}>เปลี่ยนรหัสสถานีนี้</Button>
             </DialogActions>
           )}
         </section>
       )}
 
       <DialogActions>
-        <button type="button" onClick={onClose} style={btnPrimary}>
+        <Button variant="primary" onClick={onClose}>
           ปิดหน้าต่าง
-        </button>
+        </Button>
       </DialogActions>
     </Dialog>
   );

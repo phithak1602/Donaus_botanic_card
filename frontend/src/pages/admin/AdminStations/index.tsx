@@ -1,4 +1,4 @@
-// AdminStations (/admin/stations) · design: handoff/design/screens/AdminStations.dc.html (docs/02, docs/08, docs/05).
+// AdminStations (/admin/stations) design: handoff/design/screens/AdminStations.dc.html (docs/02, docs/08, docs/05).
 // Table of the 10 stations: fallback game (only the games that fit the station, from fallback_options), force the
 // fallback switch, players there now, issue note, open/closed. The status pill opens the station panel
 // (open/close with a reason, today's QR, rotate that station's code). Header: rotate every code now, print today's QR.
@@ -30,27 +30,29 @@ import { useReviewBadge } from '@/api/adminFinance';
 import { AdminShell, ErrorLine, useSessionExpired } from '../_shared/AdminShell';
 import { ConfirmDialog } from '../_shared/Dialog';
 import { Toast, useToast } from '../_shared/Toast';
+import { C, GAME_TH, RADIUS, T, W, errorText, isLens, stationLabel, stationNo } from '../_shared/ui';
 import {
-  C,
-  GAME_TH,
-  HEAD,
-  btnOutline,
-  btnPrimary,
-  errorText,
-  isLens,
-  stationLabel,
-  stationNo,
-} from '../_shared/ui';
+  Button,
+  EmptyState,
+  LoadError,
+  PageHeader,
+  Pill,
+  Skeleton,
+  SkeletonRows,
+  TableWrap,
+  Th,
+  buttonStyle,
+  cardStyle,
+  tdStyle,
+} from '../_shared/kit';
 import Choice from '../_shared/Choice';
 import { StationDialog } from './StationDialog';
 import { GeoSection } from './GeoSection';
-import { ExploreDialog, LensRow, SpotsError, spotErrorText, spotLabel } from './ExploreSpots';
+import { ExploreDialog, LensRow, SpotsError, pillButton, spotErrorText, spotLabel } from './ExploreSpots';
 
 const KEY = ['admin', 'stations'] as const;
 const SPOT_KEY = ['admin', 'explore-spots'] as const;
-
-// line heights reproduce the design's box sizes (its screenshot used the system fallback fonts)
-const th = { fontWeight: 500, padding: '8px 6px', lineHeight: '21px' } as const;
+const COLS = ['6.2%', '18.5%', '24%', '15.6%', '8.7%', '21.1%', '5.9%'];
 
 export default function AdminStations() {
   return (
@@ -134,87 +136,78 @@ function Stations() {
 
   return (
     <>
-      <div
-        style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}
-      >
-        <div>
-          <h1 style={{ margin: 0, fontFamily: HEAD, fontWeight: 600, fontSize: 26, lineHeight: '42px' }}>สถานีและ QR</h1>
-          <div style={{ fontSize: 14, lineHeight: '21px', color: C.muted }}>
-            QR ถาวร พิมพ์ครั้งเดียวติดที่โรงเรือน รหัสเปลี่ยนเฉพาะเมื่อกด &quot;เปลี่ยนรหัสตอนนี้&quot;
-          </div>
-        </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button type="button" onClick={() => setAskRotateAll(true)} style={btnOutline}>
-            เปลี่ยนรหัสตอนนี้
-          </button>
-          <Link to="/admin/stations/qr-print" style={btnPrimary}>
-            พิมพ์ QR สถานี
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        title="สถานีและ QR"
+        subtitle={<>QR ถาวร พิมพ์ครั้งเดียวติดที่โรงเรือน รหัสเปลี่ยนเฉพาะเมื่อกด &quot;เปลี่ยนรหัสตอนนี้&quot;</>}
+        actions={
+          <>
+            <Button onClick={() => setAskRotateAll(true)}>เปลี่ยนรหัสตอนนี้</Button>
+            <Link to="/admin/stations/qr-print" style={buttonStyle('primary')}>
+              พิมพ์ QR สถานี
+            </Link>
+          </>
+        }
+      />
 
-      <section
-        aria-label="สถานี"
-        style={{ background: '#FFFFFF', borderRadius: 16, padding: '18px 20px', boxSizing: 'border-box' }}
-      >
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', minWidth: 860, borderCollapse: 'collapse', fontSize: 14 }}>
-            {/* column widths of the design table (its 11th row, the outdoor lens, widened them) */}
+      <section aria-label="สถานี" style={{ ...cardStyle, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {list.isError ? (
+          <LoadError error={list.error} onRetry={() => list.refetch()} retrying={list.isFetching} />
+        ) : list.isPending ? (
+          <SkeletonRows rows={11} height={30} label="กำลังโหลดสถานี" />
+        ) : rows.length === 0 ? (
+          <EmptyState
+            title="ยังไม่มีสถานีในระบบ"
+            hint="สถานีถูกสร้างตอนตั้งระบบ ลองโหลดหน้านี้ใหม่ หากยังว่างอยู่ให้แจ้งผู้ดูแลระบบ"
+            action={<Button size="sm" onClick={() => list.refetch()}>ลองโหลดอีกครั้ง</Button>}
+          />
+        ) : (
+          <TableWrap label="สถานี" minWidth={860} maxHeight="none">
             <colgroup>
-              {['6.2%', '18.5%', '24%', '15.6%', '8.7%', '21.1%', '5.9%'].map((w, i) => (
+              {COLS.map((w, i) => (
                 <col key={i} style={{ width: w }} />
               ))}
             </colgroup>
             <thead>
-              <tr style={{ textAlign: 'left', color: C.muted, fontSize: 13, borderBottom: `1px solid ${C.line}` }}>
-                <th style={th}>สถานี</th>
-                <th style={th}>เกมหลัก</th>
-                <th style={th}>เกมสำรอง</th>
-                <th style={th}>ใช้เกมสำรองแทน</th>
-                <th style={th}>อยู่ตอนนี้</th>
-                <th style={th}>แจ้งปัญหา</th>
-                <th style={th}>สถานะ</th>
+              <tr>
+                <Th>สถานี</Th>
+                <Th>เกมหลัก</Th>
+                <Th>เกมสำรอง</Th>
+                <Th>ใช้เกมสำรองแทน</Th>
+                <Th>อยู่ตอนนี้</Th>
+                <Th>แจ้งปัญหา</Th>
+                <Th>สถานะ</Th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
                 <StationRow key={r.id} r={r} busy={!!pending[r.id]} onPatch={patch} onOpen={() => setOpenId(r.id)} />
               ))}
-              {rows.length && spotsQ.data?.spots.length ? (
+              {spotsQ.data?.spots.length ? (
                 <LensRow
                   data={spotsQ.data}
                   busy={Object.values(spotPending).some(Boolean)}
                   onOpen={() => setLensOpen(true)}
                 />
               ) : null}
-              {rows.length && spotsQ.isError ? (
+              {spotsQ.isPending ? (
                 <tr>
-                  <td colSpan={7} style={{ padding: '14px 6px' }}>
-                    <SpotsError error={spotsQ.error} onRetry={() => spotsQ.refetch()} />
+                  <td colSpan={7} style={tdStyle()}>
+                    <Skeleton height={34} />
                   </td>
                 </tr>
               ) : null}
-              {list.isPending || list.isError ? (
+              {spotsQ.isError ? (
                 <tr>
-                  <td colSpan={7} style={{ padding: '14px 6px', color: C.muted }}>
-                    {list.isError ? (
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <ErrorLine error={list.error} />
-                        <button type="button" onClick={() => list.refetch()} style={btnOutline}>
-                          ลองใหม่
-                        </button>
-                      </span>
-                    ) : (
-                      'กำลังโหลด…'
-                    )}
+                  <td colSpan={7} style={tdStyle()}>
+                    <SpotsError error={spotsQ.error} onRetry={() => spotsQ.refetch()} retrying={spotsQ.isFetching} />
                   </td>
                 </tr>
               ) : null}
             </tbody>
-          </table>
-        </div>
+          </TableWrap>
+        )}
       </section>
-      <p style={{ margin: 0, fontSize: 13.5, lineHeight: '22px', color: C.muted }}>
+      <p style={{ margin: 0, fontSize: T.xs, lineHeight: 1.6, color: C.muted }}>
         ปิดสถานี = ผู้เล่นเห็นป้าย &quot;สถานีปิดชั่วคราว&quot; และระบบแนะนำสถานีที่ใกล้ที่สุดแทน จุดสำรวจกลางแจ้งใช้ตำแหน่ง ไม่ใช้ QR
       </p>
 
@@ -226,6 +219,9 @@ function Stations() {
         spotBusy={spotPending}
         onPatchSpot={patchSpot}
         onInvalid={(t) => showToast('err', t)}
+        loading={list.isPending}
+        error={list.error}
+        onRetry={() => list.refetch()}
       />
 
       {opened ? (
@@ -291,23 +287,20 @@ function StationRow({
   const issue = r.closed_reason?.trim();
   const label = stationLabel(r);
   return (
-    <tr
-      style={{ borderBottom: `1px solid ${C.rowLine}`, background: r.active ? 'transparent' : C.offRow }}
-      aria-busy={busy || undefined}
-    >
-      <td style={{ padding: '10px 6px', fontWeight: 600, lineHeight: '16px' }}>{stationNo(r)}</td>
-      <td>{GAME_TH[r.game] ?? r.game}</td>
-      <td>
+    <tr style={{ background: r.active ? 'transparent' : C.offRow }} aria-busy={busy || undefined}>
+      <td style={{ ...tdStyle(), fontWeight: W.strong }}>{stationNo(r)}</td>
+      <td style={tdStyle()}>{GAME_TH[r.game] ?? r.game}</td>
+      <td style={tdStyle()}>
         <Choice<GameId>
           label={`เกมสำรอง${label}`}
           value={r.fallback_game}
           disabled={busy}
           onChange={(g) => void onPatch(r.id, { fallback_game: g }, `${label} ใช้เกมสำรอง ${GAME_TH[g] ?? g}`)}
-          style={{ width: 168, height: 34, fontSize: 13.5 }}
+          style={{ width: 168, height: 34, fontSize: T.xs }}
           options={options.map((g) => ({ value: g, label: GAME_TH[g] ?? g }))}
         />
       </td>
-      <td>
+      <td style={tdStyle()}>
         <button
           type="button"
           role="switch"
@@ -324,8 +317,8 @@ function StationRow({
             height: 24,
             padding: 0,
             border: 0,
-            cursor: 'pointer',
-            borderRadius: 999,
+            cursor: busy ? 'not-allowed' : 'pointer',
+            borderRadius: RADIUS.pill,
             background: on ? C.green : C.switchOff,
           }}
         >
@@ -333,36 +326,30 @@ function StationRow({
             style={{
               position: 'absolute',
               top: 3,
-              left: on ? 23 : 3,
+              left: 3,
               width: 18,
               height: 18,
               borderRadius: '50%',
-              background: '#FFFFFF',
+              background: C.card,
+              transform: on ? 'translateX(20px)' : 'none',
+              transition: 'transform 150ms',
             }}
           />
         </button>
       </td>
-      <td title={`เช็กอินวันนี้ ${r.checkins_today} ครั้ง`}>{r.active_now ?? '–'}</td>
-      <td style={{ color: issue ? C.issue : C.muted }}>{issue || '–'}</td>
-      <td>
+      <td style={tdStyle()} title={`เช็กอินวันนี้ ${r.checkins_today} ครั้ง`}>
+        {r.active_now ?? '–'}
+      </td>
+      <td style={{ ...tdStyle(), color: issue ? C.issue : C.muted }}>{issue || '–'}</td>
+      <td style={tdStyle()}>
         <button
           type="button"
           onClick={onOpen}
           aria-haspopup="dialog"
           aria-label={`${label} ${r.active ? 'เปิด' : 'ปิด'} เปิด/ปิด${isLens(r) ? '' : 'และดู QR'}`}
-          style={{
-            border: 0,
-            fontFamily: HEAD,
-            fontWeight: 600,
-            fontSize: 12.5,
-            lineHeight: 'normal',
-            padding: '3px 10px',
-            borderRadius: 999,
-            background: r.active ? C.okBg : C.offBg,
-            color: r.active ? C.okFg : C.offFg,
-          }}
+          style={pillButton}
         >
-          {r.active ? 'เปิด' : 'ปิด'}
+          <Pill tone={r.active ? 'ok' : 'danger'}>{r.active ? 'เปิด' : 'ปิด'}</Pill>
         </button>
       </td>
     </tr>

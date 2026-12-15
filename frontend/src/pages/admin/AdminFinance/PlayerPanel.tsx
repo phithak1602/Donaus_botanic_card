@@ -5,9 +5,9 @@ import type { AdminPlayerRow } from '@bcq/shared';
 import { useAdminPlayer, useGpAdjust, usePlayerSearch } from '@/api/adminFinance';
 import { isApiError, useFixtures } from '@/api/client';
 import { ConfirmDialog } from '../_shared/Dialog';
-import { ErrorLine } from '../_shared/AdminShell';
 import Choice from '../_shared/Choice';
-import { C, HEAD, btnPrimary, errorText, field, thaiDate } from '../_shared/ui';
+import { C, HEAD, NUM, T, W, errorText, thaiDate } from '../_shared/ui';
+import { Button, Card, EmptyState, Field, LoadError, Pill, SkeletonRows, inputStyle, labelTextStyle } from '../_shared/kit';
 import { bkkDate, fmt } from './format';
 
 const AGE_TH = { adult: 'ผู้ใหญ่', under15: 'อายุต่ำกว่า 15 ปี' } as const;
@@ -39,46 +39,48 @@ export function PlayerPanel({ onToast }: { onToast: (kind: 'ok' | 'err', text: s
   const player: AdminPlayerRow | undefined = detail.data ?? rows.find((r) => r.id === id);
 
   return (
-    <section aria-labelledby="fin-player" style={{ background: C.card, borderRadius: 16, padding: '18px 20px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <h2 id="fin-player" style={{ margin: 0, fontFamily: HEAD, fontWeight: 600, fontSize: 18, lineHeight: '32px' }}>
-        ค้นหาผู้เล่น
-      </h2>
-      <input
-        type="search"
-        inputMode="tel"
-        aria-label="ค้นหาผู้เล่นด้วยเบอร์โทรหรือชื่อ"
-        placeholder="เบอร์โทร หรือชื่อเล่น"
-        value={text}
-        onChange={(e) => {
-          setText(e.target.value);
-          setPicked(null);
-        }}
-        style={field}
-      />
-      {search.isError ? <ErrorLine error={search.error} /> : null}
-      {q.length >= 2 && search.data && rows.length === 0 ? <div style={{ fontSize: 14, color: C.muted }}>ไม่พบผู้เล่น</div> : null}
+    <Card title="ค้นหาผู้เล่น" style={{ gap: 12 }}>
+      <Field label="เบอร์โทร หรือชื่อเล่น">
+        <input
+          type="search"
+          inputMode="tel"
+          aria-label="ค้นหาผู้เล่นด้วยเบอร์โทรหรือชื่อ"
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            setPicked(null);
+          }}
+          style={inputStyle}
+        />
+      </Field>
+      {search.isError ? <LoadError error={search.error} onRetry={() => search.refetch()} retrying={search.isFetching} /> : null}
+      {q.length >= 2 && !search.data && search.isFetching ? <SkeletonRows rows={2} label="กำลังค้นหาผู้เล่น" /> : null}
+      {q.length >= 2 && search.data && rows.length === 0 ? <EmptyState title="ไม่พบผู้เล่น" hint="ลองพิมพ์เบอร์โทรเต็ม เลข 4 ตัวท้าย หรือชื่อเล่นอีกครั้ง" /> : null}
       {rows.length > 1 ? (
-        <ul aria-label="ผลการค้นหา" style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <ul aria-label="ผลการค้นหา" style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', borderTop: `1px solid ${C.rowLine}` }}>
           {rows.map((r) => (
-            <li key={r.id}>
+            <li key={r.id} style={{ borderBottom: `1px solid ${C.rowLine}` }}>
               <button
                 type="button"
                 aria-pressed={r.id === id}
                 onClick={() => setPicked(r.id)}
                 style={{
                   width: '100%',
-                  minHeight: 40,
+                  minHeight: 44,
                   textAlign: 'left',
-                  border: `1px solid ${r.id === id ? C.ink : C.line}`,
-                  borderRadius: 10,
-                  padding: '4px 10px',
-                  background: r.id === id ? C.okBg : '#FFFFFF',
+                  border: 'none',
+                  padding: '6px 10px',
+                  background: r.id === id ? C.okBg : 'transparent',
+                  boxShadow: r.id === id ? `inset 3px 0 0 ${C.green}` : 'none',
                   font: 'inherit',
-                  fontSize: 14,
+                  fontSize: T.sm,
+                  lineHeight: 1.6,
                   color: C.ink,
+                  cursor: 'pointer',
+                  ...NUM,
                 }}
               >
-                <b style={{ fontFamily: HEAD, fontWeight: 600 }}>{r.nickname}</b> {r.phone_masked} {fmt(r.gp)} GP
+                <b style={{ fontFamily: HEAD, fontWeight: W.strong }}>{r.nickname}</b> {r.phone_masked} {fmt(r.gp)} GP
               </button>
             </li>
           ))}
@@ -86,12 +88,12 @@ export function PlayerPanel({ onToast }: { onToast: (kind: 'ok' | 'err', text: s
       ) : null}
       {player ? (
         <>
-          <div style={{ border: `1px solid ${C.line}`, borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 4, fontSize: 14, lineHeight: '22px' }}>
-            <span style={{ fontFamily: HEAD, fontWeight: 600, fontSize: 16, lineHeight: '24px' }}>
+          <div style={{ borderTop: `1px solid ${C.rowLine}`, paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 2, fontSize: T.sm, lineHeight: 1.6 }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontFamily: HEAD, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6 }}>
               {player.nickname}
-              {player.nickname_status === 'reported' ? <span style={{ fontWeight: 400, fontSize: 13, color: C.issue }}> ถูกรายงาน</span> : null}
+              {player.nickname_status === 'reported' ? <Pill tone="danger">ถูกรายงาน</Pill> : null}
             </span>
-            <span>
+            <span style={NUM}>
               ซื้อแล้ว {fmt(player.runs)} รอบ, GP คงเหลือ {fmt(player.gp)}
             </span>
             <span style={{ color: C.muted }}>
@@ -101,11 +103,11 @@ export function PlayerPanel({ onToast }: { onToast: (kind: 'ok' | 'err', text: s
           <GpAdjust player={player} onToast={onToast} />
         </>
       ) : null}
-    </section>
+    </Card>
   );
 }
 
-const area: CSSProperties = { ...field, height: 64, padding: '10px 12px', resize: 'vertical', lineHeight: 1.4 };
+const area: CSSProperties = { ...inputStyle, height: 72, padding: '8px 12px', resize: 'vertical' };
 
 function GpAdjust({ player, onToast }: { player: AdminPlayerRow; onToast: (kind: 'ok' | 'err', text: string) => void }) {
   const [sign, setSign] = useState<1 | -1>(1);
@@ -139,57 +141,65 @@ function GpAdjust({ player, onToast }: { player: AdminPlayerRow; onToast: (kind:
     );
 
   return (
-    <>
-      <div style={{ fontFamily: HEAD, fontWeight: 600, fontSize: 15, lineHeight: '23px' }}>ปรับ GP ด้วยมือ</div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-        <Choice<'1' | '-1'>
-          label="เพิ่มหรือลด"
-          value={sign === -1 ? '-1' : '1'}
-          onChange={(v) => setSign(v === '-1' ? -1 : 1)}
-          options={[
-            { value: '1', label: '+ เพิ่ม' },
-            { value: '-1', label: '− ลด' },
-          ]}
-        />
-        <input
-          inputMode="numeric"
-          aria-label="จำนวน GP"
-          placeholder="จำนวน GP"
-          value={amount}
-          onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))}
-          style={field}
-        />
-      </div>
-      <textarea required aria-label="เหตุผล" placeholder="เหตุผล (บังคับ) เช่น ระบบล่มระหว่างเกม" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={255} style={area} />
-      {problem ? (
-        <div role="alert" style={{ fontSize: 14, color: C.danger }}>
-          {problem}
+    <div style={{ borderTop: `1px solid ${C.rowLine}`, paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <h3 style={{ margin: 0, fontFamily: HEAD, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6, color: C.ink }}>ปรับ GP ด้วยมือ</h3>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, alignItems: 'end' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
+          <span style={labelTextStyle}>เพิ่มหรือลด</span>
+          <Choice<'1' | '-1'>
+            label="เพิ่มหรือลด"
+            value={sign === -1 ? '-1' : '1'}
+            onChange={(v) => setSign(v === '-1' ? -1 : 1)}
+            style={{ fontSize: T.sm }}
+            options={[
+              { value: '1', label: '+ เพิ่ม' },
+              { value: '-1', label: '− ลด' },
+            ]}
+          />
         </div>
-      ) : null}
-      <button type="button" onClick={check} style={{ ...btnPrimary, justifyContent: 'center' }}>
+        <Field label="จำนวน GP">
+          <input
+            inputMode="numeric"
+            aria-label="จำนวน GP"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))}
+            style={{ ...inputStyle, ...NUM }}
+          />
+        </Field>
+      </div>
+      <Field label="เหตุผล (บังคับ)" hint="เช่น ระบบล่มระหว่างเกม" error={problem} reserveError>
+        <textarea required aria-label="เหตุผล" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={255} style={area} />
+      </Field>
+      <Button variant="primary" onClick={check}>
         บันทึกการปรับ GP
-      </button>
+      </Button>
       <ConfirmDialog
         open={confirm}
         title="ยืนยันการปรับ GP"
         body={
           <>
-            {sign > 0 ? 'เพิ่ม' : 'ลด'} <b>{fmt(n)} GP</b> {sign > 0 ? 'ให้' : 'ของ'} {player.nickname} ({player.phone_masked})
+            {sign > 0 ? 'เพิ่ม' : 'ลด'} <b style={{ fontWeight: W.strong }}>{fmt(n)} GP</b> {sign > 0 ? 'ให้' : 'ของ'} {player.nickname} ({player.phone_masked})
             <br />
-            GP คงเหลือ {fmt(player.gp)} → {fmt(player.gp + delta)}
+            <span style={NUM}>
+              GP คงเหลือ {fmt(player.gp)} → {fmt(player.gp + delta)}
+            </span>
             <br />
             เหตุผล: {reason.trim()}
             <br />
-            <span style={{ fontSize: 13.5, color: C.muted }}>บันทึกลงประวัติ GP พร้อมชื่อผู้ทำรายการ แก้ไขภายหลังไม่ได้ (ปรับกลับได้ด้วยรายการใหม่)</span>
+            <span style={{ fontSize: T.sm, color: C.muted }}>บันทึกลงประวัติ GP พร้อมชื่อผู้ทำรายการ แก้ไขภายหลังไม่ได้ (ปรับกลับได้ด้วยรายการใหม่)</span>
           </>
         }
         confirmLabel="บันทึก"
         busy={adjust.isPending}
         danger={sign < 0}
-        error={adjust.isError ? <div role="alert" style={{ color: C.danger, fontSize: 14 }}>{adjustError(adjust.error)}</div> : null}
+        error={
+          <div role={adjust.isError ? 'alert' : undefined} style={{ minHeight: 23, color: C.danger, fontSize: T.sm, fontWeight: W.strong, lineHeight: 1.6 }}>
+            {adjust.isError ? adjustError(adjust.error) : null}
+          </div>
+        }
         onConfirm={save}
         onClose={() => setConfirm(false)}
       />
-    </>
+    </div>
   );
 }

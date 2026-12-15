@@ -3,7 +3,7 @@
 // เปลี่ยนเป็นชื่อสุ่ม). Void and replace ask first (what happens + an optional reviewer note). A decided row stays
 // in the list marked "✓ … แล้ว" like the design until the next load. "ประวัติ" in the footer opens the decided
 // items (who and when). The tab counts and the menu badge come from the server.
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { zonedDate, type AdminReviewName, type AdminReviewPlay, type GameId, type ReviewListStatus } from '@bcq/shared';
 import { useAdminReviewCounts, useDecideName, useDecidePlay, useReviewNames, useReviewPlays } from '@/api/adminReview';
@@ -11,11 +11,12 @@ import { useStaffMe } from '@/api/walk';
 import { AdminShell, ErrorLine, useSessionExpired } from '../_shared/AdminShell';
 import { ConfirmDialog } from '../_shared/Dialog';
 import { Toast, useToast } from '../_shared/Toast';
-import { C, GAME_TH, HEAD, btnOutline, errorText, field, thaiDate } from '../_shared/ui';
+import { C, GAME_TH, NUM, T, W, errorText, thaiDate } from '../_shared/ui';
+import { Button, EmptyState, Field, LoadError, PageHeader, SkeletonRows, TableWrap, Th, buttonStyle, cardStyle, inputStyle, tdStyle } from '../_shared/kit';
 
 type Tab = 'score' | 'name';
 
-const T = {
+const TAB = {
   score: {
     label: 'คะแนนผิดปกติ',
     cols: ['ผู้เล่น', 'สถานี', 'คะแนน', 'สิ่งที่ระบบพบ', 'เวลา'],
@@ -34,23 +35,6 @@ const T = {
 
 const ZONE = 'Asia/Bangkok';
 const fmt = (n: number) => n.toLocaleString('en-US');
-
-// line heights reproduce the design's box sizes (its screenshot used the system fallback fonts)
-const th: CSSProperties = { fontWeight: 500, padding: '8px 6px', lineHeight: '21px' };
-const td: CSSProperties = { padding: '10px 6px', lineHeight: '21px' };
-const actBtn: CSSProperties = {
-  height: 38,
-  padding: '0 14px',
-  borderRadius: 10,
-  fontFamily: HEAD,
-  fontWeight: 600,
-  fontSize: 14,
-  cursor: 'pointer',
-  whiteSpace: 'nowrap',
-};
-const okBtn: CSSProperties = { ...actBtn, border: 'none', background: C.ink, color: C.cream };
-const noBtn: CSSProperties = { ...actBtn, border: `1.5px solid ${C.issue}`, background: '#FFFFFF', color: C.danger };
-const doneText: CSSProperties = { fontFamily: HEAD, fontWeight: 600, fontSize: 13, color: C.muted };
 
 export default function AdminReview() {
   const me = useStaffMe();
@@ -171,7 +155,7 @@ function Review() {
   const [toast, showToast, clearToast] = useToast();
   const [busy, setBusy] = useState<string | null>(null);
 
-  const cur = T[tab];
+  const cur = TAB[tab];
   const today = zonedDate(new Date(), ZONE);
   const n = counts.data ?? list.data?.counts;
 
@@ -208,7 +192,7 @@ function Review() {
       setAsk(null);
       setNameDone((d) => ({
         ...d,
-        [`${x.kind}:${x.id}`]: decision === 'keep' ? `✓ ${T.name.ok}แล้ว` : `✓ ${T.name.no}แล้ว → ${r.name}`,
+        [`${x.kind}:${x.id}`]: decision === 'keep' ? `✓ ${TAB.name.ok}แล้ว` : `✓ ${TAB.name.no}แล้ว → ${r.name}`,
       }));
       showToast(
         'ok',
@@ -233,7 +217,7 @@ function Review() {
             when(p.created_date, p.created_time, today),
           ],
           title: playTitle(p),
-          done: p.status === 'pending' ? null : `✓ ${p.status === 'confirmed' ? T.score.ok : T.score.no}แล้ว`,
+          done: p.status === 'pending' ? null : `✓ ${p.status === 'confirmed' ? TAB.score.ok : TAB.score.no}แล้ว`,
           doneBy: p.reviewed
             ? `${p.reviewed.by ?? '—'} ${reviewedAt(p.reviewed.at)}${p.reviewed.note ? ` ${p.reviewed.note}` : ''}`
             : undefined,
@@ -260,8 +244,8 @@ function Review() {
             title: x.age_group === 'under15' ? 'ผู้เล่นอายุต่ำกว่า 15 ปี' : undefined,
             done: rv
               ? rv.decision === 'keep'
-                ? `✓ ${T.name.ok}แล้ว`
-                : `✓ ${T.name.no}แล้ว → ${x.name}`
+                ? `✓ ${TAB.name.ok}แล้ว`
+                : `✓ ${TAB.name.no}แล้ว → ${x.name}`
               : (local ?? null),
             doneBy: rv ? `${rv.by ?? '—'} ${reviewedAt(rv.at)}${rv.note ? ` ${rv.note}` : ''}` : undefined,
             onOk: () => void onName(x, 'keep'),
@@ -278,71 +262,40 @@ function Review() {
 
   return (
     <>
-      <h1 style={{ margin: 0, fontFamily: HEAD, fontWeight: 600, fontSize: 26, lineHeight: '42px' }}>ตรวจสอบ</h1>
+      <PageHeader title="ตรวจสอบ" />
       <div role="tablist" aria-label="ประเภทงานตรวจ" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-        {(Object.keys(T) as Tab[]).map((k) => {
+        {(Object.keys(TAB) as Tab[]).map((k) => {
           const on = k === tab;
           const c = k === 'score' ? n?.plays : n?.names;
           return (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={on}
-              onClick={() => pick(k)}
-              style={{
-                height: 42,
-                padding: '0 16px',
-                borderRadius: 10,
-                border: `1.5px solid ${C.ink}`,
-                background: on ? C.ink : '#FFFFFF',
-                color: on ? C.cream : C.ink,
-                fontFamily: HEAD,
-                fontWeight: 600,
-                fontSize: 14,
-                cursor: 'pointer',
-              }}
-            >
-              {T[k].label} ({c ?? '…'})
+            <button key={k} type="button" role="tab" aria-selected={on} onClick={() => pick(k)} style={buttonStyle(on ? 'primary' : 'secondary')}>
+              {TAB[k].label}{' '}
+              <span style={{ display: 'inline-block', minWidth: '3.5ch', textAlign: 'center', ...NUM }}>({c ?? '…'})</span>
             </button>
           );
         })}
       </div>
 
-      <section
-        role="tabpanel"
-        aria-label={T[tab].label}
-        style={{ background: '#FFFFFF', borderRadius: 16, padding: '18px 20px' }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 8,
-            margin: '0 0 12px',
-          }}
-        >
-          <p style={{ margin: 0, fontSize: 14.5, lineHeight: '22px', color: C.muted }}>
+      <section role="tabpanel" aria-label={TAB[tab].label} style={{ ...cardStyle, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 34 }}>
+          <p style={{ margin: 0, fontSize: T.sm, lineHeight: 1.6, color: C.muted }}>
             {history ? `ประวัติการตรวจ${tab === 'score' ? 'คะแนน' : 'ชื่อ'} ล่าสุดก่อน` : cur.hint}
           </p>
           {history ? (
-            <button
-              type="button"
+            <Button
+              size="sm"
               onClick={() => {
                 show({ history: false });
               }}
-              style={{ ...btnOutline, height: 38 }}
             >
               ‹ กลับไปรายการค้าง
-            </button>
+            </Button>
           ) : null}
         </div>
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', minWidth: 720, borderCollapse: 'collapse', fontSize: 14 }}>
+        {list.isError ? <LoadError error={list.error} onRetry={() => list.refetch()} retrying={list.isFetching} /> : null}
+        {rows.length ? (
+          <TableWrap label={TAB[tab].label} minWidth={760} maxHeight="none">
             {tab === 'score' ? (
-              // column widths of the design table (score tab); the names tab keeps the automatic layout like the design
               <colgroup>
                 {['12.6%', '18.7%', '8.5%', '18.3%', '7.5%', '34.4%'].map((w, i) => (
                   <col key={i} style={{ width: w }} />
@@ -350,86 +303,56 @@ function Review() {
               </colgroup>
             ) : null}
             <thead>
-              <tr style={{ textAlign: 'left', color: C.muted, fontSize: 13, borderBottom: `1px solid ${C.line}` }}>
-                {cur.cols.map((c) => (
-                  <th key={c} style={th}>
+              <tr>
+                {cur.cols.map((c, i) => (
+                  <Th key={c} align={i === 2 ? 'right' : 'left'}>
                     {c}
-                  </th>
+                  </Th>
                 ))}
-                <th style={th}>{history ? 'ผลการตรวจ' : 'จัดการ'}</th>
+                <Th>{history ? 'ผลการตรวจ' : 'จัดการ'}</Th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr
-                  key={r.key}
-                  title={r.title}
-                  aria-busy={busy === r.key || undefined}
-                  style={{
-                    borderBottom: `1px solid ${C.rowLine}`,
-                    background: r.done && !history ? '#F7F4EC' : 'transparent',
-                  }}
-                >
-                  <td style={{ ...td, fontWeight: 600 }}>{r.cells[0]}</td>
-                  <td style={td}>{r.cells[1]}</td>
-                  <td style={td}>{r.cells[2]}</td>
-                  <td style={{ ...td, color: C.danger }}>{r.cells[3]}</td>
-                  <td style={{ ...td, whiteSpace: 'nowrap' }}>{r.cells[4]}</td>
-                  <td style={{ padding: '10px 6px' }}>
-                    {r.done ? (
-                      <span style={doneText}>
-                        {r.done}
-                        {r.doneBy ? (
-                          <span style={{ display: 'block', fontFamily: 'inherit', fontWeight: 500, fontSize: 12.5 }}>
-                            {r.doneBy}
-                          </span>
-                        ) : null}
-                      </span>
-                    ) : (
-                      <div style={{ display: 'flex', gap: 6 }}>
-                        <button type="button" disabled={busy === r.key} onClick={r.onOk} style={okBtn}>
-                          {cur.ok}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busy === r.key}
-                          onClick={r.onNo}
-                          aria-haspopup="dialog"
-                          style={noBtn}
-                        >
-                          {cur.no}
-                        </button>
-                      </div>
-                    )}
+                <tr key={r.key} title={r.title} aria-busy={busy === r.key || undefined} style={{ background: r.done && !history ? C.subtle : 'transparent' }}>
+                  <td style={{ ...tdStyle(), fontWeight: W.strong }}>{r.cells[0]}</td>
+                  <td style={tdStyle()}>{r.cells[1]}</td>
+                  <td style={tdStyle('right')}>{r.cells[2]}</td>
+                  <td style={{ ...tdStyle(), color: C.danger }}>{r.cells[3]}</td>
+                  <td style={{ ...tdStyle(), whiteSpace: 'nowrap' }}>{r.cells[4]}</td>
+                  <td style={tdStyle()}>
+                    <div style={{ minHeight: 42, display: 'flex', alignItems: 'center' }}>
+                      {r.done ? (
+                        <span style={{ fontWeight: W.strong, fontSize: T.xs, lineHeight: 1.6, color: C.muted }}>
+                          {r.done}
+                          {r.doneBy ? <span style={{ display: 'block', fontWeight: W.regular }}>{r.doneBy}</span> : null}
+                        </span>
+                      ) : (
+                        <div style={{ display: 'flex', gap: 6 }}>
+                          <Button variant="primary" size="sm" busy={busy === r.key} onClick={r.onOk}>
+                            {cur.ok}
+                          </Button>
+                          <Button size="sm" disabled={busy === r.key} onClick={r.onNo} aria-haspopup="dialog" style={{ color: C.danger, borderColor: C.issue }}>
+                            {cur.no}
+                          </Button>
+                        </div>
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}
-              {list.isPending || list.isError || rows.length === 0 ? (
-                <tr>
-                  <td colSpan={6} style={{ padding: '14px 6px', color: C.muted }}>
-                    {list.isError ? (
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <ErrorLine error={list.error} />
-                        <button type="button" onClick={() => list.refetch()} style={btnOutline}>
-                          ลองใหม่
-                        </button>
-                      </span>
-                    ) : list.isPending ? (
-                      'กำลังโหลด…'
-                    ) : history ? (
-                      'ยังไม่มีรายการที่ตรวจแล้ว'
-                    ) : (
-                      'ไม่มีรายการค้าง'
-                    )}
-                  </td>
-                </tr>
-              ) : null}
             </tbody>
-          </table>
-        </div>
+          </TableWrap>
+        ) : list.isPending ? (
+          <SkeletonRows rows={5} height={28} />
+        ) : list.isError ? null : history ? (
+          <EmptyState title="ยังไม่มีรายการที่ตรวจแล้ว" hint="รายการที่ตัดสินแล้วจะขึ้นที่นี่ พร้อมชื่อผู้ตรวจและเวลา" />
+        ) : (
+          <EmptyState title="ไม่มีรายการค้าง" hint={tab === 'score' ? 'คะแนนที่ระบบพักไว้จะขึ้นที่นี่ให้ตรวจ ตอนนี้ยังไม่ต้องทำอะไร' : 'ชื่อที่ผู้เล่นรายงานจะขึ้นที่นี่ให้ตรวจ ตอนนี้ยังไม่ต้องทำอะไร'} />
+        )}
         {pages > 1 ? <Pager page={pageNo} pages={pages} onPage={setPageNo} /> : null}
       </section>
-      <p style={{ margin: 0, fontSize: 13.5, lineHeight: '22px', color: C.muted }}>
+      <p style={{ margin: 0, fontSize: T.sm, lineHeight: 1.6, color: C.muted }}>
         ทุกการตัดสินบันทึกชื่อผู้ตรวจและเวลาไว้ใน
         <button
           type="button"
@@ -442,9 +365,10 @@ function Review() {
             padding: 0,
             background: 'none',
             color: C.green,
-            fontWeight: 600,
+            fontWeight: W.strong,
             fontSize: 'inherit',
             fontFamily: 'inherit',
+            lineHeight: 'inherit',
             cursor: 'pointer',
           }}
         >
@@ -452,11 +376,11 @@ function Review() {
         </button>{' '}
         คำขอคืนเงินอยู่ที่{' '}
         {me.data?.role === 'admin' ? (
-          <Link to="/admin/finance" style={{ color: C.green, fontWeight: 600 }}>
+          <Link to="/admin/finance" style={{ color: C.green, fontWeight: W.strong }}>
             การเงินและผู้เล่น
           </Link>
         ) : (
-          <span style={{ fontWeight: 600 }}>การเงินและผู้เล่น (ผู้ดูแลระบบ)</span>
+          <span style={{ fontWeight: W.strong }}>การเงินและผู้เล่น (ผู้ดูแลระบบ)</span>
         )}
       </p>
 
@@ -464,10 +388,10 @@ function Review() {
         open={ask?.kind === 'void'}
         title={ask?.kind === 'void' ? `ตัดคะแนนของ ${ask.play.player.nickname}?` : ''}
         body={ask?.kind === 'void' ? <VoidBody p={ask.play} note={note} onNote={setNote} /> : null}
-        confirmLabel={T.score.no}
+        confirmLabel={TAB.score.no}
         danger
         busy={decidePlay.isPending}
-        error={<ErrorLine error={decidePlay.error} />}
+        error={<ReservedError error={decidePlay.error} />}
         onClose={() => setAsk(null)}
         onConfirm={() => ask?.kind === 'void' && void onPlay(ask.play, 'void', note)}
       />
@@ -475,10 +399,10 @@ function Review() {
         open={ask?.kind === 'replace'}
         title={ask?.kind === 'replace' ? `เปลี่ยนชื่อ ${ask.name.name} เป็นชื่อสุ่ม?` : ''}
         body={ask?.kind === 'replace' ? <ReplaceBody x={ask.name} note={note} onNote={setNote} /> : null}
-        confirmLabel={T.name.no}
+        confirmLabel={TAB.name.no}
         danger
         busy={decideName.isPending}
-        error={<ErrorLine error={decideName.error} />}
+        error={<ReservedError error={decideName.error} />}
         onClose={() => setAsk(null)}
         onConfirm={() => ask?.kind === 'replace' && void onName(ask.name, 'replace', note)}
       />
@@ -487,18 +411,19 @@ function Review() {
   );
 }
 
+function ReservedError({ error }: { error: unknown }) {
+  return (
+    <div style={{ minHeight: 23 }}>
+      <ErrorLine error={error} />
+    </div>
+  );
+}
+
 function NoteField({ note, onNote }: { note: string; onNote: (v: string) => void }) {
   return (
-    <label style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 10, fontSize: 14, color: C.label }}>
-      บันทึกของผู้ตรวจ (ไม่บังคับ)
-      <textarea
-        value={note}
-        maxLength={255}
-        rows={2}
-        onChange={(e) => onNote(e.target.value)}
-        style={{ ...field, height: 'auto', padding: '8px 12px', resize: 'vertical', lineHeight: 1.5 }}
-      />
-    </label>
+    <Field label="บันทึกของผู้ตรวจ (ไม่บังคับ)" style={{ marginTop: 10 }}>
+      <textarea value={note} maxLength={255} rows={2} onChange={(e) => onNote(e.target.value)} style={{ ...inputStyle, height: 'auto', padding: '8px 12px', resize: 'vertical' }} />
+    </Field>
   );
 }
 
@@ -542,29 +467,14 @@ function ReplaceBody({
 
 function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (p: number) => void }) {
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'flex-end',
-        gap: 8,
-        marginTop: 12,
-        fontSize: 14,
-        color: C.muted,
-      }}
-    >
-      <button type="button" disabled={page <= 1} onClick={() => onPage(page - 1)} style={{ ...btnOutline, height: 38 }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, fontSize: T.sm, lineHeight: 1.6, color: C.muted, ...NUM }}>
+      <Button size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
         ‹ ก่อนหน้า
-      </button>
+      </Button>
       หน้า {page}/{pages}
-      <button
-        type="button"
-        disabled={page >= pages}
-        onClick={() => onPage(page + 1)}
-        style={{ ...btnOutline, height: 38 }}
-      >
+      <Button size="sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>
         ถัดไป ›
-      </button>
+      </Button>
     </div>
   );
 }

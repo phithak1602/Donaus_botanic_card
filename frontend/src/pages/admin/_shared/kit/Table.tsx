@@ -1,0 +1,62 @@
+import type { CSSProperties, ReactNode, ThHTMLAttributes } from "react";
+import { C, T, W } from "../ui";
+
+export const tableStyle: CSSProperties = {
+  width: "100%",
+  borderCollapse: "separate",
+  borderSpacing: 0,
+  fontSize: T.sm,
+  lineHeight: 1.6,
+  fontVariantNumeric: "tabular-nums",
+};
+
+export function tdStyle(align: "left" | "right" | "center" = "left"): CSSProperties {
+  return { padding: "10px 12px", borderBottom: `1px solid ${C.rowLine}`, textAlign: align, verticalAlign: "middle" };
+}
+
+export interface TableWrapProps {
+  minWidth?: number;
+  maxHeight?: string;
+  label?: string;
+  children: ReactNode;
+}
+
+export function TableWrap({ minWidth = 640, maxHeight = "70vh", label, children }: TableWrapProps) {
+  return (
+    <div style={{ overflow: "auto", maxHeight, margin: "0 -20px", padding: "0 20px" }}>
+      <table aria-label={label} style={{ ...tableStyle, minWidth }}>
+        {children}
+      </table>
+    </div>
+  );
+}
+
+export interface ThProps extends ThHTMLAttributes<HTMLTableCellElement> {
+  align?: "left" | "right" | "center";
+}
+
+export function Th({ align = "left", style, children, ...rest }: ThProps) {
+  return (
+    <th
+      scope="col"
+      {...rest}
+      style={{
+        position: "sticky",
+        top: 0,
+        zIndex: 1,
+        background: "#FFFFFF",
+        padding: "8px 12px",
+        borderBottom: `1px solid ${C.line}`,
+        textAlign: align,
+        fontSize: T.xs,
+        fontWeight: W.strong,
+        color: C.muted,
+        lineHeight: 1.6,
+        whiteSpace: "nowrap",
+        ...style,
+      }}
+    >
+      {children}
+    </th>
+  );
+}

@@ -99,15 +99,17 @@ export default function GPHistory() {
         ))}
       </div>
 
+      {q.isPending && !q.error ? (
+        <span role="status" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>
+          {t('me_loading')}
+        </span>
+      ) : null}
       <div id="gphistory-list" role="list" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {rows.map((r) => (
           <Row key={r.id} r={r} />
         ))}
         {q.isPending && !q.error ? (
           <>
-            <span role="status" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>
-              {t('me_loading')}
-            </span>
             {[0, 1, 2, 3, 4].map((i) => (
               <span key={i} aria-hidden="true" className="bcq-skeleton" style={{ display: 'block', height: ROW_H, borderRadius: 20, background: creamA(0.6) }} />
             ))}

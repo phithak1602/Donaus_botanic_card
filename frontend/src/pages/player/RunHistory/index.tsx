@@ -56,6 +56,11 @@ export default function RunHistory() {
         </div>
       </div>
 
+      {runs.isPending ? (
+        <span role="status" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>
+          {t('me_loading')}
+        </span>
+      ) : null}
       <div role="list" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {items.map((r, i) => (
           <RunCard key={r.id} r={r} delay={`${0.1 + i * 0.08}s`} />
@@ -63,9 +68,6 @@ export default function RunHistory() {
         {runs.data && items.length === 0 ? <p style={note}>{t('runhistory_empty')}</p> : null}
         {runs.isPending ? (
           <>
-            <span role="status" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>
-              {t('me_loading')}
-            </span>
             {[0, 1, 2].map((i) => (
               <span key={i} aria-hidden="true" className="bcq-skeleton" style={{ display: 'block', height: ROW_H, borderRadius: 20, background: creamA(0.6) }} />
             ))}
@@ -110,7 +112,7 @@ function RunCard({ r, delay }: { r: MyRunItem; delay: string }) {
   return (
     <div role="listitem" style={{ ...listRow, minHeight: ROW_H, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 8, animation: `rise .4s ease-out ${delay} both` }}>
       {finished ? (
-        <Link to={`${R.RunComplete}?run=${r.id}`} aria-label={`${t('runhistory_view_result')} · ${runDay(r.play_date, t, lang)}`} style={{ ...headStyle, color: INK, margin: '-9px -14px', padding: '9px 14px' }}>
+        <Link to={`${R.RunComplete}?run=${r.id}`} aria-label={`${t('runhistory_view_result')} · ${runDay(r.play_date, t, lang)}`} style={{ ...headStyle, color: INK, margin: '-9px -14px', padding: '9px 14px', borderRadius: 17 }}>
           {head}
         </Link>
       ) : (

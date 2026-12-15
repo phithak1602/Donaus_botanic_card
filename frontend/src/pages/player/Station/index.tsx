@@ -18,7 +18,7 @@ import { TIER_LABEL_KEY } from '@/components/PlantCard/cardAssets';
 import { GameImage } from '@/components/GameImage';
 import { MASCOT_NAME_KEY, contentFor, livesOf, mascotImg, timeLabel } from './stationContent';
 import { mmss, routeForError } from './errors';
-import { cream, creamA, forest, forestGround, gold, goldPill, goldRim, goldRimInner, iconTile, leaf, lime, lineOnCream, mutedOnCream, primaryButton, purple, saleRed, secondaryButton } from '@/theme/themeA';
+import { cream, creamA, forest, forestA, forestGround, gold, goldPill, goldRim, goldRimInner, iconTile, leaf, lime, lineOnCream, mutedOnCream, primaryButton, purple, saleRed, secondaryButton } from '@/theme/themeA';
 
 const ff = "Prompt, 'Noto Sans SC', sans-serif";
 /** the +GP toast shows this long after a check-in, then the pill turns into the check-in countdown */
@@ -137,7 +137,7 @@ function StationView({ b, lang }: { b: StationBrief; lang: Lang }) {
     <div lang={LANG_TAG[lang]} style={root}>
       <div style={{ position: 'relative', height: 300, flexShrink: 0, overflow: 'hidden' }}>
         <GameImage src={IMG[c.bg]} alt="" aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
-        <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(rgba(10, 71, 46, 0.15), rgba(10, 71, 46, 0) 40%, rgba(10, 71, 46, 0.6))' }} />
+        <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: `linear-gradient(${forestA(0.15)}, ${forestA(0)} 40%, ${forestA(0.6)})` }} />
         <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, padding: '18px 14px' }}>
           <Link to={R.MapScreen} aria-label={t('common_back_to_map')} style={{ ...goldPill, width: 48, height: 48, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: forest, flexShrink: 0 }}>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

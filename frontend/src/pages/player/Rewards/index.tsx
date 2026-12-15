@@ -151,7 +151,7 @@ export default function Rewards() {
             onClick={() => redeem({ kind: 'discount', gp })}
             disabled={!can || create.isPending}
             aria-describedby="rewards-bill-rule"
-            style={{ ...primaryButton, position: 'relative', overflow: 'hidden', display: 'flex', justifyContent: 'center', alignItems: 'center', padding: 0, height: 52, borderRadius: 16, ...(can ? null : { background: lineOnCream, color: mutedOnCream, borderColor: lineOnCream, boxShadow: 'none' }), fontFamily: ff, fontSize: 19, animation: can ? 'pulse 1.6s ease-in-out infinite' : undefined }}
+            style={{ ...primaryButton, position: 'relative', overflow: 'hidden', display: 'flex', justifyContent: 'center', alignItems: 'center', padding: 0, height: 52, borderRadius: 16, ...(can ? null : { background: lineOnCream, color: mutedOnCream, border: `3px solid ${lineOnCream}`, boxShadow: 'none' }), fontFamily: ff, fontSize: 19, animation: can ? 'pulse 1.6s ease-in-out infinite' : undefined }}
           >
             {can ? <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '40%', background: `linear-gradient(105deg, transparent, ${creamA(0.45)}, transparent)`, animation: 'shine 2.4s ease-in-out infinite' }} /> : null}
             {t('rewards_use_discount')}

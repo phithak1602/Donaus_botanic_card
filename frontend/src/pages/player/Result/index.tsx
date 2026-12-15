@@ -34,9 +34,9 @@ const STAMP: Record<Tier, string> = {
   seedling: '#E8D6B4',
   common: '#BFE3B4',
   rare: '#B9D9EA',
-  epic: '#E8C95A',
+  epic: gold,
   legend: '#F6EDCF',
-  heritage: '#E8C95A',
+  heritage: gold,
 };
 const TITLE_KEY: Record<Tier, string> = {
   seedling: 'result_title_seedling',

@@ -15,7 +15,7 @@ import { LANG_TAG, currentLang } from '@/i18n';
 import { GameImage } from '@/components/GameImage';
 import { IntroVideo } from './IntroVideo';
 import { canPlayMp4, shouldShowIntro } from './intro';
-import { buttonGreen, cream, forest, forestGround, goldA, goldPill, gold, iconTile, leaf, lineOnCream, listRow, mutedOnCream, primaryButton, purple, saleRed, secondaryButton } from '@/theme/themeA';
+import { buttonGreen, cream, forest, forestA, forestGround, goldA, goldPill, gold, iconTile, leaf, lineOnCream, listRow, mutedOnCream, primaryButton, purple, saleRed, secondaryButton } from '@/theme/themeA';
 import { getPerms, queryPermission, requestCamera, requestLocation, requestMotion, savePerms, type PermResult, type Perms } from './perms';
 
 const ff = "Prompt, 'Noto Sans SC', sans-serif";
@@ -147,7 +147,7 @@ export default function Permissions() {
   return (
     <div lang={LANG_TAG[currentLang()]} style={{ width: '100%', maxWidth: 480, margin: '0 auto', minHeight: '100dvh', boxSizing: 'border-box', ...forestGround, fontFamily: ff, color: cream, display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden', padding: '24px 16px 26px', gap: 14 }}>
       <span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: 180, width: 760, height: 760, margin: '-380px 0 0 -380px', borderRadius: '50%', background: `repeating-conic-gradient(${goldA(0.15)} 0 8deg, ${goldA(0)} 8deg 20deg)`, WebkitMaskImage: 'radial-gradient(circle, #000 10%, transparent 58%)', maskImage: 'radial-gradient(circle, #000 10%, transparent 58%)', animation: 'spin 22s linear infinite' }} />
-      <h1 style={{ margin: 0, fontWeight: 800, fontSize: 38, lineHeight: 1.2, textAlign: 'center', color: cream, animation: 'pop .6s cubic-bezier(.3,1.6,.5,1) both' }}>
+      <h1 style={{ position: 'relative', margin: '-6px 0', padding: '6px 0', fontWeight: 800, fontSize: 38, lineHeight: 1.2, textAlign: 'center', color: cream, backgroundImage: `radial-gradient(ellipse 62% 150% at 50% 50%, ${forestA(0.62)} 60%, ${forestA(0)})`, animation: 'pop .6s cubic-bezier(.3,1.6,.5,1) both' }}>
         {t('permissions_get_ready')}
       </h1>
       <Row tile={leaf} icon={ICON.camera} title={t('permissions_camera')} sub={t('permissions_scan_qr_ar_games')} on={perms.camera === 'granted'} denied={perms.camera === 'denied'} busy={busy === 'camera'} delay=".1s" onFlip={() => void flipCamera()} deniedText={denied} />

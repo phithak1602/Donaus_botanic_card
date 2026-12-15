@@ -156,7 +156,7 @@ export function RewardSheet({ item, name, look, available, tokenMinutes, busy, e
             data-testid="reward-confirm"
             onClick={onConfirm}
             disabled={!can || busy}
-            style={{ ...primaryButton, height: 'auto', minHeight: 56, borderRadius: 18, fontFamily: ff, fontSize: 19, cursor: can ? 'pointer' : 'default', opacity: busy ? 0.7 : 1, ...(can ? null : { background: lineOnCream, color: mutedOnCream, borderColor: lineOnCream, boxShadow: 'none' }) }}
+            style={{ ...primaryButton, height: 'auto', minHeight: 56, borderRadius: 18, fontFamily: ff, fontSize: 19, cursor: can ? 'pointer' : 'default', opacity: busy ? 0.7 : 1, ...(can ? null : { background: lineOnCream, color: mutedOnCream, border: `3px solid ${lineOnCream}`, boxShadow: 'none' }) }}
           >
             {out ? t('rewards_detail_out') : short ? t('rewards_detail_need_more', { gp: fmtNum(short) }) : t('rewards_detail_confirm', { gp: fmtNum(item.cost_gp) })}
           </button>

@@ -180,7 +180,7 @@ export default function MapScreen() {
             style={{ overflow: 'hidden', position: 'absolute', left: 14, right: 14, bottom: 5, height: 5, borderRadius: 999, background: lineOnCream }}
           >
             <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${total ? Math.min(100, (done / total) * 100) : 0}%`, background: leaf }} />
-            <span style={{ position: 'absolute', top: 0, bottom: 0, width: '20%', background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.7), transparent)', animation: 'shine 2.4s ease-in-out infinite' }} />
+            <span style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '20%', background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.7), transparent)', animation: 'shine 2.4s ease-in-out infinite', ['--shine-from' as string]: '-300%', ['--shine-to' as string]: '650%' } as CSSProperties} />
           </span>
         </div>
         <span data-tour="map-gp" style={{ ...goldPill, display: 'inline-flex', alignItems: 'center', gap: 6, height: 48, padding: '0 12px 0 8px', borderRadius: 24, fontWeight: 800, fontSize: 18, fontVariantNumeric: 'tabular-nums' }}>

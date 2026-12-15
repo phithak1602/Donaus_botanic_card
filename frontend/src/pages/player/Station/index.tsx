@@ -159,7 +159,7 @@ function StationView({ b, lang }: { b: StationBrief; lang: Lang }) {
           ) : null}
         </div>
 
-        <span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '58%', width: 480, height: 480, margin: '-240px 0 0 -240px', borderRadius: '50%', background: `repeating-conic-gradient(${creamA(0.6)} 0 10deg, ${creamA(0)} 10deg 24deg)`, WebkitMaskImage: 'radial-gradient(circle, #000 15%, transparent 62%)', maskImage: 'radial-gradient(circle, #000 15%, transparent 62%)', animation: 'spin 22s linear infinite' }} />
+        <span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '58%', width: 480, height: 480, margin: '-240px 0 0 -240px', borderRadius: '50%', background: `repeating-conic-gradient(${creamA(0.6)} 0 10deg, ${creamA(0)} 10deg 24deg)`, WebkitMaskImage: 'radial-gradient(circle, black 15%, transparent 62%)', maskImage: 'radial-gradient(circle, black 15%, transparent 62%)', animation: 'spin 22s linear infinite' }} />
         <div aria-label={owned ? undefined : t('station_mystery_card')} role={owned ? undefined : 'img'} style={{ position: 'absolute', right: 44, top: 78, perspective: 600, filter: 'drop-shadow(0 10px 12px rgba(0, 0, 0, 0.35))' }}>
           <div style={{ animation: 'flip__Station 4s ease-in-out infinite' }}>
             {owned ? (
@@ -267,7 +267,7 @@ function StationView({ b, lang }: { b: StationBrief; lang: Lang }) {
           </div>
 
           <Link to={action.to} aria-label={action.aria} style={{ ...primaryButton, position: 'relative', overflow: 'hidden', marginTop: 'auto', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 10, fontSize: 20, textDecoration: 'none', animation: 'pulse__Station 1.4s ease-in-out infinite' }}>
-            <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, width: '40%', background: `linear-gradient(105deg, transparent, ${creamA(0.5)}, transparent)`, animation: 'shine 2.4s ease-in-out infinite' }} />
+            <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '40%', background: `linear-gradient(105deg, transparent, ${creamA(0.5)}, transparent)`, animation: 'shine 2.4s ease-in-out infinite' }} />
             <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               {action.icon}
             </svg>

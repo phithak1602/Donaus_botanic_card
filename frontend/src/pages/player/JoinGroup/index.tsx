@@ -224,7 +224,7 @@ export default function JoinGroup() {
         aria-busy={busy}
         style={{ ...primaryButton, padding: 0, fontFamily: "Prompt, 'Noto Sans SC', sans-serif", position: 'relative', overflow: 'hidden', marginTop: 'auto', display: 'flex', justifyContent: 'center', alignItems: 'center', height: 68, borderRadius: 22, fontSize: 26, animation: 'pulse 1.6s ease-in-out infinite', opacity: busy ? 0.8 : 1 }}
       >
-        <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, width: '40%', background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent)', animation: 'shine 2.6s ease-in-out infinite' }} />
+        <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '40%', background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent)', animation: 'shine 2.6s ease-in-out infinite' }} />
         {err === 'run_active' ? t('common_back_to_map') : t('joingroup_join')}
       </button>
       {/* the design's 38 px slot under the button (its prototype link) holds the error line */}

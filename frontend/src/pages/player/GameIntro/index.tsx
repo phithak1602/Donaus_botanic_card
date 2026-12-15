@@ -186,7 +186,7 @@ function Intro({ b, lang }: { b: StationBrief; lang: Lang }) {
         data-sfx="none"
         style={{ position: 'relative', overflow: 'hidden', display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%', padding: 0, ...primaryButton, height: 74, fontFamily: ff, fontSize: 26, cursor: 'pointer', animation: 'pulse 1.6s ease-in-out infinite' }}
       >
-        <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, width: '40%', background: `linear-gradient(105deg, transparent, ${creamA(0.5)}, transparent)`, animation: 'shine 2.6s ease-in-out infinite' }} />
+        <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '40%', background: `linear-gradient(105deg, transparent, ${creamA(0.5)}, transparent)`, animation: 'shine 2.6s ease-in-out infinite' }} />
         {t('common_start')}
       </button>
       {count != null ? (

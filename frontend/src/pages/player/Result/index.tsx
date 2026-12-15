@@ -554,6 +554,7 @@ function Reveal({ r, stationId }: { r: PlayResponse; stationId: number }) {
                 position: 'absolute',
                 top: 0,
                 bottom: 0,
+                left: 0,
                 width: '40%',
                 background: `linear-gradient(105deg, transparent, ${creamA(0.6)}, transparent)`,
                 animation: 'shine 2.4s ease-in-out infinite',

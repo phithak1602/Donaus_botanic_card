@@ -440,6 +440,7 @@ export default function Mode() {
               position: 'absolute',
               top: 0,
               bottom: 0,
+              left: 0,
               width: '40%',
               background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent)',
               animation: 'shine 2.6s ease-in-out infinite',

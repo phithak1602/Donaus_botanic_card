@@ -113,7 +113,7 @@ function Notice({ b }: { b: StationBrief }) {
           onClick={play}
           style={{ ...primaryButton, padding: 0, position: 'relative', overflow: 'hidden', marginTop: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', height: 68, borderRadius: 22, fontFamily: ff, fontSize: 26, animation: 'pulse 1.6s ease-in-out infinite' }}
         >
-          <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, width: '40%', background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent)', animation: 'shine 2.6s ease-in-out infinite' }} />
+          <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '40%', background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent)', animation: 'shine 2.6s ease-in-out infinite' }} />
           {t('fallbacknotice_play_now')}
         </button>
         {canRetry ? (

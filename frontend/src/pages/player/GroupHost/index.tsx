@@ -191,7 +191,7 @@ export default function GroupHost() {
         disabled={!g}
         style={{ ...primaryButton, padding: 0, fontFamily: "Prompt, 'Noto Sans SC', sans-serif", position: 'relative', overflow: 'hidden', marginTop: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', height: 62, borderRadius: 22, fontSize: 22, animation: 'pulse 1.6s ease-in-out infinite' }}
       >
-        <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, width: '40%', background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent)', animation: 'shine 2.6s ease-in-out infinite' }} />
+        <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '40%', background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent)', animation: 'shine 2.6s ease-in-out infinite' }} />
         <span role="status">{copied ? t('grouphost_copied') : t('grouphost_share_invite')}</span>
       </button>
     </div>

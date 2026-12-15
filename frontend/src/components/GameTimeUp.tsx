@@ -38,7 +38,7 @@ export function GameTimeUp({ score, onNext, busy }: { score?: string; onNext(): 
           ) : null}
         </div>
         <button type="button" onClick={onNext} style={{ ...primaryButton, padding: 0, position: 'relative', overflow: 'hidden', display: 'flex', justifyContent: 'center', alignItems: 'center', height: 74, fontSize: 26, animation: 'pulse 1.6s ease-in-out infinite', fontFamily: 'inherit' }}>
-          <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, width: '40%', background: `linear-gradient(105deg, transparent, ${creamA(0.5)}, transparent)`, animation: 'shine 2.6s ease-in-out infinite' }} />
+          <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '40%', background: `linear-gradient(105deg, transparent, ${creamA(0.5)}, transparent)`, animation: 'shine 2.6s ease-in-out infinite' }} />
           {t('gametimeup_see_results')}
         </button>
       </div>

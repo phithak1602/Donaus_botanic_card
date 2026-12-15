@@ -119,12 +119,12 @@ export default function Tutorial() {
         ) : null}
         {!isPerm ? (
           <button type="button" onClick={() => setI(Math.min(LAST, i + 1))} style={{ position: 'relative', overflow: 'hidden', flex: 1, ...primaryButton, height: 68, fontFamily: ff, fontSize: 26 }}>
-            <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, width: '40%', background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent)', animation: 'shine 2.6s ease-in-out infinite' }} />
+            <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '40%', background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent)', animation: 'shine 2.6s ease-in-out infinite' }} />
             {t('common_next')}
           </button>
         ) : (
           <Link to={exit} style={{ position: 'relative', overflow: 'hidden', flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center', ...primaryButton, height: 68, fontSize: 26, animation: 'pulse 1.6s ease-in-out infinite' }}>
-            <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, width: '40%', background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent)', animation: 'shine 2.6s ease-in-out infinite' }} />
+            <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '40%', background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent)', animation: 'shine 2.6s ease-in-out infinite' }} />
             {fromMe ? t('tutorial_got_it') : t('tutorial_let_s_go')}
           </Link>
         )}

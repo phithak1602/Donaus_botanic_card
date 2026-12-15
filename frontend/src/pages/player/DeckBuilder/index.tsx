@@ -203,7 +203,7 @@ function Builder({ data, loading, failed, retry }: { data: DeckResponse | undefi
         disabled={!data || save.isPending}
         style={{ ...primaryButton, position: 'relative', overflow: 'hidden', marginTop: 'auto', display: 'flex', justifyContent: 'center', alignItems: 'center', height: 76, padding: 0, borderRadius: 22, fontFamily: 'inherit', fontSize: 28, animation: 'pulse 1.4s ease-in-out infinite', opacity: !data ? 0.6 : 1, cursor: 'pointer' }}
       >
-        <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, width: '40%', background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent)', animation: 'shine 2.4s ease-in-out infinite' }} />
+        <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '40%', background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent)', animation: 'shine 2.4s ease-in-out infinite' }} />
         {save.isPending ? t('deckbuilder_saving') : t('deckbuilder_ready_to_duel')}
       </button>
 

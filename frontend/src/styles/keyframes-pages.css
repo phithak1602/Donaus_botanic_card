@@ -3,7 +3,6 @@
 @keyframes bob__Main{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
 @keyframes bob__Station{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
 @keyframes bob__Tutorial{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
-@keyframes bob__DuelLobby{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 @keyframes bob__Mode{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 @keyframes bob__Profile{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @keyframes bob__Register{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-8px) rotate(2deg)}}
@@ -20,7 +19,6 @@
 @keyframes pop__Tutorial{0%{transform:scale(0) rotate(-20deg)}70%{transform:scale(1.2) rotate(6deg)}100%{transform:scale(1) rotate(0)}}
 @keyframes coin__Rewards{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.12)}}
 @keyframes floatup__GameAR{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-60px);opacity:0}}
-@keyframes ping__DuelLobby{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.2);opacity:0}}
 @keyframes ping__GameAR{0%{transform:scale(.8);opacity:.9}100%{transform:scale(1.9);opacity:0}}
 @keyframes ping__GamePollinator{0%{transform:scale(.8);opacity:.9}100%{transform:scale(2);opacity:0}}
 @keyframes ping__MapScreen{0%{transform:scale(.8);opacity:.9}100%{transform:scale(2.3);opacity:0}}

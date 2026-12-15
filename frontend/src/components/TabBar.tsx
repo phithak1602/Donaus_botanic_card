@@ -23,7 +23,7 @@ export function TabBar({ active = 'map', style }: { active?: TabId; style?: Reac
     <nav
       data-sfx="nav"
       aria-label={t('tabbar_main_menu')}
-      style={{ width: 'calc(100% - 20px)', height: 76, margin: '0 10px calc(12px + env(safe-area-inset-bottom))', boxSizing: 'border-box', background: forest, borderRadius: 24, border: `3px solid ${gold}`, boxShadow: '0 -4px 18px rgba(0,0,0,0.3)', display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', alignItems: 'center', fontFamily: "Prompt, 'Noto Sans SC', sans-serif", ...TAB_BAR_STICKY, ...style }}
+      style={{ width: 'calc(100% - 20px)', height: 76, margin: '0 10px calc(12px + env(safe-area-inset-bottom))', boxSizing: 'border-box', background: forest, borderRadius: 24, border: `3px solid ${gold}`, boxShadow: '0 -4px 18px rgba(0,0,0,0.3)', display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', alignItems: 'center', fontFamily: "Prompt, 'Noto Sans SC', sans-serif", ...TAB_BAR_STICKY, bottom: 'calc(12px + env(safe-area-inset-bottom))', ...style }}
     >
       {DEFS.map((d) => {
         const on = d.id === active;

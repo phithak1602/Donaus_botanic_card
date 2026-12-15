@@ -207,7 +207,7 @@ export default function Collection() {
         ref={gridRef}
         role="tabpanel"
         style={{
-          padding: '4px 16px 0',
+          padding: '4px 16px 32px',
           display: 'grid',
           gridTemplateColumns: `repeat(${COLS}, minmax(0, 1fr))`,
           gap: `14px ${GAP_X}px`,

@@ -2,7 +2,6 @@
 // identical in all of them except the current item) and the staff guard: no session → /admin/login?next=<here>.
 // Roles (docs/08): admin = everything, staff = no finance and no settings (those menu items are hidden).
 import '@fontsource/sarabun/400.css';
-import '@fontsource/sarabun/500.css';
 import '@fontsource/sarabun/600.css';
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
@@ -10,7 +9,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { StaffMe } from '@bcq/shared';
 import { isApiError } from '@/api/client';
 import { useStaffLogout, useStaffMe } from '@/api/walk';
-import { C, HEAD, ROLE_TH, SANS, errorText } from './ui';
+import { C, HEAD, ROLE_TH, SANS, T, W, errorText } from './ui';
+import { Button } from './kit';
 
 export type AdminSection = 'dashboard' | 'cards' | 'stations' | 'shops' | 'finance' | 'review' | 'settings';
 
@@ -41,16 +41,20 @@ export function useSessionExpired(error: unknown) {
   }, [error, qc]);
 }
 
-// line heights reproduce the design's box sizes (its screenshot used the system fallback fonts)
 const item: CSSProperties = {
-  lineHeight: '24px',
-  padding: '10px 12px',
+  display: 'flex',
+  alignItems: 'center',
+  gap: 8,
+  lineHeight: 1.6,
+  padding: '9px 12px',
   borderRadius: 10,
-  color: C.cream,
+  color: C.menuSub,
   fontFamily: HEAD,
-  fontSize: 15,
+  fontWeight: W.strong,
+  fontSize: T.sm,
+  transition: 'background-color 150ms, color 150ms',
 };
-const itemOn: CSSProperties = { ...item, background: 'rgba(247, 242, 230, 0.14)', color: '#FFFFFF', fontWeight: 600 };
+const itemOn: CSSProperties = { ...item, background: 'rgba(247, 242, 230, 0.14)', color: '#FFFFFF', boxShadow: `inset 3px 0 0 ${C.gold}` };
 
 function Menu({ me, active, reviewCount }: { me: StaffMe; active: AdminSection; reviewCount?: number }) {
   const nav = useNavigate();
@@ -75,16 +79,16 @@ function Menu({ me, active, reviewCount }: { me: StaffMe; active: AdminSection; 
       <div
         style={{
           fontFamily: HEAD,
-          fontWeight: 700,
-          fontSize: 18,
-          lineHeight: '22px',
+          fontWeight: W.strong,
+          fontSize: T.lg,
+          lineHeight: 1.4,
           whiteSpace: 'nowrap',
           padding: '0 10px 16px',
         }}
       >
         Botanic Card Quest
         <br />
-        <span style={{ fontWeight: 500, fontSize: 13, color: C.menuSub }}>หลังบ้านพนักงาน</span>
+        <span style={{ fontWeight: W.regular, fontSize: T.xs, color: C.menuSub }}>หลังบ้านพนักงาน</span>
       </div>
       {MENU.filter((m) => !m.adminOnly || me.role === 'admin').map((m) => (
         <Link
@@ -96,18 +100,19 @@ function Menu({ me, active, reviewCount }: { me: StaffMe; active: AdminSection; 
           {m.label}
           {m.key === 'review' && reviewCount ? (
             <>
-              {' '}
               <span
                 aria-label={`ค้าง ${reviewCount} รายการ`}
                 style={{
                   display: 'inline-block',
-                  minWidth: 20,
-                  padding: '0 6px',
+                  minWidth: 22,
+                  padding: '0 7px',
                   borderRadius: 999,
                   background: C.issue,
                   color: '#FFFFFF',
-                  fontSize: 12,
+                  fontSize: T.xs,
+                  lineHeight: 1.6,
                   textAlign: 'center',
+                  fontVariantNumeric: 'tabular-nums',
                 }}
               >
                 {reviewCount}
@@ -121,7 +126,8 @@ function Menu({ me, active, reviewCount }: { me: StaffMe; active: AdminSection; 
           marginTop: 'auto',
           padding: '14px 10px 0',
           borderTop: '1px solid rgba(247, 242, 230, 0.2)',
-          fontSize: 13.5,
+          fontSize: T.sm,
+          lineHeight: 1.6,
           color: C.menuSub,
         }}
       >
@@ -138,7 +144,9 @@ function Menu({ me, active, reviewCount }: { me: StaffMe; active: AdminSection; 
             background: 'none',
             color: C.gold,
             fontFamily: HEAD,
-            fontSize: 14,
+            fontWeight: W.strong,
+            fontSize: T.sm,
+            lineHeight: 1.6,
           }}
         >
           ออกจากระบบ
@@ -187,24 +195,10 @@ export function RequireStaff({ role, children }: { role?: 'admin'; children: (me
           role="alert"
           style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center' }}
         >
-          <div style={{ fontSize: 16 }}>{errorText(me.error)}</div>
-          <button
-            type="button"
-            onClick={() => me.refetch()}
-            style={{
-              height: 42,
-              padding: '0 16px',
-              borderRadius: 10,
-              border: 'none',
-              background: C.ink,
-              color: C.cream,
-              fontFamily: HEAD,
-              fontWeight: 600,
-              fontSize: 14,
-            }}
-          >
-            ลองใหม่
-          </button>
+          <div style={{ fontSize: T.md }}>{errorText(me.error)}</div>
+          <Button variant="primary" busy={me.isFetching} onClick={() => me.refetch()}>
+            ลองโหลดอีกครั้ง
+          </Button>
         </div>
       </Blank>
     );
@@ -248,6 +242,7 @@ export function AdminShell({
     <RequireStaff role={role}>
       {(me) => (
         <div
+          className="admin-root"
           style={{
             minHeight: '100dvh',
             background: C.bg,
@@ -262,11 +257,12 @@ export function AdminShell({
             style={{
               flex: '999 1 560px',
               minWidth: 0,
-              padding: '28px 32px',
+              padding: '28px 32px 40px',
               boxSizing: 'border-box',
               display: 'flex',
               flexDirection: 'column',
               gap: 20,
+              maxWidth: 1480,
             }}
           >
             {children}
@@ -281,7 +277,7 @@ export function AdminShell({
 export function ErrorLine({ error, style }: { error: unknown; style?: CSSProperties }) {
   if (!error) return null;
   return (
-    <div role="alert" style={{ color: C.danger, fontSize: 14, fontWeight: 600, ...style }}>
+    <div role="alert" style={{ color: C.danger, fontSize: T.sm, fontWeight: W.strong, lineHeight: 1.6, ...style }}>
       {typeof error === 'string' ? error : errorText(error)}
     </div>
   );

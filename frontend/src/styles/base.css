@@ -161,7 +161,7 @@ body:not(.staff) .selectable {
   outline: 3px solid #fbd24a;
   outline-offset: 2px;
 }
-:focus-visible:not(.admin-root *, .admin-login *) {
+:focus-visible:not([tabindex='-1'], .admin-root *, .admin-login *) {
   box-shadow: 0 0 0 2px #0a472e !important;
 }
 .sr-only {

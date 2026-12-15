@@ -90,13 +90,13 @@ export function PipesGame(p: GameProps) {
       <GameHUD score={t('g5pipes_level', { n: level + 1, total: levels })} time={fmtClock(clock.left)} icon="drop" urgent={urgent} onPause={p.onPause} />
       <div style={{ position: 'relative', flex: 1, margin: '0 10px', borderRadius: 26, border: '3px solid #0E2419', overflow: 'hidden', background: '#DDEFE0', minHeight: 520 }}>
         <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(#DDEFE0, #BFE3B4)' }} />
-        <div style={{ position: 'absolute', left: 0, right: 0, top: 8, display: 'flex', justifyContent: 'center' }}>
+        <div style={{ position: 'absolute', left: 0, right: 0, top: 8, display: 'flex', justifyContent: 'center', pointerEvents: 'none' }}>
           <img src={IMG.rainleaf} alt={t('g5pipes_leaf_catches_rain')} style={{ width: 150, height: 96, objectFit: 'contain', transform: 'rotate(-20deg)' }} />
         </div>
         {[0, 1, 2].map((i) => (
-          <span key={i} aria-hidden="true" style={{ position: 'absolute', left: `calc(50% - 156px + ${srcX - 14.5 + i * 6}px)`, top: 60, width: 10, height: 16, borderRadius: '50% 50% 50% 50% / 60% 60% 40% 40%', background: '#2B7FAE', animation: `drip .9s linear ${(i * 0.3).toFixed(1)}s infinite` }} />
+          <span key={i} aria-hidden="true" style={{ position: 'absolute', left: `calc(50% - 156px + ${srcX - 14.5 + i * 6}px)`, top: 60, width: 10, height: 16, borderRadius: '50% 50% 50% 50% / 60% 60% 40% 40%', background: '#2B7FAE', pointerEvents: 'none', animation: `drip .9s linear ${(i * 0.3).toFixed(1)}s infinite` }} />
         ))}
-        <div role="grid" style={{ position: 'absolute', left: '50%', top: 96, width: 312, height: 312, marginLeft: -156, display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, gap: 4 }}>
+        <div role="grid" style={{ position: 'absolute', left: '50%', top: 96, width: 312, height: 312, marginLeft: -156, display: 'grid', gridTemplateColumns: `repeat(${n}, 1fr)`, gridTemplateRows: `repeat(${n}, 1fr)`, gap: 4, zIndex: 1, touchAction: 'manipulation' }}>
           {puzzle.tiles.map((tile, i) => {
             const water = wet.has(i);
             const hint = idleHint === i && !water;
@@ -108,25 +108,25 @@ export function PipesGame(p: GameProps) {
                 type="button"
                 onClick={() => onTap(i)}
                 aria-label={water ? t('g5pipes_pipe_with_water') : hint ? t('g5pipes_rotate_this_pipe') : t('g5pipes_pipe')}
-                style={{ position: 'relative', padding: 0, borderRadius: 14, background: hint ? '#E8C95A' : water ? '#BFE3F0' : '#FFFDF8', border: `3px solid ${hint ? '#C8553D' : '#0E2419'}`, boxShadow: '0 4px 0 #0E2419', display: 'flex', alignItems: 'center', justifyContent: 'center', animation: hint ? 'beat .9s ease-in-out infinite' : 'none' }}
+                style={{ position: 'relative', minWidth: 0, minHeight: 0, padding: 0, borderRadius: 14, touchAction: 'manipulation', WebkitTapHighlightColor: 'transparent', background: hint ? '#E8C95A' : water ? '#BFE3F0' : '#FFFDF8', border: `3px solid ${hint ? '#C8553D' : '#0E2419'}`, boxShadow: '0 4px 0 #0E2419', display: 'flex', alignItems: 'center', justifyContent: 'center', animation: hint ? 'beat .9s ease-in-out infinite' : 'none' }}
               >
                 <img
                   src={tile.kind === 'straight' ? IMG.pipe_straight : IMG.pipe_corner}
                   alt=""
                   aria-hidden="true"
                   draggable={false}
-                  style={{ width: '100%', height: '100%', objectFit: 'contain', transform: `rotate(${shown}deg)`, transition: 'transform .18s ease-out', filter: water ? 'none' : 'grayscale(.7) brightness(1.05)' }}
+                  style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', transform: `rotate(${shown}deg)`, transition: 'transform .18s ease-out', filter: water ? 'none' : 'grayscale(.7) brightness(1.05)' }}
                 />
               </button>
             );
           })}
         </div>
         {cleared ? (
-          <div role="status" style={{ position: 'absolute', left: 0, right: 0, top: 420, display: 'flex', justifyContent: 'center' }}>
+          <div role="status" style={{ position: 'absolute', left: 0, right: 0, top: 420, display: 'flex', justifyContent: 'center', zIndex: 2, pointerEvents: 'none' }}>
             <span style={{ padding: '6px 18px', borderRadius: 16, background: '#E8C95A', color: '#1B3B2B', border: '3px solid #0E2419', boxShadow: '0 4px 0 #0E2419', fontWeight: 900, fontSize: 22, animation: 'pop .4s cubic-bezier(.3,1.6,.5,1) both' }}>{t('game_level_clear')}</span>
           </div>
         ) : null}
-        <div style={{ position: 'absolute', left: 0, right: 0, bottom: 10, display: 'flex', justifyContent: 'center' }}>
+        <div style={{ position: 'absolute', left: 0, right: 0, bottom: 10, display: 'flex', justifyContent: 'center', pointerEvents: 'none' }}>
           <img src={IMG.bromeliad} alt={t('g5pipes_bromeliad_leaf_cup')} style={{ width: 170, height: 120, objectFit: 'contain' }} />
         </div>
       </div>

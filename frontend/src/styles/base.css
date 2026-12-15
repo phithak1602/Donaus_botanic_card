@@ -110,6 +110,9 @@ body.staff {
   background: var(--staff-bg);
   font-family: var(--font-staff);
 }
+html:has(body.staff) {
+  scrollbar-gutter: stable;
+}
 a {
   color: #2f7d4a;
   text-decoration: none;

@@ -1151,6 +1151,8 @@
  "legal_version_n": "Version {{version}}",
  "legal_placeholder_note": "This is placeholder text, waiting for the final version from the legal team",
  "legal_summary": "Summary",
+ "profile_how_to_play": "How to play",
+ "tutorial_got_it": "Got it",
  "play_fb_title_gyro": "No motion sensor",
  "play_fb_title_3d": "3D not supported",
  "play_fb_title_staff": "Backup game today",

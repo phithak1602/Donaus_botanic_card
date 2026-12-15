@@ -24,5 +24,7 @@
   "legal_updated_d": ["ปรับปรุง {{date}}", "Updated {{date}}", "更新于{{date}}"],
   "legal_version_n": ["ฉบับ {{version}}", "Version {{version}}", "版本 {{version}}"],
   "legal_placeholder_note": ["ข้อความนี้เป็นตัวอย่าง รอฉบับจริงจากฝ่ายกฎหมาย", "This is placeholder text, waiting for the final version from the legal team", "此为占位文本，等待法务部门提供正式版本"],
-  "legal_summary": ["ใจความสำคัญ", "Summary", "要点"]
+  "legal_summary": ["ใจความสำคัญ", "Summary", "要点"],
+  "profile_how_to_play": ["วิธีเล่น", "How to play", "玩法说明"],
+  "tutorial_got_it": ["เข้าใจแล้ว", "Got it", "明白了"]
 }

@@ -208,6 +208,11 @@ export default function Profile() {
             <span style={{ flex: 1 }}>{t('profile_runs_receipts')}</span>
             <Chevron />
           </Link>
+          <Link to={`${R.Tutorial}?from=me`} data-testid="me-how-to-play" style={{ ...menuRow, borderBottom: '2px solid #ECE6D8' }}>
+            <MenuIcon d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5h.01" />
+            <span style={{ flex: 1 }}>{t('profile_how_to_play')}</span>
+            <Chevron />
+          </Link>
           <button type="button" data-testid="me-switch-player" onClick={() => setSheet('switch')} style={menuButton}>
             <MenuIcon d="M16 3l4 4-4 4M20 7H8M8 21l-4-4 4-4M4 17h12" />
             <span style={{ flex: 1 }}>{t('profile_switch_player')}</span>

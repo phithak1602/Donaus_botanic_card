@@ -161,7 +161,7 @@ export default function Scanner() {
             type="submit"
             aria-label={t('scanner_go')}
             disabled={status === 'checking'}
-            style={{ ...primaryButton, width: 56, height: 56, flexShrink: 0, padding: 0, borderRadius: 18, boxShadow: `0 4px 0 ${forest}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+            style={{ ...primaryButton, width: 56, height: 56, flexShrink: 0, padding: 0, borderRadius: 18, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
           >
             <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={cream} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M5 12h14M13 6l6 6-6 6" />

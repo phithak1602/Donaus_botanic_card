@@ -394,7 +394,7 @@ function PaySuccessPage({ id }: { id: number }) {
                     alignItems: 'center',
                     justifyContent: 'center',
                     fontWeight: 800,
-                    fontSize: 18,
+                    fontSize: 19,
                     whiteSpace: 'nowrap',
                     overflow: 'hidden',
                     animation: `pop .5s cubic-bezier(.3, 1.6, .5, 1) ${(0.3 + i * 0.15).toFixed(2)}s both`,

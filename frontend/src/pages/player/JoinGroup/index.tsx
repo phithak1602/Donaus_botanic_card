@@ -195,11 +195,11 @@ export default function JoinGroup() {
         <div style={goldRim(24)}>
           <div aria-live="polite" style={{ ...goldRimInner(24), background: cream, color: forest, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12, animation: 'rise__JoinGroup .6s cubic-bezier(.3, 1.4, .5, 1) .3s both' }}>
             <span style={{ display: 'flex' }} aria-hidden="true">
-              <span style={{ width: 40, height: 40, borderRadius: '50%', background: buttonGreen, border: `3px solid ${cream}`, color: cream, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 14, flexShrink: 0, boxSizing: 'border-box' }}>
+              <span style={{ width: 40, height: 40, borderRadius: '50%', background: buttonGreen, border: `3px solid ${cream}`, color: cream, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 14, flexShrink: 0 }}>
                 {shortName(group.host_nickname)}
               </span>
               {group.seats_used > 1 ? (
-                <span style={{ width: 40, height: 40, borderRadius: '50%', background: gold, border: `3px solid ${cream}`, marginLeft: -12, color: forest, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 13, flexShrink: 0, boxSizing: 'border-box' }}>
+                <span style={{ width: 40, height: 40, borderRadius: '50%', background: gold, border: `3px solid ${cream}`, marginLeft: -12, color: forest, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 13, flexShrink: 0 }}>
                   +{group.seats_used - 1}
                 </span>
               ) : null}

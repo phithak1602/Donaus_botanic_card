@@ -11,6 +11,7 @@
     "dev:lan": "vite --host --mode lan",
     "prebuild": "node scripts/build-locales.mjs",
     "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "postbuild": "node scripts/check-precache.mjs dist/sw.js",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",

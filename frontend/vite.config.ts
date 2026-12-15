@@ -16,16 +16,17 @@ export default defineConfig(({ mode }) => {
       ...(https ? [basicSsl({ name: 'botanic-card-quest-dev' })] : []),
       react(),
       VitePWA({
-        // the app shows "มีเวอร์ชันใหม่ แตะเพื่อโหลด" and reloads only when the player taps
+        // a new version loads by itself on pages with nothing in progress, elsewhere after a tap on "มีเวอร์ชันใหม่" (app/UpdateBar.tsx)
         registerType: 'prompt',
         injectRegister: null,
-        includeAssets: ['config.js', 'locales/*.json', 'assets/images/*.webp'],
+        includeManifestIcons: false,
         // shared with the API's hand-off copy (shared/src/manifest.ts)
         manifest: { ...WEB_MANIFEST, icons: [...WEB_MANIFEST.icons] },
         workbox: {
           globPatterns: ['**/*.{js,css,html,webp,png,svg,json,woff2}'],
           globIgnores: ['**/noto-sans-sc-*', '**/font-zh-*', '**/lab-*', 'config.js'],
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+          dontCacheBustURLsMatching: /-[A-Za-z0-9_-]{8}\.\w+$/,
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/api\//, /^\/socket\.io\//, /^\/uploads\//, /^\/admin/, /^\/shop/],
           runtimeCaching: [

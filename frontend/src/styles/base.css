@@ -101,7 +101,7 @@ body:not(.staff) *::-webkit-scrollbar {
 /* helmet css shared by the player designs */
 body {
   margin: 0;
-  background: #0e2419;
+  background: #0a472e;
   font-family: var(--font-player);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
@@ -161,7 +161,7 @@ body:not(.staff) .selectable {
   outline: 3px solid #fbd24a;
   outline-offset: 2px;
 }
-:focus-visible:not([tabindex='-1'], .admin-root *, .admin-login *) {
+:focus-visible:not([tabindex='-1'], .admin-root *, .admin-login *, body.staff *) {
   box-shadow: 0 0 0 2px #0a472e !important;
 }
 .sr-only {

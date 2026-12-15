@@ -36,6 +36,7 @@ import { ARRIVE_M, arrivedStation, isDone, mapStations, nearestStation, type Map
 import { useGeo } from './useGeo';
 import { ExplorerAlert } from '../ExplorerAR/ExplorerAlert';
 import { DemoSlot } from '@/demo';
+import MapTour from './MapTour';
 
 const FONT = "Prompt, 'Noto Sans SC', sans-serif";
 const INK = '#1B3B2B';
@@ -162,7 +163,7 @@ export default function MapScreen() {
     <div lang={LANG_TAG[lang]} style={{ width: '100%', maxWidth: 480, margin: '0 auto', minHeight: '100dvh', boxSizing: 'border-box', background: '#F7F2E6', fontFamily: FONT, color: INK, display: 'flex', flexDirection: 'column' }}>
       <div style={{ padding: '16px 16px 8px', display: 'flex', alignItems: 'center', gap: 12 }}>
         <HomeButton />
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <div data-tour="map-progress" style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
           <span style={{ fontWeight: 900, fontSize: 24, lineHeight: 1 }}>
             {done}
             <span style={{ fontSize: 18, color: '#55685C' }}>/{total}</span>
@@ -179,12 +180,13 @@ export default function MapScreen() {
             <span style={{ position: 'absolute', top: 0, bottom: 0, width: '20%', background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.7), transparent)', animation: 'shine 2.4s ease-in-out infinite' }} />
           </span>
         </div>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 48, boxSizing: 'border-box', padding: '0 14px 0 8px', borderRadius: 999, background: '#FFFDF8', border: `3px solid ${INK}`, boxShadow: `0 3px 0 ${INK}`, fontWeight: 900, fontSize: 18, fontVariantNumeric: 'tabular-nums' }}>
+        <span data-tour="map-gp" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, height: 48, boxSizing: 'border-box', padding: '0 14px 0 8px', borderRadius: 999, background: '#FFFDF8', border: `3px solid ${INK}`, boxShadow: `0 3px 0 ${INK}`, fontWeight: 900, fontSize: 18, fontVariantNumeric: 'tabular-nums' }}>
           <GameImage src={IMG.coin} alt="" aria-hidden="true" style={{ width: 28, height: 28, objectFit: 'contain' }} />
           {fmtNum(gp, lang)}
         </span>
         <Link
           to={R.Leaderboard}
+          data-tour="map-rank"
           aria-label={t('common_ranks')}
           style={{ width: 46, height: 46, borderRadius: 14, background: '#E8C95A', border: `3px solid ${INK}`, boxShadow: `0 3px 0 ${INK}`, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', color: INK }}
         >
@@ -195,7 +197,7 @@ export default function MapScreen() {
       </div>
 
       {/* the map takes the height that is left; the artwork zooms so the stations fit above the card */}
-      <div ref={boxRef} style={{ position: 'relative', flex: '1 1 0', minHeight: 360, margin: '0 10px', borderRadius: 26, border: `3px solid ${INK}`, boxShadow: `0 5px 0 ${INK}`, overflow: 'hidden', background: '#C9DDBD' }}>
+      <div ref={boxRef} data-tour="map-area" style={{ position: 'relative', flex: '1 1 0', minHeight: 360, margin: '0 10px', borderRadius: 26, border: `3px solid ${INK}`, boxShadow: `0 5px 0 ${INK}`, overflow: 'hidden', background: '#C9DDBD' }}>
         {/* beside the artwork (wide boxes): the same picture, blurred */}
         <GameImage src={IMG.map_greenhouse} alt="" aria-hidden="true" style={{ position: 'absolute', inset: -24, width: 'calc(100% + 48px)', height: 'calc(100% + 48px)', objectFit: 'cover', filter: 'blur(14px) saturate(0.85) brightness(0.92)' }} />
         <GameImage
@@ -277,6 +279,7 @@ export default function MapScreen() {
       <TabBar active="map" />
       <ExplorerAlert />
       <DemoSlot page="map" float />
+      <MapTour ready={!preload} />
       {preload ? <PreloadPopup onClose={closePreload} frozen={FIXTURE_MODE ? DESIGN_PROGRESS : undefined} /> : null}
     </div>
   );

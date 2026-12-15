@@ -3,7 +3,7 @@
 // Roles (docs/08): admin = everything, staff = no finance and no settings (those menu items are hidden).
 import '@fontsource/sarabun/700.css';
 import '@fontsource/sarabun/800.css';
-import { useEffect, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import type { StaffMe } from '@bcq/shared';
@@ -11,6 +11,7 @@ import { isApiError } from '@/api/client';
 import { useStaffLogout, useStaffMe } from '@/api/walk';
 import { C, RADIUS, ROLE_TH, SANS, T, W, errorText } from './ui';
 import { Button } from './kit';
+import AdminTour from './AdminTour';
 
 export type AdminSection = 'dashboard' | 'cards' | 'stations' | 'shops' | 'finance' | 'review' | 'settings';
 
@@ -58,7 +59,17 @@ const item: CSSProperties = {
 };
 const itemOn: CSSProperties = { ...item, background: C.menuOnBg, color: C.menuOnText, borderColor: C.menuOnLine };
 
-function Menu({ me, active, reviewCount }: { me: StaffMe; active: AdminSection; reviewCount?: number }) {
+function Menu({
+  me,
+  active,
+  reviewCount,
+  onTour,
+}: {
+  me: StaffMe;
+  active: AdminSection;
+  reviewCount?: number;
+  onTour: () => void;
+}) {
   const nav = useNavigate();
   const logout = useStaffLogout();
   return (
@@ -67,11 +78,21 @@ function Menu({ me, active, reviewCount }: { me: StaffMe; active: AdminSection; 
         <div style={{ fontWeight: W.black, fontSize: T.lg, lineHeight: 1.6, color: C.white }}>Botanic Card Quest</div>
         <div style={{ fontSize: T.sm, lineHeight: 1.6 }}>หลังบ้านพนักงาน</div>
       </div>
-      <div style={{ flex: '1 1 auto', overflowY: 'auto', padding: '16px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <div
+        style={{
+          flex: '1 1 auto',
+          overflowY: 'auto',
+          padding: '16px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 4,
+        }}
+      >
         {MENU.filter((m) => !m.adminOnly || me.role === 'admin').map((m) => (
           <Link
             key={m.key}
             to={m.to}
+            data-tour={`menu-${m.key}`}
             className={m.key === active ? undefined : 'admin-menu-item'}
             aria-current={m.key === active ? 'page' : undefined}
             style={m.key === active ? itemOn : item}
@@ -98,16 +119,20 @@ function Menu({ me, active, reviewCount }: { me: StaffMe; active: AdminSection; 
           </Link>
         ))}
       </div>
-      <div style={{ padding: '16px 24px 24px', borderTop: `1px solid ${C.menuLine}`, display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div style={{ lineHeight: 1.6, minWidth: 0 }}>
-          <div style={{ color: C.white, fontSize: T.md, overflowWrap: 'anywhere' }}>{me.display_name}</div>
-          <div style={{ fontSize: T.sm }}>{ROLE_TH[me.role] ?? me.role}</div>
-        </div>
+      <div
+        style={{
+          padding: '16px 24px 24px',
+          borderTop: `1px solid ${C.menuLine}`,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+        }}
+      >
         <button
           type="button"
+          data-tour="admin-tour"
           className="admin-logout"
-          disabled={logout.isPending}
-          onClick={() => logout.mutate(undefined, { onSuccess: () => nav('/admin/login', { replace: true }) })}
+          onClick={onTour}
           style={{
             height: 44,
             borderRadius: RADIUS.sm,
@@ -117,14 +142,43 @@ function Menu({ me, active, reviewCount }: { me: StaffMe; active: AdminSection; 
             fontWeight: W.strong,
             fontSize: T.md,
             lineHeight: 1.6,
-            cursor: logout.isPending ? 'not-allowed' : 'pointer',
-            opacity: logout.isPending ? 0.5 : 1,
+            cursor: 'pointer',
             transition: 'background-color 150ms',
           }}
         >
-          ออกจากระบบ
+          แนะนำการใช้งาน
         </button>
-        <div role={logout.error ? 'alert' : undefined} style={{ minHeight: logout.error ? undefined : 0, color: C.menuError, fontSize: T.sm, lineHeight: 1.6 }}>
+        <div data-tour="admin-account" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ lineHeight: 1.6, minWidth: 0 }}>
+            <div style={{ color: C.white, fontSize: T.md, overflowWrap: 'anywhere' }}>{me.display_name}</div>
+            <div style={{ fontSize: T.sm }}>{ROLE_TH[me.role] ?? me.role}</div>
+          </div>
+          <button
+            type="button"
+            className="admin-logout"
+            disabled={logout.isPending}
+            onClick={() => logout.mutate(undefined, { onSuccess: () => nav('/admin/login', { replace: true }) })}
+            style={{
+              height: 44,
+              borderRadius: RADIUS.sm,
+              border: `1px solid ${C.menuBtnLine}`,
+              background: 'transparent',
+              color: C.menuBtnText,
+              fontWeight: W.strong,
+              fontSize: T.md,
+              lineHeight: 1.6,
+              cursor: logout.isPending ? 'not-allowed' : 'pointer',
+              opacity: logout.isPending ? 0.5 : 1,
+              transition: 'background-color 150ms',
+            }}
+          >
+            ออกจากระบบ
+          </button>
+        </div>
+        <div
+          role={logout.error ? 'alert' : undefined}
+          style={{ minHeight: logout.error ? undefined : 0, color: C.menuError, fontSize: T.sm, lineHeight: 1.6 }}
+        >
           {logout.error ? errorText(logout.error) : null}
         </div>
       </div>
@@ -203,6 +257,7 @@ export function AdminShell({
   title: string;
   children: ReactNode;
 }) {
+  const [tour, setTour] = useState(false);
   useEffect(() => {
     const prev = document.title;
     document.title = `${title} Botanic Card Quest`;
@@ -213,9 +268,13 @@ export function AdminShell({
   return (
     <RequireStaff role={role}>
       {(me) => (
-        <div className="admin-root" style={{ background: C.bg, fontFamily: SANS, fontWeight: W.strong, color: C.label }}>
-          <Menu me={me} active={active} reviewCount={reviewCount} />
+        <div
+          className="admin-root"
+          style={{ background: C.bg, fontFamily: SANS, fontWeight: W.strong, color: C.label }}
+        >
+          <Menu me={me} active={active} reviewCount={reviewCount} onTour={() => setTour(true)} />
           <main className="admin-main">{children}</main>
+          <AdminTour staffId={me.id} open={tour} onOpenChange={setTour} />
         </div>
       )}
     </RequireStaff>

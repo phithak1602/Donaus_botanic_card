@@ -20,6 +20,7 @@ import { QrScanner } from '@/components/QrScanner';
 import { CODE_LEN, clean, codeFromQr } from './code';
 import { DemoSlot } from '@/demo';
 import { PAGE_TITLE } from '@/components/PageHeader';
+import { buttonGreen, cream, creamA, errorTone, forest, forestGround, gold, goldA, goldPill, goldRim, goldRimInner, inputField, mutedOnCream, primaryButton } from '@/theme/themeA';
 
 const STARS: Record<Mode, string> = { easy: '★☆☆', medium: '★★☆', hard: '★★★' };
 const MODE_KEY: Record<Mode, string> = { easy: 'common_easy', medium: 'common_medium', hard: 'common_hard' };
@@ -48,6 +49,7 @@ export default function JoinGroup() {
   const [code, setCode] = useState(() => clean(params.get('code') ?? ''));
   const [group, setGroup] = useState<(GroupByCode & { code: string }) | null>(null);
   const [busy, setBusy] = useState(false);
+  const [codeFocus, setCodeFocus] = useState(false);
   const [err, setErr] = useState<'run_active' | 'other' | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const lookedUp = useRef('');
@@ -126,9 +128,9 @@ export default function JoinGroup() {
   const lang = currentLang();
 
   return (
-    <div lang={LANG_TAG[lang]} style={{ width: '100%', maxWidth: 480, margin: '0 auto', minHeight: '100dvh', boxSizing: 'border-box', background: '#F7F2E6', fontFamily: "Prompt, 'Noto Sans SC', sans-serif", color: '#1B3B2B', display: 'flex', flexDirection: 'column', padding: '16px 16px 26px', gap: 16 }}>
+    <div lang={LANG_TAG[lang]} style={{ width: '100%', maxWidth: 480, margin: '0 auto', minHeight: '100dvh', boxSizing: 'border-box', ...forestGround, fontFamily: "Prompt, 'Noto Sans SC', sans-serif", color: cream, display: 'flex', flexDirection: 'column', padding: '16px 16px 26px', gap: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 48 }}>
-        <Link to={R.Main} aria-label={t('common_back_2')} style={{ width: 48, height: 48, flexShrink: 0, borderRadius: 16, background: '#FFFDF8', border: '3px solid #1B3B2B', boxSizing: 'border-box', boxShadow: '0 4px 0 #1B3B2B', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1B3B2B' }}>
+        <Link to={R.Main} aria-label={t('common_back_2')} style={{ ...goldPill, width: 48, height: 48, flexShrink: 0, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', color: forest }}>
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
             <path d="M15 5l-7 7 7 7" />
           </svg>
@@ -136,7 +138,8 @@ export default function JoinGroup() {
         <h1 style={PAGE_TITLE}>{t('common_join_team')}</h1>
       </div>
 
-      <div style={{ position: 'relative', height: 300, borderRadius: 26, overflow: 'hidden', border: '3px solid #1B3B2B', boxShadow: '0 6px 0 #1B3B2B', background: '#1B3B2B', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={goldRim(26)}>
+      <div style={{ ...goldRimInner(26), position: 'relative', height: 292, background: forest, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <img src={IMG.bg_rainforest} alt="" aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.55 }} />
         {/* camera behind the frame; without a camera the picture stays and the code field below is the way in */}
         <QrScanner
@@ -150,21 +153,22 @@ export default function JoinGroup() {
           }}
         />
         <div style={{ position: 'relative', width: 196, height: 196, animation: 'corner 1.6s ease-in-out infinite' }}>
-          <span aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, width: 44, height: 44, borderLeft: '7px solid #E8C95A', borderTop: '7px solid #E8C95A', borderRadius: '14px 0 0 0' }} />
-          <span aria-hidden="true" style={{ position: 'absolute', right: 0, top: 0, width: 44, height: 44, borderRight: '7px solid #E8C95A', borderTop: '7px solid #E8C95A', borderRadius: '0 14px 0 0' }} />
-          <span aria-hidden="true" style={{ position: 'absolute', left: 0, bottom: 0, width: 44, height: 44, borderLeft: '7px solid #E8C95A', borderBottom: '7px solid #E8C95A', borderRadius: '0 0 0 14px' }} />
-          <span aria-hidden="true" style={{ position: 'absolute', right: 0, bottom: 0, width: 44, height: 44, borderRight: '7px solid #E8C95A', borderBottom: '7px solid #E8C95A', borderRadius: '0 0 14px 0' }} />
-          <span aria-hidden="true" style={{ position: 'absolute', left: '10%', right: '10%', height: 4, borderRadius: 4, background: '#E8C95A', boxShadow: '0 0 14px 4px rgba(232, 201, 90, 0.7)', animation: 'scan 2.2s ease-in-out infinite' }} />
+          <span aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, width: 44, height: 44, borderLeft: `7px solid ${gold}`, borderTop: `7px solid ${gold}`, borderRadius: '14px 0 0 0' }} />
+          <span aria-hidden="true" style={{ position: 'absolute', right: 0, top: 0, width: 44, height: 44, borderRight: `7px solid ${gold}`, borderTop: `7px solid ${gold}`, borderRadius: '0 14px 0 0' }} />
+          <span aria-hidden="true" style={{ position: 'absolute', left: 0, bottom: 0, width: 44, height: 44, borderLeft: `7px solid ${gold}`, borderBottom: `7px solid ${gold}`, borderRadius: '0 0 0 14px' }} />
+          <span aria-hidden="true" style={{ position: 'absolute', right: 0, bottom: 0, width: 44, height: 44, borderRight: `7px solid ${gold}`, borderBottom: `7px solid ${gold}`, borderRadius: '0 0 14px 0' }} />
+          <span aria-hidden="true" style={{ position: 'absolute', left: '10%', right: '10%', height: 4, borderRadius: 4, background: gold, boxShadow: `0 0 14px 4px ${goldA(0.7)}`, animation: 'scan 2.2s ease-in-out infinite' }} />
         </div>
-        <span style={{ position: 'absolute', bottom: 14, left: '50%', transform: 'translateX(-50%)', whiteSpace: 'nowrap', background: '#1B3B2B', borderRadius: 999, padding: '6px 16px', fontWeight: 800, fontSize: 18, color: '#F7F2E6' }}>
+        <span style={{ position: 'absolute', bottom: 8, left: '50%', transform: 'translateX(-50%)', whiteSpace: 'nowrap', ...goldPill, borderRadius: 999, padding: '4px 16px', fontWeight: 800, fontSize: 18, color: forest }}>
           {t('joingroup_scan_invite_qr')}
         </span>
       </div>
+      </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 17, lineHeight: '27px', color: '#55685C' }}>
-        <span style={{ flex: 1, height: 3, borderRadius: 2, background: '#D9D0BE' }} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 700, fontSize: 17, lineHeight: '27px', color: cream }}>
+        <span style={{ flex: 1, height: 3, borderRadius: 2, background: creamA(0.35) }} />
         {t('joingroup_or_enter_code')}
-        <span style={{ flex: 1, height: 3, borderRadius: 2, background: '#D9D0BE' }} />
+        <span style={{ flex: 1, height: 3, borderRadius: 2, background: creamA(0.35) }} />
       </div>
       <label htmlFor="code" style={{ position: 'absolute', left: -9999 }}>
         {t('joingroup_team_code')}
@@ -181,31 +185,35 @@ export default function JoinGroup() {
         autoCorrect="off"
         spellCheck={false}
         enterKeyHint="go"
+        onFocus={() => setCodeFocus(true)}
+        onBlur={() => setCodeFocus(false)}
         aria-busy={busy}
-        style={{ height: 66, borderRadius: 20, border: '3px solid #1B3B2B', background: '#FFFDF8', boxShadow: '0 5px 0 #1B3B2B', textAlign: 'center', fontWeight: 900, fontSize: 32, letterSpacing: 10, color: '#1B3B2B', fontFamily: 'Prompt, sans-serif', padding: '1px 2px', minWidth: 0 }}
+        style={{ ...inputField, height: 66, borderRadius: 20, textAlign: 'center', fontWeight: 800, fontSize: 32, letterSpacing: 10, fontFamily: 'Prompt, sans-serif', padding: '1px 2px', minWidth: 0, ...(codeFocus ? { outline: `3px solid ${gold}`, outlineOffset: 0 } : null) }}
       />
 
       {group ? (
-        <div aria-live="polite" style={{ background: '#FFFFFF', border: '3px solid #1B3B2B', borderRadius: 24, padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 12, boxShadow: '0 6px 0 #1B3B2B', animation: 'rise__JoinGroup .6s cubic-bezier(.3, 1.4, .5, 1) .3s both' }}>
-          <span style={{ display: 'flex' }} aria-hidden="true">
-            <span style={{ width: 40, height: 40, borderRadius: '50%', background: '#2F7D4A', border: '3px solid #FFFFFF', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 14, flexShrink: 0 }}>
-              {shortName(group.host_nickname)}
-            </span>
-            {group.seats_used > 1 ? (
-              <span style={{ width: 40, height: 40, borderRadius: '50%', background: '#2B7FAE', border: '3px solid #FFFFFF', marginLeft: -12, color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: 13, flexShrink: 0 }}>
-                +{group.seats_used - 1}
+        <div style={goldRim(24)}>
+          <div aria-live="polite" style={{ ...goldRimInner(24), background: cream, color: forest, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12, animation: 'rise__JoinGroup .6s cubic-bezier(.3, 1.4, .5, 1) .3s both' }}>
+            <span style={{ display: 'flex' }} aria-hidden="true">
+              <span style={{ width: 40, height: 40, borderRadius: '50%', background: buttonGreen, border: `3px solid ${cream}`, color: cream, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 14, flexShrink: 0, boxSizing: 'border-box' }}>
+                {shortName(group.host_nickname)}
               </span>
-            ) : null}
-          </span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontWeight: 900, fontSize: 22, lineHeight: '34px', overflowWrap: 'anywhere' }}>{group.name}</div>
-            <div style={{ fontWeight: 700, fontSize: 16, lineHeight: '26px', color: '#55685C' }}>
-              {t('joingroup_mode_seats_n', { stars: STARS[group.mode], mode: t(MODE_KEY[group.mode]), used: group.seats_used, seats: group.seats })}
+              {group.seats_used > 1 ? (
+                <span style={{ width: 40, height: 40, borderRadius: '50%', background: gold, border: `3px solid ${cream}`, marginLeft: -12, color: forest, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 13, flexShrink: 0, boxSizing: 'border-box' }}>
+                  +{group.seats_used - 1}
+                </span>
+              ) : null}
+            </span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontWeight: 800, fontSize: 22, lineHeight: '34px', overflowWrap: 'anywhere' }}>{group.name}</div>
+              <div style={{ fontWeight: 700, fontSize: 16, lineHeight: '26px', color: mutedOnCream }}>
+                {t('joingroup_mode_seats_n', { stars: STARS[group.mode], mode: t(MODE_KEY[group.mode]), used: group.seats_used, seats: group.seats })}
+              </div>
             </div>
+            <span style={{ background: gold, color: forest, borderRadius: 999, padding: '4px 14px', fontWeight: 800, fontSize: 17, animation: 'wiggle__JoinGroup 1.4s ease-in-out infinite', whiteSpace: 'nowrap' }}>
+              {t('joingroup_free')}
+            </span>
           </div>
-          <span style={{ background: '#E8C95A', border: '2px solid #1B3B2B', borderRadius: 999, padding: '4px 14px', fontWeight: 900, fontSize: 17, animation: 'wiggle__JoinGroup 1.4s ease-in-out infinite', whiteSpace: 'nowrap' }}>
-            {t('joingroup_free')}
-          </span>
         </div>
       ) : null}
 
@@ -214,13 +222,13 @@ export default function JoinGroup() {
         onClick={() => (err === 'run_active' ? nav(R.MapScreen) : void onJoin())}
         disabled={busy}
         aria-busy={busy}
-        style={{ boxSizing: 'content-box', padding: 0, fontFamily: "Prompt, 'Noto Sans SC', sans-serif", position: 'relative', overflow: 'hidden', marginTop: 'auto', display: 'flex', justifyContent: 'center', alignItems: 'center', height: 68, borderRadius: 22, background: '#2F7D4A', border: '3px solid #1B3B2B', boxShadow: '0 7px 0 #1B3B2B', color: '#FFFFFF', fontWeight: 900, fontSize: 26, textShadow: '0 2px 0 #1B5A33', animation: 'pulse 1.6s ease-in-out infinite', opacity: busy ? 0.8 : 1 }}
+        style={{ ...primaryButton, padding: 0, fontFamily: "Prompt, 'Noto Sans SC', sans-serif", position: 'relative', overflow: 'hidden', marginTop: 'auto', display: 'flex', justifyContent: 'center', alignItems: 'center', height: 68, borderRadius: 22, fontSize: 26, animation: 'pulse 1.6s ease-in-out infinite', opacity: busy ? 0.8 : 1 }}
       >
         <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, width: '40%', background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent)', animation: 'shine 2.6s ease-in-out infinite' }} />
         {err === 'run_active' ? t('common_back_to_map') : t('joingroup_join')}
       </button>
       {/* the design's 38 px slot under the button (its prototype link) holds the error line */}
-      <p role="alert" style={{ alignSelf: 'center', minHeight: 38, margin: 0, display: 'flex', alignItems: 'center', textAlign: 'center', fontWeight: 800, fontSize: 16, color: '#C8553D' }}>
+      <p role="alert" style={{ alignSelf: 'center', minHeight: 38, margin: 0, display: 'flex', alignItems: 'center', textAlign: 'center', fontWeight: 800, fontSize: 16, color: errorTone }}>
         {err === 'run_active' ? t('joingroup_err_run_active') : err ? t('statusscreen_something_went_wrong') : null}
       </p>
       <DemoSlot page="join" style={{ position: 'relative' }} />

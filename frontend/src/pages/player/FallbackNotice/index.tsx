@@ -20,8 +20,9 @@ import { contentFor } from '../Station/stationContent';
 import { routeForError } from '../Station/errors';
 import { fallbackKind, type FallbackKind, type FallbackState } from '../GamePlay/state';
 import { DemoSlot } from '@/demo';
+import { cream, errorTone, forest, forestGround, gold, goldA, goldDeep, goldPill, goldRim, goldRimInner, listRow, primaryButton, saleRed, secondaryButton } from '@/theme/themeA';
 
-const DARK = '#0E2419';
+const DARK = forest;
 const ff = "Prompt, 'Noto Sans SC', sans-serif";
 
 const TITLE: Record<FallbackKind, string> = {
@@ -32,7 +33,7 @@ const TITLE: Record<FallbackKind, string> = {
   other: 'play_fb_title_generic',
 };
 
-const pill: React.CSSProperties = { display: 'inline-flex', alignItems: 'center', height: 38, padding: '0 14px', borderRadius: 999, border: `3px solid ${DARK}`, fontWeight: 900 };
+const pill: React.CSSProperties = { ...goldPill, display: 'inline-flex', alignItems: 'center', height: 42, padding: '0 14px', borderRadius: 999, color: forest, fontWeight: 800 };
 
 export default function FallbackNotice() {
   const { id } = useParams();
@@ -74,41 +75,43 @@ function Notice({ b }: { b: StationBrief }) {
   }
 
   return (
-    <div lang={LANG_TAG[lang]} style={{ width: '100%', maxWidth: 480, margin: '0 auto', minHeight: '100dvh', boxSizing: 'border-box', background: '#1B3B2B', fontFamily: ff, color: '#F7F2E6', display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden', padding: '16px 16px 26px', gap: 0 }}>
-      <span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: 300, width: 760, height: 760, margin: '-380px 0 0 -380px', borderRadius: '50%', background: 'repeating-conic-gradient(rgba(232, 201, 90, 0.25) 0 8deg, rgba(232, 201, 90, 0) 8deg 20deg)', WebkitMaskImage: 'radial-gradient(circle, #000 10%, transparent 58%)', maskImage: 'radial-gradient(circle, #000 10%, transparent 58%)', animation: 'spin 22s linear infinite' }} />
+    <div lang={LANG_TAG[lang]} style={{ width: '100%', maxWidth: 480, margin: '0 auto', minHeight: '100dvh', boxSizing: 'border-box', ...forestGround, fontFamily: ff, color: cream, display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden', padding: '16px 16px 26px', gap: 0 }}>
+      <span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: 300, width: 760, height: 760, margin: '-380px 0 0 -380px', borderRadius: '50%', background: `repeating-conic-gradient(${goldA(0.25)} 0 8deg, ${goldA(0)} 8deg 20deg)`, WebkitMaskImage: 'radial-gradient(circle, #000 10%, transparent 58%)', maskImage: 'radial-gradient(circle, #000 10%, transparent 58%)', animation: 'spin 22s linear infinite' }} />
       <div style={{ position: 'relative', flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18 }}>
-        <div style={{ position: 'relative', width: 170, height: 170, borderRadius: '50%', background: '#FFFDF8', border: `5px solid ${DARK}`, boxShadow: `0 8px 0 ${DARK}`, display: 'flex', alignItems: 'center', justifyContent: 'center', animation: 'pop .5s cubic-bezier(.3,1.6,.5,1) both' }}>
-          <GameImage src={kind === 'staff' || kind === 'other' ? IMG.magnifier : IMG.camera} alt="" aria-hidden="true" style={{ width: 120, height: 110, objectFit: 'contain' }} />
-          {kind === 'staff' || kind === 'other' ? null : (
-            <span aria-hidden="true" style={{ position: 'absolute', width: 150, height: 10, borderRadius: 5, background: '#C8553D', border: `3px solid ${DARK}`, transform: 'rotate(-40deg)' }} />
-          )}
+        <div style={{ ...goldRim(85), position: 'relative', width: 170, height: 170, animation: 'pop .5s cubic-bezier(.3,1.6,.5,1) both' }}>
+          <div style={{ ...goldRimInner(81), position: 'relative', width: '100%', height: '100%', background: cream, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <GameImage src={kind === 'staff' || kind === 'other' ? IMG.magnifier : IMG.camera} alt="" aria-hidden="true" style={{ width: 110, height: 100, objectFit: 'contain' }} />
+            {kind === 'staff' || kind === 'other' ? null : (
+              <span aria-hidden="true" style={{ position: 'absolute', width: 140, height: 10, borderRadius: 5, background: saleRed, border: `3px solid ${cream}`, boxSizing: 'content-box', transform: 'rotate(-40deg)' }} />
+            )}
+          </div>
         </div>
-        <h1 style={{ margin: 0, fontWeight: 900, fontSize: 38, lineHeight: 1.1, textAlign: 'center', color: '#FFFDF8', textShadow: `0 3px 0 ${DARK}, 3px 0 0 ${DARK}, -3px 0 0 ${DARK}, 0 -3px 0 ${DARK}, 0 6px 0 #000`, animation: 'pop .6s cubic-bezier(.3,1.6,.5,1) both' }}>
+        <h1 style={{ margin: 0, fontWeight: 800, fontSize: 38, lineHeight: 1.2, textAlign: 'center', color: cream, textShadow: `0 3px 0 ${DARK}`, animation: 'pop .6s cubic-bezier(.3,1.6,.5,1) both' }}>
           {t(TITLE[kind])}
         </h1>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, animation: 'rise .5s ease-out .3s both' }}>
-          <span style={{ ...pill, background: '#3A5446', color: '#CFE0D2', fontSize: 18 }}>{t(isAr ? 'fallbacknotice_ar_game' : 'play_fb_main_game')}</span>
+          <span style={{ ...pill, fontSize: 18 }}>{t(isAr ? 'fallbacknotice_ar_game' : 'play_fb_main_game')}</span>
           <svg width="40" height="24" viewBox="0 0 40 24" aria-hidden="true" style={{ animation: 'bob 1s ease-in-out infinite' }}>
-            <path d="M2 12h32M24 3l10 9-10 9" stroke="#E8C95A" strokeWidth="5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M2 12h32M24 3l10 9-10 9" stroke={gold} strokeWidth="5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
-          <span style={{ ...pill, background: '#E8C95A', color: '#1B3B2B', fontSize: 18 }}>{t('fallbacknotice_backup_game')}</span>
+          <span style={{ ...pill, background: gold, border: `3px solid ${cream}`, boxShadow: `0 3px 0 ${goldDeep}`, fontSize: 18 }}>{t('fallbacknotice_backup_game')}</span>
         </div>
         <div style={{ display: 'flex', gap: 8, animation: 'rise .5s ease-out .5s both' }}>
-          <span style={{ ...pill, background: '#BFE3B4', color: '#1B3B2B', fontSize: 16 }}>{t('fallbacknotice_same_card')}</span>
-          <span style={{ ...pill, background: '#BFE3B4', color: '#1B3B2B', fontSize: 16 }}>{t('fallbacknotice_same_atk')}</span>
+          <span style={{ ...pill, fontSize: 16 }}>{t('fallbacknotice_same_card')}</span>
+          <span style={{ ...pill, fontSize: 16 }}>{t('fallbacknotice_same_atk')}</span>
         </div>
       </div>
       <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8 }}>
           <GameImage src={IMG.mascot_bua} alt="" style={{ height: 96, objectFit: 'contain', flexShrink: 0, animation: 'bob 2.4s ease-in-out infinite' }} />
-          <div style={{ position: 'relative', flex: 1, background: '#FFFDF8', color: '#1B3B2B', border: `3px solid ${DARK}`, borderRadius: 22, padding: '12px 14px', fontWeight: 800, fontSize: 20, lineHeight: 1.3, boxShadow: `0 5px 0 ${DARK}`, marginBottom: 18 }}>
+          <div style={{ ...listRow, position: 'relative', flex: 1, borderRadius: 22, padding: '12px 14px', fontWeight: 800, fontSize: 20, lineHeight: 1.3, marginBottom: 18 }}>
             {t('fallbacknotice_no_worries_play_this_instead')}
           </div>
         </div>
         <button
           type="button"
           onClick={play}
-          style={{ boxSizing: 'content-box', padding: 0, position: 'relative', overflow: 'hidden', marginTop: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', height: 68, borderRadius: 22, background: '#2F7D4A', border: `3px solid ${DARK}`, boxShadow: `0 7px 0 ${DARK}`, color: '#FFFFFF', fontFamily: ff, fontWeight: 900, fontSize: 26, textShadow: '0 2px 0 #1B5A33', animation: 'pulse 1.6s ease-in-out infinite' }}
+          style={{ ...primaryButton, padding: 0, position: 'relative', overflow: 'hidden', marginTop: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', height: 68, borderRadius: 22, fontFamily: ff, fontSize: 26, animation: 'pulse 1.6s ease-in-out infinite' }}
         >
           <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, width: '40%', background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent)', animation: 'shine 2.6s ease-in-out infinite' }} />
           {t('fallbacknotice_play_now')}
@@ -118,7 +121,7 @@ function Notice({ b }: { b: StationBrief }) {
             type="button"
             onClick={() => void retry()}
             aria-busy={busy}
-            style={{ boxSizing: 'content-box', padding: 0, marginTop: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', height: 54, borderRadius: 20, background: '#FFFDF8', border: `3px solid ${DARK}`, boxShadow: `0 6px 0 ${DARK}`, color: '#1B3B2B', fontFamily: ff, fontWeight: 900, fontSize: 18, opacity: busy ? 0.7 : 1 }}
+            style={{ ...secondaryButton, padding: 0, marginTop: 0, display: 'flex', justifyContent: 'center', alignItems: 'center', fontFamily: ff, fontSize: 18, opacity: busy ? 0.7 : 1 }}
           >
             {t('fallbacknotice_try_camera_again')}
           </button>
@@ -127,7 +130,7 @@ function Notice({ b }: { b: StationBrief }) {
       {/* slot of the design's prototype box (not built, docs/11 A): keeps the layout, shows the retry error */}
       <div data-visual-mask style={{ boxSizing: 'border-box', minHeight: SLOT_H, marginTop: 0, padding: '10px 4px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         {failed ? (
-          <p role="alert" style={{ margin: 0, textAlign: 'center', fontWeight: 800, fontSize: 16, lineHeight: 1.35, color: '#F6C9BE' }}>
+          <p role="alert" style={{ margin: 0, textAlign: 'center', fontWeight: 800, fontSize: 16, lineHeight: 1.35, color: errorTone }}>
             {t('play_fb_still_no_camera')}
           </p>
         ) : (

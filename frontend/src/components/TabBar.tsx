@@ -1,6 +1,7 @@
 // <TabBar active="map|cards|duel|rewards|me"> from design/screens/TabBar.dc.html
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { cream, forest, gold, goldDeep } from '@/theme/themeA';
 
 export type TabId = 'map' | 'cards' | 'duel' | 'rewards' | 'me';
 
@@ -22,7 +23,7 @@ export function TabBar({ active = 'map', style }: { active?: TabId; style?: Reac
     <nav
       data-sfx="nav"
       aria-label={t('tabbar_main_menu')}
-      style={{ width: '100%', minHeight: 84, paddingBottom: 'env(safe-area-inset-bottom)', boxSizing: 'border-box', background: '#1B3B2B', borderRadius: '26px 26px 0 0', borderTop: '3px solid #0E2419', display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', padding: '6px 6px 12px', fontFamily: "Prompt, 'Noto Sans SC', sans-serif", ...TAB_BAR_STICKY, ...style }}
+      style={{ width: 'calc(100% - 20px)', height: 76, margin: '0 10px calc(12px + env(safe-area-inset-bottom))', boxSizing: 'border-box', background: forest, borderRadius: 24, border: `3px solid ${gold}`, boxShadow: '0 -4px 18px rgba(0,0,0,0.3)', display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', alignItems: 'center', fontFamily: "Prompt, 'Noto Sans SC', sans-serif", ...TAB_BAR_STICKY, ...style }}
     >
       {DEFS.map((d) => {
         const on = d.id === active;
@@ -32,16 +33,16 @@ export function TabBar({ active = 'map', style }: { active?: TabId; style?: Reac
             to={d.href}
             data-tour={`tab-${d.id}`}
             aria-current={on ? 'page' : undefined}
-            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 2, textDecoration: 'none', color: on ? '#E8C95A' : '#CFE0D2', fontSize: 13, fontWeight: on ? 900 : 600 }}
+            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0, height: '100%', minHeight: 48, justifyContent: 'flex-end', paddingBottom: 6, boxSizing: 'border-box', textDecoration: 'none', color: cream, fontSize: 14, fontWeight: 700 }}
           >
             <span
-              style={{ width: on ? 54 : 36, height: on ? 54 : 36, marginTop: on ? -26 : 0, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: on ? '#E8C95A' : 'transparent', border: on ? '3px solid #0E2419' : 'none', boxShadow: on ? '0 4px 0 #0E2419' : 'none', boxSizing: 'border-box' }}
+              style={{ width: 46, height: 46, transform: on ? 'translateY(-14px)' : 'none', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', background: on ? gold : 'transparent', border: on ? `3px solid ${cream}` : '3px solid transparent', boxShadow: on ? `0 3px 0 ${goldDeep}` : 'none', boxSizing: 'border-box' }}
             >
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={on ? '#1B3B2B' : '#CFE0D2'} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={on ? forest : cream} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d={d.icon} />
               </svg>
             </span>
-            {t(d.label)}
+            <span style={{ color: on ? gold : cream }}>{t(d.label)}</span>
           </Link>
         );
       })}

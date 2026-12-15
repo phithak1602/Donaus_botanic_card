@@ -107,6 +107,7 @@
 
 - [ ] DNS: A record `staff-botanic` และ `www.staff-botanic` ชี้ไป `163.44.196.172` (IP เดียวกับ `botanic`) ตรวจด้วย `dig +short staff-botanic.donaus-dev.net` ต้องได้ IP ของ server
 - [ ] ใบรับรอง HTTPS: `sudo certbot certonly --nginx -d staff-botanic.donaus-dev.net -d www.staff-botanic.donaus-dev.net` ไฟล์จะอยู่ที่ `/etc/letsencrypt/live/staff-botanic.donaus-dev.net/` ตามที่ config อ้าง
+- [ ] port ของ API และที่เก็บไฟล์อัปโหลดใน `deploy/nginx-staff.conf` ต้องตรงกับ server (ตอนตั้งครั้งแรก 15 ธ.ค. 2569: `PORT=9132` ใน `backend/.env` และ `/var/www/botanic-card-quest/uploads/`) ตรวจด้วย `grep -E '^(PORT|HOST)=' /var/www/botanic-card-quest/backend/.env`
 - [ ] คัดลอก `deploy/nginx-staff.conf` ไปที่ `/etc/nginx/sites-available/botanic-staff` แล้ว `sudo ln -s /etc/nginx/sites-available/botanic-staff /etc/nginx/sites-enabled/` ถ้า nginx เป็นรุ่น 1.25.1 ขึ้นไป ให้แก้บรรทัด `listen` ตามหมายเหตุในไฟล์
 - [ ] `sudo nginx -t` ผ่านแล้วจึง `sudo systemctl reload nginx`
 - [ ] ตรวจโดเมนใหม่:

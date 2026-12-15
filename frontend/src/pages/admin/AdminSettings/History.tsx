@@ -1,10 +1,9 @@
 // Change history of the settings (GET /admin/settings/history): who changed which value, before → after.
 import { useState } from 'react';
 import { useSettingsHistory } from '@/api/adminFinance';
-import { ErrorLine } from '../_shared/AdminShell';
-import { C, btnOutline, thaiDate } from '../_shared/ui';
+import { C, NUM, T, thaiDate } from '../_shared/ui';
+import { Button, Card, EmptyState, LoadError, SkeletonRows, TableWrap, Th, tdStyle } from '../_shared/kit';
 import { bkkDate, bkkTime, fmt } from '../AdminFinance/format';
-import { Section, bodyRow, th, theadRow } from './fields';
 
 export const KEY_TH: Record<string, string> = {
   prices: 'ราคาต่อคน',
@@ -35,7 +34,7 @@ function flat(v: unknown, path = '', out = new Map<string, string>()): Map<strin
   return out;
 }
 
-/** "solo_adult 100 → 120 · team 90 → 100" (at most 4 changes, then "+N") */
+/** "solo_adult 100 → 120, team 90 → 100" (at most 4 changes, then "+N") */
 export function changeText(oldV: unknown, newV: unknown): string {
   const a = flat(oldV);
   const b = flat(newV);
@@ -50,52 +49,50 @@ export function SettingsHistory() {
   const q = useSettingsHistory(page);
   const pages = q.data ? Math.max(1, Math.ceil(q.data.total / q.data.per_page)) : 1;
   return (
-    <Section title="ประวัติการเปลี่ยนค่า" labelId="set-history">
-      {q.isError ? <ErrorLine error={q.error} /> : null}
-      <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', minWidth: 760, borderCollapse: 'collapse', fontSize: 14 }}>
+    <Card title="ประวัติการเปลี่ยนค่า">
+      {q.isError ? (
+        <LoadError error={q.error} onRetry={() => void q.refetch()} retrying={q.isFetching} />
+      ) : !q.data ? (
+        <SkeletonRows rows={6} />
+      ) : q.data.rows.length === 0 ? (
+        <EmptyState title="ยังไม่มีการเปลี่ยนค่า" hint="แก้ค่าในหน้านี้แล้วกดเผยแพร่ ประวัติการเปลี่ยนจะขึ้นที่นี่" />
+      ) : (
+        <TableWrap label="ประวัติการเปลี่ยนค่า" minWidth={760}>
           <thead>
-            <tr style={theadRow}>
-              <th style={th}>เวลา</th>
-              <th style={th}>หมวด</th>
-              <th style={th}>เปลี่ยน</th>
-              <th style={th}>ผู้แก้</th>
+            <tr>
+              <Th>เวลา</Th>
+              <Th>หมวด</Th>
+              <Th>เปลี่ยน</Th>
+              <Th>ผู้แก้</Th>
             </tr>
           </thead>
           <tbody>
-            {(q.data?.rows ?? []).map((r) => (
-              <tr key={r.id} style={bodyRow}>
-                <td style={{ padding: '9px 6px', whiteSpace: 'nowrap' }}>
+            {q.data.rows.map((r) => (
+              <tr key={r.id}>
+                <td style={{ ...tdStyle(), whiteSpace: 'nowrap' }}>
                   {thaiDate(bkkDate(r.updated_at))} {bkkTime(r.updated_at)}
                 </td>
-                <td style={{ whiteSpace: 'nowrap' }}>{KEY_TH[r.key] ?? r.key}</td>
-                <td style={{ color: C.label, wordBreak: 'break-word' }}>{changeText(r.old_value, r.new_value)}</td>
-                <td style={{ whiteSpace: 'nowrap' }}>{r.updated_by ?? '–'}</td>
+                <td style={{ ...tdStyle(), whiteSpace: 'nowrap' }}>{KEY_TH[r.key] ?? r.key}</td>
+                <td style={{ ...tdStyle(), color: C.label, wordBreak: 'break-word' }}>{changeText(r.old_value, r.new_value)}</td>
+                <td style={{ ...tdStyle(), whiteSpace: 'nowrap' }}>{r.updated_by ?? '–'}</td>
               </tr>
             ))}
-            {q.data && q.data.rows.length === 0 ? (
-              <tr>
-                <td colSpan={4} style={{ padding: '12px 6px', color: C.muted }}>
-                  ยังไม่มีการเปลี่ยนค่า
-                </td>
-              </tr>
-            ) : null}
           </tbody>
-        </table>
-      </div>
+        </TableWrap>
+      )}
       {pages > 1 ? (
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'flex-end', marginTop: 10, fontSize: 14 }}>
-          <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} style={{ ...btnOutline, height: 36 }}>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'flex-end', fontSize: T.sm, lineHeight: 1.6 }}>
+          <Button size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
             ‹ ก่อนหน้า
-          </button>
-          <span>
+          </Button>
+          <span style={{ ...NUM, minWidth: 72, textAlign: 'center' }}>
             หน้า {page}/{pages}
           </span>
-          <button type="button" disabled={page >= pages} onClick={() => setPage((p) => p + 1)} style={{ ...btnOutline, height: 36 }}>
+          <Button size="sm" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>
             ถัดไป ›
-          </button>
+          </Button>
         </div>
       ) : null}
-    </Section>
+    </Card>
   );
 }

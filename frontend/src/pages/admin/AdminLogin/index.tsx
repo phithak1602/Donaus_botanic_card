@@ -1,29 +1,19 @@
-// AdminLogin (/admin/login) · design: handoff/design/screens/AdminLogin.dc.html (docs/02, docs/08).
+// AdminLogin (/admin/login) design: handoff/design/screens/AdminLogin.dc.html (docs/02, docs/08).
 // Staff account (staff_users, role admin/staff): username + password → POST /admin/auth/login → ?next= (an /admin
 // path only) or /admin. The design's "รหัสยืนยัน 6 หลักจากแอป" field is not built: the server has no 2FA yet
 // (DECISIONS.md), and a field that is not checked would look like protection that is not there.
 import '@fontsource/sarabun/400.css';
-import '@fontsource/sarabun/500.css';
 import '@fontsource/sarabun/600.css';
-import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { R } from '@/app/paths';
 import { IMG } from '@/assets/manifest';
 import { useFixtures } from '@/api/client';
 import { useStaffLogin } from '@/api/walk';
 import { useStaffBody } from '../_shared/AdminShell';
-import { C, HEAD, SANS, errorText, field } from '../_shared/ui';
+import { C, HEAD, SANS, T, W, errorText } from '../_shared/ui';
+import { Button, Field, cardStyle, inputStyle } from '../_shared/kit';
 import { DemoSlot } from '@/demo';
-
-const label: CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 6,
-  fontFamily: HEAD,
-  fontWeight: 500,
-  fontSize: 13.5,
-  color: C.label,
-};
 
 /** Only back-office paths are accepted as ?next= (no open redirect). */
 function safeNext(next: string | null): string {
@@ -93,27 +83,23 @@ export default function AdminLogin() {
         noValidate
         aria-label="เข้าสู่ระบบพนักงาน"
         style={{
+          ...cardStyle,
           width: '100%',
           maxWidth: 420,
-          background: '#FFFFFF',
-          borderRadius: 16,
-          boxSizing: 'border-box',
           padding: 32,
           display: 'flex',
           flexDirection: 'column',
           gap: 16,
-          boxShadow: '0 10px 30px rgba(27, 59, 43, 0.08)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <img src={IMG.mascot_pruk} alt="" style={{ height: 64 }} />
+          <img src={IMG.mascot_pruk} alt="" height={64} style={{ height: 64 }} />
           <div>
-            <h1 style={{ margin: 0, fontFamily: HEAD, fontWeight: 700, fontSize: 20 }}>Botanic Card Quest</h1>
-            <div style={{ fontSize: 14, color: C.muted }}>หลังบ้านพนักงานสวน</div>
+            <h1 style={{ margin: 0, fontFamily: HEAD, fontWeight: W.strong, fontSize: T.lg, lineHeight: 1.6 }}>Botanic Card Quest</h1>
+            <div style={{ fontSize: T.sm, color: C.muted, lineHeight: 1.6 }}>หลังบ้านพนักงานสวน</div>
           </div>
         </div>
-        <label style={label}>
-          อีเมลหรือชื่อผู้ใช้
+        <Field label="อีเมลหรือชื่อผู้ใช้">
           <input
             name="username"
             autoComplete="username"
@@ -122,54 +108,31 @@ export default function AdminLogin() {
             autoFocus={!demo}
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            style={field}
+            style={inputStyle}
           />
-        </label>
-        <label style={label}>
-          รหัสผ่าน
+        </Field>
+        <Field label="รหัสผ่าน">
           <input
             name="password"
             type="password"
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            style={field}
+            style={inputStyle}
           />
-        </label>
-        {error ? (
-          <div role="alert" style={{ color: C.danger, fontSize: 14, fontWeight: 600 }}>
-            {error}
-          </div>
-        ) : null}
-        <button
-          type="submit"
-          disabled={login.isPending}
-          aria-busy={login.isPending}
-          style={{
-            boxSizing: 'content-box',
-            padding: 0,
-            border: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            height: 48,
-            borderRadius: 12,
-            background: C.ink,
-            color: C.cream,
-            fontFamily: HEAD,
-            fontWeight: 600,
-            fontSize: 16,
-            opacity: login.isPending ? 0.7 : 1,
-          }}
-        >
+        </Field>
+        <div role="alert" style={{ minHeight: 22, margin: '-6px 0', color: C.danger, fontSize: T.sm, fontWeight: W.strong, lineHeight: 1.6 }}>
+          {error}
+        </div>
+        <Button type="submit" variant="primary" busy={login.isPending} style={{ height: 48, fontSize: T.md }}>
           เข้าสู่ระบบ
-        </button>
-        <p style={{ margin: 0, fontSize: 13.5, color: C.muted, lineHeight: 1.6 }}>
+        </Button>
+        <p style={{ margin: 0, fontSize: T.xs, color: C.muted, lineHeight: 1.6 }}>
           ลืมรหัสผ่าน ติดต่อผู้ดูแลระบบ
         </p>
-        <p style={{ margin: 0, fontSize: 14, color: C.muted, lineHeight: 1.6 }}>
+        <p style={{ margin: 0, fontSize: T.sm, color: C.muted, lineHeight: 1.6 }}>
           พนักงานร้านค้า{' '}
-          <Link to={R.ShopLogin} style={{ color: C.ink, fontWeight: 600 }}>
+          <Link to={R.ShopLogin} style={{ color: C.ink, fontWeight: W.strong }}>
             เข้าสู่ระบบร้านค้า
           </Link>
         </p>

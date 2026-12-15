@@ -3,8 +3,9 @@
 import { useState } from 'react';
 import { FALLBACK_GAMES, STATION_GAMES, type DifficultyParams, type DifficultyStat, type GameId, type Mode } from '@bcq/shared';
 import { Dialog, DialogActions } from '../_shared/Dialog';
-import { C, GAME_TH, HEAD, btnOutline, btnPrimary } from '../_shared/ui';
-import { NumField, bodyRow, check, linkBtn, th, theadRow } from './fields';
+import { C, GAME_TH, HEAD, NUM, T, W } from '../_shared/ui';
+import { Button, EmptyState, TableWrap, Th, tdStyle } from '../_shared/kit';
+import { NumField, cellBox, check, note } from './fields';
 
 const MODES: Mode[] = ['easy', 'medium', 'hard'];
 export const MODE_TH: Record<Mode, string> = { easy: 'ง่าย', medium: 'ปานกลาง', hard: 'ยาก' };
@@ -155,7 +156,7 @@ function phrase(k: string, v: unknown): string | null {
   }
 }
 
-/** "75 วิ · แมลงช้า · ไม่มีผึ้ง": the time and what differs between the levels (pipes: grid from–to) */
+/** "75 วิ, แมลงช้า, ไม่มีผึ้ง": the time and what differs between the levels (pipes: grid from–to) */
 export function summary(levels: Record<Mode, DifficultyParams>, mode: Mode): string {
   const p = levels[mode] ?? {};
   const keys = [...new Set(MODES.flatMap((m) => Object.keys(levels[m] ?? {})))];
@@ -200,59 +201,58 @@ export function DifficultyTable({
   const [all, setAll] = useState(false);
   const games = ORDER.filter((g) => table[g]);
   const rows = all ? games : games.filter((g) => FIRST.includes(g));
+  if (games.length === 0) {
+    return <EmptyState title="ยังไม่มีค่าความยากของมินิเกม" hint="ติดต่อผู้ดูแลระบบให้เพิ่มค่าเริ่มต้นของเกม แล้วโหลดหน้านี้ใหม่" />;
+  }
   return (
     <>
-      <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', minWidth: 760, borderCollapse: 'collapse', fontSize: 14, lineHeight: '22px' }}>
-          <colgroup>
-            {['25.2%', '17.1%', '15.8%', '19.9%', '22%'].map((w, i) => (
-              <col key={i} style={{ width: w }} />
-            ))}
-          </colgroup>
-          <thead>
-            <tr style={theadRow}>
-              <th style={th}>สถานีและเกม</th>
-              <th style={th}>ง่าย</th>
-              <th style={th}>ปานกลาง</th>
-              <th style={th}>ยาก</th>
-              <th style={th} title={`เฉลี่ย ${days} วันล่าสุด เมื่อมีผลเล่นอย่างน้อย ${minPlays} ครั้งต่อระดับ`}>
-                ขั้นเฉลี่ยจากผู้เล่นจริง
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((g) => {
-              const avg = avgText(stats[g]);
-              return (
-                <tr key={g} style={bodyRow}>
-                  <td style={{ padding: '9px 6px', fontWeight: 600 }}>
-                    <button
-                      type="button"
-                      onClick={() => onEdit(g)}
-                      aria-label={`แก้ค่าความยาก ${gameName(g)}`}
-                      title="แก้ค่าความยาก"
-                      style={{ border: 0, padding: 0, background: 'none', font: 'inherit', fontWeight: 600, color: 'inherit', textAlign: 'left', cursor: 'pointer' }}
-                    >
-                      {gameName(g)}
-                    </button>
+      <TableWrap label="ค่าความยากของมินิเกม" minWidth={760}>
+        <colgroup>
+          {['25.2%', '17.1%', '15.8%', '19.9%', '22%'].map((w, i) => (
+            <col key={i} style={{ width: w }} />
+          ))}
+        </colgroup>
+        <thead>
+          <tr>
+            <Th>สถานีและเกม</Th>
+            <Th>ง่าย</Th>
+            <Th>ปานกลาง</Th>
+            <Th>ยาก</Th>
+            <Th title={`เฉลี่ย ${days} วันล่าสุด เมื่อมีผลเล่นอย่างน้อย ${minPlays} ครั้งต่อระดับ`}>ขั้นเฉลี่ยจากผู้เล่นจริง</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((g) => {
+            const avg = avgText(stats[g]);
+            return (
+              <tr key={g}>
+                <td style={{ ...tdStyle(), fontWeight: W.strong }}>
+                  <button
+                    type="button"
+                    onClick={() => onEdit(g)}
+                    aria-label={`แก้ค่าความยาก ${gameName(g)}`}
+                    title="แก้ค่าความยาก"
+                    style={{ border: 0, padding: 0, background: 'none', font: 'inherit', fontWeight: W.strong, lineHeight: 1.6, color: 'inherit', textAlign: 'left', cursor: 'pointer' }}
+                  >
+                    {gameName(g)}
+                  </button>
+                </td>
+                {MODES.map((m) => (
+                  <td key={m} style={tdStyle()}>
+                    {summary(table[g], m)}
                   </td>
-                  {MODES.map((m) => (
-                    <td key={m} style={{ paddingRight: 8 }}>
-                      {summary(table[g], m)}
-                    </td>
-                  ))}
-                  <td style={{ fontFamily: HEAD, fontWeight: 600 }} title={avg.title}>
-                    {avg.text}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <button type="button" onClick={() => setAll((a) => !a)} aria-expanded={all} style={{ ...linkBtn, marginTop: 10 }}>
+                ))}
+                <td style={{ ...tdStyle(), ...NUM, fontFamily: HEAD, fontWeight: W.strong }} title={avg.title}>
+                  {avg.text}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </TableWrap>
+      <Button variant="ghost" size="sm" onClick={() => setAll((a) => !a)} aria-expanded={all} style={{ alignSelf: 'flex-start' }}>
         {all ? 'ย่อ' : 'ดูทุกเกม (10 สถานี แว่นขยาย เกมสำรอง)'}
-      </button>
+      </Button>
     </>
   );
 }
@@ -283,69 +283,67 @@ export function DifficultyDialog({
     <Dialog open={game != null} onClose={onClose} title={game ? `ค่าความยาก ${gameName(game)}` : 'ค่าความยาก'} labelledBy="set-diff-title">
       {draft && game ? (
         <>
-          <div style={{ maxHeight: '55vh', overflow: 'auto' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
-              <thead>
-                <tr style={theadRow}>
-                  <th style={th}>ค่า</th>
-                  {MODES.map((m) => (
-                    <th key={m} style={th}>
-                      {MODE_TH[m]}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {keys.map((k) => (
-                  <tr key={k} style={bodyRow}>
-                    <td style={{ padding: '6px 6px 6px 0', fontSize: 13.5 }}>{PARAM_TH[k] ?? k}</td>
-                    {MODES.map((m) => {
-                      const has = draft[m] && k in draft[m];
-                      const v = draft[m]?.[k];
-                      const label = `${PARAM_TH[k] ?? k} ${MODE_TH[m]}`;
-                      if (!has) return <td key={m} style={{ color: C.muted }}>–</td>;
+          <TableWrap label={`ค่าความยาก ${gameName(game)}`} minWidth={0} maxHeight="55vh">
+            <thead>
+              <tr>
+                <Th>ค่า</Th>
+                {MODES.map((m) => (
+                  <Th key={m}>{MODE_TH[m]}</Th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {keys.map((k) => (
+                <tr key={k}>
+                  <td style={{ ...tdStyle(), padding: '6px 6px 6px 0', fontSize: T.xs }}>{PARAM_TH[k] ?? k}</td>
+                  {MODES.map((m) => {
+                    const has = draft[m] && k in draft[m];
+                    const v = draft[m]?.[k];
+                    const label = `${PARAM_TH[k] ?? k} ${MODE_TH[m]}`;
+                    if (!has)
                       return (
-                        <td key={m} style={{ padding: '4px 4px' }}>
-                          {typeof v === 'boolean' ? (
-                            <input type="checkbox" aria-label={label} checked={v} onChange={(e) => set(m, k, e.target.checked)} style={check} />
-                          ) : typeof v === 'string' ? (
-                            <input aria-label={label} value={v} onChange={(e) => set(m, k, e.target.value)} style={{ width: 80, height: 36, borderRadius: 8, border: `1px solid ${C.field}`, padding: '0 6px', boxSizing: 'border-box' }} />
-                          ) : (
-                            <NumField
-                              label={label}
-                              value={v as number | null}
-                              nullable={v === null || MODES.some((x) => draft[x]?.[k] === null) || levels?.[m]?.[k] === null}
-                              nullText=""
-                              onChange={(n) => set(m, k, n)}
-                              style={{ width: 80 }}
-                            />
-                          )}
+                        <td key={m} style={{ ...tdStyle(), padding: 4, color: C.muted }}>
+                          –
                         </td>
                       );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div style={{ fontSize: 13, color: C.muted }}>
+                    return (
+                      <td key={m} style={{ ...tdStyle(), padding: 4 }}>
+                        {typeof v === 'boolean' ? (
+                          <input type="checkbox" aria-label={label} checked={v} onChange={(e) => set(m, k, e.target.checked)} style={check} />
+                        ) : typeof v === 'string' ? (
+                          <input aria-label={label} value={v} onChange={(e) => set(m, k, e.target.value)} style={{ ...cellBox, width: 80, padding: '0 6px' }} />
+                        ) : (
+                          <NumField
+                            label={label}
+                            value={v as number | null}
+                            nullable={v === null || MODES.some((x) => draft[x]?.[k] === null) || levels?.[m]?.[k] === null}
+                            nullText=""
+                            onChange={(n) => set(m, k, n)}
+                            style={{ width: 80 }}
+                          />
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </TableWrap>
+          <div style={note}>
             มีผลกับเกมที่เริ่มหลังกดเผยแพร่ คำในช่องข้อความเป็นค่าที่เกมรู้จัก (เช่น slow / normal / fast) อย่าเปลี่ยนเป็นคำใหม่
           </div>
           <DialogActions>
-            <button type="button" onClick={onClose} style={btnOutline}>
-              ยกเลิก
-            </button>
-            <button
-              type="button"
+            <Button onClick={onClose}>ยกเลิก</Button>
+            <Button
+              variant="primary"
               disabled={bad}
               onClick={() => {
                 onApply(draft);
                 onClose();
               }}
-              style={{ ...btnPrimary, opacity: bad ? 0.5 : 1 }}
             >
               ใช้ค่านี้
-            </button>
+            </Button>
           </DialogActions>
         </>
       ) : null}

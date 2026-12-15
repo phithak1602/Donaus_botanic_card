@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { C, SANS, field } from "./ui";
+import { C, POP_SHADOW, RADIUS, SANS, T, field } from "./ui";
 
 export interface ChoiceOption<T extends string> {
   value: T;
@@ -146,7 +146,7 @@ export default function Choice<T extends string>({ value, options, onChange, lab
         }}
       >
         <span style={{ minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", lineHeight: 1.6 }}>{shown}</span>
-        <span aria-hidden="true" style={{ flexShrink: 0, fontSize: 12 }}>
+        <span aria-hidden="true" style={{ flexShrink: 0, fontSize: T.xs }}>
           ▾
         </span>
       </button>
@@ -170,9 +170,9 @@ export default function Choice<T extends string>({ value, options, onChange, lab
             padding: 6,
             listStyle: "none",
             border: "none",
-            background: "#FFFFFF",
-            borderRadius: 12,
-            boxShadow: "0 10px 30px rgba(27, 59, 43, 0.18)",
+            background: C.card,
+            borderRadius: RADIUS.md,
+            boxShadow: POP_SHADOW,
             boxSizing: "border-box",
             zIndex: 50,
             fontFamily: SANS,
@@ -201,7 +201,7 @@ function Row<T extends string>({ option, header, id, selected, active, onPick, o
   return (
     <>
       {header ? (
-        <li role="presentation" style={{ padding: "8px 12px 2px", fontSize: 13, color: C.muted, lineHeight: 1.6 }}>
+        <li role="presentation" style={{ padding: "8px 12px 2px", fontSize: T.xs, color: C.muted, lineHeight: 1.6 }}>
           {header}
         </li>
       ) : null}
@@ -218,10 +218,10 @@ function Row<T extends string>({ option, header, id, selected, active, onPick, o
           display: "flex",
           alignItems: "center",
           padding: "0 12px",
-          borderRadius: 8,
+          borderRadius: RADIUS.sm,
           background: selected ? C.okBg : active ? C.rowLine : "transparent",
           boxShadow: active ? `inset 0 0 0 1.5px ${C.field}` : "none",
-          fontSize: 15,
+          fontSize: T.md,
           lineHeight: 1.6,
           color: option.disabled ? C.muted : C.ink,
           cursor: option.disabled ? "not-allowed" : "pointer",

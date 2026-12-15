@@ -1,82 +1,22 @@
 // Inputs and looks shared by the AdminSettings sections (design: handoff/design/screens/AdminSettings.dc.html).
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import { C, HEAD, SANS } from '../_shared/ui';
+import { C, HEAD, NUM, T, W } from '../_shared/ui';
+import { inputStyle } from '../_shared/kit';
+import { fmt } from '../AdminFinance/format';
 
-export const panel: CSSProperties = { background: C.card, borderRadius: 16, padding: '18px 20px', boxSizing: 'border-box' };
-export const h2: CSSProperties = { margin: 0, fontFamily: HEAD, fontWeight: 600, fontSize: 18, lineHeight: '30px' };
-export const rowLabel: CSSProperties = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, fontSize: 14.5 };
-export const note: CSSProperties = { fontSize: 13, color: C.muted, lineHeight: 1.5 };
-export const th: CSSProperties = { fontWeight: 500, padding: '8px 6px', textAlign: 'left', lineHeight: '20px' };
-export const theadRow: CSSProperties = { color: C.muted, fontSize: 13, borderBottom: `1px solid ${C.line}` };
-export const bodyRow: CSSProperties = { borderBottom: `1px solid ${C.rowLine}` };
-/** "+ เพิ่มของ" / "+ เพิ่มรางวัล" */
-export const addBtn: CSSProperties = {
-  height: 40,
-  padding: '0 14px',
-  borderRadius: 10,
-  border: `1px solid ${C.green}`,
-  background: '#FFFFFF',
-  color: C.green,
-  fontFamily: HEAD,
-  fontWeight: 600,
-  fontSize: 14,
-};
-/** underlined green text button ("ดูทุกเกม", "แก้ไขตาราง") */
-export const linkBtn: CSSProperties = {
-  padding: 0,
-  border: 0,
-  background: 'none',
-  color: C.green,
-  textDecoration: 'underline',
-  cursor: 'pointer',
-  fontFamily: HEAD,
-  fontWeight: 600,
-  fontSize: 14,
-};
-export const select: CSSProperties = {
-  width: 150,
-  height: 40,
-  borderRadius: 10,
-  border: `1.5px solid ${C.field}`,
-  padding: '0 10px',
-  fontSize: 14.5,
-  fontFamily: SANS,
-  color: C.ink,
-  background: '#FFFFFF',
-};
-/** big right-aligned number box of the top cards (112 × 42 with its border) */
-export const bigBox: CSSProperties = {
-  width: 112,
-  height: 42,
-  borderRadius: 8,
-  border: `1px solid ${C.field}`,
-  padding: '0 10px',
-  fontSize: 15,
-  textAlign: 'right',
-  boxSizing: 'border-box',
-  fontFamily: SANS,
-  color: C.ink,
-};
-/** number box inside the tables (90 × 36) */
-export const cellBox: CSSProperties = {
-  width: 90,
-  height: 36,
-  borderRadius: 8,
-  border: `1px solid ${C.field}`,
-  padding: '0 8px',
-  fontSize: 14,
-  boxSizing: 'border-box',
-  fontFamily: SANS,
-  color: C.ink,
-};
-export const check: CSSProperties = { width: 20, height: 20, accentColor: C.green };
+export const note: CSSProperties = { fontSize: T.xs, color: C.muted, lineHeight: 1.6 };
+export const h3: CSSProperties = { margin: 0, fontFamily: HEAD, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6, color: C.ink };
+export const numBox: CSSProperties = { ...inputStyle, ...NUM, textAlign: 'right' };
+export const cellBox: CSSProperties = { ...inputStyle, ...NUM, width: 90, height: 36, padding: '0 8px' };
+export const check: CSSProperties = { width: 20, height: 20, margin: 0, flexShrink: 0, accentColor: C.green };
+export const checkRow: CSSProperties = { display: 'flex', gap: 8, alignItems: 'center', fontSize: T.sm, lineHeight: 1.6, color: C.ink };
+export const formGrid = (min: number): CSSProperties => ({
+  display: 'grid',
+  gridTemplateColumns: `repeat(auto-fit, minmax(${min}px, 1fr))`,
+  gap: '12px 16px',
+  alignItems: 'end',
+});
 
-const fmt = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 2 });
-
-/**
- * Number box that keeps what is typed and reports a number (NaN while it cannot be read, which blocks publishing).
- * `nullable`: empty or "∞" = null (unlimited). `prefix`: shown before the number ("÷").
- */
 export function NumField({
   value,
   onChange,
@@ -98,7 +38,6 @@ export function NumField({
   const [text, setText] = useState(() => shown(value));
   const [seen, setSeen] = useState(value);
   if (!Object.is(seen, value)) {
-    // changed from outside (published, reset): show the new value unless it is what was typed
     setSeen(value);
     if (!Object.is(parse(text), value)) setText(shown(value));
   }
@@ -124,21 +63,15 @@ export function NumField({
         const n = parse(text);
         if (n === null || Number.isFinite(n)) setText(shown(n));
       }}
-      style={{ ...cellBox, ...style, ...(bad ? { borderColor: C.danger, borderWidth: 1.5 } : null) }}
+      style={{ ...cellBox, ...style, ...(bad ? { borderColor: C.danger } : null) }}
     />
   );
 }
 
-export function Section({ title, right, children, style, labelId }: { title: string; right?: ReactNode; children: ReactNode; style?: CSSProperties; labelId: string }) {
+export function WarnSlot({ msg, lines = 1, style }: { msg: ReactNode; lines?: number; style?: CSSProperties }) {
   return (
-    <section aria-labelledby={labelId} style={{ ...panel, ...style }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-        <h2 id={labelId} style={h2}>
-          {title}
-        </h2>
-        {right}
-      </div>
-      {children}
-    </section>
+    <div role={msg ? 'alert' : undefined} style={{ minHeight: lines * 21, fontSize: T.xs, fontWeight: W.strong, color: C.danger, lineHeight: 1.6, ...style }}>
+      {msg}
+    </div>
   );
 }

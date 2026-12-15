@@ -1,4 +1,4 @@
-// AdminShops (/admin/shops) · design: handoff/design/screens/AdminShops.dc.html (docs/02, docs/08).
+// AdminShops (/admin/shops) design: handoff/design/screens/AdminShops.dc.html (docs/02, docs/08).
 // Left: every shop with its kind, active staff accounts, this month's confirmed QRs and discount total (the row
 // title adds today's numbers) and its status pill (ร่วมรายการ / พักรายการ: click → confirm → PATCH active).
 // A shop name selects it for the panel on the right: name, kind and code (รหัสร้าน for ShopLogin) saved on blur /
@@ -12,14 +12,15 @@ import type { AdminShopPatch, AdminShopRow, AdminShopsResponse, AdminShopStaff }
 import { ADMIN_SHOPS_KEY, adminShopsCsvUrl, useAdminShops, usePatchShop, useResetShopStaffPassword } from '@/api/adminShops';
 import { useReviewBadge } from '@/api/adminFinance';
 import { useStaffMe } from '@/api/walk';
-import { AdminShell, ErrorLine, useSessionExpired } from '../_shared/AdminShell';
+import { AdminShell, useSessionExpired } from '../_shared/AdminShell';
 import { ConfirmDialog } from '../_shared/Dialog';
 import { Toast, useToast } from '../_shared/Toast';
 import Choice from '../_shared/Choice';
-import { C, HEAD, SANS, btnOutline, btnPrimary, field } from '../_shared/ui';
-import { NewShopDialog, PasswordDialog, ShopMoreDialog, StaffDialog, type PasswordShown } from './ShopDialogs';
+import { C, HEAD, RADIUS, SANS, T, W } from '../_shared/ui';
+import { Button, Card, EmptyState, Field, LoadError, PageHeader, Pill, Skeleton, SkeletonRows, TableWrap, Th, buttonStyle, cardStyle, h2Style, inputStyle, tdStyle } from '../_shared/kit';
+import { ErrorSlot, NewShopDialog, PasswordDialog, ShopMoreDialog, StaffDialog, type PasswordShown } from './ShopDialogs';
 import { RewardsDialog } from './RewardsDialog';
-import { KIND_OPTIONS, KIND_TH, ROLE_TH, baht, monthTh, shopErrorText } from './format';
+import { KIND_OPTIONS, KIND_TH, ROLE_TH, baht, count, monthTh, shopErrorText } from './format';
 
 export default function AdminShops() {
   return (
@@ -29,20 +30,6 @@ export default function AdminShops() {
   );
 }
 
-// line heights reproduce the design's box sizes (its screenshot used the system fallback fonts)
-const th: CSSProperties = { fontWeight: 500, padding: '8px 6px', lineHeight: '21px' };
-const label: CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 6,
-  fontFamily: HEAD,
-  fontWeight: 500,
-  fontSize: 13.5,
-  lineHeight: '22px',
-  color: C.label,
-};
-const card: CSSProperties = { background: C.card, borderRadius: 16, padding: '18px 20px', boxSizing: 'border-box' };
-const h2: CSSProperties = { margin: 0, fontFamily: HEAD, fontWeight: 600, fontSize: 18, lineHeight: '29px' };
 const linkBtn: CSSProperties = {
   border: 0,
   background: 'none',
@@ -100,83 +87,67 @@ function Shops() {
 
   return (
     <>
-      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-        <h1 style={{ margin: 0, fontFamily: HEAD, fontWeight: 600, fontSize: 26, lineHeight: '42px' }}>ร้านค้า</h1>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button type="button" onClick={() => setDialog('rewards')} aria-haspopup="dialog" style={btnOutline}>
-            ของรางวัลแลก GP
-          </button>
-          <a
-            href={adminShopsCsvUrl(data?.month)}
-            download={`shops-${data?.month ?? 'report'}.csv`}
-            style={{ ...btnOutline, display: 'inline-flex', alignItems: 'center', boxSizing: 'border-box', textDecoration: 'none' }}
-          >
-            ส่งออกรายงาน CSV
-          </a>
-          <button type="button" onClick={() => setDialog('new')} aria-haspopup="dialog" style={btnPrimary}>
-            + เพิ่มร้าน
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title="ร้านค้า"
+        actions={
+          <>
+            <Button onClick={() => setDialog('rewards')} aria-haspopup="dialog">
+              ของรางวัลแลก GP
+            </Button>
+            <a href={adminShopsCsvUrl(data?.month)} download={`shops-${data?.month ?? 'report'}.csv`} style={buttonStyle('secondary')}>
+              ส่งออกรายงาน CSV
+            </a>
+            <Button variant="primary" onClick={() => setDialog('new')} aria-haspopup="dialog">
+              + เพิ่มร้าน
+            </Button>
+          </>
+        }
+      />
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-start' }}>
-        <section aria-labelledby="shops-all" style={{ ...card, flex: '3 1 560px', minWidth: 0 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
-            <h2 id="shops-all" style={h2}>
-              ร้านทั้งหมด
-            </h2>
-            <span style={{ fontSize: 13.5, lineHeight: '21px', color: C.muted }}>{data ? `ยอดส่วนลดเดือน ${monthTh(data.month)}` : ''}</span>
-          </div>
-          <div style={{ overflowX: 'auto' }}>
-            <table style={{ width: '100%', minWidth: 600, borderCollapse: 'collapse', fontSize: 14 }}>
-              <thead>
-                <tr style={{ textAlign: 'left', color: C.muted, fontSize: 13, borderBottom: `1px solid ${C.line}` }}>
-                  <th style={th}>ร้าน</th>
-                  <th style={th}>ประเภท</th>
-                  <th style={th}>พนักงาน</th>
-                  <th style={th}>รายการ</th>
-                  <th style={th}>ส่วนลดรวม</th>
-                  <th style={th}>สถานะ</th>
-                </tr>
-              </thead>
-              <tbody>
-                {shops.map((s) => (
-                  <ShopRow
-                    key={s.id}
-                    s={s}
-                    selected={s.id === current?.id}
-                    busy={!!busy[s.id]}
-                    onSelect={() => setSelected(s.id)}
-                    onToggle={() => setAsk({ kind: 'active', shop: s })}
-                  />
-                ))}
-                {list.isPending || list.isError || (data && !shops.length) ? (
-                  <tr>
-                    <td colSpan={6} style={{ padding: '14px 6px', color: C.muted }}>
-                      {list.isError ? (
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                          <ErrorLine error={list.error} />
-                          <button type="button" onClick={() => list.refetch()} style={btnOutline}>
-                            ลองใหม่
-                          </button>
-                        </span>
-                      ) : list.isPending ? (
-                        'กำลังโหลด…'
-                      ) : (
-                        'ยังไม่มีร้าน กด "+ เพิ่มร้าน"'
-                      )}
-                    </td>
-                  </tr>
-                ) : null}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <aside
-          aria-label="ข้อมูลร้าน"
-          style={{ ...card, flex: '1 1 320px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }}
+        <Card
+          title="ร้านทั้งหมด"
+          actions={
+            <span style={{ fontSize: T.sm, lineHeight: 1.6, color: C.muted, minHeight: 22 }}>{data ? `ยอดส่วนลดเดือน ${monthTh(data.month)}` : ''}</span>
+          }
+          style={{ flex: '3 1 560px' }}
         >
+          {list.isError ? <LoadError error={list.error} onRetry={() => void list.refetch()} retrying={list.isFetching} /> : null}
+          {data ? (
+            shops.length ? (
+              <TableWrap label="ร้านทั้งหมด" minWidth={600}>
+                <thead>
+                  <tr>
+                    <Th>ร้าน</Th>
+                    <Th>ประเภท</Th>
+                    <Th align="right">พนักงาน</Th>
+                    <Th align="right">รายการ</Th>
+                    <Th align="right">ส่วนลดรวม</Th>
+                    <Th>สถานะ</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shops.map((s) => (
+                    <ShopRow
+                      key={s.id}
+                      s={s}
+                      selected={s.id === current?.id}
+                      busy={!!busy[s.id]}
+                      onSelect={() => setSelected(s.id)}
+                      onToggle={() => setAsk({ kind: 'active', shop: s })}
+                    />
+                  ))}
+                </tbody>
+              </TableWrap>
+            ) : (
+              <EmptyState title="ยังไม่มีร้าน" hint='กด "+ เพิ่มร้าน" ด้านบนเพื่อเพิ่มร้านแรก แล้วเพิ่มบัญชีพนักงานร้านให้สแกนส่วนลดได้' />
+            )
+          ) : list.isPending ? (
+            <SkeletonRows rows={6} height={24} label="กำลังโหลดรายชื่อร้าน" />
+          ) : null}
+        </Card>
+
+        <aside aria-label="ข้อมูลร้าน" style={{ ...cardStyle, flex: '1 1 320px', display: 'flex', flexDirection: 'column', gap: 14 }}>
           {current ? (
             <ShopPanel
               key={current.id}
@@ -187,10 +158,12 @@ function Shops() {
               onStaff={(staff) => setDialog({ staff })}
               onReset={(staff) => setAsk({ kind: 'reset', staff, shop: current })}
             />
+          ) : list.isPending ? (
+            <PanelSkeleton />
           ) : (
-            <h2 style={h2}>{list.isPending ? 'กำลังโหลด…' : 'เลือกร้าน'}</h2>
+            <h2 style={h2Style}>เลือกร้าน</h2>
           )}
-          <p style={{ margin: 0, fontSize: 13, color: C.muted, lineHeight: 1.5 }}>ภาระส่วนลด (สวนชดเชยหรือร้านรับเอง) รอตกลงกับสวน</p>
+          <p style={{ margin: 0, fontSize: T.xs, color: C.muted, lineHeight: 1.6 }}>ภาระส่วนลด (สวนชดเชยหรือร้านรับเอง) รอตกลงกับสวน</p>
         </aside>
       </div>
 
@@ -278,37 +251,34 @@ function ShopRow({
 }) {
   const staff = s.staff.filter((a) => a.active).length;
   return (
-    <tr style={{ borderBottom: `1px solid ${C.rowLine}`, background: s.active ? 'transparent' : '#FAF8F3' }} aria-busy={busy || undefined}>
-      <td style={{ padding: '10px 6px', fontWeight: 600, lineHeight: '22px' }}>
-        <button type="button" onClick={onSelect} aria-current={selected || undefined} aria-controls="shop-panel" style={{ ...linkBtn, fontWeight: 600 }}>
+    <tr style={{ background: s.active ? 'transparent' : C.subtle, color: s.active ? undefined : C.muted }} aria-busy={busy || undefined}>
+      <td style={tdStyle()}>
+        <button
+          type="button"
+          onClick={onSelect}
+          aria-current={selected || undefined}
+          aria-controls="shop-panel"
+          style={{ ...linkBtn, fontWeight: W.strong, color: selected ? C.green : 'inherit', minHeight: 32 }}
+        >
           {s.name_th}
         </button>
       </td>
-      <td>{KIND_TH[s.kind]}</td>
-      <td>{staff}</td>
-      <td title={`วันนี้ ${s.today.count.toLocaleString('en-US')} รายการ ${baht(s.today.discount_baht)}`}>{s.month.count.toLocaleString('en-US')}</td>
-      <td>{baht(s.month.discount_baht)}</td>
-      <td>
+      <td style={tdStyle()}>{KIND_TH[s.kind]}</td>
+      <td style={tdStyle('right')}>{count(staff)}</td>
+      <td style={tdStyle('right')} title={`วันนี้ ${count(s.today.count)} รายการ ${baht(s.today.discount_baht)}`}>
+        {count(s.month.count)}
+      </td>
+      <td style={{ ...tdStyle('right'), fontFamily: HEAD, fontWeight: W.strong, whiteSpace: 'nowrap' }}>{baht(s.month.discount_baht)}</td>
+      <td style={tdStyle()}>
         <button
           type="button"
           onClick={onToggle}
           disabled={busy}
           aria-haspopup="dialog"
           aria-label={`${s.name_th} ${s.active ? 'ร่วมรายการ' : 'พักรายการ'} เปลี่ยนสถานะ`}
-          style={{
-            border: 0,
-            fontFamily: HEAD,
-            fontWeight: 600,
-            fontSize: 12.5,
-            lineHeight: '15px',
-            padding: '3px 10px',
-            borderRadius: 999,
-            color: C.ink,
-            background: s.active ? '#E4EFE3' : '#EFEAE0',
-            cursor: 'pointer',
-          }}
+          style={{ ...linkBtn, display: 'inline-flex', cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.5 : 1 }}
         >
-          {s.active ? 'ร่วมรายการ' : 'พักรายการ'}
+          <Pill tone={s.active ? 'ok' : 'neutral'}>{s.active ? 'ร่วมรายการ' : 'พักรายการ'}</Pill>
         </button>
       </td>
     </tr>
@@ -351,7 +321,7 @@ function SavedInput({
     if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
     if (e.key === 'Escape') setV(value);
   };
-  return <input {...rest} value={v} disabled={disabled} onChange={(e) => setV(e.target.value)} onBlur={() => void commit()} onKeyDown={onKey} style={field} />;
+  return <input {...rest} value={v} disabled={disabled} onChange={(e) => setV(e.target.value)} onBlur={() => void commit()} onKeyDown={onKey} style={inputStyle} />;
 }
 
 function ShopPanel({
@@ -370,34 +340,27 @@ function ShopPanel({
   onReset: (a: AdminShopStaff) => void;
 }) {
   return (
-    <div id="shop-panel" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-        <h2 style={h2}>{s.name_th}</h2>
-        <button
-          type="button"
-          onClick={onMore}
-          aria-haspopup="dialog"
-          style={{ ...linkBtn, flexShrink: 0, fontFamily: HEAD, fontSize: 13, color: C.green, minHeight: 24 }}
-        >
+    <div id="shop-panel" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <h2 style={h2Style}>{s.name_th}</h2>
+        <Button variant="ghost" size="sm" onClick={onMore} aria-haspopup="dialog" style={{ flexShrink: 0, padding: 0 }}>
           ภาษาอื่นและที่ตั้ง
-        </button>
+        </Button>
       </div>
-      <label style={label}>
-        ชื่อร้าน
+      <Field label="ชื่อร้าน">
         <SavedInput name="name_th" value={s.name_th} disabled={busy} onSave={(v) => onPatch({ name_th: v }, `เปลี่ยนชื่อร้านเป็น ${v} แล้ว`)} />
-      </label>
-      <label style={label}>
-        ประเภท
+      </Field>
+      <Field label="ประเภท">
         <Choice<AdminShopRow['kind']>
           label="ประเภทร้าน"
           value={s.kind}
           disabled={busy}
           onChange={(k) => void onPatch({ kind: k }, `${s.name_th}: ประเภท ${KIND_TH[k]}`)}
           options={KIND_OPTIONS.map(([k, t]) => ({ value: k, label: t }))}
+          style={{ fontSize: T.sm }}
         />
-      </label>
-      <label style={label}>
-        รหัสร้าน (ใช้ตอนเข้าสู่ระบบ)
+      </Field>
+      <Field label="รหัสร้าน (ใช้ตอนเข้าสู่ระบบ)">
         <SavedInput
           name="code"
           value={s.code}
@@ -407,9 +370,14 @@ function ShopPanel({
           transform={(v) => v.toUpperCase().replace(/\s+/g, '-')}
           onSave={(v) => onPatch({ code: v }, `${s.name_th}: รหัสร้าน ${v} แจ้งพนักงานร้านให้ใช้รหัสใหม่`)}
         />
-      </label>
-      <div style={{ fontFamily: HEAD, fontWeight: 600, fontSize: 15, lineHeight: '24px', marginTop: 4 }}>บัญชีพนักงานร้าน</div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: 14 }}>
+      </Field>
+      <section aria-labelledby="shop-staff-heading" style={{ display: 'flex', flexDirection: 'column', borderTop: `1px solid ${C.line}`, paddingTop: 14 }}>
+        <h3 id="shop-staff-heading" style={{ margin: '0 0 4px', fontFamily: HEAD, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6, color: C.ink }}>
+          บัญชีพนักงานร้าน
+        </h3>
+        {s.staff.length === 0 ? (
+          <p style={{ margin: '4px 0 8px', fontSize: T.sm, color: C.muted, lineHeight: 1.6 }}>ร้านนี้ยังไม่มีบัญชีพนักงาน กด &quot;+ เพิ่มพนักงาน&quot; เพื่อให้ร้านเข้าระบบสแกนส่วนลดได้</p>
+        ) : null}
         {s.staff.map((a) => (
           <div
             key={a.id}
@@ -418,10 +386,8 @@ function ShopPanel({
               justifyContent: 'space-between',
               alignItems: 'center',
               gap: 8,
-              border: `1px solid ${C.line}`,
-              borderRadius: 10,
-              padding: '8px 10px',
-              background: a.active ? 'transparent' : '#FAF8F3',
+              padding: '8px 0',
+              borderBottom: `1px solid ${C.rowLine}`,
             }}
           >
             <button
@@ -429,26 +395,57 @@ function ShopPanel({
               onClick={() => onStaff(a)}
               aria-haspopup="dialog"
               title={`ชื่อผู้ใช้ ${a.username}`}
-              style={{ ...linkBtn, fontFamily: SANS, fontSize: 14, color: a.active ? C.ink : C.muted, minHeight: 32 }}
+              style={{
+                ...linkBtn,
+                display: 'inline-flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                gap: 6,
+                fontFamily: SANS,
+                fontSize: T.sm,
+                lineHeight: 1.6,
+                color: a.active ? C.ink : C.muted,
+                minHeight: 32,
+                minWidth: 0,
+              }}
             >
-              {a.display_name} {ROLE_TH[a.role]}
-              {a.active ? '' : ' ปิดบัญชี'}
+              <span>
+                {a.display_name} {ROLE_TH[a.role]}
+              </span>
+              {a.active ? null : <Pill tone="neutral">ปิดบัญชี</Pill>}
             </button>
-            <button
-              type="button"
+            <Button
+              size="sm"
               disabled={!a.active}
               onClick={() => onReset(a)}
               aria-label={`รีเซ็ตรหัสผ่านของ ${a.display_name}`}
-              style={{ ...btnOutline, height: 32, fontSize: 13, flexShrink: 0, opacity: a.active ? 1 : 0.45 }}
+              style={{ flexShrink: 0 }}
             >
               รีเซ็ตรหัส
-            </button>
+            </Button>
           </div>
         ))}
-        <button type="button" onClick={() => onStaff(null)} aria-haspopup="dialog" style={{ ...btnOutline, borderStyle: 'dashed' }}>
+        <Button onClick={() => onStaff(null)} aria-haspopup="dialog" style={{ borderStyle: 'dashed', marginTop: 12 }}>
           + เพิ่มพนักงาน
-        </button>
-      </div>
+        </Button>
+      </section>
+    </div>
+  );
+}
+
+function PanelSkeleton() {
+  return (
+    <div role="status" aria-label="กำลังโหลดข้อมูลร้าน" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <Skeleton width="60%" height={30} />
+      {[0, 1, 2].map((i) => (
+        <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <Skeleton width="40%" height={21} />
+          <Skeleton height={42} radius={RADIUS.md} />
+        </div>
+      ))}
+      <Skeleton width="50%" height={26} />
+      <Skeleton height={48} />
+      <Skeleton height={48} />
     </div>
   );
 }
@@ -472,7 +469,7 @@ function ResetConfirm({
       body={`ระบบจะสร้างรหัสผ่านใหม่ให้ แสดงครั้งเดียว รหัสเดิมใช้ไม่ได้ทันที และเครื่องของร้านที่เข้าระบบค้างไว้จะถูกออกจากระบบทันที ต้องเข้าใหม่ด้วยรหัสใหม่ ชื่อผู้ใช้: ${staff.username}`}
       confirmLabel="สร้างรหัสใหม่"
       busy={run.isPending}
-      error={<ErrorLine error={run.error ? shopErrorText(run.error) : null} />}
+      error={<ErrorSlot error={run.error ? shopErrorText(run.error) : null} />}
       onClose={onClose}
       onConfirm={() =>
         run.mutate(

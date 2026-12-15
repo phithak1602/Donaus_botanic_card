@@ -1,7 +1,8 @@
 // Modal dialog of the back office (native <dialog>: focus trap, Esc to close, top layer).
 // Used for confirmations (rotate QR codes, close a station) and small forms.
 import { useEffect, useRef, type ReactNode } from 'react';
-import { C, HEAD, SANS, btnOutline, btnPrimary } from './ui';
+import { Button } from './kit';
+import { C, HEAD, POP_SHADOW, RADIUS, SANS, T, W } from './ui';
 
 const BACKDROP_CSS = '.admin-dialog::backdrop{background:rgba(27,59,43,.45)}';
 
@@ -36,20 +37,20 @@ export function Dialog({
       }}
       style={{
         border: 'none',
-        borderRadius: 16,
+        borderRadius: RADIUS.lg,
         padding: 24,
         width: 'min(440px, calc(100vw - 48px))',
         boxSizing: 'border-box',
         background: C.card,
         color: C.ink,
         fontFamily: SANS,
-        boxShadow: '0 10px 30px rgba(27, 59, 43, 0.18)',
+        boxShadow: POP_SHADOW,
       }}
     >
       <style>{BACKDROP_CSS}</style>
       {open ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <h2 id={labelledBy} style={{ margin: 0, fontFamily: HEAD, fontWeight: 600, fontSize: 18 }}>
+          <h2 id={labelledBy} style={{ margin: 0, fontFamily: HEAD, fontWeight: W.strong, fontSize: T.lg, lineHeight: 1.6 }}>
             {title}
           </h2>
           {children}
@@ -83,20 +84,15 @@ export function ConfirmDialog({
 }) {
   return (
     <Dialog open={open} onClose={onClose} title={title}>
-      <div style={{ fontSize: 15, lineHeight: 1.55, color: C.label }}>{body}</div>
+      <div style={{ fontSize: T.md, lineHeight: 1.6, color: C.label }}>{body}</div>
       {error}
       <DialogActions>
-        <button type="button" onClick={onClose} style={btnOutline}>
+        <Button variant="secondary" onClick={onClose} disabled={busy}>
           ยกเลิก
-        </button>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={onConfirm}
-          style={{ ...btnPrimary, background: danger ? C.danger : C.ink, opacity: busy ? 0.6 : 1 }}
-        >
-          {busy ? 'กำลังทำรายการ…' : confirmLabel}
-        </button>
+        </Button>
+        <Button variant={danger ? 'danger' : 'primary'} busy={busy} onClick={onConfirm}>
+          {confirmLabel}
+        </Button>
       </DialogActions>
     </Dialog>
   );

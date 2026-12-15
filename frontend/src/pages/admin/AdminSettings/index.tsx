@@ -1,4 +1,4 @@
-// AdminSettings (/admin/settings, admin only) · design: handoff/design/screens/AdminSettings.dc.html (docs/02, docs/08).
+// AdminSettings (/admin/settings, admin only), design: handoff/design/screens/AdminSettings.dc.html (docs/02, docs/08).
 // Every business number of the game lives in `settings` (prices, languages, GP rate and sources, rank prizes, ATK table,
 // mini-game difficulty, back-office thresholds). Edits stay on this page until "เผยแพร่การเปลี่ยนแปลง": one PUT
 // /admin/settings with every changed key (all or nothing, history + audit, server cache reloaded) + a PATCH per changed
@@ -27,17 +27,18 @@ import {
 import { useAdminSettings, useReviewBadge, useSaveSettings } from '@/api/adminFinance';
 import { useAdminRewards, usePatchReward } from '@/api/adminShops';
 import { isApiError } from '@/api/client';
-import { AdminShell, ErrorLine, useSessionExpired } from '../_shared/AdminShell';
+import { AdminShell, useSessionExpired } from '../_shared/AdminShell';
 import { ConfirmDialog } from '../_shared/Dialog';
 import { Toast, useToast } from '../_shared/Toast';
 import Choice from '../_shared/Choice';
-import { C, HEAD, btnOutline, errorText, field } from '../_shared/ui';
+import { C, HEAD, NUM, T, W, errorText } from '../_shared/ui';
+import { Button, Card, EmptyState, Field, LoadError, PageHeader, Pill, SkeletonRows, TableWrap, Th, inputStyle, tdStyle } from '../_shared/kit';
 import { fmt, money } from '../AdminFinance/format';
 import { DifficultyDialog, DifficultyTable, MODE_TH } from './Difficulty';
 import { BOARD_TH, PrizeDialog, RewardDialog, type Prize } from './Dialogs';
 import { KEY_TH, SettingsHistory } from './History';
 import { LegalReceiptSection } from './Legal';
-import { NumField, Section, addBtn, bigBox, bodyRow, cellBox, check, linkBtn, note, panel, rowLabel, select, th, theadRow, h2 } from './fields';
+import { NumField, WarnSlot, cellBox, check, checkRow, formGrid, h3, note, numBox } from './fields';
 
 export default function AdminSettings() {
   const badge = useReviewBadge();
@@ -83,6 +84,7 @@ function saveError(e: unknown): string {
 }
 
 const LANG_TH: Record<Lang, string> = { th: 'ไทย', en: 'English', zh: '中文' };
+const SUBTITLE = 'ค่าทั้งหมดในหน้านี้เป็นค่าจำลอง แก้แล้วมีผลกับรอบที่ซื้อหลังกดเผยแพร่';
 const REWARD_FIELDS = ['cost_gp', 'stock', 'active'] as const;
 
 function SettingsPage() {
@@ -121,7 +123,12 @@ function SettingsPage() {
   }, [count]);
 
   if (!values) {
-    return q.isError ? <ErrorLine error={q.error} /> : <div style={{ color: C.muted }}>กำลังโหลด…</div>;
+    return (
+      <>
+        <PageHeader title="ตั้งค่าเกม" subtitle={SUBTITLE} />
+        {q.isError ? <LoadError error={q.error} onRetry={() => void q.refetch()} retrying={q.isFetching} /> : <SettingsSkeleton />}
+      </>
+    );
   }
 
   const v = <T,>(k: string): T => (k in edits ? edits[k] : values[k]) as T;
@@ -187,34 +194,29 @@ function SettingsPage() {
 
   return (
     <>
-      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-        <div>
-          <h1 style={{ margin: 0, fontFamily: HEAD, fontWeight: 600, fontSize: 26, lineHeight: '42px' }}>ตั้งค่าเกม</h1>
-          <div style={{ fontSize: 14, lineHeight: '21px', color: C.muted }}>ค่าทั้งหมดในหน้านี้เป็นค่าจำลอง แก้แล้วมีผลกับรอบที่ซื้อหลังกดเผยแพร่</div>
-        </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          {count ? (
-            <button
-              type="button"
+      <PageHeader
+        title="ตั้งค่าเกม"
+        subtitle={SUBTITLE}
+        actions={
+          <>
+            <Button
+              disabled={!count}
+              aria-hidden={!count || undefined}
               onClick={() => {
                 setEdits({});
                 setREdits({});
                 setAtkEdit(false);
               }}
-              style={{ ...btnOutline, height: 44 }}
+              style={{ visibility: count ? 'visible' : 'hidden' }}
             >
               ยกเลิกที่แก้
-            </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={openPublish}
-            style={{ height: 44, padding: '0 18px', borderRadius: 10, border: 'none', background: C.green, fontFamily: HEAD, fontWeight: 600, fontSize: 15, color: '#FFFFFF' }}
-          >
-            เผยแพร่การเปลี่ยนแปลง{count ? ` (${count})` : ''}
-          </button>
-        </div>
-      </div>
+            </Button>
+            <Button variant="accent" onClick={openPublish} style={{ ...NUM, minWidth: 220 }}>
+              เผยแพร่การเปลี่ยนแปลง{count ? ` (${count})` : ''}
+            </Button>
+          </>
+        }
+      />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 20 }}>
         <PricesCard prices={prices} groups={groups} onChange={(p) => put('prices', p)} />
@@ -223,72 +225,79 @@ function SettingsPage() {
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-start' }}>
-        <Section title="ที่มาของ GP" labelId="set-gp" style={{ flex: '1 1 420px', minWidth: 0 }}>
+        <Card title="ที่มาของ GP" style={{ flex: '1 1 420px' }}>
           <GpSourcesTable gp={gp} onChange={(g) => put('gp_sources', g)} />
-        </Section>
-        <Section
+        </Card>
+        <Card
           title="ของรางวัลแลกด้วย GP"
-          labelId="set-rewards"
-          style={{ flex: '1 1 420px', minWidth: 0 }}
-          right={
-            <button type="button" onClick={() => setAddReward(true)} style={addBtn}>
+          style={{ flex: '1 1 420px' }}
+          actions={
+            <Button size="sm" onClick={() => setAddReward(true)}>
               + เพิ่มของ
-            </button>
+            </Button>
           }
         >
-          {rewardsQ.isError ? <ErrorLine error={rewardsQ.error} /> : null}
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14.5, lineHeight: '23px' }}>
-            <thead>
-              <tr style={theadRow}>
-                <th style={th}>ของรางวัล</th>
-                <th style={th}>GP</th>
-                <th style={th}>คงเหลือ</th>
-                <th style={th}>เปิดแลก</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rewards.map((r) => (
-                <tr key={r.id} style={{ ...bodyRow, background: rewardChanged(r) ? '#FBF7EC' : undefined }}>
-                  <td style={{ padding: '8px 6px' }}>{r.name_th}</td>
-                  <td>
-                    <NumField label={`GP ${r.name_th}`} value={rv(r, 'cost_gp')} onChange={(n) => putReward(r.id, { cost_gp: n ?? NaN })} />
-                  </td>
-                  <td>
-                    <NumField label={`คงเหลือ ${r.name_th}`} nullable value={rv(r, 'stock')} onChange={(n) => putReward(r.id, { stock: n })} style={{ width: 70 }} />
-                  </td>
-                  <td>
-                    <input type="checkbox" aria-label={`เปิดแลก ${r.name_th}`} checked={rv(r, 'active')} onChange={(e) => putReward(r.id, { active: e.target.checked })} style={check} />
-                  </td>
+          {rewardsQ.isError ? (
+            <LoadError error={rewardsQ.error} onRetry={() => void rewardsQ.refetch()} retrying={rewardsQ.isFetching} />
+          ) : rewardsQ.isPending ? (
+            <SkeletonRows rows={4} />
+          ) : rewards.length === 0 ? (
+            <EmptyState title="ยังไม่มีของรางวัล" hint="กด + เพิ่มของ เพื่อเพิ่มของรางวัลชิ้นแรก ของใหม่จะปิดแลกไว้ก่อน" />
+          ) : (
+            <TableWrap label="ของรางวัลแลกด้วย GP" minWidth={360} maxHeight="none">
+              <thead>
+                <tr>
+                  <Th>ของรางวัล</Th>
+                  <Th>GP</Th>
+                  <Th>คงเหลือ</Th>
+                  <Th>เปิดแลก</Th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </Section>
+              </thead>
+              <tbody>
+                {rewards.map((r) => (
+                  <tr key={r.id} style={{ background: rewardChanged(r) ? C.subtle : undefined }}>
+                    <td style={tdStyle()}>{r.name_th}</td>
+                    <td style={{ ...tdStyle(), padding: '6px 12px' }}>
+                      <NumField label={`GP ${r.name_th}`} value={rv(r, 'cost_gp')} onChange={(n) => putReward(r.id, { cost_gp: n ?? NaN })} />
+                    </td>
+                    <td style={{ ...tdStyle(), padding: '6px 12px' }}>
+                      <NumField label={`คงเหลือ ${r.name_th}`} nullable value={rv(r, 'stock')} onChange={(n) => putReward(r.id, { stock: n })} style={{ width: 80 }} />
+                    </td>
+                    <td style={tdStyle()}>
+                      <input type="checkbox" aria-label={`เปิดแลก ${r.name_th}`} checked={rv(r, 'active')} onChange={(e) => putReward(r.id, { active: e.target.checked })} style={check} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </TableWrap>
+          )}
+        </Card>
       </div>
 
-      <Section
+      <Card
         title="รางวัลอันดับ (กระดานคะแนน)"
-        labelId="set-prizes"
-        right={
-          <button type="button" onClick={() => setPrizeAt('new')} style={addBtn}>
+        actions={
+          <Button size="sm" onClick={() => setPrizeAt('new')}>
             + เพิ่มรางวัล
-          </button>
+          </Button>
         }
       >
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', minWidth: 640, borderCollapse: 'collapse', fontSize: 14.5, lineHeight: '23px' }}>
+        {prizes.length === 0 ? (
+          <EmptyState title="ยังไม่มีรางวัลอันดับ" hint="กด + เพิ่มรางวัล เพื่อตั้ง GP โบนัสหรือของรางวัลให้ผู้ที่ติดอันดับ" />
+        ) : (
+          <TableWrap label="รางวัลอันดับ" minWidth={640} maxHeight="none">
             <colgroup>
               {['16.9%', '13.4%', '14.6%', '39.5%', '15.6%'].map((w, i) => (
                 <col key={i} style={{ width: w }} />
               ))}
             </colgroup>
             <thead>
-              <tr style={theadRow}>
-                <th style={th}>กระดาน</th>
-                <th style={th}>อันดับ</th>
-                <th style={th}>GP โบนัส</th>
-                <th style={th}>ของรางวัล</th>
-                <th style={th}>จำนวนคงเหลือ</th>
+              <tr>
+                <Th>กระดาน</Th>
+                <Th>อันดับ</Th>
+                <Th>GP โบนัส</Th>
+                <Th>ของรางวัล</Th>
+                <Th>จำนวนคงเหลือ</Th>
               </tr>
             </thead>
             <tbody>
@@ -296,13 +305,13 @@ function SettingsPage() {
                 const name = `${BOARD_TH[p.board] ?? p.board} อันดับ ${p.ranks.replace('-', '–')}`;
                 const set = (patch: Partial<Prize>) => put('rank_prizes', prizes.map((x, j) => (j === i ? { ...x, ...patch } : x)));
                 return (
-                  <tr key={i} style={bodyRow}>
-                    <td style={{ padding: '9px 6px', fontWeight: 600 }}>{BOARD_TH[p.board] ?? p.board}</td>
-                    <td>อันดับ {p.ranks.replace('-', '–')}</td>
-                    <td>
+                  <tr key={i}>
+                    <td style={{ ...tdStyle(), fontWeight: W.strong }}>{BOARD_TH[p.board] ?? p.board}</td>
+                    <td style={tdStyle()}>อันดับ {p.ranks.replace('-', '–')}</td>
+                    <td style={{ ...tdStyle(), padding: '6px 12px' }}>
                       <NumField label={`GP โบนัส ${name}`} value={p.gp} onChange={(n) => set({ gp: n ?? NaN })} style={{ width: 80 }} />
                     </td>
-                    <td>
+                    <td style={{ ...tdStyle(), padding: '6px 12px' }}>
                       <input
                         aria-label={`ของรางวัล ${name}`}
                         value={p.item ?? ''}
@@ -313,59 +322,48 @@ function SettingsPage() {
                           const { item: _old, ...rest } = p;
                           put('rank_prizes', prizes.map((x, j) => (j === i ? (item ? { ...rest, item } : rest) : x)));
                         }}
-                        style={{ ...cellBox, width: 220 }}
+                        style={{ ...cellBox, width: 220, ...NUM }}
                       />
                     </td>
-                    <td>
+                    <td style={tdStyle()}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                         <span>{p.stock == null ? '—' : fmt(p.stock)}</span>
-                        <span style={{ display: 'flex', gap: 12 }}>
-                          <button type="button" onClick={() => setPrizeAt(i)} aria-label={`แก้ ${name}`} style={{ ...linkBtn, fontSize: 13, color: C.muted }}>
+                        <span style={{ display: 'flex', gap: 4 }}>
+                          <Button variant="ghost" size="sm" onClick={() => setPrizeAt(i)} aria-label={`แก้ ${name}`} style={{ color: C.label }}>
                             แก้ไข
-                          </button>
-                          <button
-                            type="button"
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
                             onClick={() => put('rank_prizes', prizes.filter((_x, j) => j !== i))}
                             aria-label={`ลบ ${name}`}
-                            style={{ ...linkBtn, fontSize: 13, color: C.danger }}
+                            style={{ color: C.danger }}
                           >
                             ลบ
-                          </button>
+                          </Button>
                         </span>
                       </div>
                     </td>
                   </tr>
                 );
               })}
-              {prizes.length === 0 ? (
-                <tr>
-                  <td colSpan={5} style={{ padding: '12px 6px', color: C.muted }}>
-                    ยังไม่มีรางวัลอันดับ
-                  </td>
-                </tr>
-              ) : null}
             </tbody>
-          </table>
-        </div>
-      </Section>
+          </TableWrap>
+        )}
+      </Card>
 
-      <Section
+      <Card
         title="ตาราง ATK ตามโหมดและขั้น"
-        labelId="set-atk"
-        right={
-          <button type="button" onClick={() => setAtkEdit((e) => !e)} aria-pressed={atkEdit} style={{ ...linkBtn, fontSize: 13.5 }}>
+        actions={
+          <Button size="sm" onClick={() => setAtkEdit((e) => !e)} aria-pressed={atkEdit} style={{ minWidth: 110 }}>
             {atkEdit ? 'เสร็จ' : 'แก้ไขตาราง'}
-          </button>
+          </Button>
         }
       >
         <AtkEditor atk={atk} edit={atkEdit} onChange={(a) => put('atk_table', a)} />
-      </Section>
+      </Card>
 
-      <Section
-        title="ค่าความยากของมินิเกม"
-        labelId="set-diff"
-        right={<span style={{ fontSize: 13.5, color: C.danger, fontWeight: 600 }}>ร่างแรก ต้องปรับหลังทดสอบเล่น</span>}
-      >
+      <Card title="ค่าความยากของมินิเกม" actions={<Pill tone="warn">ร่างแรก ต้องปรับหลังทดสอบเล่น</Pill>}>
         <DifficultyTable
           table={difficulty}
           stats={q.data?.difficulty_stats ?? {}}
@@ -373,7 +371,7 @@ function SettingsPage() {
           minPlays={adminN?.avg_step_min_plays ?? 20}
           days={adminN?.avg_step_days ?? 30}
         />
-      </Section>
+      </Card>
 
       <BackOffice
         admin={adminN}
@@ -404,25 +402,21 @@ function SettingsPage() {
                 <li key={`r${r.id}`}>ของรางวัล: {r.name_th}</li>
               ))}
             </ul>
-            <textarea
-              aria-label="บันทึกเหตุผล (ถ้ามี)"
-              placeholder="บันทึกเหตุผล (ถ้ามี) เช่น ปรับราคาตามประกาศ"
-              value={noteText}
-              maxLength={255}
-              onChange={(e) => setNoteText(e.target.value)}
-              style={{ ...field, height: 64, padding: '10px 12px', resize: 'vertical' }}
-            />
+            <Field label="บันทึกเหตุผล (ถ้ามี)">
+              <textarea
+                aria-label="บันทึกเหตุผล (ถ้ามี)"
+                placeholder="เช่น ปรับราคาตามประกาศ"
+                value={noteText}
+                maxLength={255}
+                onChange={(e) => setNoteText(e.target.value)}
+                style={{ ...inputStyle, height: 64, padding: '10px 12px', resize: 'vertical' }}
+              />
+            </Field>
           </>
         }
         confirmLabel="เผยแพร่"
         busy={busy}
-        error={
-          problem ? (
-            <div role="alert" style={{ color: C.danger, fontSize: 14 }}>
-              {problem}
-            </div>
-          ) : null
-        }
+        error={<WarnSlot msg={problem} style={{ fontSize: T.sm }} />}
         onConfirm={() => void publish()}
         onClose={() => !busy && setConfirm(false)}
       />
@@ -444,9 +438,22 @@ function SettingsPage() {
   );
 }
 
-// ── top cards ──
-
-const card: CSSProperties = { ...panel, display: 'flex', flexDirection: 'column', gap: 10 };
+function SettingsSkeleton() {
+  return (
+    <>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 20 }}>
+        {['ราคาต่อคน (บาท)', 'ภาษา', 'แต้ม GP และส่วนลด'].map((t) => (
+          <Card key={t} title={t}>
+            <SkeletonRows rows={4} height={42} />
+          </Card>
+        ))}
+      </div>
+      <Card title="ที่มาของ GP">
+        <SkeletonRows rows={8} />
+      </Card>
+    </>
+  );
+}
 
 function PricesCard({ prices, groups, onChange }: { prices: Prices; groups: GroupSizes | undefined; onChange: (p: Prices) => void }) {
   const rows: [keyof Prices, string][] = [
@@ -456,22 +463,20 @@ function PricesCard({ prices, groups, onChange }: { prices: Prices; groups: Grou
     ['school', 'โรงเรียน'],
   ];
   return (
-    <section aria-labelledby="set-prices" style={card}>
-      <h2 id="set-prices" style={h2}>
-        ราคาต่อคน (บาท)
-      </h2>
-      {rows.map(([k, label]) => (
-        <label key={k} style={rowLabel}>
-          {label}
-          <NumField label={`ราคา ${label}`} value={prices[k]} onChange={(n) => onChange({ ...prices, [k]: n ?? NaN })} style={bigBox} />
-        </label>
-      ))}
+    <Card title="ราคาต่อคน (บาท)">
+      <div style={formGrid(130)}>
+        {rows.map(([k, label]) => (
+          <Field key={k} label={label}>
+            <NumField label={`ราคา ${label}`} value={prices[k]} onChange={(n) => onChange({ ...prices, [k]: n ?? NaN })} style={numBox} />
+          </Field>
+        ))}
+      </div>
       {groups ? (
-        <div style={{ ...note, lineHeight: '20px' }}>
+        <div style={note}>
           ทีม {groups.team.min}–{groups.team.max ?? 'ไม่จำกัด'} คน โรงเรียนขั้นต่ำ {groups.school.min} คน เด็กต่ำกว่า 15 ปี
         </div>
       ) : null}
-    </section>
+    </Card>
   );
 }
 
@@ -482,40 +487,35 @@ function LanguagesCard({ lang, onChange }: { lang: Languages; onChange: (l: Lang
     onChange({ ...lang, enabled: (['th', 'en', 'zh'] as Lang[]).filter((x) => enabled.includes(x)), default: ok(lang.default), fallback: ok(lang.fallback) });
   };
   return (
-    <section aria-labelledby="set-lang" style={card}>
-      <h2 id="set-lang" style={h2}>
-        ภาษา
-      </h2>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, fontSize: 14.5 }}>
+    <Card title="ภาษา">
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
         {(['th', 'en', 'zh'] as Lang[]).map((l) => (
-          <label key={l} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <label key={l} style={checkRow}>
             <input type="checkbox" checked={l === 'th' || lang.enabled.includes(l)} disabled={l === 'th'} onChange={(e) => toggle(l, e.target.checked)} style={check} />
             {l === 'zh' ? <span lang="zh-Hans">中文（简体）</span> : LANG_TH[l]}
           </label>
         ))}
       </div>
-      <label style={rowLabel}>
-        ภาษาเริ่มต้น
+      <Field label="ภาษาเริ่มต้น">
         <Choice<Lang | 'auto'>
           label="ภาษาเริ่มต้น"
           value={lang.auto_detect ? 'auto' : lang.default}
           onChange={(v) => onChange(v === 'auto' ? { ...lang, auto_detect: true } : { ...lang, auto_detect: false, default: v })}
-          style={select}
+          style={{ fontSize: T.sm }}
           options={[{ value: 'auto', label: 'ตามภาษาเครื่อง' }, ...lang.enabled.map((l) => ({ value: l, label: LANG_TH[l] }))]}
         />
-      </label>
-      <label style={rowLabel}>
-        ภาษาสำรองเมื่อยังไม่แปล
+      </Field>
+      <Field label="ภาษาสำรองเมื่อยังไม่แปล">
         <Choice<Lang>
           label="ภาษาสำรองเมื่อยังไม่แปล"
           value={lang.fallback}
           onChange={(fallback) => onChange({ ...lang, fallback })}
-          style={select}
+          style={{ fontSize: T.sm }}
           options={(['en', 'th', 'zh'] as Lang[]).filter((l) => lang.enabled.includes(l)).map((l) => ({ value: l, label: LANG_TH[l] }))}
         />
-      </label>
+      </Field>
       <div style={note}>ภาษาไทยปิดไม่ได้ ผู้เล่นเปลี่ยนภาษาเองได้ที่หน้าแรกและหน้าตั้งค่า</div>
-    </section>
+    </Card>
   );
 }
 
@@ -547,33 +547,27 @@ function GpCard({
   estimate: string | null;
 }) {
   return (
-    <section aria-labelledby="set-gprate" style={card}>
-      <h2 id="set-gprate" style={h2}>
-        แต้ม GP และส่วนลด
-      </h2>
-      <label style={rowLabel}>
-        มูลค่า {fmt(rate.gp)} GP (บาท)
-        <NumField label={`มูลค่า ${rate.gp} GP เป็นบาท`} value={rate.baht} onChange={(n) => onRate({ ...rate, baht: n ?? NaN })} style={bigBox} />
-      </label>
-      <label style={rowLabel}>
-        แลกขั้นต่ำ (GP)
-        <NumField label="แลกขั้นต่ำ (GP)" value={redeem.min_gp} onChange={(n) => onRedeem({ ...redeem, min_gp: n ?? NaN })} style={bigBox} />
-      </label>
-      <label style={rowLabel}>
-        ส่วนลดสูงสุดต่อบิล (%)
-        <NumField label="ส่วนลดสูงสุดต่อบิล (%)" value={redeem.max_bill_pct} onChange={(n) => onRedeem({ ...redeem, max_bill_pct: n ?? NaN })} style={bigBox} />
-      </label>
+    <Card title="แต้ม GP และส่วนลด">
+      <div style={formGrid(140)}>
+        <Field label={`มูลค่า ${fmt(rate.gp)} GP (บาท)`}>
+          <NumField label={`มูลค่า ${rate.gp} GP เป็นบาท`} value={rate.baht} onChange={(n) => onRate({ ...rate, baht: n ?? NaN })} style={numBox} />
+        </Field>
+        <Field label="แลกขั้นต่ำ (GP)">
+          <NumField label="แลกขั้นต่ำ (GP)" value={redeem.min_gp} onChange={(n) => onRedeem({ ...redeem, min_gp: n ?? NaN })} style={numBox} />
+        </Field>
+        <Field label="ส่วนลดสูงสุดต่อบิล (%)">
+          <NumField label="ส่วนลดสูงสุดต่อบิล (%)" value={redeem.max_bill_pct} onChange={(n) => onRedeem({ ...redeem, max_bill_pct: n ?? NaN })} style={numBox} />
+        </Field>
+      </div>
       <div
         title="ประมาณจากการเล่นทั่วไป (ขั้น 7 ทุกสถานี การ์ดสำรวจ 2 ใบ ตอบถูก 7 ข้อ สแกน 5 ป้าย) เทียบราคาผู้ใหญ่ GDD v0.3 ข้อ 6"
-        style={{ background: '#F6EDCF', borderRadius: 10, padding: '10px 12px', fontSize: 13.5, lineHeight: 1.5 }}
+        style={{ ...NUM, borderLeft: `3px solid ${C.gold}`, padding: '2px 0 2px 12px', fontSize: T.sm, lineHeight: 1.6, color: C.label }}
       >
         {text ?? 'ใส่ตัวเลขให้ครบเพื่อดูค่าประมาณ'}
       </div>
-    </section>
+    </Card>
   );
 }
-
-// ── GP sources ──
 
 /** species of a season (the "การ์ดลับ" set) for the scan cap shown: +scan per species */
 const SPECIES = 25;
@@ -599,82 +593,73 @@ function GpSourcesTable({ gp, onChange }: { gp: GpSources; onChange: (g: GpSourc
     ['duel_win', 'ชนะการดวล (ไม่นับบอท)', capNum('duel_daily_cap', '/ วัน')],
   ];
   return (
-    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14.5, lineHeight: '23px' }}>
+    <TableWrap label="ที่มาของ GP" minWidth={360} maxHeight="none">
       <thead>
-        <tr style={theadRow}>
-          <th style={th}>รายการ</th>
-          <th style={th}>GP</th>
-          <th style={th}>เพดาน</th>
+        <tr>
+          <Th>รายการ</Th>
+          <Th>GP</Th>
+          <Th>เพดาน</Th>
         </tr>
       </thead>
       <tbody>
         {rows.map(([k, label, cap, prefix]) => (
-          <tr key={k} style={bodyRow}>
-            <td style={{ padding: '8px 6px' }}>{label}</td>
-            <td>
+          <tr key={k}>
+            <td style={tdStyle()}>{label}</td>
+            <td style={{ ...tdStyle(), padding: '6px 12px' }}>
               <NumField label={`GP ${label}`} value={gp[k]} prefix={prefix} onChange={set(k)} />
             </td>
-            <td style={{ color: C.muted }}>{cap}</td>
+            <td style={{ ...tdStyle(), padding: '6px 12px', color: C.muted }}>{cap}</td>
           </tr>
         ))}
       </tbody>
-    </table>
+    </TableWrap>
   );
 }
 
-// ── ATK ──
-
 const MODES: Mode[] = ['easy', 'medium', 'hard'];
+const atkCell: CSSProperties = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 80, height: 36 };
 
 function AtkEditor({ atk, edit, onChange }: { atk: AtkTable; edit: boolean; onChange: (a: AtkTable) => void }) {
   const falling = MODES.filter((m) => atk[m].some((x, i) => i > 0 && x < atk[m][i - 1]));
   return (
     <>
-      <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', minWidth: 640, borderCollapse: 'collapse', fontSize: 14.5, lineHeight: '23px', textAlign: 'center' }}>
-          <thead>
-            <tr style={theadRow}>
-              <th style={th}>โหมด \ ขั้น</th>
-              {atk.steps.map((s) => (
-                <th key={s} style={{ fontWeight: 500 }}>
-                  {s.replace('-', '–')}
-                </th>
+      <TableWrap label="ตาราง ATK ตามโหมดและขั้น" minWidth={640} maxHeight="none">
+        <thead>
+          <tr>
+            <Th>โหมด \ ขั้น</Th>
+            {atk.steps.map((s) => (
+              <Th key={s} align="center">
+                {s.replace('-', '–')}
+              </Th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {MODES.map((m) => (
+            <tr key={m}>
+              <td style={{ ...tdStyle(), fontFamily: HEAD, fontWeight: W.strong }}>{MODE_TH[m]}</td>
+              {atk[m].map((x, i) => (
+                <td key={i} style={{ ...tdStyle('center'), padding: '6px 4px', fontWeight: i === atk[m].length - 1 ? W.strong : undefined }}>
+                  {edit ? (
+                    <NumField
+                      label={`ATK ${MODE_TH[m]} ขั้น ${atk.steps[i]}`}
+                      value={x}
+                      onChange={(n) => onChange({ ...atk, [m]: atk[m].map((y, j) => (j === i ? (n ?? NaN) : y)) })}
+                      style={{ width: 80, textAlign: 'center' }}
+                    />
+                  ) : (
+                    <span style={atkCell}>{fmt(x)}</span>
+                  )}
+                </td>
               ))}
             </tr>
-          </thead>
-          <tbody>
-            {MODES.map((m) => (
-              <tr key={m} style={bodyRow}>
-                <td style={{ textAlign: 'left', padding: '10px 6px', fontFamily: HEAD, fontWeight: 600 }}>{MODE_TH[m]}</td>
-                {atk[m].map((x, i) => (
-                  <td key={i} style={{ fontWeight: i === atk[m].length - 1 ? 700 : undefined }}>
-                    {edit ? (
-                      <NumField
-                        label={`ATK ${MODE_TH[m]} ขั้น ${atk.steps[i]}`}
-                        value={x}
-                        onChange={(n) => onChange({ ...atk, [m]: atk[m].map((y, j) => (j === i ? (n ?? NaN) : y)) })}
-                        style={{ width: 80, textAlign: 'center' }}
-                      />
-                    ) : (
-                      fmt(x)
-                    )}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {falling.length ? (
-        <div role="alert" style={{ marginTop: 8, fontSize: 14, color: C.danger }}>
-          ATK ต้องไม่ลดลงเมื่อขั้นสูงขึ้น ({falling.map((m) => MODE_TH[m]).join(', ')})
-        </div>
-      ) : null}
+          ))}
+        </tbody>
+      </TableWrap>
+      <WarnSlot msg={falling.length ? `ATK ต้องไม่ลดลงเมื่อขั้นสูงขึ้น (${falling.map((m) => MODE_TH[m]).join(', ')})` : null} style={{ fontSize: T.sm }} />
     </>
   );
 }
-
-// ── below the design: back-office numbers ──
 
 function BackOffice({
   admin,
@@ -709,36 +694,32 @@ function BackOffice({
     ['card_pending_minutes', 'รอผลชำระบัตรนานสุด (นาที)'],
   ];
   return (
-    <Section title="ค่าหลังบ้าน การชำระเงิน และการแลก" labelId="set-backoffice">
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '10px 32px' }}>
+    <Card title="ค่าหลังบ้าน การชำระเงิน และการแลก">
+      <div style={formGrid(260)}>
         {admin
           ? adminRows.map(([k, label]) => (
-              <label key={k} style={rowLabel}>
-                {label}
-                <NumField label={label} value={admin[k]} onChange={(n) => onAdmin({ ...admin, [k]: n ?? NaN })} style={bigBox} />
-              </label>
+              <Field key={k} label={label}>
+                <NumField label={label} value={admin[k]} onChange={(n) => onAdmin({ ...admin, [k]: n ?? NaN })} style={numBox} />
+              </Field>
             ))
           : null}
         {pay
           ? payRows.map(([k, label]) => (
-              <label key={k} style={rowLabel}>
-                {label}
-                <NumField label={label} value={pay[k]} onChange={(n) => onPay({ ...pay, [k]: n ?? NaN })} style={bigBox} />
-              </label>
+              <Field key={k} label={label}>
+                <NumField label={label} value={pay[k]} onChange={(n) => onPay({ ...pay, [k]: n ?? NaN })} style={numBox} />
+              </Field>
             ))
           : null}
-        <label style={rowLabel}>
-          แลกส่วนลดทีละ (GP)
-          <NumField label="แลกส่วนลดทีละ (GP)" value={redeem.step_gp} onChange={(n) => onRedeem({ ...redeem, step_gp: n ?? NaN })} style={bigBox} />
-        </label>
-        <label style={rowLabel}>
-          โค้ดแลกส่วนลดหมดอายุ (นาที)
-          <NumField label="โค้ดแลกส่วนลดหมดอายุ (นาที)" value={redeem.token_minutes} onChange={(n) => onRedeem({ ...redeem, token_minutes: n ?? NaN })} style={bigBox} />
-        </label>
+        <Field label="แลกส่วนลดทีละ (GP)">
+          <NumField label="แลกส่วนลดทีละ (GP)" value={redeem.step_gp} onChange={(n) => onRedeem({ ...redeem, step_gp: n ?? NaN })} style={numBox} />
+        </Field>
+        <Field label="โค้ดแลกส่วนลดหมดอายุ (นาที)">
+          <NumField label="โค้ดแลกส่วนลดหมดอายุ (นาที)" value={redeem.token_minutes} onChange={(n) => onRedeem({ ...redeem, token_minutes: n ?? NaN })} style={numBox} />
+        </Field>
       </div>
       {park ? <ParkHoursRow park={park} onChange={onPark} /> : null}
-      <div style={{ ...note, marginTop: 10 }}>ค่าอื่น (ขนาดกลุ่ม การดวล ฯลฯ) แก้ผ่าน API ของผู้ดูแลระบบ ทุกการเปลี่ยนลงประวัติด้านล่าง</div>
-    </Section>
+      <div style={note}>ค่าอื่น (ขนาดกลุ่ม การดวล ฯลฯ) แก้ผ่าน API ของผู้ดูแลระบบ ทุกการเปลี่ยนลงประวัติด้านล่าง</div>
+    </Card>
   );
 }
 
@@ -750,34 +731,33 @@ function BackOffice({
 function ParkHoursRow({ park, onChange }: { park: ParkHours; onChange: (h: ParkHours) => void }) {
   const allDay = park.always_open ?? false;
   const time = (label: string, k: 'open' | 'close') => (
-    <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14.5, color: allDay ? C.muted : C.ink }}>
-      {label}
+    <Field label={label}>
       <input
         type="time"
         aria-label={label}
         value={park[k]}
         disabled={allDay}
         onChange={(e) => onChange({ ...park, [k]: e.target.value })}
-        style={{ ...bigBox, width: 120, textAlign: 'left' }}
+        style={{ ...inputStyle, ...NUM, width: 140, opacity: allDay ? 0.5 : 1, cursor: allDay ? 'not-allowed' : undefined }}
       />
-    </label>
+    </Field>
   );
   const bad = !allDay && !(park.open < park.close);
   return (
-    <div style={{ marginTop: 14, paddingTop: 12, borderTop: `1px solid ${C.line}`, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px 24px' }}>
-      <span style={{ fontFamily: HEAD, fontWeight: 600, fontSize: 15 }}>เวลาเปิดสวน</span>
-      <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 14.5 }}>
+    <div style={{ paddingTop: 14, borderTop: `1px solid ${C.rowLine}`, display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: '10px 24px' }}>
+      <h3 style={{ ...h3, flexBasis: '100%' }}>เวลาเปิดสวน</h3>
+      <label style={{ ...checkRow, flexBasis: '100%' }}>
         <input type="checkbox" checked={allDay} onChange={(e) => onChange({ ...park, always_open: e.target.checked })} style={check} />
         เปิดสวน 24 ชั่วโมง (ไม่ตรวจเวลาปิด)
       </label>
       {time('เปิด', 'open')}
       {time('ปิด', 'close')}
-      <span style={{ ...note, flexBasis: '100%' }}>
+      <span style={{ ...note, flexBasis: '100%', minHeight: 42 }}>
         {allDay
           ? 'ซื้อรอบได้ทุกเวลา รอบเล่นและรหัสกลุ่มหมดอายุเที่ยงคืน (เวลาไทย) เอาติ๊กออกเพื่อกลับไปใช้เวลาเปิด–ปิด'
           : 'หลังเวลาปิดซื้อรอบไม่ได้ รอบเล่นและรหัสกลุ่มหมดอายุเมื่อสวนปิด'}
       </span>
-      {bad ? <span role="alert" style={{ flexBasis: '100%', fontSize: 13, fontWeight: 600, color: C.danger }}>เวลาเปิดต้องก่อนเวลาปิด</span> : null}
+      <WarnSlot msg={bad ? 'เวลาเปิดต้องก่อนเวลาปิด' : null} style={{ flexBasis: '100%' }} />
     </div>
   );
 }

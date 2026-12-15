@@ -5,8 +5,9 @@ import type { RankPrize } from '@bcq/shared';
 import { useCreateReward } from '@/api/adminShops';
 import { Dialog, DialogActions } from '../_shared/Dialog';
 import Choice from '../_shared/Choice';
-import { C, btnOutline, btnPrimary, errorText, field } from '../_shared/ui';
-import { NumField, rowLabel } from './fields';
+import { T, errorText } from '../_shared/ui';
+import { Button, Field, inputStyle } from '../_shared/kit';
+import { NumField, WarnSlot, note } from './fields';
 
 export type Prize = RankPrize & { stock?: number | null };
 export const BOARD_TH: Record<string, string> = { daily: 'รายวัน', season: 'ประจำฤดูกาล', alltime: 'ตลอดกาล' };
@@ -45,39 +46,28 @@ export function PrizeDialog({
   };
   return (
     <Dialog open={open} onClose={onClose} title={prize ? 'แก้รางวัลอันดับ' : 'เพิ่มรางวัลอันดับ'} labelledBy="set-prize-title">
-      <label style={rowLabel}>
-        กระดาน
-        <Choice label="กระดาน" value={p.board} onChange={(board) => setP({ ...p, board })} style={{ width: 180 }} options={Object.entries(BOARD_TH).map(([k, t]) => ({ value: k, label: t }))} />
-      </label>
-      <label style={rowLabel}>
-        อันดับ (เช่น 1 หรือ 2-10)
-        <input value={p.ranks} onChange={(e) => setP({ ...p, ranks: e.target.value })} style={{ ...field, width: 180 }} />
-      </label>
-      <label style={rowLabel}>
-        GP โบนัส
-        <NumField label="GP โบนัส" value={p.gp} onChange={(n) => setP({ ...p, gp: n ?? NaN })} style={{ width: 180, height: 42 }} />
-      </label>
-      <label style={rowLabel}>
-        ของรางวัล (ถ้ามี)
-        <input value={p.item ?? ''} maxLength={120} onChange={(e) => setP({ ...p, item: e.target.value })} style={{ ...field, width: 180 }} />
-      </label>
-      <label style={rowLabel}>
-        จำนวนคงเหลือ (ว่าง = ไม่ระบุ)
-        <NumField label="จำนวนคงเหลือ" nullable nullText="" value={p.stock ?? null} onChange={(n) => setP({ ...p, stock: n })} style={{ width: 180, height: 42 }} />
-      </label>
-      <div style={{ fontSize: 13, color: C.muted }}>มีผลเมื่อกด "เผยแพร่การเปลี่ยนแปลง"</div>
-      {problem ? (
-        <div role="alert" style={{ color: C.danger, fontSize: 14 }}>
-          {problem}
-        </div>
-      ) : null}
+      <Field label="กระดาน">
+        <Choice label="กระดาน" value={p.board} onChange={(board) => setP({ ...p, board })} style={{ fontSize: T.sm }} options={Object.entries(BOARD_TH).map(([k, t]) => ({ value: k, label: t }))} />
+      </Field>
+      <Field label="อันดับ (เช่น 1 หรือ 2-10)">
+        <input value={p.ranks} onChange={(e) => setP({ ...p, ranks: e.target.value })} style={inputStyle} />
+      </Field>
+      <Field label="GP โบนัส">
+        <NumField label="GP โบนัส" value={p.gp} onChange={(n) => setP({ ...p, gp: n ?? NaN })} style={{ width: '100%', height: 42 }} />
+      </Field>
+      <Field label="ของรางวัล (ถ้ามี)">
+        <input value={p.item ?? ''} maxLength={120} onChange={(e) => setP({ ...p, item: e.target.value })} style={inputStyle} />
+      </Field>
+      <Field label="จำนวนคงเหลือ (ว่าง = ไม่ระบุ)">
+        <NumField label="จำนวนคงเหลือ" nullable nullText="" value={p.stock ?? null} onChange={(n) => setP({ ...p, stock: n })} style={{ width: '100%', height: 42 }} />
+      </Field>
+      <div style={note}>มีผลเมื่อกด "เผยแพร่การเปลี่ยนแปลง"</div>
+      <WarnSlot msg={problem} />
       <DialogActions>
-        <button type="button" onClick={onClose} style={btnOutline}>
-          ยกเลิก
-        </button>
-        <button type="button" onClick={save} style={btnPrimary}>
+        <Button onClick={onClose}>ยกเลิก</Button>
+        <Button variant="primary" onClick={save} style={{ minWidth: 96 }}>
           {prize ? 'ใช้ค่านี้' : 'เพิ่ม'}
-        </button>
+        </Button>
       </DialogActions>
     </Dialog>
   );
@@ -117,33 +107,24 @@ export function RewardDialog({ open, onClose, onDone }: { open: boolean; onClose
   };
   return (
     <Dialog open={open} onClose={onClose} title="เพิ่มของรางวัล" labelledBy="set-reward-title">
-      <label style={rowLabel}>
-        ชื่อ (ภาษาไทย)
-        <input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} style={{ ...field, width: 220 }} />
-      </label>
-      <label style={rowLabel}>
-        GP
-        <NumField label="GP" value={cost} onChange={setCost} style={{ width: 220, height: 42 }} />
-      </label>
-      <label style={rowLabel}>
-        คงเหลือ (ว่าง = ไม่จำกัด)
-        <NumField label="คงเหลือ" nullable value={stock} onChange={setStock} style={{ width: 220, height: 42 }} />
-      </label>
-      <div style={{ fontSize: 13, color: C.muted }}>
+      <Field label="ชื่อ (ภาษาไทย)">
+        <input value={name} maxLength={120} onChange={(e) => setName(e.target.value)} style={inputStyle} />
+      </Field>
+      <Field label="GP">
+        <NumField label="GP" value={cost} onChange={setCost} style={{ width: '100%', height: 42 }} />
+      </Field>
+      <Field label="คงเหลือ (ว่าง = ไม่จำกัด)">
+        <NumField label="คงเหลือ" nullable value={stock} onChange={setStock} style={{ width: '100%', height: 42 }} />
+      </Field>
+      <div style={note}>
         ของใหม่ยังปิดแลกไว้ก่อน ติ๊ก "เปิดแลก" แล้วกดเผยแพร่เมื่อพร้อม ชื่อภาษาอังกฤษ/จีนและรูปแก้ได้ที่หน้าร้านค้า
       </div>
-      {problem || create.isError ? (
-        <div role="alert" style={{ color: C.danger, fontSize: 14 }}>
-          {problem || errorText(create.error)}
-        </div>
-      ) : null}
+      <WarnSlot msg={problem || (create.isError ? errorText(create.error) : '')} />
       <DialogActions>
-        <button type="button" onClick={onClose} style={btnOutline}>
-          ยกเลิก
-        </button>
-        <button type="button" disabled={create.isPending} aria-busy={create.isPending} onClick={save} style={{ ...btnPrimary, opacity: create.isPending ? 0.6 : 1 }}>
+        <Button onClick={onClose}>ยกเลิก</Button>
+        <Button variant="primary" busy={create.isPending} onClick={save}>
           เพิ่ม
-        </button>
+        </Button>
       </DialogActions>
     </Dialog>
   );

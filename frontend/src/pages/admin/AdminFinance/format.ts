@@ -1,6 +1,7 @@
 // Number / time / label helpers shared by AdminDashboard, AdminFinance and AdminSettings (Thai back office).
 import type { AdminOrderRow, OrderStatus, PayMethod } from '@bcq/shared';
 import { thaiDate } from '../_shared/ui';
+import type { PillTone } from '../_shared/kit';
 
 /** 38160 → "38,160" (the design writes numbers with a thousands comma) */
 export const fmt = (n: number | null | undefined) => (n == null ? '–' : Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }));
@@ -19,14 +20,13 @@ export const KIND_TH = { drink: 'เครื่องดื่ม', food: 'อ�
 
 export const METHOD_TH: Record<PayMethod, string> = { promptpay: 'PromptPay', card: 'บัตร', invoice: 'ใบแจ้งหนี้' };
 
-/** pill text + background of an order status (design: ชำระแล้ว #E4EFE3, รอชำระ #F7E6B8, คืนเงินแล้ว #F6DDD6) */
-export const STATUS_PILL: Record<OrderStatus, [string, string]> = {
-  paid: ['ชำระแล้ว', '#E4EFE3'],
-  pending: ['รอชำระ', '#F7E6B8'],
-  invoiced: ['รอชำระ', '#F7E6B8'],
-  refunded: ['คืนเงินแล้ว', '#F6DDD6'],
-  partially_refunded: ['คืนบางส่วน', '#F6DDD6'],
-  failed: ['ไม่สำเร็จ', '#ECE7DC'],
+export const STATUS_PILL: Record<OrderStatus, [string, PillTone]> = {
+  paid: ['ชำระแล้ว', 'ok'],
+  pending: ['รอชำระ', 'warn'],
+  invoiced: ['รอชำระ', 'warn'],
+  refunded: ['คืนเงินแล้ว', 'danger'],
+  partially_refunded: ['คืนบางส่วน', 'danger'],
+  failed: ['ไม่สำเร็จ', 'neutral'],
 };
 
 /** "ทีม 6 ที่นั่ง" · "คนเดียว ผู้ใหญ่" · "โรงเรียน 40 ที่นั่ง" */

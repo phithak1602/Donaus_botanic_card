@@ -4,13 +4,37 @@
 // The magnifier has no fallback game (it plays on a picture without a camera, DECISIONS.md) and no check-in: the
 // fallback select and force switch of the design are shown disabled; "อยู่ตอนนี้" counts players who played a spot within
 // the check-in token window (settings.checkin_token_minutes), the window a station's count uses.
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import type { AdminExploreSpot, AdminExploreSpotPatch, AdminExploreSpotsResponse } from '@bcq/shared';
 import { isApiError } from '@/api/client';
 import { Dialog, DialogActions } from '../_shared/Dialog';
 import { ErrorLine } from '../_shared/AdminShell';
 import Choice from '../_shared/Choice';
-import { C, GAME_TH, HEAD, btnOutline, btnPrimary, errorText } from '../_shared/ui';
+import { C, GAME_TH, HEAD, RADIUS, T, W, errorText } from '../_shared/ui';
+import { Button, EmptyState, Field, Pill, tdStyle } from '../_shared/kit';
+
+export const pillButton: CSSProperties = { border: 0, padding: 0, background: 'none', cursor: 'pointer', borderRadius: RADIUS.pill };
+
+const switchTrack: CSSProperties = {
+  position: 'relative',
+  display: 'inline-block',
+  flex: 'none',
+  width: 44,
+  height: 24,
+  borderRadius: RADIUS.pill,
+};
+
+const switchKnob = (on: boolean): CSSProperties => ({
+  position: 'absolute',
+  top: 3,
+  left: 3,
+  width: 18,
+  height: 18,
+  borderRadius: '50%',
+  background: C.card,
+  transform: on ? 'translateX(20px)' : 'none',
+  transition: 'transform 150ms',
+});
 
 export type SpotPatch = (id: number, p: AdminExploreSpotPatch, ok: string) => Promise<boolean>;
 
@@ -58,21 +82,21 @@ export function LensRow({ data, busy, onOpen }: { data: AdminExploreSpotsRespons
   const issue = issueOf(spots);
   const plays = spots.reduce((n, s) => n + s.plays_today, 0);
   return (
-    <tr style={{ borderBottom: `1px solid ${C.rowLine}`, background: st.on ? 'transparent' : C.offRow }} aria-busy={busy || undefined}>
-      <td style={{ padding: '10px 6px', fontWeight: 600, lineHeight: '16px' }}>◇</td>
-      <td>{GAME_TH.explorer_lens}</td>
-      <td>
+    <tr style={{ background: st.on ? 'transparent' : C.offRow }} aria-busy={busy || undefined}>
+      <td style={{ ...tdStyle(), fontWeight: W.strong }}>◇</td>
+      <td style={tdStyle()}>{GAME_TH.explorer_lens}</td>
+      <td style={tdStyle()}>
         <Choice
           disabled
           label="เกมสำรองแว่นขยาย (ไม่มี: เล่นได้โดยไม่ใช้กล้อง)"
           title="แว่นขยายเล่นได้โดยไม่ใช้กล้อง (เล็งบนภาพแทน) จึงไม่มีเกมสำรอง"
           value="none"
           onChange={() => undefined}
-          style={{ width: 168, height: 34, fontSize: 13.5 }}
+          style={{ width: 168, height: 34, fontSize: T.xs }}
           options={[{ value: 'none', label: 'ไม่มี' }]}
         />
       </td>
-      <td>
+      <td style={tdStyle()}>
         <button
           type="button"
           role="switch"
@@ -80,43 +104,24 @@ export function LensRow({ data, busy, onOpen }: { data: AdminExploreSpotsRespons
           disabled
           aria-label="บังคับเกมสำรอง แว่นขยาย (ไม่มีเกมสำรอง)"
           title="แว่นขยายไม่มีเกมสำรอง"
-          style={{
-            position: 'relative',
-            display: 'inline-block',
-            width: 44,
-            height: 24,
-            padding: 0,
-            border: 0,
-            cursor: 'not-allowed',
-            borderRadius: 999,
-            background: C.switchOff,
-          }}
+          style={{ ...switchTrack, padding: 0, border: 0, cursor: 'not-allowed', background: C.switchOff }}
         >
-          <span style={{ position: 'absolute', top: 3, left: 3, width: 18, height: 18, borderRadius: '50%', background: '#FFFFFF' }} />
+          <span style={switchKnob(false)} />
         </button>
       </td>
-      <td title={`ผู้เล่นที่เล่นแว่นขยายในช่วงเวลาเดียวกับอายุเช็กอินสถานี วันนี้เล่น ${plays} ครั้ง`}>{data.players_now}</td>
-      <td style={{ color: issue ? C.issue : C.muted }}>{issue || '–'}</td>
-      <td>
+      <td style={tdStyle()} title={`ผู้เล่นที่เล่นแว่นขยายในช่วงเวลาเดียวกับอายุเช็กอินสถานี วันนี้เล่น ${plays} ครั้ง`}>
+        {data.players_now}
+      </td>
+      <td style={{ ...tdStyle(), color: issue ? C.issue : C.muted }}>{issue || '–'}</td>
+      <td style={tdStyle()}>
         <button
           type="button"
           onClick={onOpen}
           aria-haspopup="dialog"
           aria-label={`แว่นขยาย ${st.text} เปิด/ปิดและเลือกพืชของจุดสำรวจ`}
-          style={{
-            border: 0,
-            fontFamily: HEAD,
-            fontWeight: 600,
-            fontSize: 12.5,
-            lineHeight: 'normal',
-            padding: '3px 10px',
-            borderRadius: 999,
-            whiteSpace: 'nowrap',
-            background: st.on ? C.okBg : C.offBg,
-            color: st.on ? C.okFg : C.offFg,
-          }}
+          style={pillButton}
         >
-          {st.text}
+          <Pill tone={st.on ? 'ok' : 'danger'}>{st.text}</Pill>
         </button>
       </td>
     </tr>
@@ -136,18 +141,18 @@ export function ExploreDialog({
 }) {
   return (
     <Dialog open onClose={onClose} title={`◇ ${GAME_TH.explorer_lens}`}>
-      <div style={{ fontSize: 14, color: C.muted, lineHeight: 1.6 }}>
+      <div style={{ fontSize: T.sm, color: C.muted, lineHeight: 1.6 }}>
         จุดสำรวจกลางแจ้งใช้ตำแหน่ง ไม่ใช้ QR แต่ละจุดให้การ์ดนักสำรวจของพืชที่เลือก (ฤดูกาลปัจจุบัน) แก้พิกัดและรัศมีในตาราง
         &quot;พิกัดโรงเรือนและจุดสำรวจ&quot;
       </div>
       {data.spots.map((s) => (
         <SpotPanel key={s.id} spot={s} data={data} busy={!!busy[s.id]} onPatch={onPatch} />
       ))}
-      {data.spots.length === 0 ? <div style={{ color: C.muted }}>ยังไม่มีจุดสำรวจ</div> : null}
+      {data.spots.length === 0 ? <EmptyState title="ยังไม่มีจุดสำรวจ" /> : null}
       <DialogActions>
-        <button type="button" onClick={onClose} style={btnPrimary}>
+        <Button variant="primary" onClick={onClose}>
           ปิดหน้าต่าง
-        </button>
+        </Button>
       </DialogActions>
     </Dialog>
   );
@@ -183,7 +188,7 @@ function SpotPanel({
       aria-busy={busy || undefined}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <h3 id={head} style={{ margin: 0, fontFamily: HEAD, fontWeight: 600, fontSize: 16 }}>
+        <h3 id={head} style={{ margin: 0, fontFamily: HEAD, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6 }}>
           {s.code} {s.plant.name_th}
         </h3>
         <button
@@ -200,23 +205,21 @@ function SpotPanel({
             border: 0,
             background: 'none',
             padding: 0,
-            cursor: 'pointer',
+            cursor: busy ? 'not-allowed' : 'pointer',
             fontFamily: HEAD,
-            fontWeight: 600,
-            fontSize: 13,
+            fontWeight: W.strong,
+            fontSize: T.xs,
+            lineHeight: 1.6,
             color: s.active ? C.okFg : C.offFg,
           }}
         >
-          {s.active ? 'เปิด' : 'ปิด'}
-          <span
-            aria-hidden
-            style={{ position: 'relative', display: 'inline-block', width: 44, height: 24, borderRadius: 999, background: s.active ? C.green : C.switchOff }}
-          >
-            <span style={{ position: 'absolute', top: 3, left: s.active ? 23 : 3, width: 18, height: 18, borderRadius: '50%', background: '#FFFFFF' }} />
+          <span style={{ display: 'inline-block', minWidth: 28, textAlign: 'right' }}>{s.active ? 'เปิด' : 'ปิด'}</span>
+          <span aria-hidden style={{ ...switchTrack, background: s.active ? C.green : C.switchOff }}>
+            <span style={switchKnob(s.active)} />
           </span>
         </button>
       </div>
-      <div style={{ fontSize: 13.5, color: C.muted, lineHeight: 1.6 }}>
+      <div style={{ fontSize: T.sm, color: C.muted, lineHeight: 1.6, fontVariantNumeric: 'tabular-nums' }}>
         {s.card ? `การ์ด ${s.card.card_no} ${REVIEW_TH[s.card.review_status]}` : 'ไม่มีการ์ดนักสำรวจของพืชนี้ในฤดูกาลปัจจุบัน: ผู้เล่นไม่เห็นจุดนี้'}
         <br />
         {s.lat == null || s.lng == null ? 'ยังไม่มีพิกัด (ไม่แจ้งเตือนผู้เล่น ไม่ตรวจระยะ)' : `พิกัด ${s.lat}, ${s.lng}`} แจ้งเตือนในรัศมี{' '}
@@ -224,8 +227,7 @@ function SpotPanel({
         <br />
         อยู่ตอนนี้ {s.players_now} คน เล่นวันนี้ {s.plays_today} ครั้ง ผู้เล่น {s.players_today} คน
       </div>
-      <label style={{ display: 'flex', flexDirection: 'column', gap: 6, fontFamily: HEAD, fontWeight: 500, fontSize: 13.5, color: C.label }}>
-        พืชของจุดนี้
+      <Field label="พืชของจุดนี้">
         <Choice
           label="พืชของจุดนี้"
           value={String(plantId ?? s.plant.id)}
@@ -240,20 +242,22 @@ function SpotPanel({
             return { value: String(p.id), label: `${p.card_no} ${p.name_th}${elsewhere ? ` (อยู่ที่ ${where ?? 'จุดอื่น'})` : ''}`, disabled: elsewhere };
           })}
         />
-      </label>
+      </Field>
       {picked ? (
-        <div role="group" aria-label={`ยืนยันเปลี่ยนพืช ${s.code}`} style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 12, borderRadius: 12, background: C.offRow }}>
-          <div style={{ fontSize: 14, color: C.label, lineHeight: 1.5 }}>
+        <div
+          role="group"
+          aria-label={`ยืนยันเปลี่ยนพืช ${s.code}`}
+          style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingLeft: 12, borderLeft: `3px solid ${C.issue}` }}
+        >
+          <div style={{ fontSize: T.sm, color: C.label, lineHeight: 1.6 }}>
             เปลี่ยน {s.code} เป็น{picked.name_th}? ผู้เล่นที่มาจุดนี้จะได้การ์ด {picked.card_no} แทน การ์ดที่ผู้เล่นได้ไปแล้วยังอยู่
             ตรวจป้ายและพิกัดให้ตรงต้นจริงด้วย
           </div>
           <DialogActions>
-            <button type="button" onClick={() => setPlantId(null)} style={btnOutline}>
-              ยกเลิก
-            </button>
-            <button type="button" disabled={busy} onClick={() => void savePlant()} style={{ ...btnPrimary, opacity: busy ? 0.6 : 1 }}>
+            <Button onClick={() => setPlantId(null)}>ยกเลิก</Button>
+            <Button variant="primary" busy={busy} onClick={() => void savePlant()}>
               ยืนยันเปลี่ยนพืช
-            </button>
+            </Button>
           </DialogActions>
         </div>
       ) : null}
@@ -262,13 +266,13 @@ function SpotPanel({
 }
 
 /** Load error of the spots, shown under the station table. */
-export function SpotsError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
+export function SpotsError({ error, onRetry, retrying = false }: { error: unknown; onRetry: () => void; retrying?: boolean }) {
   return (
-    <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+    <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
       <ErrorLine error={`จุดสำรวจ: ${spotErrorText(error)}`} />
-      <button type="button" onClick={onRetry} style={btnOutline}>
+      <Button size="sm" busy={retrying} onClick={onRetry}>
         ลองใหม่
-      </button>
+      </Button>
     </span>
   );
 }

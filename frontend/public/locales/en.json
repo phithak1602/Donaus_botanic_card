@@ -1109,6 +1109,7 @@
  "intro_tap_to_start": "Tap to start",
  "intro_tap_to_resume": "Tap to keep watching",
  "intro_skip": "Skip",
+ "intro_tap_for_sound": "Tap for sound",
  "leaderboard_rank_n": "#{{n}}",
  "leaderboard_name_date": "{{name}}, {{date}}",
  "leaderboard_under_review": "Under review",

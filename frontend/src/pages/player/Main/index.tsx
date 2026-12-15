@@ -19,9 +19,6 @@ import { getPrefs, savePrefs } from '@/app/prefs';
 import { runInUse } from '@/app/runInUse';
 import { passEndLabel } from '@/app/dayPass';
 import { playSound, unlockAudio } from '@/games/_shared/sound';
-import { DEMO_MODE, FIXTURE_MODE, VISUAL_MODE } from '@/app/env';
-import { IntroVideo } from './IntroVideo';
-import { canPlayMp4, introSeen, shouldShowIntro } from './intro';
 
 const FONT = "Prompt, 'Noto Sans SC', sans-serif";
 /** the design's mini cards were 84 × 118 (the template's 1 : 1.4) */
@@ -63,21 +60,9 @@ export default function Main() {
   const passEnd = run ? passEndLabel(run.valid_until) : null;
   // two real cards of the season beside the mascot (owner, 2026-12-08), drawn with the card template
   const showcase = useShowcase().data?.cards.slice(0, 2) ?? [];
-  const [intro, setIntro] = useState(() =>
-    shouldShowIntro({
-      fixture: FIXTURE_MODE || DEMO_MODE,
-      visual: VISUAL_MODE,
-      online: typeof navigator === 'undefined' || navigator.onLine !== false,
-      seen: introSeen(),
-      canPlayMp4: canPlayMp4(),
-      automated: typeof navigator !== 'undefined' && navigator.webdriver === true,
-    }),
-  );
   const enabled = settings.data?.languages?.enabled?.length
     ? LANGS.filter((l) => settings.data!.languages.enabled.includes(l))
     : LANGS;
-
-  if (intro) return <IntroVideo onDone={() => setIntro(false)} />;
 
   return (
     <div

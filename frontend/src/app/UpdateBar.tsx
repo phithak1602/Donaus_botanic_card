@@ -1,26 +1,50 @@
-// PWA: a new version waits until the player taps the bar ("มีเวอร์ชันใหม่ แตะเพื่อโหลด").
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { createBrowserRouter } from 'react-router';
 import { VISUAL_MODE } from './env';
+import { dueForCheck, safeToReload } from './updatePolicy';
 
-export function UpdateBar() {
+type AppRouter = Pick<ReturnType<typeof createBrowserRouter>, 'state' | 'subscribe'>;
+
+export function UpdateBar({ router }: { router: AppRouter }) {
   const { t } = useTranslation();
   const [update, setUpdate] = useState<null | ((reload?: boolean) => Promise<void>)>(null);
 
   useEffect(() => {
     if (import.meta.env.DEV || VISUAL_MODE || !('serviceWorker' in navigator)) return;
     let cancelled = false;
+    let lastCheck = Date.now();
+    let reg: ServiceWorkerRegistration | undefined;
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible' || !reg || !dueForCheck(Date.now(), lastCheck)) return;
+      lastCheck = Date.now();
+      reg.update().catch(() => undefined);
+    };
+    document.addEventListener('visibilitychange', onVisible);
     import('virtual:pwa-register').then(({ registerSW }) => {
       const updateSW = registerSW({
+        onRegisteredSW(_url, r) {
+          reg = r;
+        },
         onNeedRefresh() {
-          if (!cancelled) setUpdate(() => updateSW);
+          if (cancelled) return;
+          if (safeToReload(router.state.location.pathname)) void updateSW(true);
+          else setUpdate(() => updateSW);
         },
       });
     });
     return () => {
       cancelled = true;
+      document.removeEventListener('visibilitychange', onVisible);
     };
-  }, []);
+  }, [router]);
+
+  useEffect(() => {
+    if (!update) return;
+    return router.subscribe((state) => {
+      if (safeToReload(state.location.pathname)) void update(true);
+    });
+  }, [update, router]);
 
   if (!update) return null;
   return (

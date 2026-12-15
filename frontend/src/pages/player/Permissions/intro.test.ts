@@ -1,15 +1,11 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { INTRO_SEEN_KEY, introSeen, markIntroSeen, shouldShowIntro, stalled } from './intro';
+import { describe, expect, it } from 'vitest';
+import { shouldShowIntro, stalled } from './intro';
 
-const gate = { fixture: false, visual: false, online: true, seen: false, canPlayMp4: true, automated: false };
+const gate = { fixture: false, visual: false, online: true, canPlayMp4: true, automated: false };
 
 describe('shouldShowIntro', () => {
-  it('shows the opening video on the first visit of a device that is online', () => {
+  it('shows the opening video after the permissions on a device that is online', () => {
     expect(shouldShowIntro(gate)).toBe(true);
-  });
-
-  it('does not show it again once it was watched or skipped', () => {
-    expect(shouldShowIntro({ ...gate, seen: true })).toBe(false);
   });
 
   it('opens the game at once when offline, because the video is not stored for offline use', () => {
@@ -27,17 +23,6 @@ describe('shouldShowIntro', () => {
 
   it('opens the game at once on a browser that cannot play mp4', () => {
     expect(shouldShowIntro({ ...gate, canPlayMp4: false })).toBe(false);
-  });
-});
-
-describe('seen flag', () => {
-  afterEach(() => localStorage.clear());
-
-  it('is remembered on this device', () => {
-    expect(introSeen()).toBe(false);
-    markIntroSeen();
-    expect(localStorage.getItem(INTRO_SEEN_KEY)).toBe('1');
-    expect(introSeen()).toBe(true);
   });
 });
 

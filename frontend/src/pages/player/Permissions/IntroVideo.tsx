@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { reducedMotion } from '@/app/prefs';
-import { markIntroSeen, stalled } from './intro';
+import { stalled } from './intro';
 
 const SRC = `${import.meta.env.BASE_URL}intro/intro.mp4`;
 const POSTER = `${import.meta.env.BASE_URL}intro/intro-poster.webp`;
 const INK = '#1B3B2B';
 const STALL_MS = 8000;
-const LOAD_MS = 5000;
+const LOAD_MS = 8000;
 const AMBIENT_MS = 160;
 const BACKDROP = {
   position: 'absolute',
@@ -21,22 +21,23 @@ type Phase = 'ready' | 'playing' | 'paused';
 
 interface IntroVideoProps {
   onDone: () => void;
+  autoPlay?: boolean;
 }
 
-export function IntroVideo({ onDone }: IntroVideoProps) {
+export function IntroVideo({ onDone, autoPlay = false }: IntroVideoProps) {
   const { t } = useTranslation();
   const video = useRef<HTMLVideoElement>(null);
   const ambient = useRef<HTMLCanvasElement>(null);
   const [phase, setPhase] = useState<Phase>('ready');
+  const [muted, setMuted] = useState(false);
   const lastTime = useRef(0);
   const lastMove = useRef(0);
   const finished = useRef(false);
 
-  const finish = (seen: boolean) => {
+  const finish = () => {
     if (finished.current) return;
     finished.current = true;
     video.current?.pause();
-    if (seen) markIntroSeen();
     onDone();
   };
   const finishRef = useRef(finish);
@@ -48,17 +49,48 @@ export function IntroVideo({ onDone }: IntroVideoProps) {
     lastTime.current = el.currentTime;
     lastMove.current = Date.now();
     el.preload = 'auto';
+    el.muted = false;
+    setMuted(false);
     setPhase('playing');
     el.play().catch((error: unknown) => {
       if (error instanceof DOMException && error.name === 'AbortError') return;
-      finishRef.current(false);
+      finishRef.current();
     });
   };
+
+  const unmute = () => {
+    const el = video.current;
+    if (!el) return;
+    el.muted = false;
+    setMuted(false);
+  };
+
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    const el = video.current;
+    if (!autoPlay || !el || autoStarted.current) return;
+    autoStarted.current = true;
+    lastTime.current = el.currentTime;
+    lastMove.current = Date.now();
+    el.preload = 'auto';
+    setPhase('playing');
+    el.play().catch((error: unknown) => {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      if (!(error instanceof DOMException && error.name === 'NotAllowedError')) return finishRef.current();
+      el.muted = true;
+      setMuted(true);
+      el.play().catch(() => {
+        el.muted = false;
+        setMuted(false);
+        setPhase('ready');
+      });
+    });
+  }, [autoPlay]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
       const el = video.current;
-      if (el && el.readyState < HTMLMediaElement.HAVE_METADATA) finishRef.current(false);
+      if (el && el.readyState < HTMLMediaElement.HAVE_METADATA) finishRef.current();
     }, LOAD_MS);
     return () => clearTimeout(timer);
   }, []);
@@ -74,7 +106,7 @@ export function IntroVideo({ onDone }: IntroVideoProps) {
         lastMove.current = Date.now();
         return;
       }
-      if (stalled(Date.now(), lastMove.current, STALL_MS, document.hidden)) finishRef.current(false);
+      if (stalled(Date.now(), lastMove.current, STALL_MS, document.hidden)) finishRef.current();
     }, 500);
     return () => clearInterval(timer);
   }, [phase]);
@@ -100,7 +132,7 @@ export function IntroVideo({ onDone }: IntroVideoProps) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') finishRef.current(true);
+      if (e.key === 'Escape') finishRef.current();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -129,14 +161,48 @@ export function IntroVideo({ onDone }: IntroVideoProps) {
         playsInline
         preload="metadata"
         disableRemotePlayback
-        onEnded={() => finish(true)}
-        onError={() => finish(false)}
+        onEnded={() => finish()}
+        onError={() => finish()}
         onPause={(e) => {
           if (!e.currentTarget.ended) setPhase((p) => (p === 'playing' ? 'paused' : p));
         }}
         onPlaying={() => setPhase('playing')}
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }}
       />
+      {phase === 'playing' && muted ? (
+        <button
+          type="button"
+          data-testid="intro-unmute"
+          onClick={unmute}
+          style={{
+            position: 'absolute',
+            left: '50%',
+            bottom: 'calc(env(safe-area-inset-bottom) + 72px)',
+            transform: 'translateX(-50%)',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 10,
+            minHeight: 56,
+            boxSizing: 'border-box',
+            padding: '8px 26px 8px 20px',
+            borderRadius: 999,
+            background: '#E8C95A',
+            color: INK,
+            border: `3px solid ${INK}`,
+            boxShadow: `0 5px 0 ${INK}`,
+            fontFamily: 'inherit',
+            fontWeight: 900,
+            fontSize: 20,
+            lineHeight: 1.6,
+            whiteSpace: 'nowrap',
+          }}
+        >
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" />
+          </svg>
+          {t('intro_tap_for_sound')}
+        </button>
+      ) : null}
       {phase !== 'playing' ? (
         <button
           type="button"
@@ -181,7 +247,7 @@ export function IntroVideo({ onDone }: IntroVideoProps) {
       <button
         type="button"
         data-testid="intro-skip"
-        onClick={() => finish(true)}
+        onClick={() => finish()}
         style={{
           position: 'absolute',
           top: 'calc(env(safe-area-inset-top) + 14px)',

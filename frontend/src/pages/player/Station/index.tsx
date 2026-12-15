@@ -18,7 +18,7 @@ import { TIER_LABEL_KEY } from '@/components/PlantCard/cardAssets';
 import { GameImage } from '@/components/GameImage';
 import { MASCOT_NAME_KEY, contentFor, livesOf, mascotImg, timeLabel } from './stationContent';
 import { mmss, routeForError } from './errors';
-import { cream, forest, forestGround, gold, goldPill, goldRim, goldRimInner, iconTile, leaf, lime, lineOnCream, mutedOnCream, primaryButton, purple, saleRed, secondaryButton } from '@/theme/themeA';
+import { cream, creamA, forest, forestGround, gold, goldPill, goldRim, goldRimInner, iconTile, leaf, lime, lineOnCream, mutedOnCream, primaryButton, purple, saleRed, secondaryButton } from '@/theme/themeA';
 
 const ff = "Prompt, 'Noto Sans SC', sans-serif";
 /** the +GP toast shows this long after a check-in, then the pill turns into the check-in countdown */
@@ -32,6 +32,7 @@ const root: React.CSSProperties = {
   maxWidth: 480,
   margin: '0 auto',
   minHeight: '100dvh',
+  flexShrink: 0,
   boxSizing: 'border-box',
   fontFamily: ff,
   color: forest,
@@ -134,7 +135,7 @@ function StationView({ b, lang }: { b: StationBrief; lang: Lang }) {
 
   return (
     <div lang={LANG_TAG[lang]} style={root}>
-      <div style={{ position: 'relative', height: 330, flexShrink: 0, overflow: 'hidden' }}>
+      <div style={{ position: 'relative', height: 300, flexShrink: 0, overflow: 'hidden' }}>
         <GameImage src={IMG[c.bg]} alt="" aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
         <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(rgba(10, 71, 46, 0.15), rgba(10, 71, 46, 0) 40%, rgba(10, 71, 46, 0.6))' }} />
         <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, padding: '18px 14px' }}>
@@ -158,16 +159,23 @@ function StationView({ b, lang }: { b: StationBrief; lang: Lang }) {
           ) : null}
         </div>
 
-        <div aria-label={owned ? undefined : t('station_mystery_card')} role={owned ? undefined : 'img'} style={{ position: 'absolute', right: 40, top: 92, perspective: 600, filter: 'drop-shadow(0 10px 12px rgba(0, 0, 0, 0.35))' }}>
+        <span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: '58%', width: 480, height: 480, margin: '-240px 0 0 -240px', borderRadius: '50%', background: `repeating-conic-gradient(${creamA(0.6)} 0 10deg, ${creamA(0)} 10deg 24deg)`, WebkitMaskImage: 'radial-gradient(circle, #000 15%, transparent 62%)', maskImage: 'radial-gradient(circle, #000 15%, transparent 62%)', animation: 'spin 22s linear infinite' }} />
+        <div aria-label={owned ? undefined : t('station_mystery_card')} role={owned ? undefined : 'img'} style={{ position: 'absolute', right: 44, top: 78, perspective: 600, filter: 'drop-shadow(0 10px 12px rgba(0, 0, 0, 0.35))' }}>
           <div style={{ animation: 'flip__Station 4s ease-in-out infinite' }}>
             {owned ? (
-              <PlantCard {...cardProps(b)} width={130} effects={false} />
+              <PlantCard {...cardProps(b)} width={120} effects={false} />
             ) : (
-              <PlantCard cardName={t('station_mystery_card')} tier="common" side="cover" width={130} />
+              <PlantCard cardName={t('station_mystery_card')} tier="common" side="cover" width={120} />
             )}
           </div>
         </div>
-        <GameImage src={mascotImg(b.mascot)} alt={t(MASCOT_NAME_KEY[b.mascot])} style={{ position: 'absolute', left: 10, bottom: 38, width: 150, height: 168, objectFit: 'contain', filter: 'drop-shadow(0 8px 10px rgba(0, 0, 0, 0.3))', animation: 'bob__Station 2.4s ease-in-out infinite' }} />
+        <span aria-hidden="true" style={{ position: 'absolute', right: 18, top: 82, fontSize: 22, color: gold, animation: 'twinkle 1.6s ease-in-out infinite' }}>
+          ✦
+        </span>
+        <span aria-hidden="true" style={{ position: 'absolute', right: 124, top: 200, fontSize: 16, color: cream, animation: 'twinkle 1.3s ease-in-out .5s infinite' }}>
+          ✦
+        </span>
+        <GameImage src={mascotImg(b.mascot)} alt={t(MASCOT_NAME_KEY[b.mascot])} style={{ position: 'absolute', left: 10, bottom: 38, width: 140, height: 156, objectFit: 'contain', filter: 'drop-shadow(0 8px 10px rgba(0, 0, 0, 0.3))', animation: 'bob__Station 2.4s ease-in-out infinite' }} />
       </div>
 
       <div style={{ ...goldRim(32), borderRadius: '32px 32px 0 0', padding: '4px 4px 0', marginTop: -28, position: 'relative', flex: 1, display: 'flex', flexDirection: 'column' }}>
@@ -258,7 +266,8 @@ function StationView({ b, lang }: { b: StationBrief; lang: Lang }) {
             </div>
           </div>
 
-          <Link to={action.to} aria-label={action.aria} style={{ ...primaryButton, marginTop: 'auto', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 10, fontSize: 20, textDecoration: 'none' }}>
+          <Link to={action.to} aria-label={action.aria} style={{ ...primaryButton, position: 'relative', overflow: 'hidden', marginTop: 'auto', display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 10, fontSize: 20, textDecoration: 'none', animation: 'pulse__Station 1.4s ease-in-out infinite' }}>
+            <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, width: '40%', background: `linear-gradient(105deg, transparent, ${creamA(0.5)}, transparent)`, animation: 'shine 2.4s ease-in-out infinite' }} />
             <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               {action.icon}
             </svg>

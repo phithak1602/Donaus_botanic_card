@@ -118,7 +118,7 @@ export const inputField: CSSProperties = {
   boxSizing: "border-box",
 };
 
-export const inputFocusOutline: CSSProperties = { outline: `3px solid ${gold}`, outlineOffset: 0 };
+export const inputFocusOutline: CSSProperties = { outline: `3px solid ${buttonGreen}`, outlineOffset: 0 };
 
 export const listRow: CSSProperties = {
   background: cream,

@@ -146,7 +146,7 @@ export default function Permissions() {
   if (intro) return <IntroVideo autoPlay onDone={() => void navigate(R.MapScreen)} />;
   return (
     <div lang={LANG_TAG[currentLang()]} style={{ width: '100%', maxWidth: 480, margin: '0 auto', minHeight: '100dvh', boxSizing: 'border-box', ...forestGround, fontFamily: ff, color: cream, display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden', padding: '24px 16px 26px', gap: 14 }}>
-      <span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: 180, width: 760, height: 760, margin: '-380px 0 0 -380px', borderRadius: '50%', background: `repeating-conic-gradient(${goldA(0.3)} 0 8deg, ${goldA(0)} 8deg 20deg)`, WebkitMaskImage: 'radial-gradient(circle, #000 10%, transparent 58%)', maskImage: 'radial-gradient(circle, #000 10%, transparent 58%)', animation: 'spin 22s linear infinite' }} />
+      <span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: 180, width: 760, height: 760, margin: '-380px 0 0 -380px', borderRadius: '50%', background: `repeating-conic-gradient(${goldA(0.15)} 0 8deg, ${goldA(0)} 8deg 20deg)`, WebkitMaskImage: 'radial-gradient(circle, #000 10%, transparent 58%)', maskImage: 'radial-gradient(circle, #000 10%, transparent 58%)', animation: 'spin 22s linear infinite' }} />
       <h1 style={{ margin: 0, fontWeight: 800, fontSize: 38, lineHeight: 1.2, textAlign: 'center', color: cream, animation: 'pop .6s cubic-bezier(.3,1.6,.5,1) both' }}>
         {t('permissions_get_ready')}
       </h1>

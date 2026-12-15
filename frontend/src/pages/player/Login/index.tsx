@@ -17,10 +17,11 @@ import { useFixtures } from '@/api/client';
 import { requestOtp, verifyOtp } from '@/api/onboarding';
 import { becomePlayer } from '@/api/session';
 import { errorKey, goAfterSignIn, PICK_KEY } from './signin';
-import { cream, creamA, errorTone, forest, forestGround, gold, goldA, goldButton, goldDeep, goldPill, inputField, inputFocusOutline, primaryButton } from '@/theme/themeA';
+import { cream, creamA, errorTone, forest, forestGround, gold, goldA, goldButton, goldDeep, goldPill, inputField, primaryButton } from '@/theme/themeA';
 
 const FONT = "Prompt, 'Noto Sans SC', sans-serif";
 const LEN = 6;
+const goldOutline = { outline: `3px solid ${gold}`, outlineOffset: 0 };
 const digitsOf = (s: string) => s.replace(/\D/g, '');
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
@@ -266,7 +267,7 @@ export default function Login() {
               onBlur={() => setPhoneFocus(false)}
               style={{
                 ...inputField,
-                ...(phoneFocus ? inputFocusOutline : null),
+                ...(phoneFocus ? goldOutline : null),
                 height: 66,
                 padding: '0 16px',
                 borderRadius: 18,
@@ -377,7 +378,7 @@ export default function Login() {
                   fontWeight: 900,
                   fontSize: 30,
                   outline: 'none',
-                  ...(i === active ? inputFocusOutline : null),
+                  ...(i === active ? goldOutline : null),
                   opacity: 1,
                   animation: i === active ? 'beat 1s ease-in-out infinite' : undefined,
                 }}

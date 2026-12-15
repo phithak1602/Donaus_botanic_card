@@ -733,7 +733,7 @@ export default function Register() {
             </span>
           </label>
         </div>
-        <p id={errId} role="alert" style={{ ...errorTextStyle, minHeight: 22 }}>
+        <p id={errId} role="alert" style={{ ...errorTextStyle, minHeight: 22, paddingRight: 100 }}>
           {error ? t(error.key) : ''}
         </p>
       </Panel>

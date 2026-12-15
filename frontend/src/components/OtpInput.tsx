@@ -2,7 +2,7 @@
 // back, paste or SMS autofill (autocomplete=one-time-code) of the whole code fills every box.
 // Look = design/screens/Register.dc.html: filled boxes turn green and pop, the box being typed in glows.
 import { useRef, useState, forwardRef, useImperativeHandle } from 'react';
-import { cream, forest, gold, goldDeep, lime, saleRed } from '@/theme/themeA';
+import { buttonGreen, cream, forest, goldDeep, lime, saleRed } from '@/theme/themeA';
 
 export interface OtpInputHandle {
   focus: (index?: number) => void;
@@ -119,7 +119,7 @@ export const OtpInput = forwardRef<OtpInputHandle, OtpInputProps>(function OtpIn
               padding: 0,
               borderRadius: 14,
               border: `2px solid ${invalid ? saleRed : goldDeep}`,
-              outline: focused === i ? `3px solid ${gold}` : '3px solid transparent',
+              outline: focused === i ? `3px solid ${buttonGreen}` : '3px solid transparent',
               background: d ? lime : cream,
               boxShadow: `0 3px 0 ${goldDeep}`,
               textAlign: 'center',

@@ -106,8 +106,8 @@ export default function Rewards() {
           </Link>
         </div>
 
-        <div style={{ ...goldRim(26), position: 'relative', height: 112 }}>
-          <div style={{ ...goldRimInner(26), position: 'relative', height: '100%', boxSizing: 'border-box', background: cream, padding: '0 130px 0 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{ ...goldRim(26), position: 'relative', minHeight: 112 }}>
+          <div style={{ ...goldRimInner(26), position: 'relative', minHeight: 104, boxSizing: 'border-box', background: cream, padding: '0 130px 0 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
             {[0, 1, 2, 3, 4].map((i) => (
               <img key={i} src={IMG.coin} alt="" aria-hidden="true" style={{ width: 14, height: 14, objectFit: 'contain', position: 'absolute', left: 80 + i * 46, top: -20, opacity: 0.8, animation: `coin-fall ${2.2 + (i % 3) * 0.4}s linear ${-(i * 0.5)}s infinite` }} />
             ))}
@@ -189,7 +189,7 @@ export default function Rewards() {
                 }}
                 aria-label={t(w.available ? 'rewards_item_aria' : 'rewards_item_locked_aria', { name, gp: cost })}
                 title={name}
-                style={{ ...listRow, position: 'relative', width: '100%', minWidth: 0, minHeight: 72, margin: 0, padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', fontFamily: ff, opacity: w.available ? 1 : 0.8, animation: `rise .5s ease-out ${(0.2 + i * 0.08).toFixed(2)}s both`, cursor: 'pointer' }}
+                style={{ ...listRow, position: 'relative', width: '100%', minWidth: 0, minHeight: 72, margin: 0, padding: '10px 12px', display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left', fontFamily: ff, animation: `rise .5s ease-out ${(0.2 + i * 0.08).toFixed(2)}s both`, cursor: 'pointer' }}
               >
                 <span aria-hidden="true" style={{ ...iconTile(w.image ? cream : look.fill), width: 52, height: 52, borderRadius: 16, overflow: 'hidden', color: look.fill === leaf || look.fill === purple ? cream : INK }}>
                   {w.image ? (

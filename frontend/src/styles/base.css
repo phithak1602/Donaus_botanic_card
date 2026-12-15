@@ -259,7 +259,8 @@ html.sun-mode {
 .adm-btn-danger:hover:not(:disabled) { background: #b91c1c !important; }
 .adm-btn-ghost:hover:not(:disabled) { background: #ecfdf5 !important; }
 .admin-root :focus-visible,
-.admin-login :focus-visible {
+.admin-login :focus-visible,
+.admin-tour-root :focus-visible {
   outline: 2px solid #10b981;
   outline-offset: 2px;
 }

@@ -27,6 +27,7 @@ export interface TourTheme {
   weight: number;
   titleWeight: number;
   prefer: Placement[];
+  className?: string;
 }
 
 export interface TourLabels {
@@ -190,7 +191,7 @@ export default function GuideTour({ steps, open, onClose, labels, theme }: Guide
   };
 
   return createPortal(
-    <div style={{ position: "fixed", inset: 0, zIndex: 1000 }}>
+    <div className={theme.className} style={{ position: "fixed", inset: 0, zIndex: 1000 }}>
       <div aria-hidden="true" style={{ position: "absolute", inset: 0 }} />
       {box ? (
         <div

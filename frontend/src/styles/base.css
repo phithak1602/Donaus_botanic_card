@@ -158,8 +158,11 @@ body:not(.staff) .selectable {
   user-select: text;
 }
 :focus-visible {
-  outline: 3px solid #e8c95a;
+  outline: 3px solid #fbd24a;
   outline-offset: 2px;
+}
+:focus-visible:not(.admin-root *, .admin-login *) {
+  box-shadow: 0 0 0 2px #0a472e !important;
 }
 .sr-only {
   position: absolute !important;

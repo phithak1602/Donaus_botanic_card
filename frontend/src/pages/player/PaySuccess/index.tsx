@@ -268,7 +268,7 @@ function PaySuccessPage({ id }: { id: number }) {
           </span>
         </div>
         <h1 style={{ margin: 0, fontWeight: 900, fontSize: 40, textAlign: 'center', color: '#FFFDF8', textShadow }}>
-          {t(o.status === 'invoiced' ? 'paysuccess_invoiced' : 'paysuccess_paid')}
+          {t(o.status === 'invoiced' ? 'paysuccess_invoiced' : o.method === 'free' ? 'paysuccess_free' : 'paysuccess_paid')}
         </h1>
       </div>
 

@@ -84,7 +84,7 @@ export interface UpdateMeRequest {
 }
 
 // ── orders / payment ───────────────────────────────────────────────────────────────────────
-export type PayMethod = 'promptpay' | 'card' | 'invoice';
+export type PayMethod = 'promptpay' | 'card' | 'invoice' | 'free';
 export type OrderStatus = 'pending' | 'paid' | 'invoiced' | 'failed' | 'refunded' | 'partially_refunded';
 export interface InvoiceInfo {
   org: string;

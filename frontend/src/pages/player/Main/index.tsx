@@ -17,6 +17,7 @@ import { usePublicSettings } from '@/api/settings';
 import { usePrefsSync } from '@/api/me';
 import { getPrefs, savePrefs } from '@/app/prefs';
 import { runInUse } from '@/app/runInUse';
+import { passEndLabel } from '@/app/dayPass';
 import { playSound, unlockAudio } from '@/games/_shared/sound';
 import { DEMO_MODE, FIXTURE_MODE, VISUAL_MODE } from '@/app/env';
 import { IntroVideo } from './IntroVideo';
@@ -59,6 +60,7 @@ export default function Main() {
   const signedIn = !!me.data;
   const current = useCurrentRun(signedIn);
   const run = signedIn && runInUse(current.data?.run) ? current.data?.run ?? null : null;
+  const passEnd = run ? passEndLabel(run.valid_until) : null;
   // two real cards of the season beside the mascot (owner, 2026-12-08), drawn with the card template
   const showcase = useShowcase().data?.cards.slice(0, 2) ?? [];
   const [intro, setIntro] = useState(() =>
@@ -347,6 +349,13 @@ export default function Main() {
               </span>
               {t('main_continue')}
             </Link>
+          ) : null}
+        </div>
+        <div data-testid="main-day-pass-slot" style={{ minHeight: 26, display: 'flex', justifyContent: 'center' }}>
+          {passEnd ? (
+            <p data-testid="main-day-pass" style={{ margin: 0, padding: '0 12px', borderRadius: 999, background: 'rgba(255, 253, 248, 0.9)', color: '#1B3B2B', fontWeight: 800, fontSize: 16, lineHeight: 1.6, textAlign: 'center' }}>
+              {passEnd.key === 'main_day_pass_until_t' ? t(passEnd.key, { time: passEnd.time }) : t(passEnd.key)}
+            </p>
           ) : null}
         </div>
         <div style={{ minHeight: 48, display: 'flex', justifyContent: 'center' }}>

@@ -334,21 +334,99 @@ describe('GET /checkins/mock-qr (Scanner mock scan buttons)', () => {
     }
   });
 
-  it('production with TEST_MODE=true (trial on the server): mock scans and the OTP on screen, not with a real SMS', async () => {
+  it('production with TEST_MODE=true (trial on the server): the OTP on screen, never the mock scans', async () => {
     const { config, loadConfig, setConfigForTests } = await import('../src/config');
     const original = config();
     const { agent } = await paidSolo(app);
     try {
       setConfigForTests({ ...loadConfig(process.env), NODE_ENV: 'production', TEST_MODE: true });
-      expect((await agent.get('/api/checkins/mock-qr').expect(200)).body.stations.length).toBeGreaterThan(0);
+      expect((await agent.get('/api/checkins/mock-qr').expect(404)).body.error.code).toBe('NOT_FOUND');
       const otp = (await request(app).post('/api/auth/otp').send({ phone: '0899990001' }).expect(200)).body;
       expect(otp.dev_code).toMatch(/^\d{6}$/);
       setConfigForTests({ ...loadConfig(process.env), NODE_ENV: 'production', TEST_MODE: false });
       expect((await request(app).post('/api/auth/otp').send({ phone: '0899990002' }).expect(200)).body.dev_code).toBeUndefined();
       setConfigForTests({ ...loadConfig(process.env), NODE_ENV: 'production', TEST_MODE: true, SMS_PROVIDER: 'http', SMS_API_URL: '' });
       await agent.get('/api/checkins/mock-qr').expect(404);
+      setConfigForTests({ ...loadConfig(process.env), NODE_ENV: 'development', SMS_PROVIDER: 'http', SMS_API_URL: '' });
+      await agent.get('/api/checkins/mock-qr').expect(200);
     } finally {
       setConfigForTests(original);
     }
+  });
+});
+
+describe("play zone at station check-in (settings.play_zone, migration 015)", () => {
+  const INSIDE = { lat: 18.88735, lng: 98.86197, accuracy: 12 };
+  const OUTSIDE = { lat: 18.8955, lng: 98.8611, accuracy: 10 };
+  const setZone = async (on: boolean) => {
+    const { reloadSettings } = await import("../src/settings");
+    await getPool().query(
+      "UPDATE settings SET setting_value = JSON_SET(setting_value, '$.enabled', JSON_EXTRACT(?, '$')) WHERE setting_key = 'play_zone'",
+      [on ? "true" : "false"],
+    );
+    await reloadSettings();
+  };
+  afterEach(() => setZone(false));
+
+  it("inside the greenhouse complex: checked in", async () => {
+    await setZone(true);
+    const { agent } = await paidSolo(app);
+    const r = await agent.post("/api/checkins").send({ qr: await stationQr(2), ...INSIDE }).expect(200);
+    expect(r.body).toMatchObject({ kind: "station", station_id: 2 });
+  });
+
+  it("just past the edge but inside the margin: checked in", async () => {
+    await setZone(true);
+    const { agent } = await paidSolo(app);
+    const south = 18.886315 - 40 / 111_320;
+    await agent.post("/api/checkins").send({ qr: await stationQr(3), lat: south, lng: 98.862, accuracy: null }).expect(200);
+  });
+
+  it("outside: 403 OUT_OF_ZONE with the distance, no check-in and no GP", async () => {
+    await setZone(true);
+    const { agent, runId } = await paidSolo(app);
+    const r = await agent.post("/api/checkins").send({ qr: await stationQr(2), ...OUTSIDE }).expect(403);
+    expect(r.body.error.code).toBe("OUT_OF_ZONE");
+    expect(r.body.error.details.distance_m).toBeGreaterThan(700);
+    expect(r.body.error.details.allowed_m).toBe(60);
+    const rows = await q<{ n: number }>(getPool(), "SELECT COUNT(*) AS n FROM checkins WHERE run_id = ?", [runId]);
+    expect(Number(rows[0]?.n)).toBe(0);
+  });
+
+  it("no position: 400 LOCATION_REQUIRED", async () => {
+    await setZone(true);
+    const { agent } = await paidSolo(app);
+    const r = await agent.post("/api/checkins").send({ qr: await stationQr(2) }).expect(400);
+    expect(r.body.error.code).toBe("LOCATION_REQUIRED");
+    const n = await agent.post("/api/checkins").send({ qr: await stationQr(2), lat: null, lng: null, accuracy: null }).expect(400);
+    expect(n.body.error.code).toBe("LOCATION_REQUIRED");
+  });
+
+  it("a bad QR is still QR_INVALID, and plant signs need no position", async () => {
+    await setZone(true);
+    const { agent } = await paidSolo(app);
+    expect((await agent.post("/api/checkins").send({ qr: "BCQ:S:2:nope" }).expect(400)).body.error.code).toBe("QR_INVALID");
+    const sign = await agent.post("/api/checkins").send({ qr: "BCQ:P:9" }).expect(200);
+    expect(sign.body).toMatchObject({ kind: "sign", plant_id: 9 });
+  });
+
+  it("zone switched off: no position needed", async () => {
+    await setZone(false);
+    const { agent } = await paidSolo(app);
+    await agent.post("/api/checkins").send({ qr: await stationQr(2) }).expect(200);
+    await agent.post("/api/checkins").send({ qr: await stationQr(3), ...OUTSIDE }).expect(200);
+  });
+
+  it("rejects a position that is not a coordinate", async () => {
+    await setZone(true);
+    const { agent } = await paidSolo(app);
+    const r = await agent.post("/api/checkins").send({ qr: await stationQr(2), lat: 200, lng: 98.86, accuracy: 5 }).expect(400);
+    expect(r.body.error.code).toBe("VALIDATION");
+  });
+
+  it("public settings carry the zone", async () => {
+    await setZone(true);
+    const r = await request(app).get("/api/settings/public").expect(200);
+    expect(r.body.play_zone).toEqual({ enabled: true, south: 18.886315, west: 98.8611, north: 18.888385, east: 98.86285, margin_m: 50 });
   });
 });

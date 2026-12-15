@@ -3,9 +3,12 @@
 import { useCallback, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { playSound } from '@/games/_shared/sound';
+import { parseQr } from '@bcq/shared';
 import { useCheckin } from '@/api/walk';
+import { usePublicSettings } from '@/api/settings';
 import { P, R } from '@/app/paths';
-import { checkinErrorRoute, duelRoomCode, type ScanState } from './route';
+import { checkinErrorRoute, duelRoomCode, locationErrorRoute, type ScanState } from './route';
+import { locateForCheckin, type CheckinFix } from './locate';
 
 /** the same code is ignored for this long after it was sent (camera reads a code many times a second) */
 const REPEAT_MS = 4000;
@@ -15,6 +18,7 @@ export type ScanStatus = 'idle' | 'checking' | 'failed';
 export function useScanSubmit() {
   const nav = useNavigate();
   const checkin = useCheckin();
+  const zoneOn = usePublicSettings().data?.play_zone?.enabled;
   const [status, setStatus] = useState<ScanStatus>('idle');
   const busy = useRef(false);
   const last = useRef({ text: '', at: 0 });
@@ -32,7 +36,9 @@ export function useScanSubmit() {
       busy.current = true;
       playSound('scan');
       setStatus('checking');
-      checkin.mutate(text, {
+      const parsed = parseQr(text);
+      const stationId = parsed.kind === 'station' ? parsed.stationId : null;
+      const send = (fix: CheckinFix | null) => checkin.mutate(fix ? { qr: text, ...fix } : { qr: text }, {
         onSuccess: (r) => {
           playSound('success');
           const state: ScanState = { checkin: r };
@@ -41,7 +47,7 @@ export function useScanSubmit() {
         },
         onError: (e) => {
           busy.current = false;
-          const to = checkinErrorRoute(e);
+          const to = checkinErrorRoute(e, stationId);
           if (to) nav(to);
           else {
             playSound('error');
@@ -49,8 +55,15 @@ export function useScanSubmit() {
           }
         },
       });
+      if (stationId == null || zoneOn === false) return send(null);
+      void locateForCheckin().then((r) => {
+        if (r.ok) return send(r.fix);
+        busy.current = false;
+        setStatus('idle');
+        nav(locationErrorRoute(r.reason, stationId));
+      });
     },
-    [checkin, nav],
+    [checkin, nav, zoneOn],
   );
 
   return { submit, status };

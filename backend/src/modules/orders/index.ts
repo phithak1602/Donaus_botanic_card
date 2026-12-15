@@ -8,7 +8,7 @@ import { ah, bad, conflict, notFound } from '../../lib/errors';
 import { byPlayer, idParam, limiter, parse } from '../../lib/http';
 import { isDuplicateKey, randomCode } from '../../lib/codes';
 import { paymentProvider } from '../../lib/payment';
-import { paymentCfg } from '../admin-finance/service';
+import { freePlay, paymentCfg } from '../admin-finance/service';
 import { closeOfToday, now } from '../../lib/time';
 import { settings, tz } from '../../settings';
 import { sessionUser } from '../users/service';
@@ -25,7 +25,7 @@ const createBody = z.object({
   kind: z.enum(['solo', 'team', 'school']),
   mode: z.enum(MODES),
   seats: z.number().int(),
-  method: z.enum(['promptpay', 'card', 'invoice']),
+  method: z.enum(['promptpay', 'card', 'invoice', 'free']),
   group_name: z.string().max(200).optional(),
   invoice: z
     .object({
@@ -65,6 +65,9 @@ ordersRouter.post(
     const s = await settings();
     const at = now();
 
+    const free = freePlay(s);
+    if (free && body.method !== 'free') throw conflict('PAYMENT_OFF', 'Play is free for now: use method free');
+    if (!free && body.method === 'free') throw bad('METHOD_NOT_ALLOWED', 'Free play is off');
     if (body.method === 'invoice' && body.kind !== 'school') throw bad('METHOD_NOT_ALLOWED', 'Invoices are for schools only');
     if (body.method === 'invoice' && !body.invoice) throw bad('VALIDATION', 'invoice details are required', [{ path: ['invoice'], message: 'Required' }]);
     const seatCheck = checkSeats(body.kind, body.seats, s.group_sizes);
@@ -90,7 +93,7 @@ ordersRouter.post(
     if (await usableRun(db, Number(u.id), at)) throw conflict('RUN_ALREADY_ACTIVE', 'You already have a run for today');
     await requireSeason(db, at);
 
-    const t = orderTotal(body.kind, u.age_group, body.seats, s.prices);
+    const t = free ? { ...orderTotal(body.kind, u.age_group, body.seats, s.prices), each: 0, amount: 0 } : orderTotal(body.kind, u.age_group, body.seats, s.prices);
     const datePart = zonedDate(at, tz(s)).slice(2).replace(/-/g, '');
     const { id } = await insertOrder(
       {
@@ -110,7 +113,9 @@ ordersRouter.post(
     );
 
     const out: Partial<CreateOrderResponse> = {};
-    if (body.method === 'invoice') {
+    if (body.method === 'free') {
+      await fulfilOrder(id, 'paid');
+    } else if (body.method === 'invoice') {
       // school invoice: the group code works now, payment within INVOICE_DUE_DAYS
       await fulfilOrder(id, 'invoiced');
     } else {

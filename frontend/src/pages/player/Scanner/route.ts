@@ -20,9 +20,17 @@ const ROUTE: Record<string, string> = {
   NO_SESSION: R.Login,
 };
 
+const withStation = (path: string, stationId: number | null | undefined) => (stationId ? `${path}?station=${stationId}` : path);
+
+export function locationErrorRoute(reason: 'denied' | 'unavailable', stationId?: number | null): string {
+  return withStation(reason === 'denied' ? R.ErrLocationDenied : R.ErrLocationUnavailable, stationId);
+}
+
 /** Page for a check-in error; null = unknown error (stay on the scanner, show "try again"). */
-export function checkinErrorRoute(e: unknown): string | null {
+export function checkinErrorRoute(e: unknown, stationId?: number | null): string | null {
   if (!isApiError(e)) return null;
+  if (e.code === 'OUT_OF_ZONE') return withStation(R.ErrOutOfZone, stationId);
+  if (e.code === 'LOCATION_REQUIRED') return locationErrorRoute('unavailable', stationId);
   if (e.code === 'STATION_CLOSED') {
     const nearest = (e.details as { nearest_open?: number | null } | undefined)?.nearest_open;
     return nearest ? `${R.ErrStationClosed}?nearest=${nearest}` : R.ErrStationClosed;

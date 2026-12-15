@@ -40,6 +40,9 @@ export interface MockStationQrResponse {
 /** POST /checkins {qr} */
 export interface CheckinRequest {
   qr: string;
+  lat?: number | null;
+  lng?: number | null;
+  accuracy?: number | null;
 }
 export type CheckinResponse =
   | {
@@ -55,6 +58,7 @@ export type CheckinResponse =
 /**
  * Errors: QR_INVALID (bad signature / yesterday's code / unknown) · STATION_CLOSED (details.nearest_open: station id | null)
  * · REPLAY_LIMIT (details.plays_today) · RUN_EXPIRED · NO_RUN
+ * · LOCATION_REQUIRED (400, settings.play_zone on and no position) · OUT_OF_ZONE (403, details.distance_m, allowed_m)
  */
 
 /** GET /stations/:id/brief — Station + GameIntro (needs a player session). */

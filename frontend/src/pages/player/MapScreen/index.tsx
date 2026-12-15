@@ -67,7 +67,7 @@ export default function MapScreen() {
   // the station whose popup is open (null = none)
   const [picked, setPicked] = useState<number | null>(null);
   const closePopup = useCallback(() => setPicked(null), []);
-  // mock mode (server SMS_PROVIDER=mock, not production): "จำลองสแกนจุด N" on the card; not in the demo / visual tests
+  // mock mode (server NODE_ENV not production, owner 2026-12-15): "จำลองสแกนจุด N" on the card; not in the demo / visual tests
   const mockQr = useMockStationQrs(!VISUAL_MODE && !FIXTURE_MODE);
   const scan = useScanSubmit();
 

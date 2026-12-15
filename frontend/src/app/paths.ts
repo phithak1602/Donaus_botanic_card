@@ -64,6 +64,9 @@ export const R = {
   ErrOffline: '/err/offline',
   ErrStationClosed: '/err/station-closed',
   ErrCheckinExpired: '/err/checkin-expired',
+  ErrLocationDenied: '/err/location-denied',
+  ErrLocationUnavailable: '/err/location-unavailable',
+  ErrOutOfZone: '/err/out-of-zone',
   ErrNotFound: '/404',
   // 8 shop
   ShopLogin: '/shop/login',

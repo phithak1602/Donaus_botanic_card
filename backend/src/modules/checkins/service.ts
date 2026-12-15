@@ -1,10 +1,10 @@
 // Check-in at a station (03 §3, 04 §10): the station's signed QR (fixed, see qr.ts) → a 30-minute token bound to
 // user + station + run.
 // The first check-in of a station in a run gives settings.gp_sources.checkin GP (ledger, same transaction).
-import type { CheckinResponse } from '@bcq/shared';
-import { parseQr, playsLeft } from '@bcq/shared';
+import type { CheckinResponse, Settings } from '@bcq/shared';
+import { inPlayZone, metresOutsideZone, parseQr, playsLeft, validPlayZone, zoneAllowanceM } from '@bcq/shared';
 import { exec, getPool, one, tx, type Db } from '../../db';
-import { bad, conflict } from '../../lib/errors';
+import { AppError, bad, conflict } from '../../lib/errors';
 import { token43 } from '../../lib/http';
 import { addGp } from '../../lib/ledger';
 import { addMinutes, now, today } from '../../lib/time';
@@ -17,7 +17,27 @@ import { verifyQrSignature } from './qr';
 /** QR_INVALID; details.reason: invalid (unknown / tampered / not ours / an old daily code / a rotated secret). */
 const qrInvalid = (reason: 'invalid') => bad('QR_INVALID', 'QR code is not valid', { reason });
 
-export async function checkin(userId: number, qr: string): Promise<CheckinResponse> {
+export interface CheckinPosition {
+  lat: number | null;
+  lng: number | null;
+  accuracy: number | null;
+}
+
+const NO_POSITION: CheckinPosition = { lat: null, lng: null, accuracy: null };
+
+export function checkPlayZone(s: Pick<Settings, 'play_zone'>, pos: CheckinPosition): void {
+  const zone = validPlayZone(s.play_zone);
+  if (!zone || !zone.enabled) return;
+  if (pos.lat == null || pos.lng == null) throw bad('LOCATION_REQUIRED', 'The device position is needed to check in');
+  const fix = { lat: pos.lat, lng: pos.lng, accuracy: pos.accuracy };
+  if (inPlayZone(zone, fix)) return;
+  throw new AppError('OUT_OF_ZONE', 403, 'Outside the play area', {
+    distance_m: Math.round(metresOutsideZone(zone, fix)),
+    allowed_m: Math.round(zoneAllowanceM(zone, pos.accuracy)),
+  });
+}
+
+export async function checkin(userId: number, qr: string, pos: CheckinPosition = NO_POSITION): Promise<CheckinResponse> {
   const s = await settings();
   const db = getPool();
   const at = now();
@@ -30,6 +50,7 @@ export async function checkin(userId: number, qr: string): Promise<CheckinRespon
   ]);
   if (!st) throw qrInvalid('invalid');
   if (!verifyQrSignature(st.qr_secret, Number(st.id), parsed.sig)) throw qrInvalid('invalid');
+  checkPlayZone(s, pos);
   if (!Number(st.active)) throw await stationClosed(db, Number(st.id));
 
   const run = await requireUsableRun(db, userId, at);

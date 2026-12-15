@@ -1,5 +1,6 @@
 // Shared types used by the web app, the Game Lab and the API.
 // Business numbers never live here: they come from the `settings` table (see Settings below).
+import type { PlayZone } from './rules/zone';
 
 export const MODES = ['easy', 'medium', 'hard'] as const;
 export type Mode = (typeof MODES)[number];
@@ -188,13 +189,26 @@ export interface Settings {
   difficulty: DifficultyTable;
   step_rules: StepRules;
   rank_prizes: RankPrize[];
+  payment?: PaymentSettings;
+  play_zone?: PlayZone;
+}
+
+export interface PaymentSettings {
+  promptpay_qr_minutes: number;
+  card_pending_minutes: number;
+  free_play?: boolean;
 }
 
 /** Public subset sent to players (GET /settings/public). */
 export type PublicSettings = Pick<
   Settings,
   'prices' | 'group_sizes' | 'atk_table' | 'gp_rate' | 'redeem' | 'languages' | 'park_hours' | 'replays_per_day' | 'duel' | 'checkin_token_minutes'
-> & { max_atk: Record<Mode, number>; gp_sources: Pick<GpSources, 'quiz' | 'checkin' | 'scan' | 'duel_win' | 'duel_daily_cap'> };
+> & {
+  max_atk: Record<Mode, number>;
+  gp_sources: Pick<GpSources, 'quiz' | 'checkin' | 'scan' | 'duel_win' | 'duel_daily_cap'>;
+  free_play: boolean;
+  play_zone: PlayZone | null;
+};
 
 // ------------------------------------------------------------------ content shapes sent to the client
 

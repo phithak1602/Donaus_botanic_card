@@ -1,0 +1,43 @@
+{
+  "mode_free": ["ฟรี", "Free", "免费"],
+  "mode_day_pass_note": [
+    "ซื้อครั้งเดียว เล่นได้ทั้งวันถึงเที่ยงคืน การ์ดและแต้ม GP เก็บไว้ตลอด",
+    "One purchase is a day pass: play all day until midnight. Your cards and GP stay with you.",
+    "购买一次即为一日通行证：当天可玩到午夜，卡牌和 GP 永久保留。"
+  ],
+  "mode_day_pass_note_free": [
+    "วันนี้เล่นฟรี เล่นได้ทั้งวันถึงเที่ยงคืน การ์ดและแต้ม GP เก็บไว้ตลอด",
+    "Free to play today: play all day until midnight. Your cards and GP stay with you.",
+    "今天免费畅玩：当天可玩到午夜，卡牌和 GP 永久保留。"
+  ],
+  "payment_day_pass_d": ["บัตรเล่น 1 วัน: {{date}}", "1-day play pass: {{date}}", "一日游戏通行证：{{date}}"],
+  "payment_free_title": ["วันนี้เล่นฟรี", "Free to play today", "今天免费畅玩"],
+  "payment_free_note": [
+    "ช่วงนี้ไม่เก็บค่าเล่น กดปุ่มด้านล่างเพื่อรับบัตรเล่นแล้วเริ่มเดินสำรวจ",
+    "There is no charge for now. Tap the button below to get your pass and start exploring.",
+    "目前不收费。点击下方按钮领取通行证，开始探索。"
+  ],
+  "payment_free_start": ["รับบัตรเล่นฟรี", "Get my free pass", "领取免费通行证"],
+  "paysuccess_free": ["ได้บัตรเล่นแล้ว!", "Your pass is ready!", "通行证已领取！"],
+  "main_day_pass_midnight": ["บัตรเล่นวันนี้ ใช้ได้ถึงเที่ยงคืน", "Today's play pass is good until midnight", "今日通行证有效至午夜"],
+  "main_day_pass_until_t": ["บัตรเล่นวันนี้ ใช้ได้ถึง {{time}} น.", "Today's play pass is good until {{time}}", "今日通行证有效至 {{time}}"],
+  "errlocation_denied_h": ["เปิดตำแหน่งที่ตั้งก่อนเล่น", "Turn on location to play", "请先开启定位"],
+  "errlocation_denied_s": [
+    "เกมเล่นได้เฉพาะในกลุ่มเรือนกระจก จึงต้องใช้ตำแหน่งของมือถือ แตะรูปแม่กุญแจข้างช่องที่อยู่เว็บ เลือกอนุญาตตำแหน่ง แล้วกดลองใหม่",
+    "The game works only in the greenhouse area, so it needs your phone's location. Tap the lock icon next to the web address, allow Location, then tap Try again.",
+    "游戏只能在温室区内进行，需要使用手机定位。请点击网址旁的锁形图标，允许定位，然后点击重试。"
+  ],
+  "errlocation_unavailable_h": ["หาตำแหน่งของคุณไม่ได้", "We can't find your location", "无法获取您的位置"],
+  "errlocation_unavailable_s": [
+    "เปิดบริการตำแหน่ง (GPS) ของมือถือ ออกมาที่โล่งหรือใกล้ประตูโรงเรือน แล้วกดลองใหม่",
+    "Turn on your phone's location (GPS), move to an open spot or near the greenhouse door, then tap Try again.",
+    "请打开手机定位（GPS），走到开阔处或温室门口附近，然后点击重试。"
+  ],
+  "erroutofzone_h": ["คุณอยู่นอกพื้นที่เล่นเกม", "You are outside the play area", "您在游戏区域之外"],
+  "erroutofzone_s": [
+    "เกมเล่นได้ในกลุ่มอาคารเรือนกระจกเท่านั้น เดินไปที่กลุ่มเรือนกระจกแล้วสแกน QR อีกครั้ง",
+    "The game can only be played in the greenhouse complex. Walk to the greenhouses and scan the QR again.",
+    "游戏仅限在温室建筑群内进行。请前往温室区，然后再次扫描二维码。"
+  ],
+  "erroutofzone_p": ["ดูแผนที่", "See the map", "查看地图"]
+}

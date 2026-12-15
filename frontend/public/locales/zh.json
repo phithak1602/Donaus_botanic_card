@@ -1109,6 +1109,7 @@
  "intro_tap_to_start": "轻触开始",
  "intro_tap_to_resume": "轻触继续观看",
  "intro_skip": "跳过",
+ "intro_tap_for_sound": "轻触开启声音",
  "leaderboard_rank_n": "#{{n}}",
  "leaderboard_name_date": "{{name}}，{{date}}",
  "leaderboard_under_review": "审核中",

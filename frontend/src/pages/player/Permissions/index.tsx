@@ -2,16 +2,19 @@
 // asked in the same tap for the AR / tilt games), location (one geolocation fix) and sound (prefs.sound).
 // Every switch is optional ("ไม่ให้ก็เล่นได้"): camera games fall back, the map shows no dot. → the map (which
 // readies the games in a popup). "ยอมรับทั้งหมด" (owner, 2026-12-08: fewer taps) asks for all of them in one tap,
-// then goes on to the map by itself; "ไปแผนที่" goes on with the switches as they are.
+// then goes on to the map by itself; "ไปแผนที่" goes on with the switches as they are. Either way the opening video
+// plays first (owner, 2026-12-15), then the map.
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { IMG } from '@/assets/manifest';
 import { R } from '@/app/paths';
-import { FIXTURE_MODE } from '@/app/env';
+import { DEMO_MODE, FIXTURE_MODE, VISUAL_MODE } from '@/app/env';
 import { getPrefs, savePrefs } from '@/app/prefs';
 import { LANG_TAG, currentLang } from '@/i18n';
 import { GameImage } from '@/components/GameImage';
+import { IntroVideo } from './IntroVideo';
+import { canPlayMp4, shouldShowIntro } from './intro';
 import { getPerms, queryPermission, requestCamera, requestLocation, requestMotion, savePerms, type PermResult, type Perms } from './perms';
 
 const ff = "Prompt, 'Noto Sans SC', sans-serif";
@@ -57,6 +60,18 @@ export default function Permissions() {
   const [sound, setSound] = useState(() => (FIXTURE_MODE ? true : getPrefs().sound));
   const [busy, setBusy] = useState<'camera' | 'location' | 'all' | null>(null);
   const navigate = useNavigate();
+  const [intro, setIntro] = useState(false);
+  const goOn = () => {
+    const show = shouldShowIntro({
+      fixture: FIXTURE_MODE || DEMO_MODE,
+      visual: VISUAL_MODE,
+      online: navigator.onLine !== false,
+      canPlayMp4: canPlayMp4(),
+      automated: navigator.webdriver === true,
+    });
+    if (show) setIntro(true);
+    else void navigate(R.MapScreen);
+  };
   const allOn = perms.camera === 'granted' && perms.location === 'granted' && sound;
 
   // what the browser already allows (no prompt) fills the switches the player has not touched yet
@@ -118,7 +133,7 @@ export default function Permissions() {
       setPerms(savePerms({ camera: cam, motion, location: loc }));
       setBusy(null);
     }
-    void navigate(R.MapScreen);
+    goOn();
   }
   function flipSound() {
     const next = !sound;
@@ -127,6 +142,7 @@ export default function Permissions() {
   }
 
   const denied = t('permissions_denied');
+  if (intro) return <IntroVideo autoPlay onDone={() => void navigate(R.MapScreen)} />;
   return (
     <div lang={LANG_TAG[currentLang()]} style={{ width: '100%', maxWidth: 480, margin: '0 auto', minHeight: '100dvh', boxSizing: 'border-box', background: '#1B3B2B', fontFamily: ff, color: '#F7F2E6', display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden', padding: '24px 16px 26px', gap: 14 }}>
       <span aria-hidden="true" style={{ position: 'absolute', left: '50%', top: 180, width: 760, height: 760, margin: '-380px 0 0 -380px', borderRadius: '50%', background: 'repeating-conic-gradient(rgba(232, 201, 90, 0.3) 0 8deg, rgba(232, 201, 90, 0) 8deg 20deg)', WebkitMaskImage: 'radial-gradient(circle, #000 10%, transparent 58%)', maskImage: 'radial-gradient(circle, #000 10%, transparent 58%)', animation: 'spin 22s linear infinite' }} />
@@ -148,7 +164,14 @@ export default function Permissions() {
         </div>
       </div>
       {allOn ? (
-        <Link to={R.MapScreen} style={mainBtn}>
+        <Link
+          to={R.MapScreen}
+          onClick={(e) => {
+            e.preventDefault();
+            goOn();
+          }}
+          style={mainBtn}
+        >
           <span aria-hidden="true" style={shineStyle} />
           {t('permissions_to_the_map')}
         </Link>
@@ -158,7 +181,13 @@ export default function Permissions() {
             <span aria-hidden="true" style={shineStyle} />
             {t('permissions_accept_all')}
           </button>
-          <Link to={R.MapScreen} style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 52, borderRadius: 18, border: '3px solid #F7F2E6', color: '#F7F2E6', fontWeight: 800, fontSize: 19 }}>
+          <Link
+            to={R.MapScreen}
+            onClick={(e) => {
+              e.preventDefault();
+              goOn();
+            }}
+            style={{ position: 'relative', display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 52, borderRadius: 18, border: '3px solid #F7F2E6', color: '#F7F2E6', fontWeight: 800, fontSize: 19 }}>
             {t('permissions_to_the_map')}
           </Link>
         </>

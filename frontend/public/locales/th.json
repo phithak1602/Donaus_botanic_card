@@ -1109,6 +1109,7 @@
  "intro_tap_to_start": "แตะเพื่อเริ่ม",
  "intro_tap_to_resume": "แตะเพื่อดูต่อ",
  "intro_skip": "ข้าม",
+ "intro_tap_for_sound": "แตะเพื่อเปิดเสียง",
  "leaderboard_rank_n": "#{{n}}",
  "leaderboard_name_date": "{{name}} {{date}}",
  "leaderboard_under_review": "รอเจ้าหน้าที่ตรวจ",

@@ -1,32 +1,13 @@
-export const INTRO_SEEN_KEY = 'bcq.introSeen';
-
 export interface IntroGate {
   fixture: boolean;
   visual: boolean;
   online: boolean;
-  seen: boolean;
   canPlayMp4: boolean;
   automated: boolean;
 }
 
 export function shouldShowIntro(g: IntroGate): boolean {
-  return !g.fixture && !g.visual && !g.automated && g.online && !g.seen && g.canPlayMp4;
-}
-
-export function introSeen(): boolean {
-  try {
-    return localStorage.getItem(INTRO_SEEN_KEY) === '1';
-  } catch {
-    return true;
-  }
-}
-
-export function markIntroSeen(): void {
-  try {
-    localStorage.setItem(INTRO_SEEN_KEY, '1');
-  } catch {
-    return;
-  }
+  return !g.fixture && !g.visual && !g.automated && g.online && g.canPlayMp4;
 }
 
 export function canPlayMp4(): boolean {

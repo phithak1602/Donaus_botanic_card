@@ -19,7 +19,7 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
       {!useFixtures() && <OfflineSync />}
-      <UpdateBar />
+      <UpdateBar router={router} />
       <DemoRoot router={router} />
       <HomeScreenHandoff router={router} />
     </QueryClientProvider>

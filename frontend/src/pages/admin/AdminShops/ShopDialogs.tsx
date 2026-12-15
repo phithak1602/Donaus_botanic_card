@@ -5,7 +5,7 @@ import type { AdminShopPatch, AdminShopRow, AdminShopStaff, ShopKind, ShopStaffR
 import { useCreateShop, useCreateShopStaff, usePatchShopStaff } from '@/api/adminShops';
 import { Dialog, DialogActions } from '../_shared/Dialog';
 import Choice from '../_shared/Choice';
-import { C, HEAD, T, W } from '../_shared/ui';
+import { C, T, W } from '../_shared/ui';
 import { Button, Field, inputStyle } from '../_shared/kit';
 import { KIND_OPTIONS, ROLE_TH, shopErrorText } from './format';
 
@@ -258,7 +258,7 @@ export function PasswordDialog({ shown, onClose }: { shown: PasswordShown | null
   const row = (k: string, v: string, mono = false) => (
     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '6px 0', borderBottom: `1px solid ${C.rowLine}` }}>
       <span style={{ color: C.muted }}>{k}</span>
-      <strong style={{ fontFamily: mono ? 'ui-monospace, Consolas, monospace' : HEAD, fontWeight: W.strong, fontSize: mono ? T.lg : T.md }}>{v}</strong>
+      <strong style={{ fontFamily: mono ? 'ui-monospace, Consolas, monospace' : undefined, fontWeight: W.strong, fontSize: mono ? T.lg : T.md }}>{v}</strong>
     </div>
   );
   return (

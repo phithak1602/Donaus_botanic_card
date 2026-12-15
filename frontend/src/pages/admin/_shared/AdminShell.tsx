@@ -1,15 +1,15 @@
 // Back-office frame shared by every /admin page (design: the <nav> + <main> of handoff/design/screens/Admin*.dc.html,
 // identical in all of them except the current item) and the staff guard: no session → /admin/login?next=<here>.
 // Roles (docs/08): admin = everything, staff = no finance and no settings (those menu items are hidden).
-import '@fontsource/sarabun/400.css';
-import '@fontsource/sarabun/600.css';
+import '@fontsource/sarabun/700.css';
+import '@fontsource/sarabun/800.css';
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import type { StaffMe } from '@bcq/shared';
 import { isApiError } from '@/api/client';
 import { useStaffLogout, useStaffMe } from '@/api/walk';
-import { C, HEAD, ROLE_TH, SANS, T, W, errorText } from './ui';
+import { C, RADIUS, ROLE_TH, SANS, T, W, errorText } from './ui';
 import { Button } from './kit';
 
 export type AdminSection = 'dashboard' | 'cards' | 'stations' | 'shops' | 'finance' | 'review' | 'settings';
@@ -44,72 +44,49 @@ export function useSessionExpired(error: unknown) {
 const item: CSSProperties = {
   display: 'flex',
   alignItems: 'center',
+  justifyContent: 'space-between',
   gap: 8,
   lineHeight: 1.6,
-  padding: '9px 12px',
-  borderRadius: 10,
-  color: C.menuSub,
-  fontFamily: HEAD,
+  padding: '10px 14px',
+  borderRadius: RADIUS.md,
+  border: '1px solid transparent',
+  color: C.menuText,
   fontWeight: W.strong,
-  fontSize: T.sm,
+  fontSize: T.md,
+  textDecoration: 'none',
   transition: 'background-color 150ms, color 150ms',
 };
-const itemOn: CSSProperties = { ...item, background: 'rgba(247, 242, 230, 0.14)', color: '#FFFFFF', boxShadow: `inset 3px 0 0 ${C.gold}` };
+const itemOn: CSSProperties = { ...item, background: C.menuOnBg, color: C.menuOnText, borderColor: C.menuOnLine };
 
 function Menu({ me, active, reviewCount }: { me: StaffMe; active: AdminSection; reviewCount?: number }) {
   const nav = useNavigate();
   const logout = useStaffLogout();
   return (
-    <nav
-      aria-label="เมนูหลังบ้าน"
-      className="admin-menu"
-      style={{
-        flex: '1 1 220px',
-        maxWidth: 260,
-        minWidth: 0,
-        background: C.ink,
-        color: C.cream,
-        padding: '24px 16px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 4,
-        boxSizing: 'border-box',
-      }}
-    >
-      <div
-        style={{
-          fontFamily: HEAD,
-          fontWeight: W.strong,
-          fontSize: T.lg,
-          lineHeight: 1.4,
-          whiteSpace: 'nowrap',
-          padding: '0 10px 16px',
-        }}
-      >
-        Botanic Card Quest
-        <br />
-        <span style={{ fontWeight: W.regular, fontSize: T.xs, color: C.menuSub }}>หลังบ้านพนักงาน</span>
+    <nav aria-label="เมนูหลังบ้าน" className="admin-menu" style={{ background: C.menuBg, color: C.menuText }}>
+      <div style={{ padding: '24px 24px 20px', borderBottom: `1px solid ${C.menuLine}` }}>
+        <div style={{ fontWeight: W.black, fontSize: T.lg, lineHeight: 1.6, color: C.white }}>Botanic Card Quest</div>
+        <div style={{ fontSize: T.sm, lineHeight: 1.6 }}>หลังบ้านพนักงาน</div>
       </div>
-      {MENU.filter((m) => !m.adminOnly || me.role === 'admin').map((m) => (
-        <Link
-          key={m.key}
-          to={m.to}
-          aria-current={m.key === active ? 'page' : undefined}
-          style={m.key === active ? itemOn : item}
-        >
-          {m.label}
-          {m.key === 'review' && reviewCount ? (
-            <>
+      <div style={{ flex: '1 1 auto', overflowY: 'auto', padding: '16px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+        {MENU.filter((m) => !m.adminOnly || me.role === 'admin').map((m) => (
+          <Link
+            key={m.key}
+            to={m.to}
+            className={m.key === active ? undefined : 'admin-menu-item'}
+            aria-current={m.key === active ? 'page' : undefined}
+            style={m.key === active ? itemOn : item}
+          >
+            <span>{m.label}</span>
+            {m.key === 'review' && reviewCount ? (
               <span
                 aria-label={`ค้าง ${reviewCount} รายการ`}
                 style={{
-                  display: 'inline-block',
-                  minWidth: 22,
-                  padding: '0 7px',
-                  borderRadius: 999,
-                  background: C.issue,
-                  color: '#FFFFFF',
-                  fontSize: T.xs,
+                  minWidth: 24,
+                  padding: '0 8px',
+                  borderRadius: RADIUS.pill,
+                  background: C.danger,
+                  color: C.white,
+                  fontSize: T.sm,
                   lineHeight: 1.6,
                   textAlign: 'center',
                   fontVariantNumeric: 'tabular-nums',
@@ -117,45 +94,39 @@ function Menu({ me, active, reviewCount }: { me: StaffMe; active: AdminSection; 
               >
                 {reviewCount}
               </span>
-            </>
-          ) : null}
-        </Link>
-      ))}
-      <div
-        style={{
-          marginTop: 'auto',
-          padding: '14px 10px 0',
-          borderTop: '1px solid rgba(247, 242, 230, 0.2)',
-          fontSize: T.sm,
-          lineHeight: 1.6,
-          color: C.menuSub,
-        }}
-      >
-        {me.display_name} {ROLE_TH[me.role] ?? me.role}
-        <br />
+            ) : null}
+          </Link>
+        ))}
+      </div>
+      <div style={{ padding: '16px 24px 24px', borderTop: `1px solid ${C.menuLine}`, display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ lineHeight: 1.6, minWidth: 0 }}>
+          <div style={{ color: C.white, fontSize: T.md, overflowWrap: 'anywhere' }}>{me.display_name}</div>
+          <div style={{ fontSize: T.sm }}>{ROLE_TH[me.role] ?? me.role}</div>
+        </div>
         <button
           type="button"
+          className="admin-logout"
           disabled={logout.isPending}
           onClick={() => logout.mutate(undefined, { onSuccess: () => nav('/admin/login', { replace: true }) })}
           style={{
-            boxSizing: 'content-box',
-            padding: 0,
-            border: 0,
-            background: 'none',
-            color: C.gold,
-            fontFamily: HEAD,
+            height: 44,
+            borderRadius: RADIUS.sm,
+            border: `1px solid ${C.menuBtnLine}`,
+            background: 'transparent',
+            color: C.menuBtnText,
             fontWeight: W.strong,
-            fontSize: T.sm,
+            fontSize: T.md,
             lineHeight: 1.6,
+            cursor: logout.isPending ? 'not-allowed' : 'pointer',
+            opacity: logout.isPending ? 0.5 : 1,
+            transition: 'background-color 150ms',
           }}
         >
           ออกจากระบบ
         </button>
-        {logout.error ? (
-          <div role="alert" style={{ marginTop: 6, color: '#F6DDD6' }}>
-            {errorText(logout.error)}
-          </div>
-        ) : null}
+        <div role={logout.error ? 'alert' : undefined} style={{ minHeight: logout.error ? undefined : 0, color: C.menuError, fontSize: T.sm, lineHeight: 1.6 }}>
+          {logout.error ? errorText(logout.error) : null}
+        </div>
       </div>
     </nav>
   );
@@ -169,7 +140,8 @@ function Blank({ children }: { children?: ReactNode }) {
         minHeight: '100dvh',
         background: C.bg,
         fontFamily: SANS,
-        color: C.ink,
+        fontWeight: W.strong,
+        color: C.label,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -206,7 +178,7 @@ export function RequireStaff({ role, children }: { role?: 'admin'; children: (me
   if (role === 'admin' && me.data.role !== 'admin')
     return (
       <Blank>
-        <div role="alert" style={{ textAlign: 'center', fontSize: 16 }}>
+        <div role="alert" style={{ textAlign: 'center', fontSize: T.md }}>
           หน้านี้สำหรับผู้ดูแลระบบเท่านั้น <Link to="/admin">กลับหน้าภาพรวม</Link>
         </div>
       </Blank>
@@ -241,32 +213,9 @@ export function AdminShell({
   return (
     <RequireStaff role={role}>
       {(me) => (
-        <div
-          className="admin-root"
-          style={{
-            minHeight: '100dvh',
-            background: C.bg,
-            fontFamily: SANS,
-            color: C.ink,
-            display: 'flex',
-            flexWrap: 'wrap',
-          }}
-        >
+        <div className="admin-root" style={{ background: C.bg, fontFamily: SANS, fontWeight: W.strong, color: C.label }}>
           <Menu me={me} active={active} reviewCount={reviewCount} />
-          <main
-            style={{
-              flex: '999 1 560px',
-              minWidth: 0,
-              padding: '28px 32px 40px',
-              boxSizing: 'border-box',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 20,
-              maxWidth: 1480,
-            }}
-          >
-            {children}
-          </main>
+          <main className="admin-main">{children}</main>
         </div>
       )}
     </RequireStaff>

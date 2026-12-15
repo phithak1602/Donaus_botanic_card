@@ -1,16 +1,17 @@
 import { useId, type CSSProperties, type ReactNode } from "react";
-import { C, HEAD, RADIUS, T, W } from "../ui";
+import { C, CARD_SHADOW, RADIUS, T, W } from "../ui";
 
 export const cardStyle: CSSProperties = {
-  background: "#FFFFFF",
+  background: C.white,
   border: `1px solid ${C.line}`,
   borderRadius: RADIUS.lg,
-  padding: 20,
+  boxShadow: CARD_SHADOW,
+  padding: 24,
   boxSizing: "border-box",
   minWidth: 0,
 };
 
-export const h2Style: CSSProperties = { margin: 0, fontFamily: HEAD, fontWeight: W.strong, fontSize: T.lg, lineHeight: 1.5, color: C.ink };
+export const h2Style: CSSProperties = { margin: 0, fontWeight: W.black, fontSize: T.lg, lineHeight: 1.6, color: C.ink };
 
 export interface CardProps {
   title?: ReactNode;
@@ -31,7 +32,7 @@ export function Card({ title, subtitle, actions, tone = "default", id, style, ch
       aria-labelledby={title ? headingId : undefined}
       style={{
         ...cardStyle,
-        ...(alert ? { background: C.dangerBg, borderColor: C.offBg } : null),
+        ...(alert ? { background: C.dangerBg, borderColor: C.dangerLine } : null),
         display: "flex",
         flexDirection: "column",
         gap: 14,

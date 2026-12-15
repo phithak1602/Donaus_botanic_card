@@ -26,28 +26,28 @@ import type { PillTone } from '../_shared/kit';
 
 export const CHANGE_LABEL: Record<PlantChange, [string, PillTone]> = {
   staff: ['เปลี่ยนเองได้', 'ok'],
-  needs_art: ['ต้องมีภาพครบชุด', 'warn'],
+  needs_art: ['ต้องมีภาพครบชุด', 'neutral'],
   fixed: ['คงที่', 'neutral'],
 };
 
 /** status column of AdminCards (design: อนุมัติ / รอข้อมูล / รอตรวจ) */
 export const REVIEW_LABEL: Record<ReviewStatus, [string, PillTone]> = {
   approved: ['อนุมัติ', 'ok'],
-  draft: ['รอข้อมูล', 'warn'],
-  review: ['รอตรวจ', 'danger'],
+  draft: ['รอข้อมูล', 'neutral'],
+  review: ['รอตรวจ', 'info'],
   returned: ['ส่งกลับแก้', 'danger'],
 };
 /** status pill of AdminCardEdit */
 export const REVIEW_PILL: Record<ReviewStatus, [string, PillTone]> = {
   approved: ['อนุมัติแล้ว', 'ok'],
   draft: ['ฉบับร่าง', 'neutral'],
-  review: ['รอตรวจ', 'warn'],
+  review: ['รอตรวจ', 'info'],
   returned: ['ส่งกลับแก้', 'danger'],
 };
 
 /** translation chips: green = checked by the translation reviewer, yellow = not yet */
-export const trTone = (s: TranslationState): PillTone => (s === 'checked' ? 'ok' : 'warn');
-export const TR_TITLE: Record<TranslationState, string> = { checked: 'ตรวจคำแปลแล้ว', done: 'แปลครบ รอตรวจ', pending: 'ยังแปลไม่ครบ' };
+export const trTone = (s: TranslationState): PillTone => (s === 'checked' ? 'ok' : s === 'done' ? 'info' : 'neutral');
+export const TR_SHORT: Record<TranslationState, string> = { checked: 'ตรวจแล้ว', done: 'รอตรวจ', pending: 'ยังไม่ครบ' };
 
 export const KIND_TH: Record<CardKind, string> = { hero: 'การ์ดหลัก', explorer: 'สำรวจ', knowledge: 'ความรู้', heritage: 'เฉลิมพระเกียรติ', secret: 'ลับ' };
 export const ELEMENT_TH: Record<Element, string> = { forest: 'ป่า', water: 'น้ำ', dry: 'แล้ง' };

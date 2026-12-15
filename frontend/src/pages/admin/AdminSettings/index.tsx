@@ -31,7 +31,7 @@ import { AdminShell, useSessionExpired } from '../_shared/AdminShell';
 import { ConfirmDialog } from '../_shared/Dialog';
 import { Toast, useToast } from '../_shared/Toast';
 import Choice from '../_shared/Choice';
-import { C, HEAD, NUM, T, W, errorText } from '../_shared/ui';
+import { C, NUM, T, W, errorText } from '../_shared/ui';
 import { Button, Card, EmptyState, Field, LoadError, PageHeader, Pill, SkeletonRows, TableWrap, Th, inputStyle, tdStyle } from '../_shared/kit';
 import { fmt, money } from '../AdminFinance/format';
 import { DifficultyDialog, DifficultyTable, MODE_TH } from './Difficulty';
@@ -562,11 +562,9 @@ function GpCard({
           <NumField label="ส่วนลดสูงสุดต่อบิล (%)" value={redeem.max_bill_pct} onChange={(n) => onRedeem({ ...redeem, max_bill_pct: n ?? NaN })} style={numBox} />
         </Field>
       </div>
-      <div
-        title="ประมาณจากการเล่นทั่วไป (ขั้น 7 ทุกสถานี การ์ดสำรวจ 2 ใบ ตอบถูก 7 ข้อ สแกน 5 ป้าย) เทียบราคาผู้ใหญ่ GDD v0.3 ข้อ 6"
-        style={{ ...NUM, borderLeft: `3px solid ${C.gold}`, padding: '2px 0 2px 12px', fontSize: T.sm, lineHeight: 1.6, color: C.label }}
-      >
-        {text ?? 'ใส่ตัวเลขให้ครบเพื่อดูค่าประมาณ'}
+      <div style={{ ...NUM, paddingTop: 12, borderTop: `1px solid ${C.rowLine}`, fontSize: T.sm, lineHeight: 1.6 }}>
+        <div style={{ color: C.ink }}>{text ?? 'ใส่ตัวเลขให้ครบเพื่อดูค่าประมาณ'}</div>
+        <div style={{ color: C.muted }}>ประมาณจากการเล่นทั่วไป: ขั้น 7 ทุกสถานี การ์ดสำรวจ 2 ใบ ตอบถูก 7 ข้อ สแกน 5 ป้าย เทียบราคาผู้ใหญ่</div>
       </div>
     </Card>
   );
@@ -640,7 +638,7 @@ function AtkEditor({ atk, edit, onChange }: { atk: AtkTable; edit: boolean; onCh
         <tbody>
           {MODES.map((m) => (
             <tr key={m}>
-              <td style={{ ...tdStyle(), fontFamily: HEAD, fontWeight: W.strong }}>{MODE_TH[m]}</td>
+              <td style={{ ...tdStyle(), fontWeight: W.strong }}>{MODE_TH[m]}</td>
               {atk[m].map((x, i) => (
                 <td key={i} style={{ ...tdStyle('center'), padding: '6px 4px', fontWeight: i === atk[m].length - 1 ? W.strong : undefined }}>
                   {edit ? (

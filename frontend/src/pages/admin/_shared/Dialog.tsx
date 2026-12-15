@@ -2,9 +2,9 @@
 // Used for confirmations (rotate QR codes, close a station) and small forms.
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Button } from './kit';
-import { C, HEAD, POP_SHADOW, RADIUS, SANS, T, W } from './ui';
+import { C, POP_SHADOW, RADIUS, SANS, T, W } from './ui';
 
-const BACKDROP_CSS = '.admin-dialog::backdrop{background:rgba(27,59,43,.45)}';
+const BACKDROP_CSS = '.admin-dialog::backdrop{background:rgba(15,23,42,.5)}';
 
 export function Dialog({
   open,
@@ -50,7 +50,7 @@ export function Dialog({
       <style>{BACKDROP_CSS}</style>
       {open ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <h2 id={labelledBy} style={{ margin: 0, fontFamily: HEAD, fontWeight: W.strong, fontSize: T.lg, lineHeight: 1.6 }}>
+          <h2 id={labelledBy} style={{ margin: 0, fontWeight: W.strong, fontSize: T.lg, lineHeight: 1.6 }}>
             {title}
           </h2>
           {children}

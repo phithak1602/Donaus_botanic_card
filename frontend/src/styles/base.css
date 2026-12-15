@@ -198,10 +198,52 @@ html.sun-mode {
 @media (prefers-reduced-motion: reduce) {
   .bcq-skeleton { animation: none; }
 }
-.admin-root :focus-visible {
-  outline: 2px solid #2f7d4a;
-  outline-offset: 2px;
+.admin-root {
+  min-height: 100dvh;
+  display: flex;
+  align-items: flex-start;
 }
-.admin-root .admin-menu :focus-visible {
-  outline-color: #e8c95a;
+.admin-root button,
+.admin-login button {
+  font-family: inherit;
+}
+.admin-menu {
+  position: sticky;
+  top: 0;
+  flex: none;
+  width: 256px;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+.admin-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 1480px;
+  padding: 32px 40px 48px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+@media (max-width: 899px) {
+  .admin-root { flex-direction: column; align-items: stretch; }
+  .admin-menu { position: static; width: auto; height: auto; }
+  .admin-main { padding: 24px 16px 40px; }
+}
+.admin-main a,
+.admin-login a {
+  color: #047857;
+}
+.admin-menu-item:hover { background: rgba(255, 255, 255, 0.05); color: #ffffff; }
+.admin-logout:hover:not(:disabled) { background: rgba(255, 255, 255, 0.05); }
+.adm-btn-primary:hover:not(:disabled) { background: #065f46 !important; }
+.adm-btn-secondary:hover:not(:disabled) { background: #f8fafc !important; }
+.adm-btn-danger:hover:not(:disabled) { background: #b91c1c !important; }
+.adm-btn-ghost:hover:not(:disabled) { background: #ecfdf5 !important; }
+.admin-root :focus-visible,
+.admin-login :focus-visible {
+  outline: 2px solid #10b981;
+  outline-offset: 2px;
 }

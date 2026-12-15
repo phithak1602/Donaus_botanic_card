@@ -7,7 +7,7 @@ import { QrImage } from '@/components/QrImage';
 import { useRotateQr } from '@/api/walk';
 import { Dialog, DialogActions } from '../_shared/Dialog';
 import { ErrorLine } from '../_shared/AdminShell';
-import { C, GAME_TH, HEAD, RADIUS, T, W, errorText, isLens, stationLabel } from '../_shared/ui';
+import { C, GAME_TH, RADIUS, T, W, errorText, isLens, stationLabel } from '../_shared/ui';
 import { Button, Field, Pill, Skeleton, buttonStyle, inputStyle } from '../_shared/kit';
 
 const REASON_MAX = 160;
@@ -77,7 +77,7 @@ export function StationDialog({
         style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 12, borderTop: `1px solid ${C.line}` }}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <h3 id="st-open" style={{ margin: 0, fontFamily: HEAD, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6 }}>
+          <h3 id="st-open" style={{ margin: 0, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6 }}>
             สถานะ
           </h3>
           <Pill tone={s.active ? 'ok' : 'danger'}>{s.active ? 'เปิด' : 'ปิด'}</Pill>
@@ -131,7 +131,7 @@ export function StationDialog({
             borderTop: `1px solid ${C.line}`,
           }}
         >
-          <h3 id="st-qr" style={{ margin: 0, fontFamily: HEAD, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6 }}>
+          <h3 id="st-qr" style={{ margin: 0, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6 }}>
             QR สถานี (ถาวร)
           </h3>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
@@ -157,7 +157,7 @@ export function StationDialog({
             <div
               role="group"
               aria-label="ยืนยันเปลี่ยนรหัส"
-              style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingLeft: 12, borderLeft: `3px solid ${C.danger}` }}
+              style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 12, borderTop: `1px solid ${C.line}` }}
             >
               <div style={{ fontSize: T.sm, color: C.label, lineHeight: 1.6 }}>
                 เปลี่ยนรหัส QR ของสถานี {s.id} ตอนนี้? ป้ายที่ติดไว้แล้วจะสแกนไม่ได้ทันที ต้องพิมพ์ป้ายใหม่ไปติดแทน

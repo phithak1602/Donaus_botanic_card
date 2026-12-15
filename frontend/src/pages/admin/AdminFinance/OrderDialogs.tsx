@@ -5,7 +5,7 @@ import type { AdminOrderRow } from '@bcq/shared';
 import { useAdminOrder, useInvoicePaid, useRefund } from '@/api/adminFinance';
 import { isApiError } from '@/api/client';
 import { Dialog, DialogActions } from '../_shared/Dialog';
-import { C, HEAD, NUM, T, W, errorText, thaiDate } from '../_shared/ui';
+import { C, NUM, T, W, errorText, thaiDate } from '../_shared/ui';
 import { Button, Field, LoadError, Pill, SkeletonRows, inputStyle } from '../_shared/kit';
 import { METHOD_TH, STATUS_PILL, bkkDate, bkkTime, buyerName, fmt, money, orderKind } from './format';
 
@@ -21,7 +21,7 @@ function refundError(e: unknown): string {
   return errorText(e);
 }
 
-const sub: CSSProperties = { margin: 0, fontFamily: HEAD, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6, color: C.ink };
+const sub: CSSProperties = { margin: 0, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6, color: C.ink };
 const group: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 6, borderTop: `1px solid ${C.rowLine}`, paddingTop: 10 };
 const errLine: CSSProperties = { minHeight: 23, color: C.danger, fontSize: T.sm, fontWeight: W.strong, lineHeight: 1.6 };
 
@@ -263,7 +263,7 @@ export function RefundDialog({ order, onClose, onDone }: { order: AdminOrderRow 
           value={reason}
           maxLength={255}
           onChange={(e) => setReason(e.target.value)}
-          style={{ ...inputStyle, height: 72, padding: '8px 12px', resize: 'vertical' }}
+          style={{ ...inputStyle, height: 84, padding: '10px 12px', resize: 'vertical' }}
         />
       </Field>
       {manual ? (

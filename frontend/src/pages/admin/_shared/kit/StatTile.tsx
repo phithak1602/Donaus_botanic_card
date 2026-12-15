@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { C, HEAD, T, W } from "../ui";
+import { C, T, W } from "../ui";
 import { cardStyle } from "./Card";
 
 export interface StatTileProps {
@@ -11,13 +11,12 @@ export interface StatTileProps {
 
 export function StatTile({ label, value, sub, loading = false }: StatTileProps) {
   return (
-    <div style={{ ...cardStyle, padding: "16px 18px", display: "flex", flexDirection: "column", gap: 2 }}>
+    <div style={{ ...cardStyle, padding: "20px 24px", display: "flex", flexDirection: "column", gap: 2 }}>
       <div style={{ fontSize: T.sm, color: C.muted, lineHeight: 1.6 }}>{label}</div>
       <div
         className={loading ? "bcq-skeleton" : undefined}
         style={{
-          fontFamily: HEAD,
-          fontWeight: W.strong,
+          fontWeight: W.black,
           fontSize: T.num,
           lineHeight: 1.6,
           fontVariantNumeric: "tabular-nums",

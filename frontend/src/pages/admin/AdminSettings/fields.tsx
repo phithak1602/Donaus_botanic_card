@@ -1,11 +1,11 @@
 // Inputs and looks shared by the AdminSettings sections (design: handoff/design/screens/AdminSettings.dc.html).
 import { useState, type CSSProperties, type ReactNode } from 'react';
-import { C, HEAD, NUM, T, W } from '../_shared/ui';
+import { C, NUM, T, W } from '../_shared/ui';
 import { inputStyle } from '../_shared/kit';
 import { fmt } from '../AdminFinance/format';
 
 export const note: CSSProperties = { fontSize: T.xs, color: C.muted, lineHeight: 1.6 };
-export const h3: CSSProperties = { margin: 0, fontFamily: HEAD, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6, color: C.ink };
+export const h3: CSSProperties = { margin: 0, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6, color: C.ink };
 export const numBox: CSSProperties = { ...inputStyle, ...NUM, textAlign: 'right' };
 export const cellBox: CSSProperties = { ...inputStyle, ...NUM, width: 90, height: 36, padding: '0 8px' };
 export const check: CSSProperties = { width: 20, height: 20, margin: 0, flexShrink: 0, accentColor: C.green };

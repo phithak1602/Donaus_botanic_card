@@ -16,7 +16,7 @@ import { useReviewBadge } from '@/api/adminFinance';
 import { AdminShell, ErrorLine, RequireStaff, useSessionExpired } from '../_shared/AdminShell';
 import { Toast, useToast } from '../_shared/Toast';
 import Choice from '../_shared/Choice';
-import { C, HEAD, NUM, RADIUS, SANS, T, W } from '../_shared/ui';
+import { C, NUM, RADIUS, SANS, T, W } from '../_shared/ui';
 import { Button, Card, Field, PageHeader, Pill, Skeleton, SkeletonRows, inputStyle, labelTextStyle } from '../_shared/kit';
 import {
   CATEGORY_TH,
@@ -40,10 +40,10 @@ import {
 const LANGS: Lang[] = ['th', 'en', 'zh'];
 const TIERS: Tier[] = ['seedling', 'common', 'rare', 'epic', 'legend'];
 
-const area: CSSProperties = { ...inputStyle, height: 72, minHeight: 72, padding: '10px 12px', resize: 'vertical' };
+const area: CSSProperties = { ...inputStyle, height: 84, minHeight: 84, padding: '10px 12px', resize: 'vertical' };
 const grid = (min: number, gap = 12): CSSProperties => ({ display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(${min}px, 1fr))`, gap });
 const note: CSSProperties = { margin: 0, fontSize: T.sm, color: C.muted, lineHeight: 1.6 };
-const backLink: CSSProperties = { alignSelf: 'flex-start', fontFamily: HEAD, fontSize: T.sm, lineHeight: 1.6, color: C.green };
+const backLink: CSSProperties = { alignSelf: 'flex-start', fontSize: T.sm, lineHeight: 1.6, color: C.green };
 
 export default function AdminCardEdit() {
   return (
@@ -328,7 +328,7 @@ function Form({ t, me }: { t: AdminCardTemplate; me: StaffMe }) {
                           key={k}
                           aria-pressed={on}
                           onClick={() => set('element', on ? '' : k)}
-                          style={on ? { background: ELEMENT_BG[k], borderColor: 'transparent', color: C.cream } : undefined}
+                          style={on ? { background: ELEMENT_BG[k], borderColor: 'transparent', color: C.white } : undefined}
                         >
                           {ELEMENT_TH[k]}
                         </Button>
@@ -361,8 +361,8 @@ function Form({ t, me }: { t: AdminCardTemplate; me: StaffMe }) {
                       >
                         {LANG_TAB[l].label}
                         <span lang="th">
-                          <Pill tone={n ? 'warn' : 'ok'} style={{ height: 22, padding: '0 8px', fontFamily: SANS }}>
-                            {n ? `ขาด ${n} ช่อง` : checked ? 'ตรวจแล้ว ✓' : 'ครบ ✓'}
+                          <Pill tone={n ? 'neutral' : 'ok'} style={{ height: 22, padding: '0 8px' }}>
+                            {n ? `ขาด ${n} ช่อง` : checked ? 'ตรวจแล้ว' : 'ครบ'}
                           </Pill>
                         </span>
                       </Button>
@@ -420,7 +420,6 @@ function Form({ t, me }: { t: AdminCardTemplate; me: StaffMe }) {
                 variant="accent"
                 busy={busy}
                 disabled={!isAdmin || locked || t.review_status === 'approved'}
-                title={isAdmin ? undefined : 'อนุมัติได้เฉพาะผู้ดูแลระบบ'}
                 onClick={() => void act('approve')}
                 style={{ flex: 1 }}
               >
@@ -429,7 +428,6 @@ function Form({ t, me }: { t: AdminCardTemplate; me: StaffMe }) {
               <Button
                 busy={busy}
                 disabled={!isAdmin || locked}
-                title={isAdmin ? undefined : 'ส่งกลับแก้ได้เฉพาะผู้ดูแลระบบ'}
                 onClick={() => void act('return')}
                 style={{ flex: 1, borderColor: C.danger, color: C.danger }}
               >
@@ -510,7 +508,7 @@ function LangPanel({
           </Field>
           <div style={grid(200, 8)}>
             {d.quiz[tab].choices.map((c, i) => (
-              <Field key={i} label={i === 0 ? 'ตัวเลือกที่ถูก ✓' : `ตัวเลือก ${i + 1}`}>
+              <Field key={i} label={i === 0 ? 'ตัวเลือกที่ถูก' : `ตัวเลือก ${i + 1}`}>
                 <input value={c} placeholder={miss} onChange={(e) => setQ(i, e.target.value)} style={inputStyle} />
               </Field>
             ))}
@@ -564,19 +562,18 @@ function Preview({ t, d, tab }: { t: AdminCardTemplate; d: Draft; tab: Lang }) {
 
 const ACCEPT = 'image/png,image/jpeg,image/webp';
 const dashed: CSSProperties = {
-  border: `1.5px dashed ${C.green}`,
+  border: `1px solid ${C.field}`,
   borderRadius: RADIUS.md,
   height: 178,
-  background: C.card,
+  background: C.subtle,
   display: 'flex',
   flexDirection: 'column',
   alignItems: 'center',
   justifyContent: 'center',
   gap: 6,
-  fontFamily: HEAD,
   fontSize: T.sm,
   lineHeight: 1.6,
-  color: C.green,
+  color: C.label,
   textAlign: 'center',
   padding: '0 10px',
   boxSizing: 'border-box',
@@ -585,13 +582,11 @@ const dashed: CSSProperties = {
 const sub: CSSProperties = { fontFamily: SANS, fontSize: T.xs, lineHeight: 1.6, color: C.muted };
 const info: CSSProperties = {
   height: 178,
-  borderLeft: `3px solid ${C.line}`,
-  padding: '0 12px',
+  padding: '0 4px',
   display: 'flex',
   flexDirection: 'column',
   justifyContent: 'center',
   gap: 6,
-  fontFamily: HEAD,
   fontSize: T.sm,
   lineHeight: 1.6,
   color: C.label,
@@ -670,7 +665,7 @@ function Pictures({
             </FilePick>
             <div style={caption}>
               ภาพวาดการ์ด
-              {size ? (size[0] === 1024 && size[1] === 1024 ? ' 1024×1024 ✓' : ` ${size[0]}×${size[1]} (ควรเป็น 1024×1024)`) : ''} ห้ามมีตัวอักษรในภาพ
+              {size ? (size[0] === 1024 && size[1] === 1024 ? ' 1024×1024 ขนาดถูกต้อง' : ` ${size[0]}×${size[1]} (ควรเป็น 1024×1024)`) : ''} ห้ามมีตัวอักษรในภาพ
             </div>
           </div>
         ) : (
@@ -716,7 +711,7 @@ function SlotCell({ n, t, where, busy, locked, onFile, onRemove }: { n: GameAsse
         <img src={t.game_assets.slots[slot]} alt={label} style={{ width: '100%', height: 140, objectFit: 'contain', display: 'block' }} />
       </FilePick>
       <div style={{ ...caption, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-        <span>{label} ✓</span>
+        <span>{label} อัปโหลดแล้ว</span>
         <Button variant="ghost" size="sm" disabled={locked || busy} onClick={() => onRemove(slot)} style={{ color: C.danger, padding: '0 4px' }}>
           ลบ
         </Button>
@@ -789,7 +784,7 @@ function ItemsEditor({
   const upd = (i: number, p: Partial<AdminGameItem>) => setItems(items.map((it, j) => (j === i ? { ...it, ...p } : it)));
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, borderTop: `1px solid ${C.rowLine}`, paddingTop: 14 }}>
-      <h3 style={{ margin: 0, fontFamily: HEAD, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6 }}>รายการในเกม ({cats.map(([g]) => gameName(g)).join(', ')})</h3>
+      <h3 style={{ margin: 0, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6 }}>รายการในเกม ({cats.map(([g]) => gameName(g)).join(', ')})</h3>
       <p style={{ ...note, fontSize: T.xs }}>แต่ละเกมใช้เฉพาะรายการในหมวดของตัวเอง ไม่มีภาพ = ใช้ภาพวาดการ์ด บันทึกด้วยปุ่ม &quot;บันทึกร่าง&quot;</p>
       {items.map((it, i) => (
         <div key={it.id} style={{ display: 'grid', gridTemplateColumns: '64px repeat(3, minmax(0, 1fr)) 150px auto', gap: 8, alignItems: 'end' }}>
@@ -829,7 +824,7 @@ function ItemsEditor({
       <Button
         disabled={locked || items.length >= 30}
         onClick={() => setItems([...items, { id: `item-${Date.now().toString(36)}`, label: { th: '', en: '', zh: '' }, image: null, category: first }])}
-        style={{ alignSelf: 'flex-start', borderStyle: 'dashed', color: C.green, borderColor: C.green }}
+        style={{ alignSelf: 'flex-start' }}
       >
         + เพิ่มรายการ
       </Button>

@@ -10,7 +10,7 @@ import { isApiError } from '@/api/client';
 import { Dialog, DialogActions } from '../_shared/Dialog';
 import { ErrorLine } from '../_shared/AdminShell';
 import Choice from '../_shared/Choice';
-import { C, GAME_TH, HEAD, RADIUS, T, W, errorText } from '../_shared/ui';
+import { C, GAME_TH, RADIUS, T, W, errorText } from '../_shared/ui';
 import { Button, EmptyState, Field, Pill, tdStyle } from '../_shared/kit';
 
 export const pillButton: CSSProperties = { border: 0, padding: 0, background: 'none', cursor: 'pointer', borderRadius: RADIUS.pill };
@@ -188,7 +188,7 @@ function SpotPanel({
       aria-busy={busy || undefined}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <h3 id={head} style={{ margin: 0, fontFamily: HEAD, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6 }}>
+        <h3 id={head} style={{ margin: 0, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6 }}>
           {s.code} {s.plant.name_th}
         </h3>
         <button
@@ -206,7 +206,6 @@ function SpotPanel({
             background: 'none',
             padding: 0,
             cursor: busy ? 'not-allowed' : 'pointer',
-            fontFamily: HEAD,
             fontWeight: W.strong,
             fontSize: T.xs,
             lineHeight: 1.6,
@@ -247,7 +246,7 @@ function SpotPanel({
         <div
           role="group"
           aria-label={`ยืนยันเปลี่ยนพืช ${s.code}`}
-          style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingLeft: 12, borderLeft: `3px solid ${C.issue}` }}
+          style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 12, borderTop: `1px solid ${C.line}` }}
         >
           <div style={{ fontSize: T.sm, color: C.label, lineHeight: 1.6 }}>
             เปลี่ยน {s.code} เป็น{picked.name_th}? ผู้เล่นที่มาจุดนี้จะได้การ์ด {picked.card_no} แทน การ์ดที่ผู้เล่นได้ไปแล้วยังอยู่

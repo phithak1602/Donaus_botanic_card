@@ -19,7 +19,7 @@ import {
 import { AdminShell, useSessionExpired } from '../_shared/AdminShell';
 import { Toast, useToast } from '../_shared/Toast';
 import Choice from '../_shared/Choice';
-import { C, HEAD, NUM, T, W } from '../_shared/ui';
+import { C, NUM, T, W } from '../_shared/ui';
 import {
   Button,
   Card,
@@ -85,7 +85,7 @@ const listRow: CSSProperties = {
   fontSize: T.sm,
   lineHeight: 1.6,
 };
-const h3Style: CSSProperties = { margin: 0, fontFamily: HEAD, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6, color: C.ink };
+const h3Style: CSSProperties = { margin: 0, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6, color: C.ink };
 const noteStyle: CSSProperties = { margin: 0, fontSize: T.sm, lineHeight: 1.6, color: C.muted };
 
 function Finance() {
@@ -379,7 +379,7 @@ function Refunds({ range, onOpen, onRefund }: { range: Partial<FinanceRange>; on
             {todo.data.map((c) => (
               <div key={c.order.id} style={listRow}>
                 <button type="button" onClick={() => onOpen(c.order.id)} style={linkBtn}>
-                  <b style={{ fontFamily: HEAD, fontWeight: W.strong }}>{buyerName(c.order)}</b> {orderKind(c.order)} <span style={NUM}>{money(c.order.amount)} บาท</span>{' '}
+                  <b style={{ fontWeight: W.strong }}>{buyerName(c.order)}</b> {orderKind(c.order)} <span style={NUM}>{money(c.order.amount)} บาท</span>{' '}
                   <span style={{ color: C.danger }}>{WHY_TH[c.why]}</span>
                 </button>
                 <Button size="sm" onClick={() => onRefund(c.order)}>
@@ -458,7 +458,7 @@ function Names() {
           {list.map((n) => (
             <div key={`${n.kind}${n.id}`} style={listRow}>
               <span>
-                <b style={{ fontFamily: HEAD, fontWeight: W.strong }}>{n.name}</b> {reportLine(n)} รายงาน <span style={NUM}>{fmt(n.reports)}</span> ครั้ง
+                <b style={{ fontWeight: W.strong }}>{n.name}</b> {reportLine(n)} รายงาน <span style={NUM}>{fmt(n.reports)}</span> ครั้ง
               </span>
               <Link to="/admin/review" style={buttonStyle('secondary', 'sm')}>
                 ตรวจ

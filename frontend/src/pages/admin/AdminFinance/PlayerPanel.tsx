@@ -6,7 +6,7 @@ import { useAdminPlayer, useGpAdjust, usePlayerSearch } from '@/api/adminFinance
 import { isApiError, useFixtures } from '@/api/client';
 import { ConfirmDialog } from '../_shared/Dialog';
 import Choice from '../_shared/Choice';
-import { C, HEAD, NUM, T, W, errorText, thaiDate } from '../_shared/ui';
+import { C, NUM, T, W, errorText, thaiDate } from '../_shared/ui';
 import { Button, Card, EmptyState, Field, LoadError, Pill, SkeletonRows, inputStyle, labelTextStyle } from '../_shared/kit';
 import { bkkDate, fmt } from './format';
 
@@ -71,7 +71,6 @@ export function PlayerPanel({ onToast }: { onToast: (kind: 'ok' | 'err', text: s
                   border: 'none',
                   padding: '6px 10px',
                   background: r.id === id ? C.okBg : 'transparent',
-                  boxShadow: r.id === id ? `inset 3px 0 0 ${C.green}` : 'none',
                   font: 'inherit',
                   fontSize: T.sm,
                   lineHeight: 1.6,
@@ -80,7 +79,7 @@ export function PlayerPanel({ onToast }: { onToast: (kind: 'ok' | 'err', text: s
                   ...NUM,
                 }}
               >
-                <b style={{ fontFamily: HEAD, fontWeight: W.strong }}>{r.nickname}</b> {r.phone_masked} {fmt(r.gp)} GP
+                <b style={{ fontWeight: W.strong }}>{r.nickname}</b> {r.phone_masked} {fmt(r.gp)} GP
               </button>
             </li>
           ))}
@@ -89,7 +88,7 @@ export function PlayerPanel({ onToast }: { onToast: (kind: 'ok' | 'err', text: s
       {player ? (
         <>
           <div style={{ borderTop: `1px solid ${C.rowLine}`, paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 2, fontSize: T.sm, lineHeight: 1.6 }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontFamily: HEAD, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6 }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6 }}>
               {player.nickname}
               {player.nickname_status === 'reported' ? <Pill tone="danger">ถูกรายงาน</Pill> : null}
             </span>
@@ -107,7 +106,7 @@ export function PlayerPanel({ onToast }: { onToast: (kind: 'ok' | 'err', text: s
   );
 }
 
-const area: CSSProperties = { ...inputStyle, height: 72, padding: '8px 12px', resize: 'vertical' };
+const area: CSSProperties = { ...inputStyle, height: 84, padding: '10px 12px', resize: 'vertical' };
 
 function GpAdjust({ player, onToast }: { player: AdminPlayerRow; onToast: (kind: 'ok' | 'err', text: string) => void }) {
   const [sign, setSign] = useState<1 | -1>(1);
@@ -142,7 +141,7 @@ function GpAdjust({ player, onToast }: { player: AdminPlayerRow; onToast: (kind:
 
   return (
     <div style={{ borderTop: `1px solid ${C.rowLine}`, paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
-      <h3 style={{ margin: 0, fontFamily: HEAD, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6, color: C.ink }}>ปรับ GP ด้วยมือ</h3>
+      <h3 style={{ margin: 0, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6, color: C.ink }}>ปรับ GP ด้วยมือ</h3>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, alignItems: 'end' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
           <span style={labelTextStyle}>เพิ่มหรือลด</span>

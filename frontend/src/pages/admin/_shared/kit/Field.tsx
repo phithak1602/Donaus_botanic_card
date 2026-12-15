@@ -1,8 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import { C, T, W, field } from "../ui";
 
-export const inputStyle: CSSProperties = { ...field, fontSize: T.sm, lineHeight: 1.6 };
-export const labelTextStyle: CSSProperties = { fontSize: T.xs, fontWeight: W.strong, color: C.label, lineHeight: 1.6 };
+export const inputStyle: CSSProperties = { ...field, lineHeight: 1.6 };
+export const labelTextStyle: CSSProperties = { fontSize: T.sm, fontWeight: W.strong, color: C.muted, lineHeight: 1.6 };
 
 export interface FieldProps {
   label: ReactNode;
@@ -20,7 +20,7 @@ export function Field({ label, hint, error, reserveError = false, style, childre
       {children}
       {hint ? <span style={{ fontSize: T.xs, color: C.muted, lineHeight: 1.6 }}>{hint}</span> : null}
       {error || reserveError ? (
-        <span role={error ? "alert" : undefined} style={{ minHeight: 21, fontSize: T.xs, fontWeight: W.strong, color: C.danger, lineHeight: 1.6 }}>
+        <span role={error ? "alert" : undefined} style={{ minHeight: 23, fontSize: T.sm, fontWeight: W.strong, color: C.danger, lineHeight: 1.6 }}>
           {error}
         </span>
       ) : null}

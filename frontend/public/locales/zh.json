@@ -1151,6 +1151,8 @@
  "legal_version_n": "版本 {{version}}",
  "legal_placeholder_note": "此为占位文本，等待法务部门提供正式版本",
  "legal_summary": "要点",
+ "profile_how_to_play": "玩法说明",
+ "tutorial_got_it": "明白了",
  "play_fb_title_gyro": "无法使用陀螺仪",
  "play_fb_title_3d": "无法运行 3D",
  "play_fb_title_staff": "今天玩备用游戏",

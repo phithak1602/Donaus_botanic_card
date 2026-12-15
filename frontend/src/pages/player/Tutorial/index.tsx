@@ -1,7 +1,7 @@
 // Tutorial (/tutorial) — design/screens/Tutorial.dc.html. Three slides with น้องพฤกษ์ (cards · ATK · GP),
 // skippable (docs/02). Slide 3 can already turn on the camera / location; Skip and "Let's go!" → Permissions.
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { IMG } from '@/assets/manifest';
 import { R } from '@/app/paths';
@@ -25,6 +25,8 @@ const permBtn: React.CSSProperties = { height: 62, borderRadius: 18, border: '3p
 export default function Tutorial() {
   const { t } = useTranslation();
   const [i, setI] = useState(0);
+  const fromMe = useSearchParams()[0].get('from') === 'me';
+  const exit = fromMe ? R.Profile : R.Permissions;
   // the design shows the camera button already on (green) and location off
   const [perms, setPerms] = useState<Perms>(() => (FIXTURE_MODE ? { camera: 'granted' } : getPerms()));
   const s = SLIDES[i];
@@ -49,7 +51,7 @@ export default function Tutorial() {
             <span key={k} style={{ width: k === i ? 40 : 14, height: 14, borderRadius: 999, background: k === i ? '#2F7D4A' : '#FFFDF8', border: '2px solid #1B3B2B', transition: 'width .3s' }} />
           ))}
         </div>
-        <Link to={R.Permissions} style={{ fontWeight: 800, fontSize: 18, lineHeight: '29px', padding: '8px 14px', borderRadius: 999, border: '3px solid #1B3B2B', background: '#FFFDF8', color: '#1B3B2B', boxShadow: '0 3px 0 #1B3B2B' }}>
+        <Link to={exit} style={{ fontWeight: 800, fontSize: 18, lineHeight: '29px', padding: '8px 14px', borderRadius: 999, border: '3px solid #1B3B2B', background: '#FFFDF8', color: '#1B3B2B', boxShadow: '0 3px 0 #1B3B2B' }}>
           {t('tutorial_skip')}
         </Link>
       </div>
@@ -117,9 +119,9 @@ export default function Tutorial() {
             {t('common_next')}
           </button>
         ) : (
-          <Link to={R.Permissions} style={{ position: 'relative', overflow: 'hidden', flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center', height: 68, borderRadius: 22, border: '3px solid #1B3B2B', background: '#2F7D4A', color: '#FFFFFF', fontWeight: 900, fontSize: 26, boxShadow: '0 7px 0 #1B3B2B', textShadow: '0 2px 0 #1B5A33', animation: 'pulse 1.6s ease-in-out infinite' }}>
+          <Link to={exit} style={{ position: 'relative', overflow: 'hidden', flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center', height: 68, borderRadius: 22, border: '3px solid #1B3B2B', background: '#2F7D4A', color: '#FFFFFF', fontWeight: 900, fontSize: 26, boxShadow: '0 7px 0 #1B3B2B', textShadow: '0 2px 0 #1B5A33', animation: 'pulse 1.6s ease-in-out infinite' }}>
             <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, width: '40%', background: 'linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.5), transparent)', animation: 'shine 2.6s ease-in-out infinite' }} />
-            {t('tutorial_let_s_go')}
+            {fromMe ? t('tutorial_got_it') : t('tutorial_let_s_go')}
           </Link>
         )}
       </div>

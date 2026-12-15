@@ -176,7 +176,7 @@ export function HitArea() {
 }
 
 export function Shine({ dur = '2.6s' }: { dur?: string }) {
-  return <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, width: '40%', background: `linear-gradient(105deg, transparent, ${creamA(0.22)}, transparent)`, animation: `shine ${dur} ease-in-out infinite` }} />;
+  return <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: '40%', background: `linear-gradient(105deg, transparent, ${creamA(0.22)}, transparent)`, animation: `shine ${dur} ease-in-out infinite` }} />;
 }
 
 /** spinning gold rays behind a scene */

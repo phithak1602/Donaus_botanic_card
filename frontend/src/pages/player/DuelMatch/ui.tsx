@@ -6,7 +6,7 @@ import { DUEL_BOTS, type DuelCardView, type DuelOpponentView, type Element, type
 import { IMG, cardArt } from '@/assets/manifest';
 import { VISUAL_MODE } from '@/app/env';
 import { GameImage } from '@/components/GameImage';
-import { buttonGreen, cream, creamA, forest, forestA, forestGround, gold, goldA, goldDeep, goldPill, lime, purple } from '@/theme/themeA';
+import { buttonGreen, cream, creamA, forest, forestA, forestGround, gold, goldA, goldDeep, goldPill, goldRim, goldRimInner, lime, purple } from '@/theme/themeA';
 
 export const FONT = "Prompt, 'Noto Sans SC', sans-serif";
 export const INK = forest;
@@ -136,7 +136,16 @@ export function ScoreHeader({ opp, mine, center, scoreAria, scrim }: { opp: Scor
 }
 
 /** face-down card (cardback art) */
-export function CardBack({ w, h, style, inner }: { w: number; h: number; style?: CSSProperties; inner?: CSSProperties }) {
+export function CardBack({ w, h, style, inner, rim }: { w: number; h: number; style?: CSSProperties; inner?: CSSProperties; rim?: boolean }) {
+  if (rim) {
+    return (
+      <div style={{ ...goldRim(16), width: w, height: h, ...style, ...inner }}>
+        <div style={{ ...goldRimInner(16), position: 'relative', width: '100%', height: '100%', background: forest }}>
+          <GameImage src={IMG.cardback} alt="" aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+        </div>
+      </div>
+    );
+  }
   return (
     <div style={style}>
       <div style={{ width: w, height: h, borderRadius: 16, position: 'relative', overflow: 'hidden', background: forest, border: `4px solid ${gold}`, boxShadow: `0 6px 0 ${goldDeep}`, display: 'flex', alignItems: 'center', justifyContent: 'center', ...inner }}>
@@ -146,8 +155,8 @@ export function CardBack({ w, h, style, inner }: { w: number; h: number; style?:
   );
 }
 
-/** the big red pulsing button with the shine (DuelPick "ลงการ์ด!", DuelSuddenDeath, DuelRoom) */
-export const bigRed = (enabled: boolean, h = 68, fontSize = 26): CSSProperties => ({
+/** the big green pulsing button with the shine (DuelPick "ลงการ์ด!", DuelSuddenDeath, DuelRoom) */
+export const bigButton = (enabled: boolean, h = 68, fontSize = 26): CSSProperties => ({
   position: 'relative',
   overflow: 'hidden',
   marginTop: 'auto',

@@ -17,9 +17,9 @@ import { useMe } from '@/api/onboarding';
 import { DUEL_FAKE, clockOffset, toLocal, useDuelEvent, useDuelSocket, type DuelClientError } from '@/api/duelSocket';
 import { QrImage } from '@/components/QrImage';
 import { QrScanner } from '@/components/QrScanner';
-import { FONT, Shine, clock, opponentName, shortName, useNow } from '../DuelMatch/ui';
+import { FONT, Shine, bigButton, clock, pageStyle, opponentName, shortName, useNow } from '../DuelMatch/ui';
 import { BackButton, PAGE_HEADER_ROW, PAGE_TITLE } from '@/components/PageHeader';
-import { buttonGreen, cream, creamA, errorTone, forest, forestGround, gold, goldButton, goldDeep, goldRim, goldRimInner, inputField, listRow, primaryButton, purple, qrWhite, secondaryButton } from '@/theme/themeA';
+import { buttonGreen, cream, creamA, errorTone, forest, gold, goldButton, goldDeep, goldRim, goldRimInner, inputField, listRow, primaryButton, purple, qrWhite, secondaryButton } from '@/theme/themeA';
 
 type Tab = 'create' | 'join';
 interface Room {
@@ -39,23 +39,6 @@ const ERR_KEY: Partial<Record<DuelClientError, string>> = {
   TIMEOUT: 'duel_live_offline',
   OFFLINE: 'duel_live_offline',
 };
-
-const bigButton = (enabled: boolean): CSSProperties => ({
-  ...primaryButton,
-  position: 'relative',
-  overflow: 'hidden',
-  marginTop: 'auto',
-  display: 'flex',
-  justifyContent: 'center',
-  alignItems: 'center',
-  height: 68,
-  fontFamily: FONT,
-  fontSize: 24,
-  animation: enabled ? 'pulse 1.6s ease-in-out infinite' : 'none',
-  opacity: enabled ? 1 : 0.6,
-  cursor: enabled ? 'pointer' : 'default',
-  padding: 0,
-});
 
 /** a 4-digit room code from a scanned QR (the room link) or plain digits */
 export function roomCodeFrom(text: string): string | null {
@@ -233,14 +216,14 @@ export default function DuelRoom() {
   const tabStyle = (on: boolean): CSSProperties => ({ flex: 1, minWidth: 0, height: 52, borderRadius: 14, border: `3px solid ${gold}`, boxShadow: `0 3px 0 ${goldDeep}`, boxSizing: 'border-box', background: on ? buttonGreen : cream, fontFamily: FONT, fontWeight: 800, fontSize: 18, color: on ? cream : forest, cursor: 'pointer' });
   const circle = (bg: string): CSSProperties => ({ width: 78, height: 78, borderRadius: '50%', background: bg, border: `4px solid ${gold}`, boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 22, flexShrink: 0, overflow: 'hidden', whiteSpace: 'nowrap' });
   const errLine = (
-    <p role={err ? 'alert' : undefined} style={{ margin: 0, minHeight: 26, textAlign: 'center', fontWeight: 700, fontSize: 16, color: errorTone }}>
+    <p role="alert" style={{ margin: 0, minHeight: 26, textAlign: 'center', fontWeight: 700, fontSize: 16, color: errorTone }}>
       {err}
     </p>
   );
   const left = room ? room.expiresAt - now : 0;
 
   return (
-    <div lang={LANG_TAG[lang]} style={{ width: '100%', maxWidth: 480, margin: '0 auto', minHeight: '100dvh', boxSizing: 'border-box', ...forestGround, fontFamily: FONT, color: cream, display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden', padding: '16px 16px 26px', gap: 14 }}>
+    <div lang={LANG_TAG[lang]} style={pageStyle('16px 16px 26px', 14)}>
       <div style={PAGE_HEADER_ROW}>
         <BackButton onClick={() => nav(R.DuelLobby)} />
         <h1 style={PAGE_TITLE}>{t('duelroom_duel_a_friend')}</h1>
@@ -300,7 +283,7 @@ export default function DuelRoom() {
                 </p>
               )}
               {errLine}
-              <button type="button" disabled={!room && !friend} onClick={() => (friend ? goMatch(friend.match_id) : void share())} style={bigButton(!!room || !!friend)}>
+              <button type="button" disabled={!room && !friend} onClick={() => (friend ? goMatch(friend.match_id) : void share())} style={bigButton(!!room || !!friend, 62, 24)}>
                 <Shine />
                 {friend ? t('duelroom_friend_joined_start') : shared ? t('duel_live_copied') : t('duel_live_share')}
               </button>

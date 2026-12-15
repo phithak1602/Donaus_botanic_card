@@ -16,8 +16,9 @@ import { HomeButton } from '@/components/HomeButton';
 import { LANG_TAG, currentLang, fmtNum } from '@/i18n';
 import { routeForError } from '../Station/errors';
 import { ELEMENT_BG, duelCardImg, frameOf, SEEDLING_FRAME } from '../DeckBuilder/duelCard';
+import { pageStyle } from '../DuelMatch/ui';
 import { PAGE_HEADER_ROW, PAGE_TITLE } from '@/components/PageHeader';
-import { cream, creamA, forest, forestGround, gold, goldButton, goldDeep, goldPill, listRow, mutedOnCream, primaryButton, saleRed } from '@/theme/themeA';
+import { cream, creamA, forest, gold, goldButton, goldDeep, goldPill, listRow, mutedOnCream, primaryButton, saleRed } from '@/theme/themeA';
 
 const BOT_VIEW: Record<BotLevel, { stars: string; level: string; delay: string }> = {
   easy: { stars: '★☆☆', level: 'common_easy', delay: '.3s' },
@@ -56,7 +57,7 @@ export default function DuelLobby() {
   const max = deck?.rules.turns ?? 5;
 
   return (
-    <div lang={LANG_TAG[lang]} style={{ width: '100%', maxWidth: 480, margin: '0 auto', minHeight: '100dvh', boxSizing: 'border-box', ...forestGround, fontFamily: "Prompt, 'Noto Sans SC', sans-serif", color: cream, display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden' }}>
+    <div lang={LANG_TAG[lang]} style={pageStyle('0', 0)}>
       <img src={IMG.bolt} alt="" aria-hidden="true" style={{ position: 'absolute', right: -10, top: 40, width: 140, height: 220, objectFit: 'contain', opacity: 0, animation: 'flash 3s linear infinite' }} />
       <div style={{ flex: 1, padding: '16px 16px 0', display: 'flex', flexDirection: 'column', gap: 14, position: 'relative' }}>
         <div style={PAGE_HEADER_ROW}>

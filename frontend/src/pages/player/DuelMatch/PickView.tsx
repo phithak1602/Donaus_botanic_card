@@ -7,7 +7,7 @@ import type { DuelHandCard, DuelRulesView } from '@bcq/shared';
 import { currentLang } from '@/i18n';
 import { GameImage } from '@/components/GameImage';
 import { buttonGreen, cream, forest, forestA, gold, goldDeep, goldPill, purple } from '@/theme/themeA';
-import { CardBack, ELEMENT_BG, FONT, HitArea, PICK_STICKERS, Shine, TIER_FRAME_MINI, bigRed, cardImg, cardName, fmt, pageStyle } from './ui';
+import { CardBack, ELEMENT_BG, FONT, HitArea, PICK_STICKERS, Shine, TIER_FRAME_MINI, bigButton, cardImg, cardName, fmt, pageStyle } from './ui';
 
 export interface PickTurn {
   no: number;
@@ -139,7 +139,7 @@ export function PickView(p: {
           </button>
         ))}
       </div>
-      <button type="button" disabled={!canPlay} onClick={() => chosen != null && p.onPlay(chosen)} style={bigRed(canPlay)}>
+      <button type="button" disabled={!canPlay} onClick={() => chosen != null && p.onPlay(chosen)} style={bigButton(canPlay)}>
         {canPlay && <Shine />}
         {lockedIn ? t('duel_live_waiting_rival') : t('duelpick_play_card')}
       </button>

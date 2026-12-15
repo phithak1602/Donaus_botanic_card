@@ -18,47 +18,8 @@ import { DUEL_FAKE } from '@/api/duelSocket';
 import { GameImage } from '@/components/GameImage';
 import type { DuelOutcomeState } from '../DuelMatch';
 import { FROM_MATCH_POLL_MS, outcomeRedirect } from './redirect';
-import { FONT, Shine, cardName, fmt } from '../DuelMatch/ui';
-import { buttonGreen, cream, creamA, forest, forestGround, gold, goldA, goldDeep, goldPill, goldRim, goldRimInner, leaf, lime, listRow, mutedOnCream, primaryButton, purple, saleRed, secondaryButton } from '@/theme/themeA';
-
-const page = (padding: string, gap: number, extra?: CSSProperties): CSSProperties => ({
-  width: '100%',
-  maxWidth: 480,
-  margin: '0 auto',
-  minHeight: '100dvh',
-  boxSizing: 'border-box',
-  ...forestGround,
-  fontFamily: FONT,
-  color: cream,
-  display: 'flex',
-  flexDirection: 'column',
-  position: 'relative',
-  overflow: 'hidden',
-  padding,
-  gap,
-  ...extra,
-});
-
-function Rays({ top, alpha }: { top: number; alpha: number }) {
-  return (
-    <span
-      aria-hidden="true"
-      style={{
-        position: 'absolute',
-        left: '50%',
-        top,
-        width: 760,
-        height: 760,
-        margin: '-380px 0 0 -380px',
-        borderRadius: '50%',
-        background: `repeating-conic-gradient(${goldA(alpha)} 0 8deg, ${goldA(0)} 8deg 20deg)`,
-        WebkitMaskImage: 'radial-gradient(circle, #000 10%, transparent 58%)',
-        maskImage: 'radial-gradient(circle, #000 10%, transparent 58%)',
-        animation: 'spin 22s linear infinite',
-      }}
-    />
-  );
-}
+import { FONT, Rays, Shine, cardName, fmt, pageStyle } from '../DuelMatch/ui';
+import { buttonGreen, cream, creamA, forest, gold, goldDeep, goldPill, goldRim, goldRimInner, leaf, lime, listRow, mutedOnCream, primaryButton, purple, saleRed, secondaryButton } from '@/theme/themeA';
 
 interface Model {
   result: DuelOutcome | 'abandoned';
@@ -167,7 +128,7 @@ export default function DuelOutcomePage() {
   }, [outcome]);
   if (!m) {
     return (
-      <div lang={LANG_TAG[lang]} style={page('16px', 12, { alignItems: 'center', justifyContent: 'center' })}>
+      <div lang={LANG_TAG[lang]} style={pageStyle('16px', 12, { alignItems: 'center', justifyContent: 'center' })}>
         <p role="status" style={{ margin: 0, fontWeight: 700, fontSize: 18, color: cream }}>
           {t('duel_live_loading')}
         </p>
@@ -214,7 +175,7 @@ export default function DuelOutcomePage() {
     const cap = m.gpToday?.cap ?? 0;
     const earned = m.gpToday?.earned ?? 0;
     return (
-      <div lang={LANG_TAG[lang]} style={page('14px 16px 26px', 10, { alignItems: 'center', ...RESULT_GROUND })}>
+      <div lang={LANG_TAG[lang]} style={pageStyle('14px 16px 26px', 10, { alignItems: 'center', ...RESULT_GROUND })}>
         <Rays top={150} alpha={0.4} />
         {CONFETTI.map((c, i) => (
           <span key={i} aria-hidden="true" style={{ position: 'absolute', top: 0, left: c.x, width: c.w, height: c.h, background: c.color, borderRadius: 2, animation: `fall ${c.dur} linear ${c.delay} infinite` }} />
@@ -269,7 +230,7 @@ export default function DuelOutcomePage() {
   // lose · draw · called off
   const title = m.result === 'lose' ? t('duellose_so_close') : m.result === 'draw' ? t('duel_live_draw_title') : t('duel_live_abandoned_title');
   return (
-    <div lang={LANG_TAG[lang]} style={page('16px 16px 26px', 12, RESULT_GROUND)}>
+    <div lang={LANG_TAG[lang]} style={pageStyle('16px 16px 26px', 12, RESULT_GROUND)}>
       <Rays top={160} alpha={0.18} />
       <div style={{ position: 'relative', flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, paddingTop: 10 }}>
         <h1 style={{ margin: 0, fontWeight: 800, fontSize: 50, lineHeight: 1.3, textAlign: 'center', color: cream, animation: 'pop .6s cubic-bezier(.3,1.6,.5,1) both' }}>

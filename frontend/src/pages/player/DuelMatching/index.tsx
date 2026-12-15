@@ -3,7 +3,7 @@
 // the server gives up (match:queue_timeout) and the page offers the suggested bot (no GP) or another search.
 // ?bot=easy|medium|hard (DuelLobby's mascot cards) starts a bot match at once.
 // The design's "จำลอง: เจอคู่แล้ว ▶" link is a prototype shortcut (docs/11 A); its slot holds the status line.
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { BOT_LEVELS, DUEL_BOTS, DUEL_C2S, DUEL_S2C, type BotLevel, type DuelStatusAck, type DuelStatusEvent, type MatchJoinAck, type MatchStartEvent, type QueueAck, type QueueTimeoutEvent } from '@bcq/shared';
@@ -11,21 +11,9 @@ import { P, R } from '@/app/paths';
 import { LANG_TAG, currentLang } from '@/i18n';
 import { DUEL_CONNECTED, clockOffset, toLocal, useDuelEvent, useDuelSocket, type DuelClientError } from '@/api/duelSocket';
 import { useDeck } from '@/api/duel';
-import { FONT, clock, fmt, useNow } from '../DuelMatch/ui';
+import { CardBack, FONT, clock, fmt, pageStyle, useNow } from '../DuelMatch/ui';
 import { BackButton, PAGE_HEADER_ROW, PAGE_TITLE } from '@/components/PageHeader';
-import { GameImage } from '@/components/GameImage';
-import { IMG } from '@/assets/manifest';
-import { cream, creamA, forest, forestGround, gold, goldA, goldButton, goldPill, goldRim, goldRimInner, primaryButton, purple, secondaryButton, withAlpha } from '@/theme/themeA';
-
-function CardBack({ w, h, inner }: { w: number; h: number; inner?: CSSProperties }) {
-  return (
-    <div style={{ ...goldRim(16), width: w, height: h, ...inner }}>
-      <div style={{ ...goldRimInner(16), position: 'relative', width: '100%', height: '100%', background: forest }}>
-        <GameImage src={IMG.cardback} alt="" aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
-      </div>
-    </div>
-  );
-}
+import { cream, creamA, forest, gold, goldA, goldButton, goldPill, primaryButton, purple, secondaryButton, withAlpha } from '@/theme/themeA';
 
 type Phase = 'starting' | 'searching' | 'timeout' | 'bot' | 'error';
 
@@ -158,7 +146,7 @@ export default function DuelMatching() {
           : '';
 
   return (
-    <div lang={LANG_TAG[lang]} style={{ width: '100%', maxWidth: 480, margin: '0 auto', minHeight: '100dvh', boxSizing: 'border-box', ...forestGround, fontFamily: FONT, color: cream, display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden', padding: '16px 16px 26px', gap: 14 }}>
+    <div lang={LANG_TAG[lang]} style={pageStyle('16px 16px 26px', 14)}>
       <span
         aria-hidden="true"
         style={{
@@ -189,8 +177,8 @@ export default function DuelMatching() {
             </>
           )}
           <div style={{ position: 'relative', display: 'flex', gap: 8 }}>
-            <CardBack w={84} h={118} inner={{ transform: 'rotate(-10deg)', animation: searching ? 'flip__DuelMatching 1.6s ease-in-out infinite' : 'none' }} />
-            <CardBack w={84} h={118} inner={{ transform: 'rotate(10deg)', animation: searching ? 'flip__DuelMatching 1.6s ease-in-out .4s infinite' : 'none' }} />
+            <CardBack rim w={84} h={118} inner={{ transform: 'rotate(-10deg)', animation: searching ? 'flip__DuelMatching 1.6s ease-in-out infinite' : 'none' }} />
+            <CardBack rim w={84} h={118} inner={{ transform: 'rotate(10deg)', animation: searching ? 'flip__DuelMatching 1.6s ease-in-out .4s infinite' : 'none' }} />
           </div>
         </div>
         <h1 role="status" style={{ margin: 0, fontWeight: 800, fontSize: 36, lineHeight: 1.3, textAlign: 'center', color: cream, animation: 'pop .6s cubic-bezier(.3,1.6,.5,1) both' }}>

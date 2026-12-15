@@ -15,8 +15,9 @@ import { LANG_TAG, currentLang, fmtDate, fmtNum, textSep } from '@/i18n';
 import { routeForError } from '../Station/errors';
 import { bkkToday } from '../Profile/format';
 import { duelCardImg, duelCardName, frameOf } from '../DeckBuilder/duelCard';
+import { pageStyle } from '../DuelMatch/ui';
 import { BackButton, PAGE_HEADER_ROW, PAGE_TITLE } from '@/components/PageHeader';
-import { buttonGreen, cream, creamA, forest, forestA, forestGround, gold, goldDeep, lineOnCream, listRow, mutedOnCream, primaryButton, saleRed, secondaryButton, lime } from '@/theme/themeA';
+import { buttonGreen, cream, creamA, forest, forestA, gold, goldDeep, lineOnCream, listRow, mutedOnCream, primaryButton, saleRed, secondaryButton, lime } from '@/theme/themeA';
 
 const TROPHY_KEY: Record<DuelTrophyId, string> = { first_win: 'duelhistory_t1', beat_hard_bot: 'duelhistory_t2', win_streak_3: 'duelhistory_t3' };
 const RESULT_VIEW: Record<DuelHistoryItem['result'], { key: string; bg: string }> = {
@@ -61,7 +62,7 @@ export default function DuelHistory() {
   const msg: CSSProperties = { margin: '8px 0', textAlign: 'center', fontWeight: 700, fontSize: 16, color: cream };
 
   return (
-    <div lang={LANG_TAG[lang]} style={{ width: '100%', maxWidth: 480, margin: '0 auto', minHeight: '100dvh', boxSizing: 'border-box', ...forestGround, fontFamily: "Prompt, 'Noto Sans SC', sans-serif", color: cream, display: 'flex', flexDirection: 'column', position: 'relative', overflow: 'hidden', padding: '16px 16px 24px', gap: 14 }}>
+    <div lang={LANG_TAG[lang]} style={pageStyle('16px 16px 24px', 14)}>
       <div style={PAGE_HEADER_ROW}>
         <BackButton to={R.DuelLobby} />
         <h1 style={PAGE_TITLE}>{t('duelhistory_title')}</h1>

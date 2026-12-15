@@ -6,7 +6,7 @@ import type { DuelHandCard } from '@bcq/shared';
 import { IMG } from '@/assets/manifest';
 import { GameImage } from '@/components/GameImage';
 import { cream, forest, forestA, gold, goldA, goldDeep, goldPill } from '@/theme/themeA';
-import { Rays, ScoreHeader, Shine, TIER_FRAME_MINI, bigRed, cardImg, fmt, pageStyle } from './ui';
+import { Rays, ScoreHeader, Shine, TIER_FRAME_MINI, bigButton, cardImg, fmt, pageStyle } from './ui';
 
 export function SuddenView(p: {
   oppAvatar: { init: string; score: number; name?: string };
@@ -46,7 +46,7 @@ export function SuddenView(p: {
           ))}
         </div>
       </div>
-      <button type="button" onClick={p.onPick} style={bigRed(true)}>
+      <button type="button" onClick={p.onPick} style={bigButton(true)}>
         <Shine />
         {t('duelsuddendeath_pick_a_card')}
       </button>

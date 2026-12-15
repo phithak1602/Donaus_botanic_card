@@ -2,8 +2,8 @@
 // Staff account (staff_users, role admin/staff): username + password → POST /admin/auth/login → ?next= (an /admin
 // path only) or /admin. The design's "รหัสยืนยัน 6 หลักจากแอป" field is not built: the server has no 2FA yet
 // (DECISIONS.md), and a field that is not checked would look like protection that is not there.
-import '@fontsource/sarabun/400.css';
-import '@fontsource/sarabun/600.css';
+import '@fontsource/sarabun/700.css';
+import '@fontsource/sarabun/800.css';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { R } from '@/app/paths';
@@ -11,7 +11,7 @@ import { IMG } from '@/assets/manifest';
 import { useFixtures } from '@/api/client';
 import { useStaffLogin } from '@/api/walk';
 import { useStaffBody } from '../_shared/AdminShell';
-import { C, HEAD, SANS, T, W, errorText } from '../_shared/ui';
+import { C, SANS, T, W, errorText } from '../_shared/ui';
 import { Button, Field, cardStyle, inputStyle } from '../_shared/kit';
 import { DemoSlot } from '@/demo';
 
@@ -66,11 +66,13 @@ export default function AdminLogin() {
 
   return (
     <div
+      className="admin-login"
       style={{
         minHeight: '100dvh',
         background: C.bg,
         fontFamily: SANS,
-        color: C.ink,
+        fontWeight: W.strong,
+        color: C.label,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -95,7 +97,7 @@ export default function AdminLogin() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <img src={IMG.mascot_pruk} alt="" height={64} style={{ height: 64 }} />
           <div>
-            <h1 style={{ margin: 0, fontFamily: HEAD, fontWeight: W.strong, fontSize: T.lg, lineHeight: 1.6 }}>Botanic Card Quest</h1>
+            <h1 style={{ margin: 0, fontWeight: W.black, fontSize: T.lg, lineHeight: 1.6, color: C.ink }}>Botanic Card Quest</h1>
             <div style={{ fontSize: T.sm, color: C.muted, lineHeight: 1.6 }}>หลังบ้านพนักงานสวน</div>
           </div>
         </div>
@@ -127,12 +129,12 @@ export default function AdminLogin() {
         <Button type="submit" variant="primary" busy={login.isPending} style={{ height: 48, fontSize: T.md }}>
           เข้าสู่ระบบ
         </Button>
-        <p style={{ margin: 0, fontSize: T.xs, color: C.muted, lineHeight: 1.6 }}>
+        <p style={{ margin: 0, fontSize: T.sm, color: C.muted, lineHeight: 1.6 }}>
           ลืมรหัสผ่าน ติดต่อผู้ดูแลระบบ
         </p>
         <p style={{ margin: 0, fontSize: T.sm, color: C.muted, lineHeight: 1.6 }}>
           พนักงานร้านค้า{' '}
-          <Link to={R.ShopLogin} style={{ color: C.ink, fontWeight: W.strong }}>
+          <Link to={R.ShopLogin} style={{ color: C.green, fontWeight: W.strong }}>
             เข้าสู่ระบบร้านค้า
           </Link>
         </p>

@@ -11,7 +11,7 @@ export const tableStyle: CSSProperties = {
 };
 
 export function tdStyle(align: "left" | "right" | "center" = "left"): CSSProperties {
-  return { padding: "10px 12px", borderBottom: `1px solid ${C.rowLine}`, textAlign: align, verticalAlign: "middle" };
+  return { padding: "12px 16px", borderBottom: `1px solid ${C.rowLine}`, textAlign: align, verticalAlign: "middle", color: C.label };
 }
 
 export interface TableWrapProps {
@@ -23,7 +23,7 @@ export interface TableWrapProps {
 
 export function TableWrap({ minWidth = 640, maxHeight = "70vh", label, children }: TableWrapProps) {
   return (
-    <div style={{ overflow: "auto", maxHeight, margin: "0 -20px", padding: "0 20px" }}>
+    <div style={{ overflow: "auto", maxHeight, margin: "0 -24px", padding: "0 24px" }}>
       <table aria-label={label} style={{ ...tableStyle, minWidth }}>
         {children}
       </table>
@@ -44,11 +44,11 @@ export function Th({ align = "left", style, children, ...rest }: ThProps) {
         position: "sticky",
         top: 0,
         zIndex: 1,
-        background: "#FFFFFF",
-        padding: "8px 12px",
+        background: C.white,
+        padding: "12px 16px",
         borderBottom: `1px solid ${C.line}`,
         textAlign: align,
-        fontSize: T.xs,
+        fontSize: T.sm,
         fontWeight: W.strong,
         color: C.muted,
         lineHeight: 1.6,

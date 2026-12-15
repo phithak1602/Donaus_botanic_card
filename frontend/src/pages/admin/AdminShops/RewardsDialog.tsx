@@ -93,7 +93,7 @@ export function RewardsDialog({
           )}
           <DialogActions>
             {canEdit ? (
-              <Button onClick={() => setEditing('new')} style={{ borderStyle: 'dashed' }}>
+              <Button onClick={() => setEditing('new')}>
                 + เพิ่มของรางวัล
               </Button>
             ) : null}

@@ -10,7 +10,7 @@ import { csvUrl, useAdminDashboard, useReviewBadge } from '@/api/adminFinance';
 import { usePatchStation, useStaffMe } from '@/api/walk';
 import { AdminShell, useSessionExpired } from '../_shared/AdminShell';
 import { Toast, useToast } from '../_shared/Toast';
-import { C, HEAD, T, W, errorText } from '../_shared/ui';
+import { C, T, W, errorText } from '../_shared/ui';
 import { Button, Card, EmptyState, LoadError, PageHeader, Pill, SkeletonRows, StatTile, TableWrap, Th, buttonStyle, tdStyle, type PillTone } from '../_shared/kit';
 import { KIND_TH, bkkTime, fmt, money } from '../AdminFinance/format';
 
@@ -167,7 +167,7 @@ function Stations({ d }: { d: Dash }) {
               >
                 <span style={{ display: 'block', height: '100%', width: `${w}%`, background: bar, borderRadius: 999 }} />
               </span>
-              <span style={{ width: 64, textAlign: 'right', fontFamily: HEAD, fontWeight: W.strong, fontVariantNumeric: 'tabular-nums' }}>
+              <span style={{ width: 64, textAlign: 'right', fontWeight: W.strong, fontVariantNumeric: 'tabular-nums' }}>
                 {fmt(s.now)} คน
               </span>
               <span style={{ width: 150 }}>
@@ -187,7 +187,7 @@ function AlertCard({ title, sub, to, link, tone }: { title: string; sub: string;
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
         <span style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <b style={{ fontFamily: HEAD, fontWeight: W.strong, fontSize: T.sm, lineHeight: 1.6 }}>{title}</b>
+            <b style={{ fontWeight: W.strong, fontSize: T.sm, lineHeight: 1.6 }}>{title}</b>
             {tone !== 'ok' ? <Pill tone={tone}>ต้องดู</Pill> : null}
           </span>
           <span style={{ fontSize: T.xs, color: C.muted, lineHeight: 1.6 }}>{sub}</span>
@@ -205,12 +205,12 @@ function Attention({ d, isAdmin, busy, onForce }: { d: Dash; isAdmin: boolean; b
   const nothing = a.camera.length === 0 && a.review_plays === 0 && a.reported_names === 0 && !(isAdmin && a.refund_candidates);
   return (
     <section aria-labelledby="dash-attention" style={{ flex: '2 1 340px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <h2 id="dash-attention" style={{ margin: 0, fontFamily: HEAD, fontWeight: W.strong, fontSize: T.lg, lineHeight: 1.5 }}>
+      <h2 id="dash-attention" style={{ margin: 0, fontWeight: W.strong, fontSize: T.lg, lineHeight: 1.5 }}>
         ต้องดูแล
       </h2>
       {a.camera.map((c) => (
         <Card key={c.station_id} tone="alert" style={{ padding: '14px 16px', gap: 8 }}>
-          <div role="alert" style={{ fontFamily: HEAD, fontWeight: W.strong, fontSize: T.sm, lineHeight: 1.6 }}>
+          <div role="alert" style={{ fontWeight: W.strong, fontSize: T.sm, lineHeight: 1.6 }}>
             สถานี {c.station_id}: เปิดกล้องไม่ได้บ่อย
           </div>
           <div style={{ fontSize: T.sm, lineHeight: 1.6, maxWidth: 380 }}>
@@ -309,7 +309,7 @@ function Shops({ d, isAdmin }: { d: Dash; isAdmin: boolean }) {
                 <td style={tdStyle()}>{KIND_TH[r.kind]}</td>
                 <td style={tdStyle()}>{fmt(r.staff)} คน</td>
                 <td style={tdStyle('right')}>{fmt(r.count)}</td>
-                <td style={{ ...tdStyle('right'), fontFamily: HEAD, fontWeight: W.strong }}>{money(r.discount_baht)} บาท</td>
+                <td style={{ ...tdStyle('right'), fontWeight: W.strong }}>{money(r.discount_baht)} บาท</td>
               </tr>
             ))}
           </tbody>

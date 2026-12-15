@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { FALLBACK_GAMES, STATION_GAMES, type DifficultyParams, type DifficultyStat, type GameId, type Mode } from '@bcq/shared';
 import { Dialog, DialogActions } from '../_shared/Dialog';
-import { C, GAME_TH, HEAD, NUM, T, W } from '../_shared/ui';
+import { C, GAME_TH, NUM, T, W } from '../_shared/ui';
 import { Button, EmptyState, TableWrap, Th, tdStyle } from '../_shared/kit';
 import { NumField, cellBox, check, note } from './fields';
 
@@ -242,7 +242,7 @@ export function DifficultyTable({
                     {summary(table[g], m)}
                   </td>
                 ))}
-                <td style={{ ...tdStyle(), ...NUM, fontFamily: HEAD, fontWeight: W.strong }} title={avg.title}>
+                <td style={{ ...tdStyle(), ...NUM, fontWeight: W.strong }} title={avg.title}>
                   {avg.text}
                 </td>
               </tr>

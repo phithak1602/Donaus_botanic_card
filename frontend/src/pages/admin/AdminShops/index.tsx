@@ -16,7 +16,7 @@ import { AdminShell, useSessionExpired } from '../_shared/AdminShell';
 import { ConfirmDialog } from '../_shared/Dialog';
 import { Toast, useToast } from '../_shared/Toast';
 import Choice from '../_shared/Choice';
-import { C, HEAD, RADIUS, SANS, T, W } from '../_shared/ui';
+import { C, RADIUS, SANS, T, W } from '../_shared/ui';
 import { Button, Card, EmptyState, Field, LoadError, PageHeader, Pill, Skeleton, SkeletonRows, TableWrap, Th, buttonStyle, cardStyle, h2Style, inputStyle, tdStyle } from '../_shared/kit';
 import { ErrorSlot, NewShopDialog, PasswordDialog, ShopMoreDialog, StaffDialog, type PasswordShown } from './ShopDialogs';
 import { RewardsDialog } from './RewardsDialog';
@@ -268,7 +268,7 @@ function ShopRow({
       <td style={tdStyle('right')} title={`วันนี้ ${count(s.today.count)} รายการ ${baht(s.today.discount_baht)}`}>
         {count(s.month.count)}
       </td>
-      <td style={{ ...tdStyle('right'), fontFamily: HEAD, fontWeight: W.strong, whiteSpace: 'nowrap' }}>{baht(s.month.discount_baht)}</td>
+      <td style={{ ...tdStyle('right'), fontWeight: W.strong, whiteSpace: 'nowrap' }}>{baht(s.month.discount_baht)}</td>
       <td style={tdStyle()}>
         <button
           type="button"
@@ -372,7 +372,7 @@ function ShopPanel({
         />
       </Field>
       <section aria-labelledby="shop-staff-heading" style={{ display: 'flex', flexDirection: 'column', borderTop: `1px solid ${C.line}`, paddingTop: 14 }}>
-        <h3 id="shop-staff-heading" style={{ margin: '0 0 4px', fontFamily: HEAD, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6, color: C.ink }}>
+        <h3 id="shop-staff-heading" style={{ margin: '0 0 4px', fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6, color: C.ink }}>
           บัญชีพนักงานร้าน
         </h3>
         {s.staff.length === 0 ? (
@@ -425,7 +425,7 @@ function ShopPanel({
             </Button>
           </div>
         ))}
-        <Button onClick={() => onStaff(null)} aria-haspopup="dialog" style={{ borderStyle: 'dashed', marginTop: 12 }}>
+        <Button onClick={() => onStaff(null)} aria-haspopup="dialog" style={{ marginTop: 12 }}>
           + เพิ่มพนักงาน
         </Button>
       </section>

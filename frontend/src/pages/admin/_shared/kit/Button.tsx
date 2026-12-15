@@ -1,26 +1,30 @@
 import type { ButtonHTMLAttributes, CSSProperties } from "react";
-import { C, HEAD, RADIUS, T, W } from "../ui";
+import { C, RADIUS, SANS, T, W } from "../ui";
 
 export type ButtonVariant = "primary" | "secondary" | "accent" | "danger" | "ghost";
 export type ButtonSize = "md" | "sm";
 
 const TONE: Record<ButtonVariant, CSSProperties> = {
-  primary: { background: C.ink, color: C.cream, border: "1.5px solid transparent" },
-  secondary: { background: "#FFFFFF", color: C.ink, border: `1.5px solid ${C.field}` },
-  accent: { background: C.green, color: "#FFFFFF", border: "1.5px solid transparent" },
-  danger: { background: C.danger, color: "#FFFFFF", border: "1.5px solid transparent" },
-  ghost: { background: "transparent", color: C.green, border: "1.5px solid transparent" },
+  primary: { background: C.green, color: C.white, border: "1px solid transparent" },
+  accent: { background: C.green, color: C.white, border: "1px solid transparent" },
+  secondary: { background: C.white, color: C.label, border: `1px solid ${C.line}` },
+  danger: { background: C.danger, color: C.white, border: "1px solid transparent" },
+  ghost: { background: "transparent", color: C.green, border: "1px solid transparent" },
 };
+
+export function buttonClass(variant: ButtonVariant = "secondary"): string {
+  return `adm-btn adm-btn-${variant === "accent" ? "primary" : variant}`;
+}
 
 export function buttonStyle(variant: ButtonVariant = "secondary", size: ButtonSize = "md", disabled = false): CSSProperties {
   return {
     ...TONE[variant],
-    height: size === "md" ? 42 : 34,
-    padding: size === "md" ? "0 16px" : "0 12px",
-    borderRadius: RADIUS.md,
-    fontFamily: HEAD,
+    height: size === "md" ? 44 : 36,
+    padding: size === "md" ? "0 20px" : "0 12px",
+    borderRadius: RADIUS.sm,
+    fontFamily: SANS,
     fontWeight: W.strong,
-    fontSize: size === "md" ? T.sm : T.xs,
+    fontSize: size === "md" ? T.md : T.sm,
     lineHeight: 1.6,
     display: "inline-flex",
     alignItems: "center",
@@ -31,7 +35,7 @@ export function buttonStyle(variant: ButtonVariant = "secondary", size: ButtonSi
     textDecoration: "none",
     cursor: disabled ? "not-allowed" : "pointer",
     opacity: disabled ? 0.5 : 1,
-    transition: "background-color 150ms, opacity 150ms",
+    transition: "background-color 150ms, color 150ms, opacity 150ms",
   };
 }
 
@@ -41,10 +45,17 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   busy?: boolean;
 }
 
-export function Button({ variant = "secondary", size = "md", busy = false, disabled, type = "button", style, children, ...rest }: ButtonProps) {
+export function Button({ variant = "secondary", size = "md", busy = false, disabled, type = "button", className, style, children, ...rest }: ButtonProps) {
   const off = Boolean(disabled || busy);
   return (
-    <button {...rest} type={type} disabled={off} aria-busy={busy || undefined} style={{ ...buttonStyle(variant, size, off), ...style }}>
+    <button
+      {...rest}
+      type={type}
+      disabled={off}
+      aria-busy={busy || undefined}
+      className={className ? `${buttonClass(variant)} ${className}` : buttonClass(variant)}
+      style={{ ...buttonStyle(variant, size, off), ...style }}
+    >
       {children}
     </button>
   );

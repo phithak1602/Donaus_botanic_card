@@ -1,6 +1,6 @@
 // Result of an action on a back-office page (saved / failed), fixed bottom-right so the page layout never jumps.
 import { useCallback, useEffect, useState } from 'react';
-import { C, HEAD, POP_SHADOW, RADIUS, SANS, T } from './ui';
+import { C, POP_SHADOW, RADIUS, SANS, T } from './ui';
 
 export interface ToastMsg {
   kind: 'ok' | 'err';
@@ -52,7 +52,6 @@ export function Toast({ msg, onClose }: { msg: ToastMsg | null; onClose: () => v
               border: 0,
               background: 'none',
               color: C.card,
-              fontFamily: HEAD,
               fontSize: T.lg,
               padding: '0 4px',
               minWidth: 28,

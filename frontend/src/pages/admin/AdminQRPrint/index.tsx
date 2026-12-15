@@ -10,13 +10,13 @@ import { useQrPrint } from '@/api/walk';
 import { useQrPrinted } from '@/api/adminFinance';
 import { QrImage } from '@/components/QrImage';
 import { RequireStaff, useSessionExpired } from '../_shared/AdminShell';
-import { C, HEAD, RADIUS, SANS, T, W } from '../_shared/ui';
+import { C, RADIUS, SANS, T, W } from '../_shared/ui';
 import { Button, EmptyState, LoadError, Skeleton, buttonStyle } from '../_shared/kit';
 
 const PER_PAGE = 10;
 
 const cardBox: CSSProperties = {
-  border: '2px dashed #9DB39F',
+  border: `2px dashed ${C.qrCut}`,
   borderRadius: RADIUS.lg,
   padding: 12,
   display: 'flex',
@@ -121,7 +121,7 @@ function Sheets({ q, toolbar }: { q: PrintQuery; toolbar: ReactNode }) {
             }}
           >
             <div>
-              <h1 style={{ margin: 0, fontFamily: HEAD, fontWeight: W.strong, fontSize: 22, lineHeight: '35px' }}>
+              <h1 style={{ margin: 0, fontWeight: W.strong, fontSize: 22, lineHeight: '35px' }}>
                 QR เช็กอินสถานี
               </h1>
               <div style={{ fontSize: T.xs, lineHeight: '22px', color: C.muted }}>
@@ -173,10 +173,10 @@ function Sheets({ q, toolbar }: { q: PrintQuery; toolbar: ReactNode }) {
                   <QrImage value={c.qr} size={120} alt={`QR สถานี ${c.station_id}`} dark={C.ink} />
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <span style={{ fontFamily: HEAD, fontWeight: W.strong, fontSize: 30, lineHeight: 1 }}>
+                  <span style={{ fontWeight: W.strong, fontSize: 30, lineHeight: 1 }}>
                     สถานี {c.station_id}
                   </span>
-                  <span style={{ fontFamily: HEAD, fontWeight: W.strong, fontSize: T.md }}>โรงเรือน{c.name.th ?? ''}</span>
+                  <span style={{ fontWeight: W.strong, fontSize: T.md }}>โรงเรือน{c.name.th ?? ''}</span>
                   <span style={{ fontSize: T.xs, lineHeight: 1.6, color: C.muted }}>
                     สแกนในแอปเพื่อเช็กอิน
                   </span>

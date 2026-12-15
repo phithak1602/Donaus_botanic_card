@@ -14,7 +14,7 @@ import { useReviewBadge } from '@/api/adminFinance';
 import { AdminShell, RequireStaff, useSessionExpired } from '../_shared/AdminShell';
 import { Toast, useToast } from '../_shared/Toast';
 import Choice, { type ChoiceOption } from '../_shared/Choice';
-import { C, HEAD, NUM, RADIUS, T, W, thaiDate } from '../_shared/ui';
+import { C, NUM, RADIUS, T, W, thaiDate } from '../_shared/ui';
 import {
   Button,
   Card,
@@ -39,7 +39,7 @@ import {
   ELEMENT_TH,
   KIND_TH,
   REVIEW_LABEL,
-  TR_TITLE,
+  TR_SHORT,
   cardErrorText,
   distinctNeeds,
   gameName,
@@ -95,7 +95,7 @@ function Cards({ me }: { me: StaffMe }) {
                 </Button>
               );
             })}
-            <Button variant="ghost" onClick={() => setCreating(true)} style={{ borderStyle: 'dashed', borderColor: C.green }}>
+            <Button onClick={() => setCreating(true)}>
               + สร้างฤดูกาล
             </Button>
           </div>
@@ -123,7 +123,7 @@ function Cards({ me }: { me: StaffMe }) {
                 </Button>
               </>
             }
-            style={{ flex: '3 1 560px' }}
+            style={{ flex: '3 1 860px' }}
           >
             {stations.isError ? (
               <LoadError error={stations.error} onRetry={() => void stations.refetch()} retrying={stations.isFetching} />
@@ -132,7 +132,7 @@ function Cards({ me }: { me: StaffMe }) {
             ) : !rows.length ? (
               <EmptyState title="ฤดูกาลนี้ยังไม่มีสถานี" hint="ลองโหลดหน้านี้ใหม่ ถ้ายังว่างอยู่ให้แจ้งผู้ดูแลระบบ" />
             ) : (
-              <TableWrap label={`สถานีของ${season.name_th}`} minWidth={620} maxHeight="none">
+              <TableWrap label={`สถานีของ${season.name_th}`} minWidth={800} maxHeight="none">
                 <thead>
                   <tr>
                     <Th>สถานี</Th>
@@ -155,7 +155,7 @@ function Cards({ me }: { me: StaffMe }) {
             </p>
             <OtherCards seasonId={season.id} total={season.cards.total} />
           </Card>
-          <section aria-label="แก้ไขการ์ดของสถานี" style={{ ...cardStyle, flex: '2 1 380px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <section aria-label="แก้ไขการ์ดของสถานี" style={{ ...cardStyle, flex: '1 1 380px', display: 'flex', flexDirection: 'column', gap: 14 }}>
             {row?.template ? (
               <QuickEdit
                 key={row.template.id}
@@ -194,10 +194,10 @@ function Cards({ me }: { me: StaffMe }) {
 function CardsSkeleton() {
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-start' }}>
-      <Card title="สถานี" style={{ flex: '3 1 560px' }}>
+      <Card title="สถานี" style={{ flex: '3 1 860px' }}>
         <SkeletonRows rows={10} />
       </Card>
-      <section aria-hidden="true" style={{ ...cardStyle, flex: '2 1 380px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <section aria-hidden="true" style={{ ...cardStyle, flex: '1 1 380px', display: 'flex', flexDirection: 'column', gap: 14 }}>
         <Skeleton height={28} width="60%" />
         <SkeletonRows rows={6} height={42} label="กำลังโหลดการ์ดของสถานี" />
       </section>
@@ -216,17 +216,11 @@ function SeasonProgress({ s }: { s: AdminSeason }) {
 }
 
 function TrChips({ tr }: { tr: AdminCardSummary['translation'] }) {
-  const chip: CSSProperties = { height: 22, padding: '0 6px', borderRadius: RADIUS.sm };
   return (
-    <span style={{ display: 'inline-flex', gap: 4, fontFamily: HEAD }}>
-      <Pill tone="ok" title="ภาษาไทย (ต้นฉบับ)" style={chip}>
-        TH
-      </Pill>
-      <Pill tone={trTone(tr.en)} title={`EN ${TR_TITLE[tr.en]}`} style={chip}>
-        {tr.en === 'checked' ? 'EN ✓' : 'EN'}
-      </Pill>
-      <Pill tone={trTone(tr.zh)} title={`中文 ${TR_TITLE[tr.zh]}`} style={chip}>
-        <span lang="zh-Hans">{tr.zh === 'checked' ? '中 ✓' : '中'}</span>
+    <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
+      <Pill tone={trTone(tr.en)}>EN {TR_SHORT[tr.en]}</Pill>
+      <Pill tone={trTone(tr.zh)}>
+        <span lang="zh-Hans">中文</span>&nbsp;{TR_SHORT[tr.zh]}
       </Pill>
     </span>
   );
@@ -237,7 +231,7 @@ function StationRow({ r, on, onSelect }: { r: AdminSeasonStation; on: boolean; o
   const t = r.template;
   const st = t ? REVIEW_LABEL[t.review_status] : null;
   return (
-    <tr onClick={onSelect} aria-selected={on} style={{ background: on ? C.cream : C.card, cursor: 'pointer' }}>
+    <tr onClick={onSelect} aria-selected={on} style={{ background: on ? C.okBg : C.card, cursor: 'pointer' }}>
       <td style={{ ...tdStyle(), fontWeight: W.strong }}>
         <button type="button" onClick={onSelect} aria-label={`เลือกสถานี ${r.station_id}`} style={{ border: 0, padding: 0, background: 'none', font: 'inherit', color: 'inherit', cursor: 'pointer' }}>
           {r.station_id}
@@ -282,7 +276,7 @@ function OtherCards({ seasonId, total }: { seasonId: number; total: number }) {
   const sel: CSSProperties = { height: 34, borderRadius: RADIUS.sm, fontSize: T.sm, padding: '0 10px', width: 'auto', minWidth: 150 };
   return (
     <details onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)} style={{ borderTop: `1px solid ${C.rowLine}`, paddingTop: 12 }} data-visual-mask>
-      <summary style={{ cursor: 'pointer', fontFamily: HEAD, fontSize: T.sm, color: C.green, lineHeight: 1.6 }}>การ์ดอื่นของฤดูกาล ({Math.max(0, total - 10)} ใบ: สำรวจ, ความรู้, เฉลิมพระเกียรติ, ลับ)</summary>
+      <summary style={{ cursor: 'pointer', fontSize: T.sm, color: C.green, lineHeight: 1.6 }}>การ์ดอื่นของฤดูกาล ({Math.max(0, total - 10)} ใบ: สำรวจ, ความรู้, เฉลิมพระเกียรติ, ลับ)</summary>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '12px 0' }}>
         <Choice label="ประเภทการ์ด" value={kind} onChange={setKind} style={sel} options={KIND_FILTER.map((k) => ({ value: k, label: k ? KIND_TH[k] : 'ทุกประเภท' }))} />
         <Choice label="สถานะตรวจ" value={review} onChange={setReview} style={sel} options={REVIEW_FILTER.map((k) => ({ value: k, label: k ? REVIEW_LABEL[k][0] : 'ทุกสถานะตรวจ' }))} />
@@ -431,7 +425,7 @@ function QuickForm({ t, onDone, onError }: { t: AdminCardTemplate; onDone: (t: s
           value={fact}
           disabled={locked}
           onChange={(e) => setFact(e.target.value)}
-          style={{ ...inputStyle, height: 72, minHeight: 72, padding: '10px 12px', resize: 'vertical' }}
+          style={{ ...inputStyle, height: 84, minHeight: 84, padding: '10px 12px', resize: 'vertical' }}
         />
       </Field>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -480,5 +474,5 @@ function QuickForm({ t, onDone, onError }: { t: AdminCardTemplate; onDone: (t: s
 }
 
 function NeedChip({ label: l, ok }: { label: string; ok: boolean }) {
-  return <Pill tone={ok ? 'ok' : 'danger'}>{ok ? `${l} ✓` : `${l} ยังไม่มี`}</Pill>;
+  return <Pill tone={ok ? 'ok' : 'danger'}>{ok ? `${l} มีแล้ว` : `${l} ยังไม่มี`}</Pill>;
 }

@@ -1,5 +1,7 @@
 {
   "station_no_n": ["สถานี {{n}}", "Station {{n}}", "第{{n}}站"],
+  "station_other_scanned_h": ["นี่คือป้ายสถานี {{n}}", "This is the sign of station {{n}}", "这是第{{n}}站的牌子"],
+  "station_other_scanned_s": ["ไม่ใช่สถานี {{chosen}} ที่เลือกไว้ เปิดสถานี {{n}} ให้แล้ว", "Not station {{chosen}}, the one you picked. Station {{n}} is open now.", "不是你选的第{{chosen}}站，已为你打开第{{n}}站"],
   "gameintro_station_n": ["สถานี {{n}}", "Station {{n}}", "站点 {{n}}"],
   "station_time_s_n": ["{{n}} วิ", "{{n}} s", "{{n}}秒"],
   "station_time_min_n": ["{{n}} นาที", "{{n}} min", "{{n}}分钟"],

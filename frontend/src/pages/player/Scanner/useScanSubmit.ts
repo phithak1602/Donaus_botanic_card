@@ -15,7 +15,7 @@ const REPEAT_MS = 4000;
 
 export type ScanStatus = 'idle' | 'checking' | 'failed';
 
-export function useScanSubmit() {
+export function useScanSubmit(chosenStation: number | null = null) {
   const nav = useNavigate();
   const checkin = useCheckin();
   const zoneOn = usePublicSettings().data?.play_zone?.enabled;
@@ -41,7 +41,7 @@ export function useScanSubmit() {
       const send = (fix: CheckinFix | null) => checkin.mutate(fix ? { qr: text, ...fix } : { qr: text }, {
         onSuccess: (r) => {
           playSound('success');
-          const state: ScanState = { checkin: r };
+          const state: ScanState = r.kind === 'station' && chosenStation != null && chosenStation !== r.station_id ? { checkin: r, chosen_station: chosenStation } : { checkin: r };
           if (r.kind === 'station') nav(P.station(r.station_id), { state });
           else nav(P.sign(r.plant_id), { state });
         },
@@ -63,7 +63,7 @@ export function useScanSubmit() {
         nav(locationErrorRoute(r.reason, stationId));
       });
     },
-    [checkin, nav, zoneOn],
+    [checkin, nav, zoneOn, chosenStation],
   );
 
   return { submit, status };

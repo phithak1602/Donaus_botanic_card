@@ -334,17 +334,13 @@ describe('GET /checkins/mock-qr (Scanner mock scan buttons)', () => {
     }
   });
 
-  it('production with TEST_MODE=true (trial on the server): the OTP on screen, never the mock scans', async () => {
+  it('production with TEST_MODE=true (trial on the server): never the mock scans', async () => {
     const { config, loadConfig, setConfigForTests } = await import('../src/config');
     const original = config();
     const { agent } = await paidSolo(app);
     try {
       setConfigForTests({ ...loadConfig(process.env), NODE_ENV: 'production', TEST_MODE: true });
       expect((await agent.get('/api/checkins/mock-qr').expect(404)).body.error.code).toBe('NOT_FOUND');
-      const otp = (await request(app).post('/api/auth/otp').send({ phone: '0899990001' }).expect(200)).body;
-      expect(otp.dev_code).toMatch(/^\d{6}$/);
-      setConfigForTests({ ...loadConfig(process.env), NODE_ENV: 'production', TEST_MODE: false });
-      expect((await request(app).post('/api/auth/otp').send({ phone: '0899990002' }).expect(200)).body.dev_code).toBeUndefined();
       setConfigForTests({ ...loadConfig(process.env), NODE_ENV: 'production', TEST_MODE: true, SMS_PROVIDER: 'http', SMS_API_URL: '' });
       await agent.get('/api/checkins/mock-qr').expect(404);
       setConfigForTests({ ...loadConfig(process.env), NODE_ENV: 'development', SMS_PROVIDER: 'http', SMS_API_URL: '' });

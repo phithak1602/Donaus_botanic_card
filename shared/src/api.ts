@@ -37,7 +37,24 @@ export interface PlayerChoice {
 export type VerifyResponse =
   | { kind: 'session'; player: Me }
   | { kind: 'choose'; players: PlayerChoice[]; can_add: boolean }
-  | { kind: 'new'; existing: number };
+  | { kind: 'new'; existing: number }
+  | { kind: 'set_pin' };
+
+/** sign up: set the PIN of a new phone (or the family PIN of a phone that has players, to add one) */
+export interface PinRegisterRequest {
+  phone: string;
+  pin: string;
+}
+/** sign in with the phone's PIN, or with a temporary code from staff (answers set_pin) */
+export interface PinVerifyRequest {
+  phone: string;
+  pin: string;
+  intent: 'login' | 'register';
+}
+/** after a temporary code: the new PIN of the phone */
+export interface PinSetRequest {
+  pin: string;
+}
 
 export interface SelectPlayerRequest {
   player_id: number;
@@ -67,6 +84,8 @@ export interface Me {
   /** 08x-xxx-1234 */
   phone_masked: string;
   gp_balance: number;
+  /** false = account from the SMS OTP days: the web asks for a PIN before the next run */
+  has_pin: boolean;
 }
 /** needs cookie bcq_pending (after OTP) */
 export interface CreateUserRequest {

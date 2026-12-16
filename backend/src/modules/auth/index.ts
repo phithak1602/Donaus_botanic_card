@@ -1,41 +1,24 @@
-// Phone + OTP sign-in (04 §7.1, 07). One phone may hold several players (children use a parent's number).
+// Phone + PIN sign-in (replaced SMS OTP 2026-12-16; 04 §7.1, 07). One phone may hold several players (children use a parent's number).
 import { Router } from 'express';
-import { randomInt, randomUUID } from 'node:crypto';
-import bcrypt from 'bcryptjs';
+import { randomUUID } from 'node:crypto';
 import { ipKeyGenerator } from 'express-rate-limit';
 import { z } from 'zod';
-import { HANDOFF_PARAM, WEB_MANIFEST, type HandoffResponse, type OtpResponse, type PlayerChoice, type PlayersResponse, type TransferResponse, type VerifyResponse } from '@bcq/shared';
-import { config, testShortcuts } from '../../config';
-import { exec, getPool, one, q, tx } from '../../db';
-import { HANDOFF_TTL_SECONDS, TRANSFER_TTL_SECONDS, clearPending, clearSession, requirePending, requirePlayer, setPending, setSession, sign, verify, type HandoffClaims, type TransferClaims } from '../../lib/auth';
-import { ah, bad, notFound } from '../../lib/errors';
+import { HANDOFF_PARAM, WEB_MANIFEST, type HandoffResponse, type PlayerChoice, type PlayersResponse, type TransferResponse, type VerifyResponse } from '@bcq/shared';
+import { getPool, q, tx } from '../../db';
+import { HANDOFF_TTL_SECONDS, TRANSFER_TTL_SECONDS, clearPending, clearSession, requirePending, requirePlayer, requireSetPinPending, setPending, setSession, sign, verify, type HandoffClaims, type TransferClaims } from '../../lib/auth';
+import { AppError, ah, bad, conflict, notFound, unauthorized } from '../../lib/errors';
 import { limiter, parse } from '../../lib/http';
 import { normalisePhone } from '../../lib/phone';
-import { smsProvider } from '../../lib/sms';
-import { addMinutes, now } from '../../lib/time';
+import { now } from '../../lib/time';
 import { settings } from '../../settings';
-import { getUser, toMe, usersByPhone, type UserRow } from '../users/service';
+import { countByPhone, getUser, toMe, usersByPhone, type UserRow } from '../users/service';
+import { PIN_RE, assertStrongPin, checkPin, getPinRow, setPinHash, tempCodeLive, type PinCheck } from './pin';
 import { stationsDone, stationsTotal, usableRun } from '../runs/service';
 
-// No setting exists for these; documented in the phase-1 report.
-export const OTP_TTL_MINUTES = 5;
-export const OTP_MAX_ATTEMPTS = 5;
-/** advisory wait the Login/Register pages show before "send again" (the hard limit is 3 per 10 min) */
-export const OTP_RESEND_SECONDS = 60;
-const OTP_BCRYPT_COST = 8;
 
 export const authRouter = Router();
 
 const ipKey = (req: any) => ipKeyGenerator(req.ip ?? '');
-const otpPerPhone = limiter({
-  windowMs: 10 * 60_000,
-  limit: 3,
-  key: (req) => {
-    const p = normalisePhone(req.body?.phone);
-    return p ? `otp:${p}` : `otp-ip:${ipKey(req)}`;
-  },
-});
-const otpPerIp = limiter({ windowMs: 10 * 60_000, limit: 20, key: (req) => `otp-ipall:${ipKey(req)}` });
 const verifyPerIp = limiter({ windowMs: 10 * 60_000, limit: 30, key: (req) => `verify:${ipKey(req)}` });
 
 const phoneOf = (raw: unknown) => {
@@ -44,10 +27,9 @@ const phoneOf = (raw: unknown) => {
   return p;
 };
 
-/** Marks the phone verified and signs the player in. */
+/** Signs the player in. */
 async function startSession(res: any, u: UserRow) {
   const db = getPool();
-  await exec(db, 'UPDATE users SET phone_verified_at = ? WHERE id = ?', [now(), u.id]);
   setSession(res, { aud: 'player', sub: Number(u.id) });
   return toMe(db, u);
 }
@@ -76,80 +58,99 @@ async function choices(users: UserRow[]): Promise<PlayerChoice[]> {
   return out;
 }
 
-// ── POST /auth/otp ──────────────────────────────────────────────────────────────────────────
+// ── phone + PIN (replaced SMS OTP, 2026-12-16) ─────────────────────────────────────────────
+const pinField = z.string().trim().regex(PIN_RE);
+const ipOf = (req: { ip?: string }) => (req.ip ?? '').slice(0, 45);
+
+function pinFailure(c: PinCheck): never {
+  if (c.result === 'PIN_LOCKED') throw new AppError('PIN_LOCKED', 423, 'Too many wrong PINs', { locked_until: c.locked_until.toISOString() });
+  throw bad(c.result);
+}
+
+/** new / session / choose for a phone whose PIN was just accepted. */
+async function afterPin(res: any, phone: string, intent: 'login' | 'register'): Promise<VerifyResponse> {
+  const db = getPool();
+  const s = await settings();
+  const users = await usersByPhone(db, phone);
+  if (users.length === 0) {
+    setPending(res, phone);
+    return { kind: 'new', existing: 0 };
+  }
+  if (users.length === 1 && intent === 'login') return { kind: 'session', player: await startSession(res, users[0]) };
+  setPending(res, phone);
+  return { kind: 'choose', players: await choices(users), can_add: users.length < s.max_players_per_phone };
+}
+
+authRouter.post('/auth/otp', (_req, _res, next) => next(new AppError('APP_UPDATED', 410, 'Sign-in now uses a PIN')));
+authRouter.post('/auth/verify', (_req, _res, next) => next(new AppError('APP_UPDATED', 410, 'Sign-in now uses a PIN')));
+
+// ── POST /auth/pin/register ─────────────────────────────────────────────────────────────────
 authRouter.post(
-  '/auth/otp',
-  otpPerIp,
-  otpPerPhone,
+  '/auth/pin/register',
+  verifyPerIp,
   ah(async (req, res) => {
-    const body = parse(z.object({ phone: z.string().max(30) }), req.body);
+    const body = parse(z.object({ phone: z.string().max(30), pin: pinField }), req.body);
     const phone = phoneOf(body.phone);
-    const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     const at = now();
-    await exec(
-      getPool(),
-      'INSERT INTO otp_codes (phone, code_hash, expires_at, request_ip, created_at) VALUES (?, ?, ?, ?, ?)',
-      [phone, await bcrypt.hash(code, OTP_BCRYPT_COST), addMinutes(at, OTP_TTL_MINUTES), (req.ip ?? '').slice(0, 45) || null, at],
-    );
-    await smsProvider().send(phone, `รหัส OTP Botanic Card Quest: ${code} (ใช้ได้ ${OTP_TTL_MINUTES} นาที) ห้ามบอกรหัสนี้กับผู้อื่น`);
-    const c = config();
-    const out: OtpResponse = { sent: true, expires_in: OTP_TTL_MINUTES * 60, resend_in: OTP_RESEND_SECONDS };
-    if (testShortcuts(c)) out.dev_code = code;
-    res.json(out);
+    const hasUsers = (await countByPhone(getPool(), phone)) > 0;
+    const existing = await getPinRow(getPool(), phone);
+    if (existing?.pin_hash) {
+      const c = await tx((conn) => checkPin(conn, phone, body.pin, at, ipOf(req), hasUsers));
+      if (c.result === 'PIN_LOCKED') pinFailure(c);
+      if (c.result !== 'ok') {
+        if (hasUsers) throw conflict('PHONE_TAKEN', 'This phone already has an account');
+        pinFailure(c);
+      }
+      res.json(await afterPin(res, phone, 'register'));
+      return;
+    }
+    if (hasUsers) throw conflict('PHONE_TAKEN', 'This phone already has an account');
+    assertStrongPin(body.pin);
+    await setPinHash(getPool(), phone, body.pin, at);
+    res.json(await afterPin(res, phone, 'register'));
   }),
 );
 
-// ── POST /auth/verify ───────────────────────────────────────────────────────────────────────
-const verifyBody = z.object({
-  phone: z.string().max(30),
-  code: z.string().trim().regex(/^\d{6}$/),
-  intent: z.enum(['login', 'register']),
-});
-
-type OtpCheck = 'ok' | 'OTP_INVALID' | 'OTP_EXPIRED' | 'OTP_TOO_MANY_ATTEMPTS';
-
+// ── POST /auth/pin/verify ───────────────────────────────────────────────────────────────────
 authRouter.post(
-  '/auth/verify',
+  '/auth/pin/verify',
   verifyPerIp,
   ah(async (req, res) => {
-    const body = parse(verifyBody, req.body);
+    const body = parse(z.object({ phone: z.string().max(30), pin: pinField, intent: z.enum(['login', 'register']) }), req.body);
     const phone = phoneOf(body.phone);
-    const at = now();
-
-    // Only the newest code of the phone counts; a wrong try is committed even though the request fails.
-    const check = await tx<OtpCheck>(async (conn) => {
-      const otp = await one<{ id: number; code_hash: string; attempts: number; expires_at: Date; used_at: Date | null }>(
-        conn,
-        'SELECT id, code_hash, attempts, expires_at, used_at FROM otp_codes WHERE phone = ? ORDER BY id DESC LIMIT 1 FOR UPDATE',
-        [phone],
-      );
-      if (!otp || otp.used_at) return 'OTP_INVALID';
-      if (new Date(otp.expires_at).getTime() <= at.getTime()) return 'OTP_EXPIRED';
-      if (otp.attempts >= OTP_MAX_ATTEMPTS) return 'OTP_TOO_MANY_ATTEMPTS';
-      if (!(await bcrypt.compare(body.code, otp.code_hash))) {
-        await exec(conn, 'UPDATE otp_codes SET attempts = attempts + 1 WHERE id = ?', [otp.id]);
-        return otp.attempts + 1 >= OTP_MAX_ATTEMPTS ? 'OTP_TOO_MANY_ATTEMPTS' : 'OTP_INVALID';
-      }
-      await exec(conn, 'UPDATE otp_codes SET used_at = ? WHERE id = ?', [at, otp.id]);
-      return 'ok';
-    });
-    if (check !== 'ok') throw bad(check);
-
-    const db = getPool();
-    const s = await settings();
-    const users = await usersByPhone(db, phone);
-    const max = s.max_players_per_phone;
-    let out: VerifyResponse;
-    if (users.length === 0) {
-      setPending(res, phone);
-      out = { kind: 'new', existing: 0 };
-    } else if (users.length === 1 && body.intent === 'login') {
-      out = { kind: 'session', player: await startSession(res, users[0]) };
-    } else {
-      setPending(res, phone);
-      out = { kind: 'choose', players: await choices(users), can_add: users.length < max };
+    const hasUsers = (await countByPhone(getPool(), phone)) > 0;
+    const c = await tx((conn) => checkPin(conn, phone, body.pin, now(), ipOf(req), hasUsers));
+    if (c.result === 'temp') {
+      setPending(res, phone, { setPin: true });
+      const out: VerifyResponse = { kind: 'set_pin' };
+      res.json(out);
+      return;
     }
-    res.json(out);
+    if (c.result !== 'ok') pinFailure(c);
+    res.json(await afterPin(res, phone, body.intent));
+  }),
+);
+
+// ── POST /auth/pin/set (after a temp code) ──────────────────────────────────────────────────
+authRouter.post(
+  '/auth/pin/set',
+  requireSetPinPending,
+  ah(async (req, res) => {
+    const body = parse(z.object({ pin: pinField }), req.body);
+    const phone = req.pending!.phone;
+    assertStrongPin(body.pin);
+    const at = now();
+    const live = await tx(async (conn) => {
+      if (!tempCodeLive(await getPinRow(conn, phone, true), at)) return false;
+      await setPinHash(conn, phone, body.pin, at);
+      return true;
+    });
+    if (!live) {
+      clearPending(res);
+      throw unauthorized('NO_PENDING');
+    }
+    clearPending(res);
+    res.json(await afterPin(res, phone, 'login'));
   }),
 );
 

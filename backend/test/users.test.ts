@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import request from 'supertest';
 import { createApp } from '../src/app';
 import { closePool, getPool, one, q } from '../src/db';
-import { otpVerify, resetClock, resetPlayerData, setBangkokTime, signUp, insertUser, newPhone } from './helpers';
+import { pinVerify, setPhonePin, resetClock, resetPlayerData, setBangkokTime, signUp, insertUser, newPhone } from './helpers';
 
 const app = createApp();
 
@@ -58,16 +58,17 @@ describe('DELETE /me', () => {
     expect(await q(getPool(), 'SELECT id FROM gp_ledger WHERE user_id = ?', [me.id])).toHaveLength(1);
     expect(await q(getPool(), 'SELECT id FROM otp_codes WHERE phone = ?', [phone])).toHaveLength(0);
     // the phone is free again: a new login finds nobody
-    const v = await otpVerify(request.agent(app), phone, 'login');
+    const v = await pinVerify(request.agent(app), phone);
     expect(v.body).toEqual({ kind: 'new', existing: 0 });
   });
 
   it('a deleted player is no longer offered on a shared phone', async () => {
     const phone = newPhone();
     await insertUser(phone, 'พี่');
+    await setPhonePin(phone);
     const { agent, me } = await signUp(app, { phone, nickname: 'น้อง' });
     await agent.delete('/api/me').expect(200);
-    const v = await otpVerify(request.agent(app), phone, 'login');
+    const v = await pinVerify(request.agent(app), phone);
     expect(v.body.kind).toBe('session');
     expect(v.body.player.id).not.toBe(me.id);
   });

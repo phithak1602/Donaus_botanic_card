@@ -35,6 +35,11 @@ export function prefsOf(u: Pick<UserRow, 'prefs'>): PlayerPrefs {
   return p && typeof p === 'object' ? p : {};
 }
 
+export async function phoneHasPin(db: Db, phone: string): Promise<boolean> {
+  const r = await one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM phone_pins WHERE phone = ? AND pin_hash IS NOT NULL', [phone]);
+  return Number(r?.n ?? 0) > 0;
+}
+
 export async function toMe(db: Db, u: UserRow): Promise<Me> {
   return {
     id: Number(u.id),
@@ -44,6 +49,7 @@ export async function toMe(db: Db, u: UserRow): Promise<Me> {
     prefs: prefsOf(u),
     phone_masked: maskPhone(u.phone),
     gp_balance: await balance(db, Number(u.id)),
+    has_pin: await phoneHasPin(db, u.phone),
   };
 }
 

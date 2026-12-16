@@ -43,10 +43,12 @@ export interface TransferClaims {
   jti: string;
   exp?: number;
 }
-/** Short token after OTP: lets the phone owner pick or create a player without a new OTP (10 min). */
+/** Short token after the PIN: lets the phone owner pick or create a player without the PIN again (10 min). */
 export interface PendingClaims {
   aud: 'pending';
   phone: string;
+  /** set by a staff temp code: only POST /auth/pin/set accepts it */
+  set_pin?: true;
 }
 
 type Claims = PlayerClaims | ShopClaims | StaffClaims | PendingClaims | HandoffClaims | TransferClaims;
@@ -64,7 +66,7 @@ export const passwordStamp = (passwordHash: string) => createHmac('sha256', conf
 export function verify<T extends Claims>(token: string, aud: Audience): T | null {
   try {
     const p = jwt.verify(token, config().JWT_SECRET, { audience: aud, algorithms: ['HS256'], maxAge: TTL_SECONDS[aud] }) as any;
-    if (aud === 'pending') return { aud, phone: p.phone } as T;
+    if (aud === 'pending') return (p.set_pin ? { aud, phone: p.phone, set_pin: true } : { aud, phone: p.phone }) as T;
     return { ...p, aud, sub: Number(p.sub) } as T;
   } catch {
     return null;
@@ -157,8 +159,8 @@ export function adminIpGuard(req: Request, _res: Response, next: NextFunction) {
   next(forbidden('IP_NOT_ALLOWED'));
 }
 
-// ── pending (after OTP) ─────────────────────────────────────────────────────────────────────
-/** 10-minute cookie set by /auth/verify: lets the phone owner pick or add a player without a new OTP. */
+// ── pending (after PIN) ─────────────────────────────────────────────────────────────────────
+/** 10-minute cookie set by /auth/pin/*: lets the phone owner pick or add a player without typing the PIN again. */
 export const PENDING_COOKIE = 'bcq_pending';
 
 declare module 'express-serve-static-core' {
@@ -172,8 +174,9 @@ function pendingCookieOptions(): CookieOptions {
   return { httpOnly: true, secure: c.COOKIE_SECURE, sameSite: 'lax', path: '/', maxAge: TTL_SECONDS.pending * 1000, domain: c.COOKIE_DOMAIN || undefined };
 }
 
-export function setPending(res: Response, phone: string) {
-  res.cookie(PENDING_COOKIE, sign({ aud: 'pending', phone }), pendingCookieOptions());
+export function setPending(res: Response, phone: string, opts: { setPin?: boolean } = {}) {
+  const claims: PendingClaims = opts.setPin ? { aud: 'pending', phone, set_pin: true } : { aud: 'pending', phone };
+  res.cookie(PENDING_COOKIE, sign(claims), pendingCookieOptions());
 }
 
 export function clearPending(res: Response) {
@@ -187,10 +190,18 @@ export function readPending(req: Request): PendingClaims | null {
   return c && c.phone ? c : null;
 }
 
-/** 401 NO_PENDING when the OTP step was not done (or its 10 minutes ran out). */
+/** 401 NO_PENDING when the PIN step was not done (or its 10 minutes ran out, or it came from a temp code). */
 export function requirePending(req: Request, _res: Response, next: NextFunction) {
   const p = readPending(req);
-  if (!p) return next(unauthorized('NO_PENDING'));
+  if (!p || p.set_pin) return next(unauthorized('NO_PENDING'));
+  req.pending = p;
+  next();
+}
+
+/** 401 NO_PENDING unless the pending cookie came from a staff temp code. */
+export function requireSetPinPending(req: Request, _res: Response, next: NextFunction) {
+  const p = readPending(req);
+  if (!p || !p.set_pin) return next(unauthorized('NO_PENDING'));
   req.pending = p;
   next();
 }

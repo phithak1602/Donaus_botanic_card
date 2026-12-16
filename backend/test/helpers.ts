@@ -64,21 +64,28 @@ export function newPhone(): string {
   return `08${String(10_000_000 + ((Date.now() % 1_000_000) * 7 + phoneSeq * 7919) % 89_999_999).padStart(8, '0')}`;
 }
 
-/** OTP request + verify with the mock dev_code. */
-export async function otpVerify(agent: Agent, phone: string, intent: 'login' | 'register' = 'login') {
-  const o = await agent.post('/api/auth/otp').send({ phone }).expect(200);
-  expect(o.body.dev_code).toMatch(/^\d{6}$/);
-  return agent.post('/api/auth/verify').send({ phone, code: o.body.dev_code, intent });
+/** PIN every test player gets (not a weak PIN). */
+export const TEST_PIN = '482913';
+
+/** Sign in with phone + PIN (POST /auth/pin/verify). */
+export async function pinVerify(agent: Agent, phone: string, pin: string = TEST_PIN, intent: 'login' | 'register' = 'login') {
+  return agent.post('/api/auth/pin/verify').send({ phone, pin, intent });
 }
 
-/** Register a new player on a phone (OTP + POST /users). Returns the signed-in agent and Me. */
+/** Give a phone the test PIN directly (players inserted with insertUser have none). */
+export async function setPhonePin(phone: string, pin: string = TEST_PIN) {
+  const { setPinHash } = await import('../src/modules/auth/pin');
+  await setPinHash(getPool(), phone, pin, serverNow());
+}
+
+/** Register a new player on a phone (PIN + POST /users). Returns the signed-in agent and Me. */
 export async function signUp(
   app: Express,
   opts: { phone?: string; nickname?: string; age_group?: 'adult' | 'under15'; agent?: Agent } = {},
 ) {
   const agent = opts.agent ?? request.agent(app);
   const phone = opts.phone ?? newPhone();
-  const v = await otpVerify(agent, phone, 'register');
+  const v = await agent.post('/api/auth/pin/register').send({ phone, pin: TEST_PIN });
   expect(v.status).toBe(200);
   const r = await agent
     .post('/api/users')

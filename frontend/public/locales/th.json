@@ -1332,6 +1332,8 @@
  "arphoto_save_failed": "บันทึกรูปไม่สำเร็จ ลองอีกครั้ง",
  "arphoto_share_text": "ถ่ายรูปกับน้องพฤกษ์ Botanic Card Quest",
  "station_no_n": "สถานี {{n}}",
+ "station_other_scanned_h": "นี่คือป้ายสถานี {{n}}",
+ "station_other_scanned_s": "ไม่ใช่สถานี {{chosen}} ที่เลือกไว้ เปิดสถานี {{n}} ให้แล้ว",
  "gameintro_station_n": "สถานี {{n}}",
  "station_time_s_n": "{{n}} วิ",
  "station_time_min_n": "{{n}} นาที",

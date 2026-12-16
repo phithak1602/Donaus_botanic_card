@@ -1332,6 +1332,8 @@
  "arphoto_save_failed": "Couldn't save the photo. Try again",
  "arphoto_share_text": "Photo with Pruk, Botanic Card Quest",
  "station_no_n": "Station {{n}}",
+ "station_other_scanned_h": "This is the sign of station {{n}}",
+ "station_other_scanned_s": "Not station {{chosen}}, the one you picked. Station {{n}} is open now.",
  "gameintro_station_n": "Station {{n}}",
  "station_time_s_n": "{{n}} s",
  "station_time_min_n": "{{n}} min",

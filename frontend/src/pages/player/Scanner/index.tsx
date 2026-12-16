@@ -30,11 +30,11 @@ type Engine = 'native' | 'lib' | null;
 export default function Scanner() {
   const { t, i18n } = useTranslation();
   const lang = (LANGS.includes(i18n.language as Lang) ? i18n.language : 'th') as Lang;
-  const { submit, status } = useScanSubmit();
   const [code, setCode] = useState('');
   // the station chosen on the map (?station=N): its number and name at the top
   const [qs] = useSearchParams();
   const targetId = Number(qs.get('station')) || null;
+  const { submit, status } = useScanSubmit(targetId);
   const stations = useStations(!!targetId);
   const target = targetId ? stations.data?.find((x) => x.id === targetId) : undefined;
 

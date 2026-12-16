@@ -18,6 +18,7 @@ import { TIER_LABEL_KEY } from '@/components/PlantCard/cardAssets';
 import { GameImage } from '@/components/GameImage';
 import { MASCOT_NAME_KEY, contentFor, livesOf, mascotImg, timeLabel } from './stationContent';
 import { mmss, routeForError } from './errors';
+import OtherStationNotice from './OtherStationNotice';
 import { cream, creamA, forest, forestA, forestGround, gold, goldPill, goldRim, goldRimInner, iconTile, leaf, lime, lineOnCream, mutedOnCream, primaryButton, purple, saleRed, secondaryButton } from '@/theme/themeA';
 
 const ff = "Prompt, 'Noto Sans SC', sans-serif";
@@ -88,7 +89,8 @@ function StationView({ b, lang }: { b: StationBrief; lang: Lang }) {
 
   // +GP of this check-in: Scanner passes the POST /checkins answer in the route state
   // Scanner passes { checkin: CheckinResponse }; older callers may pass { gp_awarded }
-  const navState = loc.state as { gp_awarded?: number; checkin?: { gp_awarded?: number } } | null;
+  const navState = loc.state as { gp_awarded?: number; checkin?: { gp_awarded?: number }; chosen_station?: number } | null;
+  const chosenStation = navState?.chosen_station != null && navState.chosen_station !== s.id ? navState.chosen_station : null;
   const gpAwarded = Number(navState?.checkin?.gp_awarded ?? navState?.gp_awarded ?? (fixtures ? 20 : 0)) || 0;
   const [toast, setToast] = useState(gpAwarded > 0);
   useEffect(() => {
@@ -135,6 +137,7 @@ function StationView({ b, lang }: { b: StationBrief; lang: Lang }) {
 
   return (
     <div lang={LANG_TAG[lang]} style={root}>
+      {chosenStation != null ? <OtherStationNotice scanned={s.id} chosen={chosenStation} /> : null}
       <div style={{ position: 'relative', height: 300, flexShrink: 0, overflow: 'hidden' }}>
         <GameImage src={IMG[c.bg]} alt="" aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
         <div aria-hidden="true" style={{ position: 'absolute', inset: 0, background: `linear-gradient(${forestA(0.15)}, ${forestA(0)} 40%, ${forestA(0.6)})` }} />

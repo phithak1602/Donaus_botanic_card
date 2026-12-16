@@ -1332,6 +1332,8 @@
  "arphoto_save_failed": "照片保存失败，请重试",
  "arphoto_share_text": "和普鲁克合影，Botanic Card Quest",
  "station_no_n": "第{{n}}站",
+ "station_other_scanned_h": "这是第{{n}}站的牌子",
+ "station_other_scanned_s": "不是你选的第{{chosen}}站，已为你打开第{{n}}站",
  "gameintro_station_n": "站点 {{n}}",
  "station_time_s_n": "{{n}}秒",
  "station_time_min_n": "{{n}}分钟",

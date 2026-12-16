@@ -7,6 +7,7 @@ import { R } from '@/app/paths';
 /** location.state of /station/:id and /sign/:plantId after a scan */
 export interface ScanState {
   checkin: CheckinResponse;
+  chosen_station?: number;
 }
 
 const ROUTE: Record<string, string> = {

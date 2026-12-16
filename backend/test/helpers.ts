@@ -28,6 +28,7 @@ const PLAYER_TABLES = [
   'name_reports',
   'leaderboard_entries',
   'otp_codes',
+  'phone_pins',
   'users',
 ];
 

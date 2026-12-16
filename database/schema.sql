@@ -4,6 +4,7 @@
 -- Structure version 1.0.6: migrations 002-007 are folded in (seed.sql records 1.0.1-1.0.7 in schema_version;
 -- 008 / 1.0.7 changes data only: park_hours.always_open, in seed.sql).
 -- 015 / 1.0.14 adds 'free' to orders.method (folded in below); its settings rows are in seed.sql.
+-- 016 / 1.0.15 adds phone_pins (folded in below): sign-in with phone + PIN replaces SMS OTP.
 -- A database already in use is never re-imported: it gets database/migrations/ (tools/apply-migrations.sh).
 -- All DATETIME values are stored in UTC. The app converts to Asia/Bangkok for display and "today" rules.
 -- Text the player sees in several languages is stored in *_th / *_en / *_zh columns, or as JSON {"th": "", "en": "", "zh": ""}.
@@ -86,6 +87,18 @@ CREATE TABLE otp_codes (
   request_ip  VARCHAR(45) NULL,
   created_at  DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   KEY ix_otp_phone (phone, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- PIN of a phone (shared by every player on it). Only bcrypt hashes; temp code = staff reset at the counter.
+CREATE TABLE phone_pins (
+  phone            VARCHAR(20)  NOT NULL PRIMARY KEY,
+  pin_hash         VARCHAR(255) NULL,
+  failed_attempts  TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  first_failed_at  DATETIME(3) NULL,
+  locked_until     DATETIME(3) NULL,
+  temp_code_hash   VARCHAR(255) NULL,
+  temp_expires_at  DATETIME(3) NULL,
+  updated_at       DATETIME(3) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------- game content

@@ -25,7 +25,7 @@ vi.mock("@/api/client", async (importOriginal) => {
 
 const { default: Payment } = await import("./index");
 
-const player: Me = { id: 7, nickname: "ใบบัว", age_group: "adult", locale: "th", prefs: {}, phone_masked: "08x-xxx-1234", gp_balance: 0 };
+const player: Me = { id: 7, nickname: "ใบบัว", age_group: "adult", locale: "th", prefs: {}, phone_masked: "08x-xxx-1234", gp_balance: 0, has_pin: true };
 
 function publicSettings(free: boolean): PublicSettings {
   const s = DEFAULT_SETTINGS;

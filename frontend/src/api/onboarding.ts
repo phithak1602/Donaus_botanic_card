@@ -1,4 +1,4 @@
-// Phase 1 API hooks: auth (OTP), players, orders + payment, groups, current run. Contract: shared/src/api.ts.
+// Phase 1 API hooks: auth (phone + PIN), players, orders + payment, groups, current run. Contract: shared/src/api.ts.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   CreateOrderRequest,
@@ -10,11 +10,13 @@ import type {
   JoinGroupResponse,
   Me,
   OrderView,
-  OtpResponse,
+  PinRegisterRequest,
+  PinSetRequest,
+  PinVerifyRequest,
   PlayersResponse,
+  SetMyPinRequest,
   TransferResponse,
   UpdateMeRequest,
-  VerifyRequest,
   VerifyResponse,
 } from '@bcq/shared';
 import { api, isApiError } from './client';
@@ -55,8 +57,10 @@ export const useCurrentRun = (enabled = true, freshOnMount = false) =>
     refetchOnMount: freshOnMount ? 'always' : true,
   });
 
-export const requestOtp = (phone: string) => api.post<OtpResponse>('/auth/otp', { phone });
-export const verifyOtp = (body: VerifyRequest) => api.post<VerifyResponse>('/auth/verify', body);
+export const pinRegister = (body: PinRegisterRequest) => api.post<VerifyResponse>('/auth/pin/register', body);
+export const pinVerify = (body: PinVerifyRequest) => api.post<VerifyResponse>('/auth/pin/verify', body);
+export const pinSet = (body: PinSetRequest) => api.post<VerifyResponse>('/auth/pin/set', body);
+export const setMyPin = (body: SetMyPinRequest) => api.post<void>('/me/pin', body);
 
 export function useSelectPlayer() {
   const qc = useQueryClient();

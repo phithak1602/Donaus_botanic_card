@@ -9,9 +9,12 @@ import { api, isApiError } from '@/api/client';
 const KEYS: Record<string, string> = {
   PHONE_INVALID: 'login_err_phone_invalid',
   VALIDATION: 'login_err_phone_invalid',
-  OTP_INVALID: 'login_err_otp_invalid',
-  OTP_EXPIRED: 'login_err_otp_expired',
-  OTP_TOO_MANY_ATTEMPTS: 'login_err_too_many',
+  PIN_INVALID: 'login_err_pin_invalid',
+  PIN_LOCKED: 'login_err_pin_locked_plain',
+  PIN_WEAK: 'login_err_pin_weak',
+  PIN_NOT_SET: 'login_err_pin_not_set',
+  PHONE_TAKEN: 'login_err_phone_taken',
+  APP_UPDATED: 'login_err_app_updated',
   RATE_LIMITED: 'login_err_rate_limited',
   NO_PENDING: 'login_err_no_pending',
   OFFLINE: 'erroffline_no_internet',
@@ -21,7 +24,7 @@ export function errorKey(e: unknown): string {
   return (isApiError(e) && KEYS[e.code]) || 'statusscreen_something_went_wrong';
 }
 
-/** sessionStorage key: players of one phone after POST /auth/verify answered "choose" (read by LoginPick). */
+/** sessionStorage key: players of one phone after POST /auth/pin/verify answered "choose" (read by LoginPick). */
 export const PICK_KEY = 'bcq.pick';
 
 /** After sign-in: continue the run if it is still active, otherwise choose a mode (docs/03 §1). */

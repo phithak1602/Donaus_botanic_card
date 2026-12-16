@@ -49,6 +49,7 @@ const player: Me = {
   prefs: {},
   phone_masked: "08x-xxx-1234",
   gp_balance: 40,
+  has_pin: true,
 };
 
 function Search() {

@@ -1,12 +1,12 @@
 // Fixture: auth + session (Main, Login, LoginPick). Sample values from the designs:
 // Main "3/10 เล่นต่อ", Login phone 081-234-4521, LoginPick แม่มะลิ / น้องข้าวหอม / น้องข้าวปั้น.
-// POST /auth/verify answers "choose" (3 players) by default; code 000000 = wrong code, a phone ending in 0000 = new,
-// a phone ending in 1111 = one player signed in at once (session). Register (intent register) answers "new", except a
-// phone ending in 2222, which already has the 3 players.
+// POST /auth/pin/verify answers "choose" (3 players) by default; PIN 905172 = wrong PIN, PIN 777333 = a temp code
+// from staff (set_pin), a phone ending in 0000 = new, a phone ending in 1111 = one player signed in at once (session),
+// a phone ending in 3333 = an old account with no PIN. POST /auth/pin/register answers "new", except a phone ending in
+// 2222, which already has the 3 players (choose with its PIN, PHONE_TAKEN with another).
 import type {
   CurrentRunResponse,
   Me,
-  OtpResponse,
   PlayerChoice,
   PlayersResponse,
   TransferResponse,
@@ -23,6 +23,7 @@ const me: Me = {
   prefs: {},
   phone_masked: '081-xxx-4521',
   gp_balance: 1940,
+  has_pin: true,
 };
 
 const players: PlayerChoice[] = [
@@ -58,22 +59,42 @@ const run: CurrentRunResponse = {
   gp_balance: 1940,
 };
 
+export const WRONG_PIN = '905172';
+export const TEMP_CODE = '777333';
+
 export const routes: FixtureRoute[] = [
   ['GET', '/me', () => me],
   ['GET', '/me/run/current', () => run],
-  ['POST', '/auth/otp', (): OtpResponse => ({ sent: true, expires_in: 300, resend_in: 42, dev_code: '482100' })],
   [
     'POST',
-    '/auth/verify',
-    (_p, body: { phone?: string; code?: string; intent?: string }): VerifyResponse => {
-      if (body?.code === '000000') throw new ApiError('OTP_INVALID', 400);
+    '/auth/pin/verify',
+    (_p, body: { phone?: string; pin?: string; intent?: string }): VerifyResponse => {
       const phone = String(body?.phone ?? '').replace(/\D/g, '');
-      if (body?.intent === 'register' && !phone.endsWith('2222')) return { kind: 'new', existing: 0 };
+      if (body?.pin === WRONG_PIN) throw new ApiError('PIN_INVALID', 400);
+      if (body?.pin === TEMP_CODE) return { kind: 'set_pin' };
+      if (phone.endsWith('3333')) throw new ApiError('PIN_NOT_SET', 400);
       if (phone.endsWith('0000')) return { kind: 'new', existing: 0 };
-      if (phone.endsWith('1111')) return { kind: 'session', player: me };
+      if (phone.endsWith('1111') && body?.intent !== 'register') return { kind: 'session', player: me };
       return { kind: 'choose', players, can_add: true };
     },
   ],
+  [
+    'POST',
+    '/auth/pin/register',
+    (_p, body: { phone?: string; pin?: string }): VerifyResponse => {
+      const phone = String(body?.phone ?? '').replace(/\D/g, '');
+      if (body?.pin && /^(\d)\1{5}$|^(012345|123456|234567|345678|456789|987654|876543|765432|654321|543210)$/.test(body.pin)) {
+        throw new ApiError('PIN_WEAK', 400);
+      }
+      if (phone.endsWith('2222')) {
+        if (body?.pin === WRONG_PIN) throw new ApiError('PHONE_TAKEN', 409);
+        return { kind: 'choose', players, can_add: true };
+      }
+      return { kind: 'new', existing: 0 };
+    },
+  ],
+  ['POST', '/auth/pin/set', (): VerifyResponse => ({ kind: 'session', player: me })],
+  ['POST', '/me/pin', () => null],
   [
     'POST',
     '/auth/select-player',

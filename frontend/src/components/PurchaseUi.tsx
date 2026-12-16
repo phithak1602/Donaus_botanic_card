@@ -148,10 +148,7 @@ export function purchaseErrorKey(e: unknown): string {
   if (!isApiError(e)) return 'statusscreen_something_went_wrong';
   const map: Record<string, string> = {
     NICKNAME_NOT_ALLOWED: 'purchase_err_nickname_bad',
-    OTP_INVALID: 'purchase_err_otp_invalid',
-    OTP_EXPIRED: 'purchase_err_otp_expired',
-    NO_PENDING: 'purchase_err_otp_expired',
-    OTP_TOO_MANY_ATTEMPTS: 'purchase_err_otp_too_many',
+    NO_PENDING: 'login_err_no_pending',
     PHONE_INVALID: 'purchase_err_phone_invalid',
     PHONE_PLAYER_LIMIT: 'purchase_err_phone_player_limit',
     GUARDIAN_CONSENT_REQUIRED: 'purchase_err_guardian_consent',

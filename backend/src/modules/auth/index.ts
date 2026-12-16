@@ -12,7 +12,7 @@ import { normalisePhone } from '../../lib/phone';
 import { now } from '../../lib/time';
 import { settings } from '../../settings';
 import { countByPhone, getUser, toMe, usersByPhone, type UserRow } from '../users/service';
-import { PIN_RE, assertStrongPin, checkPin, getPinRow, setPinHash, tempCodeLive, type PinCheck } from './pin';
+import { PIN_RE, assertStrongPin, checkPin, getPinRow, setPinHash, tempCodeLive, throwPinFailure as pinFailure } from './pin';
 import { stationsDone, stationsTotal, usableRun } from '../runs/service';
 
 
@@ -61,11 +61,6 @@ async function choices(users: UserRow[]): Promise<PlayerChoice[]> {
 // ── phone + PIN (replaced SMS OTP, 2026-12-16) ─────────────────────────────────────────────
 const pinField = z.string().trim().regex(PIN_RE);
 const ipOf = (req: { ip?: string }) => (req.ip ?? '').slice(0, 45);
-
-function pinFailure(c: PinCheck): never {
-  if (c.result === 'PIN_LOCKED') throw new AppError('PIN_LOCKED', 423, 'Too many wrong PINs', { locked_until: c.locked_until.toISOString() });
-  throw bad(c.result);
-}
 
 /** new / session / choose for a phone whose PIN was just accepted. */
 async function afterPin(res: any, phone: string, intent: 'login' | 'register'): Promise<VerifyResponse> {

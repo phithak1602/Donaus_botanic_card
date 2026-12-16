@@ -4,20 +4,43 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { LEGAL_DOCS, type LegalDoc, type MyRunsResponse, type MyStats } from '@bcq/shared';
-import { getPool, one } from '../../db';
+import { getPool, one, tx } from '../../db';
 import { requirePlayer } from '../../lib/auth';
-import { ah, notFound } from '../../lib/errors';
+import { ah, bad, notFound } from '../../lib/errors';
 import { idParam, langOf, parse } from '../../lib/http';
 import { now } from '../../lib/time';
 import { settings, tz } from '../../settings';
 import { orderExtra, type OrderRow } from '../orders/service';
 import { expireRuns } from '../runs/service';
 import { sessionUser } from '../users/service';
+import { PIN_RE, assertStrongPin, checkPin, getPinRow, setPinHash, throwPinFailure } from '../auth/pin';
 import { legalDoc, receiptSetting } from './legal';
 import { receiptPdf, type ReceiptData } from './receipt';
 import { hasReceipt, myRuns, myStats } from './service';
 
 export const meRouter = Router();
+
+meRouter.post(
+  '/me/pin',
+  requirePlayer,
+  ah(async (req, res) => {
+    const pin = z.string().trim().regex(PIN_RE);
+    const body = parse(z.object({ current_pin: pin.optional(), pin }), req.body);
+    const db = getPool();
+    const u = await sessionUser(db, req.player?.sub);
+    assertStrongPin(body.pin);
+    const at = now();
+    const row = await getPinRow(db, u.phone);
+    if (row?.pin_hash) {
+      if (!body.current_pin) throw bad('PIN_INVALID');
+      const current = body.current_pin;
+      const c = await tx((conn) => checkPin(conn, u.phone, current, at, (req.ip ?? '').slice(0, 45), true));
+      if (c.result !== 'ok') throwPinFailure(c);
+    }
+    await setPinHash(db, u.phone, body.pin, at);
+    res.status(204).end();
+  }),
+);
 
 meRouter.get(
   '/me/runs',

@@ -57,8 +57,9 @@ describe('DELETE /me', () => {
     expect(row.phone_verified_at).toBeNull();
     expect(await q(getPool(), 'SELECT id FROM gp_ledger WHERE user_id = ?', [me.id])).toHaveLength(1);
     expect(await q(getPool(), 'SELECT id FROM otp_codes WHERE phone = ?', [phone])).toHaveLength(0);
-    // the phone is free again: a new login finds nobody
-    const v = await pinVerify(request.agent(app), phone);
+    // the phone is free again: its PIN went with its last player, a new sign-up starts fresh
+    expect(await q(getPool(), 'SELECT phone FROM phone_pins WHERE phone = ?', [phone])).toHaveLength(0);
+    const v = await request(app).post('/api/auth/pin/register').send({ phone, pin: '730591' });
     expect(v.body).toEqual({ kind: 'new', existing: 0 });
   });
 

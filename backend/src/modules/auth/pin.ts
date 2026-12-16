@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { exec, one, type Db } from "../../db";
-import { bad } from "../../lib/errors";
+import { AppError, bad } from "../../lib/errors";
 import { addMinutes } from "../../lib/time";
 
 export const PIN_LENGTH = 6;
@@ -91,6 +91,11 @@ export const tempCodeLive = (row: PinRow | null, at: Date): boolean =>
 export type PinCheck =
   | { result: "ok" | "temp" | "PIN_INVALID" | "PIN_NOT_SET" }
   | { result: "PIN_LOCKED"; locked_until: Date };
+
+export function throwPinFailure(c: PinCheck): never {
+  if (c.result === "PIN_LOCKED") throw new AppError("PIN_LOCKED", 423, "Too many wrong PINs", { locked_until: c.locked_until.toISOString() });
+  throw bad(c.result === "ok" || c.result === "temp" ? "PIN_INVALID" : c.result);
+}
 
 async function recordFailure(db: Db, row: PinRow | null, phone: string, ip: string, at: Date): Promise<PinCheck> {
   ipLock.fail(phone, ip, at);

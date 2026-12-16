@@ -9,6 +9,7 @@ import { parse } from '../../lib/http';
 import { now } from '../../lib/time';
 import { settings } from '../../settings';
 import { getUser, prefsOf, sessionUser, toMe } from './service';
+import { deletePinRow } from '../auth/pin';
 
 export const usersRouter = Router();
 
@@ -60,9 +61,9 @@ usersRouter.post(
         throw conflict('PHONE_PLAYER_LIMIT', `This phone already has ${s.max_players_per_phone} players`, { max: s.max_players_per_phone });
       const r = await exec(
         conn,
-        `INSERT INTO users (nickname, phone, phone_verified_at, age_group, guardian_consent_at, consent_at, locale, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-        [nickname, phone, at, body.age_group, body.age_group === 'under15' ? at : null, at, body.locale ?? 'th', at],
+        `INSERT INTO users (nickname, phone, age_group, guardian_consent_at, consent_at, locale, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [nickname, phone, body.age_group, body.age_group === 'under15' ? at : null, at, body.locale ?? 'th', at],
       );
       return r.insertId;
     });
@@ -117,7 +118,7 @@ usersRouter.patch(
 );
 
 // ── DELETE /me ──────────────────────────────────────────────────────────────────────────────
-// Personal data goes (nickname, phone, prefs, OTP rows); runs, orders, ledger, cards stay for the
+// Personal data goes (nickname, phone, prefs, OTP rows, the phone's PIN with its last player); runs, orders, ledger, cards stay for the
 // accounts, linked only to the anonymous row.
 usersRouter.delete(
   '/me',
@@ -135,7 +136,10 @@ usersRouter.delete(
       await exec(conn, 'UPDATE leaderboard_entries SET display_name = ? WHERE user_id = ?', [DELETED_NICKNAME, u.id]);
       // OTP rows hold the phone and IP; keep them only while other players still use this phone
       const others = await one<{ n: number }>(conn, 'SELECT COUNT(*) AS n FROM users WHERE phone = ? AND deleted_at IS NULL', [u.phone]);
-      if (!Number(others?.n ?? 0)) await exec(conn, 'DELETE FROM otp_codes WHERE phone = ?', [u.phone]);
+      if (!Number(others?.n ?? 0)) {
+        await exec(conn, 'DELETE FROM otp_codes WHERE phone = ?', [u.phone]);
+        await deletePinRow(conn, u.phone);
+      }
     });
     clearSession(res, 'player');
     clearPending(res);

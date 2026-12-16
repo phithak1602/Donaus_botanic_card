@@ -55,6 +55,24 @@ export interface PinVerifyRequest {
 export interface PinSetRequest {
   pin: string;
 }
+/** POST /me/pin: current_pin is left out only by an account that has no PIN yet */
+export interface SetMyPinRequest {
+  current_pin?: string;
+  pin: string;
+}
+/** GET /admin/players?phone= (staff): one phone, never a list of every player */
+export interface AdminPlayerLookup {
+  phone_masked: string;
+  pin: 'set' | 'none' | 'locked';
+  locked_until: string | null;
+  players: { nickname: string; age_group: AgeGroup; created_at: string; cards: number }[];
+}
+/** POST /admin/players/pin-reset: the code is shown once; cleared = phone had no player, its PIN row was removed */
+export interface AdminPinResetResponse {
+  temp_code: string | null;
+  expires_at: string | null;
+  cleared: boolean;
+}
 
 export interface SelectPlayerRequest {
   player_id: number;

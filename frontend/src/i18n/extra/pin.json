@@ -14,7 +14,7 @@
   "login_err_pin_locked_plain": ["ใส่ผิดหลายครั้ง รอสักครู่แล้วลองใหม่", "Too many wrong tries. Wait a while and try again.", "错误次数过多，请稍后再试"],
   "login_err_pin_weak": ["PIN นี้เดาง่ายเกินไป ห้ามใช้เลขซ้ำหรือเลขเรียง ตั้งใหม่อีกครั้ง", "This PIN is too easy to guess. Avoid repeated or sequential digits.", "此PIN码太容易被猜到，请勿使用重复或连续数字"],
   "login_err_pin_not_set": ["เบอร์นี้ยังไม่ได้ตั้ง PIN ติดต่อเจ้าหน้าที่ที่เคาน์เตอร์", "This number has no PIN yet. Ask staff at the counter.", "该号码尚未设置PIN码，请到柜台找工作人员"],
-  "login_err_phone_taken": ["เบอร์นี้มีบัญชีแล้ว ใส่ PIN เดิมของเบอร์นี้เพื่อเพิ่มผู้เล่น หรือเข้าสู่ระบบ", "This number already has an account. Enter its PIN to add a player, or sign in.", "该号码已有账户。输入该号码的PIN码以添加玩家，或直接登录"],
+  "login_err_phone_taken": ["เบอร์นี้มีบัญชีแล้ว ใส่ PIN เดิมของเบอร์นี้เพื่อเพิ่มผู้เล่น", "This number already has an account. Enter its PIN to add a player.", "该号码已有账户。输入该号码的PIN码以添加玩家。"],
   "login_err_app_updated": ["เกมอัปเดตแล้ว รีเฟรชหน้านี้แล้วลองอีกครั้ง", "The game was updated. Refresh this page and try again.", "游戏已更新，请刷新页面后重试"],
   "pin_err_mismatch": ["PIN สองช่องไม่ตรงกัน", "The two PINs do not match", "两次输入的PIN码不一致"],
   "pin_err_length": ["ใส่ตัวเลขให้ครบ 6 หลัก", "Enter all 6 digits", "请输入6位数字"],

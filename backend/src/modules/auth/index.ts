@@ -1,5 +1,5 @@
 // Phone + PIN sign-in (replaced SMS OTP 2026-12-16; 04 §7.1, 07). One phone may hold several players (children use a parent's number).
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import { randomUUID } from 'node:crypto';
 import { ipKeyGenerator } from 'express-rate-limit';
 import { z } from 'zod';
@@ -63,7 +63,7 @@ const pinField = z.string().trim().regex(PIN_RE);
 const ipOf = (req: { ip?: string }) => (req.ip ?? '').slice(0, 45);
 
 /** new / session / choose for a phone whose PIN was just accepted. */
-async function afterPin(res: any, phone: string, intent: 'login' | 'register'): Promise<VerifyResponse> {
+async function afterPin(res: Response, phone: string, intent: 'login' | 'register'): Promise<VerifyResponse> {
   const db = getPool();
   const s = await settings();
   const users = await usersByPhone(db, phone);

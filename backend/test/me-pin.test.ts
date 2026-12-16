@@ -3,11 +3,14 @@ import request from "supertest";
 import { createApp } from "../src/app";
 import { closePool, getPool, one } from "../src/db";
 import { ipLock } from "../src/modules/auth/pin";
-import { insertUser, newPhone, pinVerify, resetClock, resetPlayerData, setBangkokTime, setPhonePin, signUp, TEST_PIN } from "./helpers";
+import { insertUser, newPhone, pinVerify, resetClock, resetPlayerData, resetStaffData, setBangkokTime, setPhonePin, signUp, staffAgent, TEST_PIN } from "./helpers";
 
 const app = createApp();
 
-beforeAll(resetPlayerData);
+beforeAll(async () => {
+  await resetPlayerData();
+  await resetStaffData();
+});
 beforeEach(() => {
   setBangkokTime("10:00");
   ipLock.clear();
@@ -85,5 +88,33 @@ describe("DELETE /me and the phone's PIN", () => {
     const { agent } = await signUp(app, { phone, nickname: "น้อง" });
     await agent.delete("/api/me").expect(200);
     expect(Number((await pinRowOf(phone))?.n)).toBe(1);
+  });
+});
+
+describe("POST /me/pin after a staff reset", () => {
+  async function resetPhone(phone: string, login: string) {
+    const staff = await staffAgent(app, login, "staff");
+    return (await staff.post("/api/admin/phone-pins/reset").send({ phone }).expect(200)).body.temp_code as string;
+  }
+
+  it("GET /me keeps has_pin true, so a signed-in player is not sent to set a PIN", async () => {
+    const { agent, phone } = await signUp(app);
+    await resetPhone(phone, "test_reset1");
+    expect((await agent.get("/api/me").expect(200)).body.has_pin).toBe(true);
+  });
+
+  it("a session cannot set a new PIN without the temp code", async () => {
+    const { agent, phone } = await signUp(app);
+    const code = await resetPhone(phone, "test_reset2");
+    const r = await agent.post("/api/me/pin").send({ pin: "730591" }).expect(400);
+    expect(r.body.error.code).toBe("PIN_INVALID");
+    expect((await pinVerify(request.agent(app), phone, code)).body).toEqual({ kind: "set_pin" });
+  });
+
+  it("the temp code as current_pin sets the new PIN", async () => {
+    const { agent, phone } = await signUp(app);
+    const code = await resetPhone(phone, "test_reset3");
+    await agent.post("/api/me/pin").send({ current_pin: code, pin: "730591" }).expect(204);
+    expect((await pinVerify(request.agent(app), phone, "730591")).body.kind).toBe("session");
   });
 });

@@ -36,7 +36,7 @@ export function prefsOf(u: Pick<UserRow, 'prefs'>): PlayerPrefs {
 }
 
 export async function phoneHasPin(db: Db, phone: string): Promise<boolean> {
-  const r = await one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM phone_pins WHERE phone = ? AND pin_hash IS NOT NULL', [phone]);
+  const r = await one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM phone_pins WHERE phone = ?', [phone]);
   return Number(r?.n ?? 0) > 0;
 }
 

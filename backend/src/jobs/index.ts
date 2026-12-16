@@ -2,6 +2,7 @@
 import cron from 'node-cron';
 import { log } from '../lib/log';
 import { expireRedemptionsJob } from './expire-redemptions';
+import { sweepOrphanPinsJob } from './sweep-orphan-pins';
 
 type Job = { name: string; cron: string; run: () => Promise<unknown> };
 const jobs: Job[] = [];
@@ -12,6 +13,7 @@ export function registerJob(j: Job) {
 
 // built-in jobs (module jobs register themselves from their router files)
 registerJob({ name: 'expire-redemptions', cron: '* * * * *', run: expireRedemptionsJob });
+registerJob({ name: 'sweep-orphan-pins', cron: '17 * * * *', run: sweepOrphanPinsJob });
 
 export function startJobs() {
   if (process.env.BCQ_DISABLE_JOBS === '1') return;

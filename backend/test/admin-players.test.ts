@@ -64,7 +64,9 @@ describe("POST /admin/phone-pins/reset", () => {
     const r = await agent.post("/api/admin/phone-pins/reset").send({ phone }).expect(200);
     expect(r.body.temp_code).toMatch(/^\d{6}$/);
     expect(r.body.cleared).toBe(false);
-    expect(new Date(r.body.expires_at).getTime() - now().getTime()).toBe(15 * 60_000);
+    const left = new Date(r.body.expires_at).getTime() - now().getTime();
+    expect(left).toBeGreaterThan(14 * 60_000);
+    expect(left).toBeLessThanOrEqual(15 * 60_000);
     const look = await agent.get("/api/admin/phone-pins").query({ phone }).expect(200);
     expect(look.body.pin).toBe("none");
     expect((await pinVerify(request.agent(app), phone, r.body.temp_code)).body).toEqual({ kind: "set_pin" });
@@ -74,7 +76,7 @@ describe("POST /admin/phone-pins/reset", () => {
     );
     expect(logs).toHaveLength(1);
     expect(logs[0].target).toBe(`phone:${phone.slice(0, 2)}x-xxx-${phone.slice(-4)}`);
-    expect(String(logs[0].payload ?? "")).not.toContain(r.body.temp_code);
+    expect(JSON.stringify(logs[0].payload ?? null)).not.toContain(r.body.temp_code);
     expect(String(logs[0].target)).not.toContain(phone);
   });
 

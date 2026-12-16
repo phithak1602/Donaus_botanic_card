@@ -279,12 +279,12 @@ export default function Login() {
         style={{
           position: 'relative',
           margin: 0,
-          minHeight: 38,
+          minHeight: '4.8em',
           alignSelf: 'center',
           textAlign: 'center',
           fontWeight: 800,
           fontSize: 16,
-          lineHeight: 1.35,
+          lineHeight: 1.6,
           color: errorTone,
         }}
       >

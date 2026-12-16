@@ -34,7 +34,8 @@ The owner chose to host the video on the game server (2026-12-15). If monthly tr
 | Rows | One per phone number that ever set a PIN. Does not grow with plays or time. At 1,000 new phones a day, about 365,000 rows a year. |
 | Row size | About 200 bytes (two bcrypt hashes of 60 characters, a phone, three timestamps): about 70 MB a year at that rate. |
 | Personal data | The phone number only. PIN and temporary code are bcrypt hashes; the plain temporary code is shown once on the staff screen and never stored or logged. |
-| Retention | The row is deleted in the same transaction as the phone's last player (DELETE /me), or by staff "ล้าง PIN" for a phone with no player. |
+| Retention | The row is deleted in the same transaction as the phone's last player (DELETE /me), or by staff "ล้าง PIN" for a phone with no player. A row with no player (a sign-up left before the player was created) is removed by the `sweep-orphan-pins` job once it is 24 hours old. |
+| Sweep job | `sweep-orphan-pins`, cron `17 * * * *` (24 runs a day): one `DELETE ... LEFT JOIN users` over `phone_pins`, using the `phone` primary key and `ix_users_phone`. |
 | Lock state | Per phone in the row (20 wrong tries in an hour, 1 h lock). Per phone and IP in API memory (5 in 15 min, 15 min lock), bounded to 10,000 keys, oldest dropped first. |
 | Cost per sign-in | One bcrypt compare (cost 10, about 60 ms of CPU). Rate limits above and `verifyPerIp` (30 per 10 min per IP) bound it. |
 | Admin lookup | `GET /admin/phone-pins?phone=` returns one phone's players (one grouped query), never a list. |

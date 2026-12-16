@@ -31,11 +31,11 @@ meRouter.post(
     assertStrongPin(body.pin);
     const at = now();
     const row = await getPinRow(db, u.phone);
-    if (row?.pin_hash) {
+    if (row) {
       if (!body.current_pin) throw bad('PIN_INVALID');
       const current = body.current_pin;
       const c = await tx((conn) => checkPin(conn, u.phone, current, at, (req.ip ?? '').slice(0, 45), true));
-      if (c.result !== 'ok') throwPinFailure(c);
+      if (c.result !== 'ok' && c.result !== 'temp') throwPinFailure(c);
     }
     await setPinHash(db, u.phone, body.pin, at);
     res.status(204).end();

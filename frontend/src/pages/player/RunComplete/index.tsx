@@ -1,7 +1,7 @@
 // RunComplete (/run/complete) — design/screens/RunComplete.dc.html. GET /me/runs/:id/summary for the run (router
 // state { runId }, ?run=<id>, else the current run): run score (04 §6), today's solo rank (hidden when null), the GP
 // balance and the discount it is worth now (04 §8), the run bonuses paid in this run (+200 all 10, +300 step 10
-// everywhere, +100 all 25 species, 04 §5), and the ways on: photo with Pruk (ARPhoto), Rewards, Leaderboard, share
+// everywhere, +100 all 25 species, 04 §5), and the ways on: photo with Pruk (ARPhoto), back to the map, Leaderboard, share
 // (the public share page with OG image: navigator.share with the PNG when the device can, else copy the link).
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, Navigate } from 'react-router';
@@ -460,8 +460,8 @@ function RunCompleteView({ s, queryRun }: { s: RunSummary; queryRun: number | nu
           {t('runcomplete_photo_with_pruk')}
         </Link>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
-          <Link to={R.Rewards} style={smallBtn(goldButton)}>
-            {t('runcomplete_discount')}
+          <Link to={R.MapScreen} style={smallBtn(goldButton)}>
+            {t('common_back_to_map')}
           </Link>
           <Link to={`${R.Leaderboard}?mode=${s.mode}`} style={smallBtn(secondaryButton)}>
             {t('common_ranks')}

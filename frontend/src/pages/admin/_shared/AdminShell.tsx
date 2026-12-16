@@ -13,13 +13,14 @@ import { C, RADIUS, ROLE_TH, SANS, T, W, errorText } from './ui';
 import { Button } from './kit';
 import AdminTour from './AdminTour';
 
-export type AdminSection = 'dashboard' | 'cards' | 'stations' | 'shops' | 'finance' | 'review' | 'settings';
+export type AdminSection = 'dashboard' | 'cards' | 'stations' | 'shops' | 'players' | 'finance' | 'review' | 'settings';
 
 const MENU: { key: AdminSection; label: string; to: string; adminOnly?: boolean }[] = [
   { key: 'dashboard', label: 'ภาพรวม', to: '/admin' },
   { key: 'cards', label: 'การ์ดและฤดูกาล', to: '/admin/cards' },
   { key: 'stations', label: 'สถานีและ QR', to: '/admin/stations' },
   { key: 'shops', label: 'ร้านค้า', to: '/admin/shops' },
+  { key: 'players', label: 'PIN ผู้เล่น', to: '/admin/players' },
   { key: 'finance', label: 'การเงินและผู้เล่น', to: '/admin/finance', adminOnly: true },
   { key: 'review', label: 'ตรวจสอบ', to: '/admin/review' },
   { key: 'settings', label: 'ตั้งค่าเกม', to: '/admin/settings', adminOnly: true },

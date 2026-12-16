@@ -1,138 +1,83 @@
 // Login (/login) · design: handoff/design/screens/Login.dc.html (docs/02, docs/03 §1, docs/04 §7.1).
-// Phone → POST /auth/otp → 6 OTP boxes → POST /auth/verify (intent login):
-//   session → /map if the run is still active, else /start/mode · choose → /login/pick · new → /start/mode.
+// Phone + 6-digit PIN → POST /auth/pin/verify (intent login) (SMS OTP retired 2026-12-16):
+//   session → /map if the run is still active, else /start/mode · choose → /login/pick · new → /start/mode
+//   · set_pin (a temporary code from staff) → /set-pin.
 // The design's dashed "ต้นแบบ:" chip is not built (docs/11); its slot holds the error line so the layout does not jump.
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { IMG } from '@/assets/manifest';
 import { GameImage } from '@/components/GameImage';
+import PinInput from '@/components/PinInput';
 import { R } from '@/app/paths';
 import { setFlow } from '@/app/flow';
-import { VISUAL_MODE } from '@/app/env';
 import { DemoSlot } from '@/demo';
 import { LANG_TAG, currentLang } from '@/i18n';
-import { useFixtures } from '@/api/client';
-import { requestOtp, verifyOtp } from '@/api/onboarding';
+import { isApiError } from '@/api/client';
+import { pinVerify } from '@/api/onboarding';
 import { becomePlayer } from '@/api/session';
 import { errorKey, goAfterSignIn, PICK_KEY } from './signin';
-import { cream, creamA, errorTone, forest, forestGround, gold, goldA, goldButton, goldDeep, goldPill, inputField, inputFocusOutlineOnForest, primaryButton } from '@/theme/themeA';
+import { cream, creamA, errorTone, forest, forestGround, gold, goldA, goldPill, inputField, inputFocusOutlineOnForest, primaryButton } from '@/theme/themeA';
 
 const FONT = "Prompt, 'Noto Sans SC', sans-serif";
-const LEN = 6;
 const digitsOf = (s: string) => s.replace(/\D/g, '');
-const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+const bangkokTime = (iso: string) =>
+  new Date(iso).toLocaleTimeString('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hour12: false });
 
 export default function Login() {
   const { t } = useTranslation();
   const nav = useNavigate();
   const qc = useQueryClient();
-  // ?fixture=design shows the design's state: code sent to 081-234-4521, 4 digits typed, resend in 0:42
-  const demo = useFixtures();
-  const [phone, setPhone] = useState(demo ? '081-234-4521' : '');
-  const [sentTo, setSentTo] = useState<string | null>(demo ? '0812344521' : null);
-  /** SMS_PROVIDER=mock: the code the server did not send (shown on screen for testing on a phone) */
-  const [code, setCode] = useState<string[]>(() => (demo ? ['4', '8', '2', '1', '', ''] : Array(LEN).fill('')));
-  const [resendAt, setResendAt] = useState(() => (demo ? Date.now() + 42_000 : 0));
-  const [now, setNow] = useState(() => Date.now());
-  const [focused, setFocused] = useState<number | null>(null);
+  const [phone, setPhone] = useState('');
+  const [pin, setPin] = useState('');
   const [phoneFocus, setPhoneFocus] = useState(false);
   const [busy, setBusy] = useState(false);
   const routeState = useLocation().state as { transfer?: string } | null;
   const [error, setError] = useState(() => (routeState?.transfer === 'failed' ? t('login_transfer_failed') : ''));
-  const boxes = useRef<(HTMLInputElement | null)[]>([]);
 
-  const left = Math.max(0, Math.ceil((resendAt - now) / 1000));
-  useEffect(() => {
-    if (VISUAL_MODE || left <= 0) return;
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [left]);
-
-  const sent = sentTo != null && sentTo === digitsOf(phone);
-  const firstEmpty = code.findIndex((c) => !c);
-  const active = focused ?? (sent ? firstEmpty : -1);
-
-  async function send() {
-    const p = digitsOf(phone);
-    if (p.length < 9 || p.length > 15) return setError(t('login_err_phone_invalid'));
-    setBusy(true);
-    setError('');
-    try {
-      const r = await requestOtp(p);
-      if (r.dev_code && import.meta.env.DEV) console.info('[dev] OTP', r.dev_code);
-      setSentTo(p);
-      // mock SMS (server answered dev_code): the boxes get the code just sent, the player taps play
-      const mock = r.dev_code && /^\d+$/.test(r.dev_code) ? r.dev_code.slice(0, LEN).split('') : null;
-      setCode(mock ?? Array(LEN).fill(''));
-      setNow(Date.now());
-      setResendAt(Date.now() + r.resend_in * 1000);
-      if (!mock) setTimeout(() => boxes.current[0]?.focus(), 0);
-    } catch (e) {
-      setError(t(errorKey(e)));
-    } finally {
-      setBusy(false);
+  function messageOf(e: unknown): string {
+    if (isApiError(e, 'PIN_LOCKED')) {
+      const until = (e.details as { locked_until?: string } | undefined)?.locked_until;
+      return until ? t('login_err_pin_locked', { time: bangkokTime(until) }) : t('login_err_pin_locked_plain');
     }
+    return t(errorKey(e));
   }
 
-  async function verify(digits: string[], to = sentTo) {
-    const value = digits.join('');
-    if (value.length < LEN) {
-      boxes.current[
-        Math.max(
-          0,
-          digits.findIndex((c) => !c),
-        )
-      ]?.focus();
-      return;
-    }
+  async function signIn(rawPhone = phone, value = pin) {
+    if (busy) return;
+    const p = digitsOf(rawPhone);
+    if (p.length < 9 || p.length > 15) return setError(t('login_err_phone_invalid'));
+    if (!/^\d{6}$/.test(value)) return setError(t('pin_err_length'));
     setBusy(true);
     setError('');
     try {
-      const r = await verifyOtp({ phone: to!, code: value, intent: 'login' });
+      const r = await pinVerify({ phone: p, pin: value, intent: 'login' });
       if (r.kind === 'session') {
         becomePlayer(qc, r.player);
         await goAfterSignIn(qc, nav);
       } else if (r.kind === 'choose') {
-        sessionStorage.setItem(PICK_KEY, JSON.stringify({ phone: to, players: r.players, can_add: r.can_add }));
+        sessionStorage.setItem(PICK_KEY, JSON.stringify({ phone: p, players: r.players, can_add: r.can_add }));
         nav(R.LoginPick);
+      } else if (r.kind === 'set_pin') {
+        nav(R.SetPin, { state: { via: 'temp', phone: p } });
       } else {
-        // a phone with no player yet: choose a mode, Register then skips the OTP (cookie bcq_pending)
-        setFlow({ phoneVerified: to! });
+        setFlow({ phoneVerified: p });
         nav(R.Mode);
       }
     } catch (e) {
-      setError(t(errorKey(e)));
-      setCode(Array(LEN).fill(''));
-      boxes.current[0]?.focus();
+      setError(messageOf(e));
+      setPin('');
     } finally {
       setBusy(false);
     }
   }
 
-  function fill(from: number, raw: string) {
-    const d = digitsOf(raw);
-    const next = [...code];
-    if (!d) next[from] = '';
-    for (let i = 0; i < d.length && from + i < LEN; i++) next[from + i] = d[i];
-    setCode(next);
-    setError('');
-    const to = Math.min(LEN - 1, from + d.length);
-    if (d) boxes.current[to]?.focus();
-    if (d && next.every(Boolean)) void verify(next);
-  }
-
-  const onPlay = () => (sent ? void verify(code) : void send());
-
-  /** demo mode only (DemoSlot): the code arrives without an SMS — send to `p`, type the code, verify */
+  /** demo mode only (DemoSlot): sign in with the fixture's sample PIN */
   async function demoSignIn(p: string) {
     setPhone(p);
-    const r = await requestOtp(p);
-    const digits = (r.dev_code ?? '482100').split('');
-    setSentTo(p);
-    setCode(digits);
-    await verify(digits, p);
+    setPin('482913');
+    await signIn(p, '482913');
   }
 
   return (
@@ -229,167 +174,65 @@ export default function Login() {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          onPlay();
+          void signIn();
         }}
         style={{ display: 'contents' }}
       >
-        <label
-          htmlFor="login-phone"
-          style={{
-            position: 'relative',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 8,
-            fontWeight: 800,
-            fontSize: 18,
-          }}
-        >
-          {/* the label also wraps the send button: name the field by its text only */}
-          <span id="login-phone-label">{t('common_phone')}</span>
-          <span style={{ display: 'flex', gap: 10 }}>
-            <input
-              id="login-phone"
-              aria-labelledby="login-phone-label"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              value={phone}
-              onChange={(e) => {
-                setPhone(e.target.value.replace(/[^\d\s+-]/g, ''));
-                setError('');
-                // another number: the code sent to the old one must not stay in the boxes
-                if (sentTo && digitsOf(e.target.value) !== sentTo) {
-                  setCode(Array(LEN).fill(''));
-                }
-              }}
-              onFocus={() => setPhoneFocus(true)}
-              onBlur={() => setPhoneFocus(false)}
-              style={{
-                ...inputField,
-                ...(phoneFocus ? inputFocusOutlineOnForest : null),
-                height: 66,
-                padding: '0 16px',
-                borderRadius: 18,
-                width: '100%',
-                minWidth: 0,
-                flex: 1,
-                fontWeight: 900,
-                fontSize: 26,
-                letterSpacing: 1,
-              }}
-            />
-            {!sent ? (
-              <button
-                type="button"
-                onClick={() => void send()}
-                disabled={busy}
-                style={{
-                  ...goldButton,
-                  flexShrink: 0,
-                  height: 66,
-                  padding: '0 16px',
-                  borderRadius: 18,
-                  fontFamily: FONT,
-                  fontSize: 18,
-                  opacity: busy ? 0.6 : 1,
-                }}
-              >
-                {t('register_send_otp')}
-              </button>
-            ) : null}
-          </span>
-        </label>
         <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: 18 }}>
-            <span>{t('login_otp_code')}</span>
-            {sent && left > 0 ? (
-              <span style={{ color: gold }} aria-live="polite">
-                {t('login_resend_in', { time: mmss(left) })}
-              </span>
-            ) : sent ? (
-              <button
-                type="button"
-                onClick={() => void send()}
-                disabled={busy}
-                style={{
-                  height: 48,
-                  margin: '-10px 0',
-                  padding: 0,
-                  border: 'none',
-                  background: 'none',
-                  color: gold,
-                  fontFamily: FONT,
-                  fontWeight: 800,
-                  fontSize: 18,
-                  textDecoration: 'underline',
-                }}
-              >
-                {t('login_resend')}
-              </button>
-            ) : null}
-          </div>
-          <div style={{ display: 'flex', gap: 6 }} role="group" aria-label={t('login_6_digit_code')}>
-            {code.map((c, i) => (
-              <input
-                key={i}
-                ref={(el) => {
-                  boxes.current[i] = el;
-                }}
-                inputMode="numeric"
-                pattern="[0-9]*"
-                maxLength={LEN}
-                autoComplete={i === 0 ? 'one-time-code' : 'off'}
-                aria-label={`${t('login_otp_digit')} ${i + 1}`}
-                value={c}
-                disabled={!sent}
-                onFocus={(e) => {
-                  setFocused(i);
-                  e.target.select();
-                }}
-                onBlur={() => setFocused(null)}
-                onChange={(e) => fill(i, e.target.value.replace(c, '') || e.target.value)}
-                onPaste={(e) => {
-                  e.preventDefault();
-                  fill(i, e.clipboardData.getData('text'));
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Backspace' && !c && i > 0) {
-                    e.preventDefault();
-                    const next = [...code];
-                    next[i - 1] = '';
-                    setCode(next);
-                    boxes.current[i - 1]?.focus();
-                  } else if (e.key === 'ArrowLeft' && i > 0) boxes.current[i - 1]?.focus();
-                  else if (e.key === 'ArrowRight' && i < LEN - 1) boxes.current[i + 1]?.focus();
-                }}
-                style={{
-                  width: 0,
-                  minWidth: 0,
-                  boxSizing: 'border-box',
-                  textAlign: 'center',
-                  fontFamily: FONT,
-                  flex: 1,
-                  height: 64,
-                  borderRadius: 16,
-                  background: cream,
-                  color: forest,
-                  border: `3px solid ${goldDeep}`,
-                  fontWeight: 900,
-                  fontSize: 30,
-                  outline: 'none',
-                  ...(i === active ? inputFocusOutlineOnForest : null),
-                  opacity: 1,
-                  animation: i === active ? 'beat 1s ease-in-out infinite' : undefined,
-                }}
-              />
-            ))}
-          </div>
+          <label htmlFor="login-phone" style={{ fontWeight: 800, fontSize: 18, lineHeight: 1.6 }}>
+            {t('common_phone')}
+          </label>
+          <input
+            id="login-phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            value={phone}
+            onChange={(e) => {
+              setPhone(e.target.value.replace(/[^\d\s+-]/g, ''));
+              setError('');
+            }}
+            onFocus={() => setPhoneFocus(true)}
+            onBlur={() => setPhoneFocus(false)}
+            style={{
+              ...inputField,
+              ...(phoneFocus ? inputFocusOutlineOnForest : null),
+              height: 66,
+              padding: '0 16px',
+              borderRadius: 18,
+              width: '100%',
+              minWidth: 0,
+              boxSizing: 'border-box',
+              fontWeight: 900,
+              fontSize: 26,
+              letterSpacing: 1,
+            }}
+          />
+        </div>
+        <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 6 }}>
+          <PinInput
+            id="login-pin"
+            label={t('pin_enter_label')}
+            value={pin}
+            onChange={(v) => {
+              setPin(v);
+              setError('');
+            }}
+            autoComplete="current-password"
+            invalid={!!error}
+            describedBy="login-pin-help"
+          />
+          <p id="login-pin-help" style={{ margin: 0, fontWeight: 700, fontSize: 16, lineHeight: 1.6, color: creamA(0.85) }}>
+            {t('pin_temp_hint')}
+          </p>
         </div>
         <button
           type="submit"
           disabled={busy}
+          aria-busy={busy || undefined}
           style={{
             ...primaryButton,
+            opacity: busy ? 0.75 : 1,
             position: 'relative',
             overflow: 'hidden',
             marginTop: 'auto',
@@ -419,9 +262,12 @@ export default function Login() {
               animation: 'shine 2.6s ease-in-out infinite',
             }}
           />
-          {t('login_play')}
+          {t('login_signin')}
         </button>
       </form>
+      <p style={{ position: 'relative', margin: 0, textAlign: 'center', fontWeight: 800, fontSize: 16, lineHeight: 1.6, color: gold }}>
+        {t('pin_forgot')}
+      </p>
       <Link
         to={R.Mode}
         style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 48, textAlign: 'center', fontWeight: 900, fontSize: 18, color: gold }}

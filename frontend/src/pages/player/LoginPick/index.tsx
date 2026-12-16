@@ -1,6 +1,6 @@
 // LoginPick (/login/pick) · design: handoff/design/screens/LoginPick.dc.html (docs/04 §7.1).
 // Several players on one phone (children may use a parent's number): pick one → POST /auth/select-player →
-// /map if that player's run is still active, else /start/mode · "+ add a player" → Mode → Register (no new OTP).
+// /map if that player's run is still active, else /start/mode · "+ add a player" → Mode → Register (no new PIN).
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
@@ -13,7 +13,7 @@ import { R } from '@/app/paths';
 import { setFlow } from '@/app/flow';
 import { LANG_TAG, currentLang } from '@/i18n';
 import { useFixtures } from '@/api/client';
-import { useSelectPlayer, verifyOtp } from '@/api/onboarding';
+import { pinVerify, useSelectPlayer } from '@/api/onboarding';
 import { errorKey, goAfterSignIn, PICK_KEY } from '../Login/signin';
 import { cream, errorTone, forest, forestGround, goldPill } from '@/theme/themeA';
 
@@ -46,7 +46,7 @@ export default function LoginPick() {
   // ?fixture=design without a stored pick: ask the fixture API for the design's 3 players
   useEffect(() => {
     if (pick || !demo) return;
-    void verifyOtp({ phone: '0812344521', code: '482100', intent: 'login' }).then((r) => {
+    void pinVerify({ phone: '0812344521', pin: '482913', intent: 'login' }).then((r) => {
       if (r.kind === 'choose') setPick({ phone: '0812344521', players: r.players, can_add: r.can_add });
     });
   }, [pick, demo]);

@@ -21,6 +21,7 @@ import { LANG_TAG, currentLang, fmtNum } from '@/i18n';
 import { KIND_KEY, MODE_KEY, STARS, runDay } from './format';
 import { SwitchPlayer } from './SwitchPlayer';
 import { TransferDevice } from './TransferDevice';
+import ChangePin from './ChangePin';
 
 const INK = forest;
 const FONT = "Prompt, 'Noto Sans SC', sans-serif";
@@ -64,7 +65,7 @@ export default function Profile() {
   const [name, setName] = useState('');
   const [nameMsg, setNameMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const [sheet, setSheet] = useState<'switch' | 'transfer' | null>(null);
+  const [sheet, setSheet] = useState<'switch' | 'transfer' | 'pin' | null>(null);
   const [nameFocus, setNameFocus] = useState(false);
 
   if (logout.isSuccess) return <Navigate to={R.Main} replace />;
@@ -238,6 +239,11 @@ export default function Profile() {
               <span style={{ flex: 1 }}>{t('profile_transfer')}</span>
               <Chevron />
             </button>
+            <button type="button" data-testid="me-change-pin" onClick={() => setSheet('pin')} style={menuButton}>
+              <MenuIcon color={leaf} d="M7 11V7a5 5 0 0 1 10 0v4M5 11h14v10H5zM12 15v2" />
+              <span style={{ flex: 1 }}>{t('profile_change_pin')}</span>
+              <Chevron />
+            </button>
             <Link to={R.Settings} data-testid="me-settings" style={{ ...menuRow, borderBottom: 'none' }}>
               <MenuIcon color={lime} d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
               <span style={{ flex: 1 }}>{t('profile_menu_settings')}</span>
@@ -262,6 +268,7 @@ export default function Profile() {
       <TabBar active="me" />
       {sheet === 'switch' && <SwitchPlayer nickname={nickname} onClose={() => setSheet(null)} />}
       {sheet === 'transfer' && <TransferDevice nickname={nickname} onClose={() => setSheet(null)} />}
+      {sheet === 'pin' && <ChangePin hasPin={me.data?.has_pin !== false} onClose={() => setSheet(null)} />}
     </div>
   );
 }

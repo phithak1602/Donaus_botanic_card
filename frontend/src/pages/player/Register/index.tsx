@@ -1,8 +1,9 @@
 // Register (/start/register) — design/screens/Register.dc.html, prop `mode` (solo / team / school).
-// Game name, team/school name (buyers; members joining see their group's name), phone + OTP (skipped when
-// LoginPick already verified the phone), age group (under 15 needs parent consent, docs/09 PDPA), terms + PDPA.
-// Next: POST /auth/verify (intent register) → POST /users → join the group (members) or go to Payment.
-import { useEffect, useMemo, useRef, useState } from 'react';
+// Game name, team/school name (buyers; members joining see their group's name), phone + a 6-digit PIN set twice
+// (the PIN belongs to the phone; skipped when LoginPick already verified the phone), age group (under 15 needs
+// parent consent, docs/09 PDPA), terms + PDPA.
+// Next: POST /auth/pin/register → POST /users → join the group (members) or go to Payment.
+import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
@@ -18,20 +19,12 @@ import { IMG } from '@/assets/manifest';
 import { P, R } from '@/app/paths';
 import { clearFlow, getFlow, setFlow } from '@/app/flow';
 import { runInUse, useLeaveStartIfRunInUse } from '@/app/runInUse';
-import { VISUAL_MODE } from '@/app/env';
 import { DemoSlot } from '@/demo';
 import { currentLang, LANG_TAG } from '@/i18n';
 import { api, isApiError, useFixtures } from '@/api/client';
-import {
-  requestOtp,
-  useCreateUser,
-  useJoinGroup,
-  useLogout,
-  useMe,
-  useSelectPlayer,
-  verifyOtp,
-} from '@/api/onboarding';
-import { OtpInput, type OtpInputHandle } from '@/components/OtpInput';
+import { pinRegister, useCreateUser, useJoinGroup, useLogout, useMe, useSelectPlayer } from '@/api/onboarding';
+import PinInput from '@/components/PinInput';
+import { errorKey } from '@/pages/player/Login/signin';
 import { MainButton, PageHeader, StepBar, errorTextStyle, purchaseErrorKey } from '@/components/PurchaseUi';
 import { DESIGN_SAMPLE } from './designSample';
 import { ExistingAccounts } from './ExistingAccounts';
@@ -39,7 +32,7 @@ import { buttonGreen, cream, forest, forestGround, goldButton, goldDeep, goldRim
 
 const INK = forest;
 const PANEL_R = 28;
-const OTP_LEN = 6;
+const PIN_LEN = 6;
 
 const labelStyle: React.CSSProperties = {
   display: 'flex',
@@ -101,19 +94,9 @@ function formatPhone(raw: string) {
   return `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
 }
 const phoneOk = (p: string) => /^0\d{8,9}$/.test(p.replace(/\D/g, ''));
-const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-
-/** seconds left until `until` (ms), ticking every second; frozen in visual mode like the animations */
-function useCountdown(until: number | null) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (until == null || VISUAL_MODE) return;
-    setNow(Date.now());
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, [until]);
-  return until == null ? 0 : Math.max(0, Math.ceil((until - now) / 1000));
-}
+const PIN_CODES = ['PIN_WEAK', 'PIN_INVALID', 'PIN_LOCKED', 'PHONE_TAKEN', 'APP_UPDATED'];
+const registerErrorKey = (e: unknown) =>
+  isApiError(e) && PIN_CODES.includes(e.code) ? errorKey(e) : purchaseErrorKey(e);
 
 function Panel({ children, overlay }: { children: React.ReactNode; overlay?: React.ReactNode }) {
   return (
@@ -146,18 +129,15 @@ export default function Register() {
   const [phone, setPhone] = useState(() =>
     flow.phoneVerified ? formatPhone(flow.phoneVerified) : (sample?.phone ?? ''),
   );
-  const [otp, setOtp] = useState<string[]>(() => sample?.otp ?? Array(OTP_LEN).fill(''));
-  const [sentTo, setSentTo] = useState<string | null>(sample ? sample.phone.replace(/\D/g, '') : null);
-  /** SMS_PROVIDER=mock: the code the server did not send (shown on screen for testing on a phone) */
-  const [resendUntil, setResendUntil] = useState<number | null>(sample ? Date.now() + sample.resendIn * 1000 : null);
-  const [sending, setSending] = useState(false);
-  /** phone whose OTP is verified (bcq_pending cookie set): from LoginPick or after the first verify */
+  const [pin, setPin] = useState(sample?.pin ?? '');
+  const [pinAgain, setPinAgain] = useState(sample?.pin ?? '');
+  /** phone whose PIN step is done (bcq_pending cookie set): from LoginPick or after the first pinRegister */
   const [verified, setVerified] = useState<string | null>(flow.phoneVerified ?? null);
   const [age, setAge] = useState<AgeGroup | null>(sample?.age ?? null);
   const [parentOk, setParentOk] = useState(!!sample);
   const [termsOk, setTermsOk] = useState(!!sample);
   const [pdpaOk, setPdpaOk] = useState(!!sample);
-  const [error, setError] = useState<{ key: string; field?: 'nickname' | 'group' | 'phone' | 'otp' | 'age' } | null>(
+  const [error, setError] = useState<{ key: string; field?: 'nickname' | 'group' | 'phone' | 'pin' | 'pinAgain' | 'age' } | null>(
     null,
   );
   const [busy, setBusy] = useState(false);
@@ -165,7 +145,6 @@ export default function Register() {
   const [existing, setExisting] = useState<{ players: PlayerChoice[]; canAdd: boolean; fromSubmit: boolean } | null>(
     null,
   );
-  const [checking, setChecking] = useState(false);
   const [existingError, setExistingError] = useState('');
   const selectPlayer = useSelectPlayer();
   const qc = useQueryClient();
@@ -176,10 +155,8 @@ export default function Register() {
   const nickRef = useRef<HTMLInputElement>(null);
   const groupRef = useRef<HTMLInputElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
-  const otpRef = useRef<OtpInputHandle>(null);
   const createUser = useCreateUser();
   const joinMut = useJoinGroup();
-  const resendLeft = useCountdown(resendUntil);
   const [focus, setFocus] = useState<string | null>(null);
   const fx = (name: string) => ({
     onFocus: () => setFocus(name),
@@ -198,71 +175,22 @@ export default function Register() {
     setError({ key, field });
     const el = { nickname: nickRef.current, group: groupRef.current, phone: phoneRef.current }[field as 'nickname'];
     if (el) el.focus();
-    else if (field === 'otp') otpRef.current?.focus(0);
+    else if (field === 'pin') document.getElementById('register-pin')?.focus();
+    else if (field === 'pinAgain') document.getElementById('register-pin-again')?.focus();
   };
-
-  async function sendOtp() {
-    const digits = phone.replace(/\D/g, '');
-    if (!phoneOk(digits)) return fail('purchase_err_phone_invalid', 'phone');
-    setSending(true);
-    setError(null);
-    try {
-      const r = await requestOtp(digits);
-      setSentTo(digits);
-      setResendUntil(Date.now() + r.resend_in * 1000);
-      if (import.meta.env.DEV && r.dev_code) console.info('[dev] OTP', r.dev_code);
-      // mock SMS (server answered dev_code): the boxes get the code just sent; a real SMS leaves them empty
-      const mock = r.dev_code && /^\d+$/.test(r.dev_code) ? r.dev_code.slice(0, OTP_LEN).split('') : null;
-      setOtp(mock ?? Array(OTP_LEN).fill(''));
-      if (!mock) otpRef.current?.focus(0);
-    } catch (e) {
-      fail(purchaseErrorKey(e), isApiError(e, 'PHONE_INVALID') ? 'phone' : undefined);
-    } finally {
-      setSending(false);
-    }
-  }
 
   function forgetVerified() {
     setVerified(null);
-    setSentTo(null);
     setFlow({ phoneVerified: undefined });
   }
 
   function changePhone() {
     forgetVerified();
-    setResendUntil(null);
-    setOtp(Array(OTP_LEN).fill(''));
+    setPin('');
+    setPinAgain('');
     setError(null);
     requestAnimationFrame(() => phoneRef.current?.focus());
   }
-
-  const isOtpError = (e: unknown) =>
-    isApiError(e, 'OTP_INVALID') || isApiError(e, 'OTP_EXPIRED') || isApiError(e, 'OTP_TOO_MANY_ATTEMPTS');
-
-  async function verifyNow(to: string, code: string) {
-    setChecking(true);
-    setError(null);
-    try {
-      const r = await verifyOtp({ phone: to, code, intent: 'register' });
-      setVerified(to);
-      setFlow({ phoneVerified: to });
-      if (r.kind === 'choose') {
-        setExistingError('');
-        setExisting({ players: r.players, canAdd: r.can_add, fromSubmit: false });
-      }
-    } catch (e) {
-      if (isOtpError(e)) setOtp(Array(OTP_LEN).fill(''));
-      fail(purchaseErrorKey(e), isOtpError(e) ? 'otp' : isApiError(e, 'PHONE_INVALID') ? 'phone' : undefined);
-    } finally {
-      setChecking(false);
-    }
-  }
-
-  useEffect(() => {
-    if (fixtures || verified || checking || !sentTo) return;
-    const code = otp.join('');
-    if (code.length === OTP_LEN) void verifyNow(sentTo, code);
-  }, [otp, sentTo, verified, fixtures]);
 
   async function proceed() {
     if (join) {
@@ -336,7 +264,7 @@ export default function Register() {
   }
 
   async function submit() {
-    if (busy || checking) return;
+    if (busy) return;
     setError(null);
     const nick = checkNickname(nickname);
     if (!nick.ok)
@@ -349,10 +277,11 @@ export default function Register() {
         'nickname',
       );
     if (isGroup && !join && !groupName.trim()) return fail('purchase_err_group_name', 'group');
-    const code = otp.join('');
+    const digits = phone.replace(/\D/g, '');
     if (!verified) {
-      if (!phoneOk(phone)) return fail('purchase_err_phone_invalid', 'phone');
-      if (!sentTo || code.length !== OTP_LEN) return fail('purchase_err_otp_needed', sentTo ? 'otp' : 'phone');
+      if (!phoneOk(digits)) return fail('purchase_err_phone_invalid', 'phone');
+      if (!new RegExp(`^\\d{${PIN_LEN}}$`).test(pin)) return fail('pin_err_length', 'pin');
+      if (pinAgain !== pin) return fail('pin_err_mismatch', 'pinAgain');
     }
     if (!age) return fail('purchase_err_age', 'age');
     if (!consentsOk) return;
@@ -360,9 +289,9 @@ export default function Register() {
     setBusy(true);
     try {
       if (!verified) {
-        const r = await verifyOtp({ phone: sentTo!, code, intent: 'register' });
-        setVerified(sentTo);
-        setFlow({ phoneVerified: sentTo! });
+        const r = await pinRegister({ phone: digits, pin });
+        setVerified(digits);
+        setFlow({ phoneVerified: digits });
         if (r.kind === 'choose') {
           setExistingError('');
           setExisting({ players: r.players, canAdd: r.can_add, fromSubmit: true });
@@ -383,15 +312,13 @@ export default function Register() {
     } catch (e) {
       if (isApiError(e, 'GROUP_CODE_INVALID')) return nav(R.ErrGroupCode, { replace: true });
       if (isApiError(e, 'NO_PENDING')) forgetVerified();
-      const otpErr = isOtpError(e);
-      if (otpErr) setOtp(Array(OTP_LEN).fill(''));
       fail(
-        purchaseErrorKey(e),
+        registerErrorKey(e),
         isApiError(e, 'NICKNAME_NOT_ALLOWED')
           ? 'nickname'
-          : otpErr
-            ? 'otp'
-            : isApiError(e, 'PHONE_INVALID')
+          : isApiError(e, 'PIN_WEAK') || isApiError(e, 'PIN_INVALID') || isApiError(e, 'PIN_LOCKED')
+            ? 'pin'
+            : isApiError(e, 'PHONE_INVALID') || isApiError(e, 'PHONE_TAKEN')
               ? 'phone'
               : undefined,
       );
@@ -407,6 +334,7 @@ export default function Register() {
   const errId = 'register-error';
   const errFor = (f: NonNullable<typeof error>['field']) =>
     error?.field === f ? { 'aria-invalid': true, 'aria-describedby': errId } : {};
+  const phoneTaken = error?.key === 'login_err_phone_taken';
 
   if (leaving) return null;
   if (!fixtures && me.isPending) return null;
@@ -550,98 +478,94 @@ export default function Register() {
               autoComplete="tel-national"
               value={phone}
               readOnly={!!verified}
-              onChange={(e) => {
-                setPhone(formatPhone(e.target.value));
-                if (sentTo && e.target.value.replace(/\D/g, '') !== sentTo) {
-                  // another number: the code sent to the old one must not stay in the boxes
-                  setSentTo(null);
-                  setResendUntil(null);
-                  setOtp(Array(OTP_LEN).fill(''));
-                }
-              }}
+              onChange={(e) => setPhone(formatPhone(e.target.value))}
               {...errFor('phone')}
               {...fx('phone')}
               style={{ ...fieldStyle('phone', 'phone'), flex: 1, minWidth: 0 }}
             />
-            <button
-              type="button"
-              data-testid={verified ? 'register-change-phone' : 'register-send-otp'}
-              onClick={verified ? changePhone : sendOtp}
-              disabled={!verified && (sending || checking || resendLeft > 0)}
-              aria-busy={sending || undefined}
-              style={{
-                ...goldButton,
-                height: 56,
-                minWidth: 132,
-                margin: 0,
-                padding: '0 16px',
-                borderRadius: 16,
-                border: `3px solid ${goldDeep}`,
-                boxShadow: `0 4px 0 ${goldDeep}`,
-                fontFamily: "Prompt, 'Noto Sans SC'",
-                fontSize: 18,
-                flexShrink: 0,
-                opacity: !verified && (sending || resendLeft > 0) ? 0.6 : 1,
-                cursor: !verified && (sending || resendLeft > 0) ? 'default' : 'pointer',
-              }}
-            >
-              {verified ? t('register_change_phone') : t('register_send_otp')}
-            </button>
-          </div>
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <span style={{ fontWeight: 800, fontSize: 18 }}>OTP</span>
-            {resendLeft > 0 && !verified ? (
-              <span role="timer" style={{ fontWeight: 800, fontSize: 16, color: saleRed, fontVariantNumeric: 'tabular-nums' }}>
-                {mmss(resendLeft)}
-              </span>
+            {verified ? (
+              <button
+                type="button"
+                data-testid="register-change-phone"
+                onClick={changePhone}
+                style={{
+                  ...goldButton,
+                  height: 56,
+                  minWidth: 132,
+                  margin: 0,
+                  padding: '0 16px',
+                  borderRadius: 16,
+                  border: `3px solid ${goldDeep}`,
+                  boxShadow: `0 4px 0 ${goldDeep}`,
+                  fontFamily: "Prompt, 'Noto Sans SC'",
+                  fontSize: 18,
+                  flexShrink: 0,
+                  cursor: 'pointer',
+                }}
+              >
+                {t('register_change_phone')}
+              </button>
             ) : null}
           </div>
-          {verified ? (
-            <div
-              role="status"
-              data-testid="register-phone-verified"
-              style={{
-                height: 62,
-                boxSizing: 'border-box',
-                display: 'flex',
-                alignItems: 'center',
-                gap: 10,
-                padding: '0 16px',
-                borderRadius: 14,
-                background: withAlpha(lime, 0.3),
-                fontWeight: 800,
-                fontSize: 18,
-                lineHeight: 1.6,
-              }}
-            >
-              <svg
-                width="24"
-                height="24"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke={buttonGreen}
-                strokeWidth="3"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M5 12l5 5 9-10" />
-              </svg>
-              {t('register_phone_verified')}
-            </div>
-          ) : (
-            <OtpInput
-              ref={otpRef}
-              value={otp}
-              onChange={setOtp}
-              disabled={checking}
-              labelPrefix={t('register_otp_digit')}
-              invalid={error?.field === 'otp'}
-            />
-          )}
         </div>
+        {verified ? (
+          <div
+            role="status"
+            data-testid="register-phone-verified"
+            style={{
+              height: 62,
+              boxSizing: 'border-box',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              padding: '0 16px',
+              borderRadius: 14,
+              background: withAlpha(lime, 0.3),
+              fontWeight: 800,
+              fontSize: 18,
+              lineHeight: 1.6,
+            }}
+          >
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke={buttonGreen}
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 12l5 5 9-10" />
+            </svg>
+            {t('register_phone_verified')}
+          </div>
+        ) : (
+          <>
+            <PinInput
+              id="register-pin"
+              label={t('pin_label')}
+              value={pin}
+              onChange={setPin}
+              autoComplete="new-password"
+              invalid={error?.field === 'pin'}
+              describedBy={error?.field === 'pin' ? errId : undefined}
+            />
+            <PinInput
+              id="register-pin-again"
+              label={t('pin_confirm_label')}
+              value={pinAgain}
+              onChange={setPinAgain}
+              autoComplete="new-password"
+              invalid={error?.field === 'pinAgain'}
+              describedBy={error?.field === 'pinAgain' ? errId : undefined}
+            />
+            <p style={{ margin: 0, fontWeight: 700, fontSize: 16, lineHeight: 1.6, color: mutedOnCream }}>
+              {t('pin_hint')}
+            </p>
+          </>
+        )}
 
         <div
           role="radiogroup"
@@ -735,6 +659,14 @@ export default function Register() {
         </div>
         <p id={errId} role="alert" style={{ ...errorTextStyle, minHeight: 22, paddingRight: 100 }}>
           {error ? t(error.key) : ''}
+          {phoneTaken ? (
+            <>
+              {' '}
+              <Link to={R.Login} style={{ color: buttonGreen, textDecoration: 'underline', fontWeight: 800 }}>
+                {t('login_signin')}
+              </Link>
+            </>
+          ) : null}
         </p>
       </Panel>
 
@@ -756,11 +688,10 @@ export default function Register() {
       <DemoSlot
         page="register"
         api={{
-          // demo mode only: the code arrives without an SMS / the phone counts as verified
+          // demo mode only: both PIN fields get a valid PIN / the phone counts as verified
           fillOtp: () => {
-            const digits = phone.replace(/\D/g, '');
-            if (phoneOk(digits)) setSentTo(digits);
-            setOtp('482100'.split(''));
+            setPin('482913');
+            setPinAgain('482913');
             setError(null);
           },
           skipOtp: () => {

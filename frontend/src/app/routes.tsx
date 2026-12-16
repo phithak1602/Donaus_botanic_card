@@ -5,6 +5,7 @@ import { lazy, Suspense, type ComponentType, type ReactNode } from 'react';
 import { Navigate, type RouteObject } from 'react-router';
 import { PageFallback, NotBuilt } from './PageFallback';
 import { FitScreen, type FitMode } from './FitScreen';
+import PinGate from './PinGate';
 
 const pages = import.meta.glob<{ default: ComponentType<any> }>('../pages/**/index.tsx');
 
@@ -45,12 +46,17 @@ const SCROLL_PAGES = new Set([
 // the Scanner's camera did not line up with the frame)
 const SELF_SIZED_PAGES = new Set(['player/HowTo', 'player/GamePlay', 'player/ARPhoto', 'player/ExplorerAR', 'player/Scanner']);
 const fitMode = (p: string): FitMode => (SCROLL_PAGES.has(p) ? 'scroll' : SELF_SIZED_PAGES.has(p) ? 'none' : 'fit');
-const phonePage = (p: string, props?: Record<string, unknown>) => <FitScreen mode={fitMode(p)}>{page(p, props)}</FitScreen>;
+const PIN_GATED = new Set(['player/MapScreen', 'player/Mode']);
+const phonePage = (p: string, props?: Record<string, unknown>) => {
+  const fit = <FitScreen mode={fitMode(p)}>{page(p, props)}</FitScreen>;
+  return PIN_GATED.has(p) ? <PinGate>{fit}</PinGate> : fit;
+};
 
 const player: [string, string, Record<string, unknown>?][] = [
   ['/', 'player/Main'],
   ['/login', 'player/Login'],
   ['/login/pick', 'player/LoginPick'],
+  ['/set-pin', 'player/SetPin'],
   ['/start/mode', 'player/Mode'],
   ['/start/register', 'player/Register'],
   ['/start/pay', 'player/Payment'],
@@ -112,6 +118,7 @@ const admin: [string, string][] = [
   ['/admin/stations', 'admin/AdminStations'],
   ['/admin/stations/qr-print', 'admin/AdminQRPrint'],
   ['/admin/shops', 'admin/AdminShops'],
+  ['/admin/players', 'admin/AdminPlayers'],
   ['/admin/finance', 'admin/AdminFinance'],
   ['/admin/review', 'admin/AdminReview'],
   ['/admin/settings', 'admin/AdminSettings'],

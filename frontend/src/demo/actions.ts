@@ -1,5 +1,5 @@
 // The "เดโม: …" simulate buttons of each page (lab build + ?demo=1 only, part of the DemoSlotImpl chunk).
-// They stand in for what needs a real device or system: QR camera, OTP SMS, payment gateway, GPS, camera games,
+// They stand in for what needs a real device or system: QR camera, payment gateway, GPS, camera games,
 // shop / staff passwords. The 9 design "ต้นแบบ:" buttons do what the design does (handoff/design/screens/*.dc.html).
 // Each uses the page's own handler with a simulated input where the page lends one (DemoSlot api), else navigates.
 import type { NavigateFunction } from 'react-router';
@@ -58,9 +58,9 @@ const SECTIONS: Record<DemoPage, (c: DemoCtx) => DemoSection[]> = {
     const a = api as { signIn(phone: string): Promise<void> };
     return [
       {
-        title: 'เดโม: OTP (ไม่ต้องรอ SMS)',
+        title: 'เดโม: เข้าด้วย PIN ตัวอย่าง',
         actions: [
-          { label: 'กรอก OTP อัตโนมัติ · ผู้เล่นใหม่ ▶ เลือกโหมด', run: () => a.signIn('0812340000') },
+          { label: 'ใส่ PIN ตัวอย่าง ผู้เล่นใหม่ ▶ เลือกโหมด', run: () => a.signIn('0812340000') },
           { label: 'ต้นแบบ: ถ้าเบอร์นี้มีผู้เล่นหลายคน ▶', run: () => a.signIn('0812344521') },
           { label: 'ผู้เล่นเดิมที่มีรอบวันนี้ ▶ แผนที่', run: () => a.signIn('0812341111') },
         ],
@@ -72,10 +72,10 @@ const SECTIONS: Record<DemoPage, (c: DemoCtx) => DemoSection[]> = {
     const a = api as { fillOtp(): void; skipOtp(): void };
     return [
       {
-        title: 'เดโม: OTP (ไม่ต้องรอ SMS)',
+        title: 'เดโม: PIN ตัวอย่าง',
         actions: [
-          { label: 'กรอก OTP อัตโนมัติ', run: () => a.fillOtp() },
-          { label: 'ข้าม OTP (ถือว่ายืนยันเบอร์แล้ว)', run: () => a.skipOtp() },
+          { label: 'ใส่ PIN ตัวอย่างทั้งสองช่อง', run: () => a.fillOtp() },
+          { label: 'ข้ามการตั้ง PIN (ถือว่ายืนยันเบอร์แล้ว)', run: () => a.skipOtp() },
         ],
       },
     ];

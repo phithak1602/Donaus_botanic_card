@@ -1387,7 +1387,7 @@
  "payment_free_title": "今天免费畅玩",
  "payment_free_note": "目前不收费。点击下方按钮领取通行证，开始探索。",
  "payment_free_start": "领取免费通行证",
- "paysuccess_free": "通行证已领取！",
+ "paysuccess_free": "领取成功！",
  "errlocation_denied_h": "请先开启定位",
  "errlocation_denied_s": "游戏只能在温室区内进行，需要使用手机定位。请点击网址旁的锁形图标，允许定位，然后点击重试。",
  "errlocation_unavailable_h": "无法获取您的位置",

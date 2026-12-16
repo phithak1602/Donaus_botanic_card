@@ -18,7 +18,7 @@ vi.mock("@/api/client", async (importOriginal) => {
       ...real.api,
       get: vi.fn(async (path: string) => {
         if (path === "/admin/me") return { id: 1, username: "counter", display_name: "เคาน์เตอร์", role: "staff" };
-        if (path.startsWith("/admin/players?")) return lookup();
+        if (path.startsWith("/admin/phone-pins?")) return lookup();
         throw new real.ApiError("NOT_FOUND", 404);
       }),
       post: vi.fn(async (path: string, body: unknown) => {
@@ -46,7 +46,7 @@ function view(phone = "0812344521") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={[`/admin/players?phone=${phone}`]}>
+      <MemoryRouter initialEntries={[`/admin/phone-pins?phone=${phone}`]}>
         <AdminPlayers />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -112,7 +112,7 @@ describe("AdminPlayers", () => {
     const confirm = Array.from(dialog.querySelectorAll("button")).find((b) => b.textContent === "ออกรหัสชั่วคราว");
     expect(confirm).toBeTruthy();
     fireEvent.click(confirm as HTMLButtonElement);
-    await waitFor(() => expect(posts).toEqual([{ path: "/admin/players/pin-reset", body: { phone: "0812344521" } }]));
+    await waitFor(() => expect(posts).toEqual([{ path: "/admin/phone-pins/reset", body: { phone: "0812344521" } }]));
     expect(await screen.findByText("730591")).toBeTruthy();
     expect(screen.getByText(/ให้ผู้เล่นใส่รหัสนี้ในช่อง PIN/)).toBeTruthy();
   });

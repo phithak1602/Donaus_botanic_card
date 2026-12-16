@@ -7,7 +7,7 @@ const digits = (raw: string | null): string => (raw ?? "").replace(/\D/g, "");
 export const routes: FixtureRoute[] = [
   [
     "GET",
-    "/admin/players",
+    "/admin/phone-pins",
     (_params, _body, query): AdminPlayerLookup => {
       const phone = digits(query.get("phone"));
       if (phone.length !== 10) throw new ApiError("PHONE_INVALID", 400);
@@ -27,7 +27,7 @@ export const routes: FixtureRoute[] = [
   ],
   [
     "POST",
-    "/admin/players/pin-reset",
+    "/admin/phone-pins/reset",
     (_params, body): AdminPinResetResponse => {
       const phone = digits((body as { phone?: string } | undefined)?.phone ?? "");
       if (phone.endsWith("9999")) return { temp_code: null, expires_at: null, cleared: true };

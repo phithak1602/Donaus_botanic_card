@@ -84,7 +84,7 @@ export const R = {
   AdminStations: '/admin/stations',
   AdminQRPrint: '/admin/stations/qr-print',
   AdminShops: '/admin/shops',
-  AdminPlayers: '/admin/players',
+  AdminPlayers: '/admin/pins',
   AdminFinance: '/admin/finance',
   AdminReview: '/admin/review',
   AdminSettings: '/admin/settings',

@@ -37,4 +37,4 @@ The owner chose to host the video on the game server (2026-12-15). If monthly tr
 | Retention | The row is deleted in the same transaction as the phone's last player (DELETE /me), or by staff "ล้าง PIN" for a phone with no player. |
 | Lock state | Per phone in the row (20 wrong tries in an hour, 1 h lock). Per phone and IP in API memory (5 in 15 min, 15 min lock), bounded to 10,000 keys, oldest dropped first. |
 | Cost per sign-in | One bcrypt compare (cost 10, about 60 ms of CPU). Rate limits above and `verifyPerIp` (30 per 10 min per IP) bound it. |
-| Admin lookup | `GET /admin/players?phone=` returns one phone's players (one grouped query), never a list. |
+| Admin lookup | `GET /admin/phone-pins?phone=` returns one phone's players (one grouped query), never a list. |

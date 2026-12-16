@@ -60,14 +60,14 @@ export interface SetMyPinRequest {
   current_pin?: string;
   pin: string;
 }
-/** GET /admin/players?phone= (staff): one phone, never a list of every player */
+/** GET /admin/phone-pins?phone= (staff): one phone, never a list of every player */
 export interface AdminPlayerLookup {
   phone_masked: string;
   pin: 'set' | 'none' | 'locked';
   locked_until: string | null;
   players: { nickname: string; age_group: AgeGroup; created_at: string; cards: number }[];
 }
-/** POST /admin/players/pin-reset: the code is shown once; cleared = phone had no player, its PIN row was removed */
+/** POST /admin/phone-pins/reset: the code is shown once; cleared = phone had no player, its PIN row was removed */
 export interface AdminPinResetResponse {
   temp_code: string | null;
   expires_at: string | null;

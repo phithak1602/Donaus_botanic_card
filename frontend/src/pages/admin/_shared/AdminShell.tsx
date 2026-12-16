@@ -20,7 +20,7 @@ const MENU: { key: AdminSection; label: string; to: string; adminOnly?: boolean 
   { key: 'cards', label: 'การ์ดและฤดูกาล', to: '/admin/cards' },
   { key: 'stations', label: 'สถานีและ QR', to: '/admin/stations' },
   { key: 'shops', label: 'ร้านค้า', to: '/admin/shops' },
-  { key: 'players', label: 'PIN ผู้เล่น', to: '/admin/players' },
+  { key: 'players', label: 'PIN ผู้เล่น', to: '/admin/pins' },
   { key: 'finance', label: 'การเงินและผู้เล่น', to: '/admin/finance', adminOnly: true },
   { key: 'review', label: 'ตรวจสอบ', to: '/admin/review' },
   { key: 'settings', label: 'ตั้งค่าเกม', to: '/admin/settings', adminOnly: true },

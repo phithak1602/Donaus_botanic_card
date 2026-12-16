@@ -39,7 +39,7 @@ function playersOf(phone: string): Promise<PlayerRow[]> {
 }
 
 adminPlayersRouter.get(
-  "/admin/players",
+  "/admin/phone-pins",
   requireStaff(),
   ah(async (req, res) => {
     const phone = phoneOf(req.query.phone);
@@ -63,7 +63,7 @@ adminPlayersRouter.get(
 );
 
 adminPlayersRouter.post(
-  "/admin/players/pin-reset",
+  "/admin/phone-pins/reset",
   requireStaff(),
   ah(async (req, res) => {
     const phone = phoneOf(parse(z.object({ phone: z.string().max(30) }), req.body).phone);

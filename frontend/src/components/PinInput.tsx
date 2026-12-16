@@ -55,7 +55,7 @@ export default function PinInput({ id, label, value, onChange, autoComplete, inv
             fontWeight: 900,
             fontSize: 28,
             letterSpacing: 8,
-            borderColor: invalid ? saleRed : undefined,
+            border: `2px solid ${invalid ? saleRed : goldDeep}`,
           }}
         />
         <button

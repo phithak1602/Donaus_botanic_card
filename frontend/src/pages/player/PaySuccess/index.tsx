@@ -283,10 +283,10 @@ function PaySuccessPage({ id }: { id: number }) {
               aria-hidden="true"
               style={{
                 position: 'absolute',
-                right: -6,
-                top: -52,
-                width: 84,
-                height: 96,
+                right: -14,
+                top: -46,
+                width: 72,
+                height: 82,
                 objectFit: 'contain',
                 animation: 'jump__PaySuccess 1.2s ease-in-out infinite',
               }}

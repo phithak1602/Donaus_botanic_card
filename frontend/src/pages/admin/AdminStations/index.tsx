@@ -1,7 +1,7 @@
 // AdminStations (/admin/stations) design: handoff/design/screens/AdminStations.dc.html (docs/02, docs/08, docs/05).
-// Table of the 10 stations: fallback game (only the games that fit the station, from fallback_options), force the
-// fallback switch, players there now, issue note, open/closed. The status pill opens the station panel
-// (open/close with a reason, today's QR, rotate that station's code). Header: rotate every code now, print today's QR.
+// Table of the 10 stations: the station links to its game settings page (/admin/stations/:target), fallback game of
+// the live config version (changed on that page), force the fallback switch, players there now, issue note,
+// open/closed. The status pill opens the station panel (open/close with a reason, today's QR, rotate that station's code). Header: rotate every code now, print today's QR.
 // Coordinates of the greenhouses are edited in place (saved on blur / Enter).
 // The outdoor magnifier (◇) row and the explorer spots' coordinates/radius come from GET /admin/explore-spots; its
 // status pill opens the spots panel (open/close, plant of each spot).
@@ -10,13 +10,13 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  FALLBACK_GAMES,
+  CONFIG_TARGETS,
   type AdminExploreSpot,
   type AdminExploreSpotPatch,
   type AdminExploreSpotsResponse,
+  type AdminGameConfigListRow,
   type AdminStationPatch,
   type AdminStationRow,
-  type GameId,
 } from '@bcq/shared';
 import {
   useAdminExploreSpots,
@@ -27,10 +27,11 @@ import {
   useRotateAllQr,
 } from '@/api/walk';
 import { useReviewBadge } from '@/api/adminFinance';
+import { useGameConfigList } from '@/api/adminGameConfig';
 import { AdminShell, ErrorLine, useSessionExpired } from '../_shared/AdminShell';
 import { ConfirmDialog } from '../_shared/Dialog';
 import { Toast, useToast } from '../_shared/Toast';
-import { C, GAME_TH, RADIUS, T, W, errorText, isLens, stationLabel, stationNo } from '../_shared/ui';
+import { C, GAME_TH, T, errorText, isLens, stationLabel } from '../_shared/ui';
 import {
   Button,
   EmptyState,
@@ -45,14 +46,16 @@ import {
   cardStyle,
   tdStyle,
 } from '../_shared/kit';
-import Choice from '../_shared/Choice';
+import Switch from '../_shared/Switch';
 import { StationDialog } from './StationDialog';
 import { GeoSection } from './GeoSection';
 import { ExploreDialog, LensRow, SpotsError, pillButton, spotErrorText, spotLabel } from './ExploreSpots';
+import { StationLink, VersionCell } from './VersionCell';
 
 const KEY = ['admin', 'stations'] as const;
 const SPOT_KEY = ['admin', 'explore-spots'] as const;
-const COLS = ['6.2%', '18.5%', '24%', '15.6%', '8.7%', '21.1%', '5.9%'];
+const targetOf = (id: number) => CONFIG_TARGETS.find((t) => t === `station-${id}`);
+const COLS = ['9%', '18.5%', '22%', '14.6%', '8.7%', '21.3%', '5.9%'];
 
 export default function AdminStations() {
   return (
@@ -77,6 +80,9 @@ function Stations() {
   const spotM = usePatchExploreSpot();
   const [spotPending, setSpotPending] = useState<Record<number, number>>({});
   const [lensOpen, setLensOpen] = useState(false);
+  const configQ = useGameConfigList();
+  const configOf = (t: string | undefined): AdminGameConfigListRow | undefined =>
+    t === undefined ? undefined : configQ.data?.find((c) => c.target === t);
 
   const rows = list.data ?? [];
   const opened = openId == null ? undefined : rows.find((r) => r.id === openId);
@@ -180,11 +186,21 @@ function Stations() {
             </thead>
             <tbody>
               {rows.map((r) => (
-                <StationRow key={r.id} r={r} busy={!!pending[r.id]} onPatch={patch} onOpen={() => setOpenId(r.id)} />
+                <StationRow
+                  key={r.id}
+                  r={r}
+                  config={configOf(targetOf(r.id))}
+                  configLoading={configQ.isPending}
+                  busy={!!pending[r.id]}
+                  onPatch={patch}
+                  onOpen={() => setOpenId(r.id)}
+                />
               ))}
               {spotsQ.data?.spots.length ? (
                 <LensRow
                   data={spotsQ.data}
+                  config={configOf('explorer')}
+                  configLoading={configQ.isPending}
                   busy={Object.values(spotPending).some(Boolean)}
                   onOpen={() => setLensOpen(true)}
                 />
@@ -228,6 +244,7 @@ function Stations() {
         <StationDialog
           key={opened.id}
           station={opened}
+          fallback={configQ.data ? (configOf(targetOf(opened.id))?.fallback_game ?? null) : undefined}
           qr={qr.data?.find((q) => q.station_id === opened.id)}
           qrError={qr.error}
           busy={!!pending[opened.id]}
@@ -272,70 +289,40 @@ function Stations() {
 
 function StationRow({
   r,
+  config,
+  configLoading,
   busy,
   onPatch,
   onOpen,
 }: {
   r: AdminStationRow;
+  config: AdminGameConfigListRow | undefined;
+  configLoading: boolean;
   busy: boolean;
   onPatch: (id: number, p: AdminStationPatch, ok: string) => Promise<boolean>;
   onOpen: () => void;
 }) {
-  const options: GameId[] = r.fallback_options?.length ? [...r.fallback_options] : [...FALLBACK_GAMES];
-  if (!options.includes(r.fallback_game)) options.unshift(r.fallback_game);
   const on = r.force_fallback;
   const issue = r.closed_reason?.trim();
   const label = stationLabel(r);
   return (
     <tr style={{ background: r.active ? 'transparent' : C.offRow }} aria-busy={busy || undefined}>
-      <td style={{ ...tdStyle(), fontWeight: W.strong }}>{stationNo(r)}</td>
+      <td style={tdStyle()}>
+        <StationLink target={targetOf(r.id)} label={label} />
+      </td>
       <td style={tdStyle()}>{GAME_TH[r.game] ?? r.game}</td>
       <td style={tdStyle()}>
-        <Choice<GameId>
-          label={`เกมสำรอง${label}`}
-          value={r.fallback_game}
-          disabled={busy}
-          onChange={(g) => void onPatch(r.id, { fallback_game: g }, `${label} ใช้เกมสำรอง ${GAME_TH[g] ?? g}`)}
-          style={{ width: 168, height: 34, fontSize: T.xs }}
-          options={options.map((g) => ({ value: g, label: GAME_TH[g] ?? g }))}
-        />
+        <VersionCell row={config} loading={configLoading} />
       </td>
       <td style={tdStyle()}>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={on}
-          aria-label={`บังคับเกมสำรอง ${label}`}
+        <Switch
+          checked={on}
+          label={`บังคับเกมสำรอง ${label}`}
           disabled={busy}
-          onClick={() =>
-            void onPatch(r.id, { force_fallback: !on }, on ? `${label} กลับไปใช้เกมหลัก` : `${label} ใช้เกมสำรองแทนแล้ว`)
+          onChange={(next) =>
+            void onPatch(r.id, { force_fallback: next }, next ? `${label} ใช้เกมสำรองแทนแล้ว` : `${label} กลับไปใช้เกมหลัก`)
           }
-          style={{
-            position: 'relative',
-            display: 'inline-block',
-            width: 44,
-            height: 24,
-            padding: 0,
-            border: 0,
-            cursor: busy ? 'not-allowed' : 'pointer',
-            borderRadius: RADIUS.pill,
-            background: on ? C.green : C.switchOff,
-          }}
-        >
-          <span
-            style={{
-              position: 'absolute',
-              top: 3,
-              left: 3,
-              width: 18,
-              height: 18,
-              borderRadius: '50%',
-              background: C.card,
-              transform: on ? 'translateX(20px)' : 'none',
-              transition: 'transform 150ms',
-            }}
-          />
-        </button>
+        />
       </td>
       <td style={tdStyle()} title={`เช็กอินวันนี้ ${r.checkins_today} ครั้ง`}>
         {r.active_now ?? '–'}

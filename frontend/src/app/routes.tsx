@@ -117,6 +117,7 @@ const admin: [string, string][] = [
   ['/admin/cards/:id', 'admin/AdminCardEdit'],
   ['/admin/stations', 'admin/AdminStations'],
   ['/admin/stations/qr-print', 'admin/AdminQRPrint'],
+  ['/admin/stations/:target', 'admin/AdminStationConfig'],
   ['/admin/shops', 'admin/AdminShops'],
   ['/admin/pins', 'admin/AdminPlayers'],
   ['/admin/finance', 'admin/AdminFinance'],

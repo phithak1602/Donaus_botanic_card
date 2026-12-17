@@ -2,7 +2,7 @@
 // Opened from the status pill of a row in AdminStations.
 import { useState } from 'react';
 import { Link } from 'react-router';
-import type { AdminStationRow, QrPrintRow } from '@bcq/shared';
+import type { AdminStationRow, GameId, QrPrintRow } from '@bcq/shared';
 import { QrImage } from '@/components/QrImage';
 import { useRotateQr } from '@/api/walk';
 import { Dialog, DialogActions } from '../_shared/Dialog';
@@ -14,6 +14,7 @@ const REASON_MAX = 160;
 
 export function StationDialog({
   station: s,
+  fallback,
   qr,
   qrError,
   busy,
@@ -22,6 +23,7 @@ export function StationDialog({
   onRotated,
 }: {
   station: AdminStationRow;
+  fallback?: GameId | null;
   qr: QrPrintRow | undefined;
   qrError: unknown;
   busy: boolean;
@@ -37,6 +39,7 @@ export function StationDialog({
   const label = stationLabel(s);
   const name = lens ? `◇ ${GAME_TH.explorer_lens}` : `สถานี ${s.id} โรงเรือน${s.name.th ?? ''}`;
   const trimmed = reason.trim();
+  const fb = fallback === undefined ? s.fallback_game : fallback;
 
   async function close() {
     if (!trimmed) {
@@ -66,7 +69,7 @@ export function StationDialog({
   return (
     <Dialog open onClose={onClose} title={name}>
       <div style={{ fontSize: T.sm, color: C.muted, lineHeight: 1.6, fontVariantNumeric: 'tabular-nums' }}>
-        เกมหลัก {GAME_TH[s.game] ?? s.game} เกมสำรอง {GAME_TH[s.fallback_game] ?? s.fallback_game}
+        เกมหลัก {GAME_TH[s.game] ?? s.game} เกมสำรอง {fb ? GAME_TH[fb] : 'ไม่มี'}
         {s.force_fallback ? ' (ใช้แทนอยู่)' : ''}
         <br />
         อยู่ตอนนี้ {s.active_now ?? '–'} คน เช็กอินวันนี้ {s.checkins_today} ครั้ง

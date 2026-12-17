@@ -10,7 +10,7 @@ import type {
   GameConfig,
   GameId,
 } from '@bcq/shared';
-import { CONFIG_TARGETS, FALLBACK_GAMES, PARAM_SPECS, defaultGameBlock } from '@bcq/shared';
+import { CONFIG_TARGETS, FALLBACK_GAMES, PARAM_SPECS, defaultGameBlock, validateGameConfig } from '@bcq/shared';
 import { ApiError } from '../client';
 import type { FixtureRoute } from './index';
 
@@ -31,7 +31,7 @@ const SAMPLES: Record<ConfigTarget, Sample> = {
   'station-8': { name_th: 'จุดที่ 8 ป่าฝนเขตร้อน', game: 'rainforest_ar', fallback_game: 'fb_rainforest' },
   'station-9': { name_th: 'จุดที่ 9 แมลงผสมเกสร', game: 'pollinator', fallback_game: 'fb_orchidmatch' },
   'station-10': { name_th: 'จุดที่ 10 สวนผีเสื้อ', game: 'butterfly_ar', fallback_game: 'fb_planthome' },
-  explorer: { name_th: 'นักสำรวจ (ใช้ทุกจุด)', game: 'explorer_lens', fallback_game: 'fb_planthome' },
+  explorer: { name_th: 'นักสำรวจ (ใช้ทุกจุด)', game: 'explorer_lens', fallback_game: null },
 };
 
 const T0 = '2026-11-20T03:00:00.000Z';
@@ -73,8 +73,14 @@ const version = (no: number, config: GameConfig, patch: Partial<AdminConfigVersi
 const history = new Map<ConfigTarget, AdminConfigVersion[]>();
 const drafts = new Map<ConfigTarget, AdminConfigDraft>();
 
+function grandfathered(cfg: GameConfig): GameConfig {
+  const medium = cfg.difficulty[cfg.game]?.medium;
+  if (medium && typeof medium.lives === 'number') medium.lives = 12;
+  return cfg;
+}
+
 for (const t of CONFIG_TARGETS) {
-  const base = configOf(SAMPLES[t]);
+  const base = t === DRAFT_TARGET ? grandfathered(configOf(SAMPLES[t])) : configOf(SAMPLES[t]);
   const list = [
     version(1, base, { note: 'ค่าเริ่มต้นของระบบ', created_by_name: null }),
     version(2, bumpSeconds(base, 5), { note: 'เพิ่มเวลาให้เด็กเล็ก', effective_at: '2026-12-01T00:00:00+07:00' }),
@@ -85,6 +91,14 @@ for (const t of CONFIG_TARGETS) {
   history.set(t, list);
 }
 
+function warningsOf(t: ConfigTarget, cfg: GameConfig) {
+  const base = history
+    .get(t)!
+    .filter((v) => !v.cancelled_at && v.effective_at <= NOW)
+    .at(-1)!.config;
+  return validateGameConfig(cfg, base, FALLBACK_GAMES).warnings;
+}
+
 const draftConfig = bumpSeconds(history.get(DRAFT_TARGET)![1].config, 5);
 drafts.set(DRAFT_TARGET, {
   config: draftConfig,
@@ -92,13 +106,7 @@ drafts.set(DRAFT_TARGET, {
   revision: 3,
   updated_by_name: 'ผู้ดูแลระบบ',
   updated_at: NOW,
-  warnings: [
-    {
-      path: `difficulty.${draftConfig.game}.easy.${PARAM_SPECS[draftConfig.game][0].key}`,
-      code: 'unreachable',
-      message: 'ระดับง่ายใช้เวลานานกว่าระดับปานกลาง ผู้เล่นอาจสับสนลำดับความยาก',
-    },
-  ],
+  warnings: warningsOf(DRAFT_TARGET, draftConfig),
 });
 
 function lookup(params: Record<string, string>): ConfigTarget {
@@ -124,7 +132,7 @@ function detail(t: ConfigTarget): AdminGameConfigDetail {
     pending: pendingOf(t),
     draft: drafts.get(t) ?? null,
     specs: Object.fromEntries([...games, ...FALLBACK_GAMES.slice(0, 2)].map((g) => [g, PARAM_SPECS[g]])),
-    fallback_options: [...FALLBACK_GAMES],
+    fallback_options: t === 'explorer' ? [] : [...FALLBACK_GAMES],
     stats: { [live.version_no]: { easy: { plays: 128, avg_step: 6.4 }, medium: { plays: 212, avg_step: 5.1 } } },
     card:
       t === 'explorer'
@@ -196,7 +204,7 @@ export const routes: FixtureRoute[] = [
         revision: (prev?.revision ?? 0) + 1,
         updated_by_name: 'ผู้ดูแลระบบ',
         updated_at: NOW,
-        warnings: [],
+        warnings: warningsOf(t, b.config),
       };
       drafts.set(t, saved);
       return saved;

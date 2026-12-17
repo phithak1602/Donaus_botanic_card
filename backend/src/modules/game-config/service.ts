@@ -170,6 +170,21 @@ export async function versionByNo(db: Db, target: ConfigTarget, versionNo: numbe
   return r ? toVersion(r) : null;
 }
 
+export async function versionsPage(
+  db: Db,
+  target: ConfigTarget,
+  before: number | undefined,
+  limit: number,
+): Promise<{ versions: ConfigVersion[]; hasMore: boolean }> {
+  const rows = await q<VersionDbRow>(
+    db,
+    `SELECT ${VERSION_COLS} FROM game_config_versions
+      WHERE target = ? ${before === undefined ? '' : 'AND version_no < ?'} ORDER BY version_no DESC LIMIT ?`,
+    before === undefined ? [target, limit + 1] : [target, before, limit + 1],
+  );
+  return { versions: rows.slice(0, limit).map(toVersion), hasMore: rows.length > limit };
+}
+
 export async function versionById(db: Db, id: number): Promise<ConfigVersion | null> {
   const r = await one<VersionDbRow>(db, `SELECT ${VERSION_COLS} FROM game_config_versions WHERE id = ?`, [id]);
   return r ? toVersion(r) : null;

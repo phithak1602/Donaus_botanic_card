@@ -31,6 +31,7 @@ import {
   reuseVersion,
   saveDraft,
   versionByNo,
+  versionsPage,
 } from './service';
 import type { ConfigVersion, DraftRow } from './service';
 
@@ -335,19 +336,8 @@ gameConfigRouter.get(
     const { before, limit } = parse(versionsQuery, req.query);
     const db = getPool();
     await nameOf(db, target);
-    const rows = await q<{ version_no: number }>(
-      db,
-      `SELECT version_no FROM game_config_versions
-        WHERE target = ? ${before === undefined ? '' : 'AND version_no < ?'} ORDER BY version_no DESC LIMIT ?`,
-      before === undefined ? [target, limit + 1] : [target, before, limit + 1],
-    );
-    const page = rows.slice(0, limit).map((r) => Number(r.version_no));
-    const list: ConfigVersion[] = [];
-    for (const no of page) {
-      const v = await versionByNo(db, target, no);
-      if (v) list.push(v);
-    }
-    res.json({ versions: await versionsOut(db, list), has_more: rows.length > limit });
+    const page = await versionsPage(db, target, before, limit);
+    res.json({ versions: await versionsOut(db, page.versions), has_more: page.hasMore });
   }),
 );
 

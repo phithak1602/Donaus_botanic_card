@@ -26,3 +26,4 @@ export * from './manifest';
 export * from './api-admin-review';
 export * from './api-admin-finance';
 export * from './api-admin-cards';
+export * from './rules/gameConfig';

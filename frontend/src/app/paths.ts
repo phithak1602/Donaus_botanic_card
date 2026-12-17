@@ -1,6 +1,8 @@
 // Design file name → route (docs/02-screens.md). Generated views link with R.<DesignName>.
 // Routes with an id (/station/:id …) are listed with their base; pages build the real link from data.
 
+import type { ConfigTarget } from '@bcq/shared';
+
 export const R = {
   // 1 start
   Main: '/',
@@ -142,4 +144,5 @@ export const P = {
   legal: (doc: 'terms' | 'privacy') => `/legal/${doc}`,
   shopConfirm: (token: string) => `/shop/confirm/${token}`,
   adminCard: (id: number | string) => `/admin/cards/${id}`,
+  adminStationConfig: (t: ConfigTarget) => `/admin/stations/${t}`,
 };

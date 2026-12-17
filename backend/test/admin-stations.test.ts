@@ -130,12 +130,10 @@ describe('admin stations', () => {
     expect(reopen.body).toMatchObject({ active: true, closed_reason: null });
   });
 
-  it('fallback must fit the station (05); bad bodies → 400', async () => {
+  it('fallback_game moved to the game config page: 400 FALLBACK_MOVED; bad bodies → 400', async () => {
     const admin = await staffAgent(app, 'test_fb');
-    const no = await admin.patch('/api/admin/stations/1').send({ fallback_game: 'fb_frog' }).expect(400);
-    expect(no.body.error).toMatchObject({ code: 'FALLBACK_NOT_ALLOWED', details: { allowed: ['fb_quiz'] } });
-    expect((await admin.patch('/api/admin/stations/10').send({ fallback_game: 'fb_lotusload' }).expect(200)).body.fallback_game).toBe('fb_lotusload');
-    await admin.patch('/api/admin/stations/10').send({ fallback_game: 'pitcher' }).expect(400);
+    const moved = await admin.patch('/api/admin/stations/10').send({ fallback_game: 'fb_lotusload' }).expect(400);
+    expect(moved.body.error.code).toBe('FALLBACK_MOVED');
     await admin.patch('/api/admin/stations/10').send({}).expect(400);
     await admin.patch('/api/admin/stations/10').send({ game_type: 'pipes' }).expect(400);
     await admin.patch('/api/admin/stations/10').send({ lat: 200 }).expect(400);

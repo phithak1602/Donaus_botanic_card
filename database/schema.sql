@@ -5,6 +5,7 @@
 -- 008 / 1.0.7 changes data only: park_hours.always_open, in seed.sql).
 -- 015 / 1.0.14 adds 'free' to orders.method (folded in below); its settings rows are in seed.sql.
 -- 016 / 1.0.15 adds phone_pins (folded in below): sign-in with phone + PIN replaces SMS OTP.
+-- 017 / 1.0.16 adds game_config_versions, game_config_drafts and config_version_id on checkins/plays (folded in below).
 -- A database already in use is never re-imported: it gets database/migrations/ (tools/apply-migrations.sh).
 -- All DATETIME values are stored in UTC. The app converts to Asia/Bangkok for display and "today" rules.
 -- Text the player sees in several languages is stored in *_th / *_en / *_zh columns, or as JSON {"th": "", "en": "", "zh": ""}.
@@ -33,6 +34,39 @@ CREATE TABLE settings_history (
   updated_by  BIGINT UNSIGNED NULL,
   updated_at  DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   KEY ix_settings_history_key (setting_key, updated_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE game_config_versions (
+  id                BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  target            VARCHAR(16) NOT NULL,
+  version_no        INT UNSIGNED NOT NULL,
+  config            JSON NOT NULL,
+  effective_at      DATETIME(3) NOT NULL,
+  cancelled_at      DATETIME(3) NULL,
+  cancelled_by      BIGINT UNSIGNED NULL,
+  source_version_id BIGINT UNSIGNED NULL,
+  note              VARCHAR(255) NULL,
+  created_by        BIGINT UNSIGNED NULL,
+  created_at        DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  UNIQUE KEY uq_gcv_target_no (target, version_no),
+  KEY ix_gcv_live (target, effective_at),
+  KEY fk_gcv_cancelled_by (cancelled_by),
+  KEY fk_gcv_source (source_version_id),
+  KEY fk_gcv_created_by (created_by),
+  CONSTRAINT fk_gcv_cancelled_by FOREIGN KEY (cancelled_by)      REFERENCES staff_users(id),
+  CONSTRAINT fk_gcv_source       FOREIGN KEY (source_version_id) REFERENCES game_config_versions(id),
+  CONSTRAINT fk_gcv_created_by   FOREIGN KEY (created_by)        REFERENCES staff_users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE game_config_drafts (
+  target          VARCHAR(16) NOT NULL PRIMARY KEY,
+  config          JSON NOT NULL,
+  base_version_no INT UNSIGNED NULL,
+  revision        INT UNSIGNED NOT NULL DEFAULT 1,
+  updated_by      BIGINT UNSIGNED NULL,
+  updated_at      DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  KEY fk_gcd_updated_by (updated_by),
+  CONSTRAINT fk_gcd_updated_by FOREIGN KEY (updated_by) REFERENCES staff_users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE staff_users (
@@ -320,12 +354,14 @@ CREATE TABLE checkins (
   token         CHAR(43) NOT NULL COMMENT 'random, base64url',
   expires_at    DATETIME(3) NOT NULL COMMENT 'created_at + 30 minutes',
   first_of_run  TINYINT(1) NOT NULL DEFAULT 0,
+  config_version_id BIGINT UNSIGNED NULL,
   created_at    DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   UNIQUE KEY uq_checkin_token (token),
   KEY ix_checkin_run (run_id, station_id),
   CONSTRAINT fk_ci_user    FOREIGN KEY (user_id)    REFERENCES users(id),
   CONSTRAINT fk_ci_run     FOREIGN KEY (run_id)     REFERENCES runs(id),
-  CONSTRAINT fk_ci_station FOREIGN KEY (station_id) REFERENCES stations(id)
+  CONSTRAINT fk_ci_station FOREIGN KEY (station_id) REFERENCES stations(id),
+  CONSTRAINT fk_ci_gcv     FOREIGN KEY (config_version_id) REFERENCES game_config_versions(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE plays (
@@ -335,6 +371,7 @@ CREATE TABLE plays (
   station_id     TINYINT UNSIGNED NULL COMMENT 'NULL for explorer plays',
   spot_id        INT UNSIGNED NULL COMMENT 'explorer spot',
   checkin_id     BIGINT UNSIGNED NULL,
+  config_version_id BIGINT UNSIGNED NULL,
   game_type      VARCHAR(40) NOT NULL,
   is_fallback    TINYINT(1) NOT NULL DEFAULT 0,
   play_mode      ENUM('easy','medium','hard') NOT NULL,
@@ -357,11 +394,13 @@ CREATE TABLE plays (
   KEY ix_plays_daily (user_id, station_id, play_date),
   KEY ix_plays_run (run_id),
   KEY ix_plays_review (review_status),
+  KEY ix_plays_gcv (config_version_id),
   CONSTRAINT fk_play_user    FOREIGN KEY (user_id)    REFERENCES users(id),
   CONSTRAINT fk_play_run     FOREIGN KEY (run_id)     REFERENCES runs(id),
   CONSTRAINT fk_play_station FOREIGN KEY (station_id) REFERENCES stations(id),
   CONSTRAINT fk_play_spot    FOREIGN KEY (spot_id)    REFERENCES explore_spots(id),
-  CONSTRAINT fk_play_checkin FOREIGN KEY (checkin_id) REFERENCES checkins(id)
+  CONSTRAINT fk_play_checkin FOREIGN KEY (checkin_id) REFERENCES checkins(id),
+  CONSTRAINT fk_play_gcv     FOREIGN KEY (config_version_id) REFERENCES game_config_versions(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE user_cards (

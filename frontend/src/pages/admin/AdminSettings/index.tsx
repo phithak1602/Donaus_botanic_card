@@ -1,17 +1,16 @@
 // AdminSettings (/admin/settings, admin only), design: handoff/design/screens/AdminSettings.dc.html (docs/02, docs/08).
 // Every business number of the game lives in `settings` (prices, languages, GP rate and sources, rank prizes, ATK table,
-// mini-game difficulty, back-office thresholds). Edits stay on this page until "เผยแพร่การเปลี่ยนแปลง": one PUT
-// /admin/settings with every changed key (all or nothing, history + audit, server cache reloaded) + a PATCH per changed
-// reward item. New runs use the new values. Below the design: back-office numbers, legal documents + receipt issuer
-// (Legal.tsx) and the change history.
+// back-office thresholds; mini-game difficulty moved to each station's page /admin/stations/:target). Edits stay on
+// this page until "เผยแพร่การเปลี่ยนแปลง": one PUT /admin/settings with every changed key (all or nothing, history +
+// audit, server cache reloaded) + a PATCH per changed reward item. New runs use the new values. Below the design:
+// back-office numbers, legal documents + receipt issuer (Legal.tsx) and the change history.
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import {
   expectedRunGp,
   type AdminRewardPatch,
   type AdminRewardRow,
   type AtkTable,
-  type DifficultyParams,
-  type GameId,
   type GpRate,
   type GpSources,
   type GroupSizes,
@@ -31,10 +30,21 @@ import { AdminShell, useSessionExpired } from '../_shared/AdminShell';
 import { ConfirmDialog } from '../_shared/Dialog';
 import { Toast, useToast } from '../_shared/Toast';
 import Choice from '../_shared/Choice';
-import { C, NUM, T, W, errorText } from '../_shared/ui';
-import { Button, Card, EmptyState, Field, LoadError, PageHeader, Pill, SkeletonRows, TableWrap, Th, inputStyle, tdStyle } from '../_shared/kit';
+import { C, MODE_TH, NUM, T, W, errorText } from '../_shared/ui';
+import {
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  LoadError,
+  PageHeader,
+  SkeletonRows,
+  TableWrap,
+  Th,
+  inputStyle,
+  tdStyle,
+} from '../_shared/kit';
 import { fmt, money } from '../AdminFinance/format';
-import { DifficultyDialog, DifficultyTable, MODE_TH } from './Difficulty';
 import { BOARD_TH, PrizeDialog, RewardDialog, type Prize } from './Dialogs';
 import { KEY_TH, SettingsHistory } from './History';
 import { LegalReceiptSection } from './Legal';
@@ -57,8 +67,6 @@ interface AdminNumbers {
   camera_issue_pct: number;
   camera_issue_min_plays: number;
   gp_adjust_max: number;
-  avg_step_min_plays: number;
-  avg_step_days: number;
 }
 interface PaymentNumbers {
   promptpay_qr_minutes: number;
@@ -68,10 +76,21 @@ interface PaymentNumbers {
 /** key-order independent JSON (a value edited back to what it was is not a change) */
 function canon(v: unknown): string {
   const sort = (x: unknown): unknown =>
-    Array.isArray(x) ? x.map(sort) : x && typeof x === 'object' ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, sort((x as Values)[k])])) : x;
+    Array.isArray(x)
+      ? x.map(sort)
+      : x && typeof x === 'object'
+        ? Object.fromEntries(
+            Object.keys(x)
+              .sort()
+              .map((k) => [k, sort((x as Values)[k])]),
+          )
+        : x;
   return JSON.stringify(sort(v) ?? null);
 }
-const hasNaN = (v: unknown) => JSON.stringify(v, (_k, x: unknown) => (typeof x === 'number' && !Number.isFinite(x) ? '\u0000NaN' : x)).includes('\u0000NaN');
+const hasNaN = (v: unknown) =>
+  JSON.stringify(v, (_k, x: unknown) => (typeof x === 'number' && !Number.isFinite(x) ? '\u0000NaN' : x)).includes(
+    '\u0000NaN',
+  );
 
 function saveError(e: unknown): string {
   if (isApiError(e, 'SETTINGS_INVALID')) {
@@ -84,7 +103,7 @@ function saveError(e: unknown): string {
 }
 
 const LANG_TH: Record<Lang, string> = { th: 'ไทย', en: 'English', zh: '中文' };
-const SUBTITLE = 'ค่าทั้งหมดในหน้านี้เป็นค่าจำลอง แก้แล้วมีผลกับรอบที่ซื้อหลังกดเผยแพร่';
+const SUBTITLE = 'แก้แล้วกดเผยแพร่ มีผลทันที ผลเล่นและแต้มที่ได้ไปแล้วไม่เปลี่ยน';
 const REWARD_FIELDS = ['cost_gp', 'stock', 'active'] as const;
 
 function SettingsPage() {
@@ -100,7 +119,6 @@ function SettingsPage() {
   const [noteText, setNoteText] = useState('');
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
-  const [diffGame, setDiffGame] = useState<GameId | null>(null);
   const [atkEdit, setAtkEdit] = useState(false);
   const [prizeAt, setPrizeAt] = useState<number | 'new' | null>(null);
   const [addReward, setAddReward] = useState(false);
@@ -126,7 +144,11 @@ function SettingsPage() {
     return (
       <>
         <PageHeader title="ตั้งค่าเกม" subtitle={SUBTITLE} />
-        {q.isError ? <LoadError error={q.error} onRetry={() => void q.refetch()} retrying={q.isFetching} /> : <SettingsSkeleton />}
+        {q.isError ? (
+          <LoadError error={q.error} onRetry={() => void q.refetch()} retrying={q.isFetching} />
+        ) : (
+          <SettingsSkeleton />
+        )}
       </>
     );
   }
@@ -151,7 +173,10 @@ function SettingsPage() {
     setProblem('');
     try {
       if (dirtyKeys.length) {
-        await save.mutateAsync({ changes: Object.fromEntries(dirtyKeys.map((k) => [k, edits[k]])), note: noteText.trim() || undefined });
+        await save.mutateAsync({
+          changes: Object.fromEntries(dirtyKeys.map((k) => [k, edits[k]])),
+          note: noteText.trim() || undefined,
+        });
       }
       setEdits({});
     } catch (e) {
@@ -163,7 +188,10 @@ function SettingsPage() {
     for (const r of dirtyRewards) {
       const p = rEdits[r.id];
       try {
-        await patchReward.mutateAsync({ id: r.id, patch: Object.fromEntries(REWARD_FIELDS.filter((f) => f in p).map((f) => [f, p[f]])) });
+        await patchReward.mutateAsync({
+          id: r.id,
+          patch: Object.fromEntries(REWARD_FIELDS.filter((f) => f in p).map((f) => [f, p[f]])),
+        });
       } catch {
         failed.push(r.id);
       }
@@ -174,7 +202,7 @@ function SettingsPage() {
     setNoteText('');
     setAtkEdit(false);
     if (failed.length) showToast('err', `บันทึกค่าเกมแล้ว แต่ของรางวัล ${failed.length} รายการยังไม่ถูกบันทึก ลองเผยแพร่อีกครั้ง`);
-    else showToast('ok', 'เผยแพร่แล้ว มีผลกับรอบที่ซื้อจากนี้');
+    else showToast('ok', 'เผยแพร่แล้ว มีผลทันที');
   };
 
   const prices = v<Prices>('prices');
@@ -185,7 +213,6 @@ function SettingsPage() {
   const gp = v<GpSources>('gp_sources');
   const prizes = v<Prize[]>('rank_prizes') ?? [];
   const atk = v<AtkTable>('atk_table');
-  const difficulty = v<Record<string, Record<Mode, DifficultyParams>>>('difficulty');
   const adminN = v<AdminNumbers | undefined>('admin');
   const payN = v<PaymentNumbers | undefined>('payment');
   const legal = v<LegalDocsSetting | undefined>('legal_docs');
@@ -221,7 +248,13 @@ function SettingsPage() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 20 }}>
         <PricesCard prices={prices} groups={groups} onChange={(p) => put('prices', p)} />
         <LanguagesCard lang={lang} onChange={(l) => put('languages', l)} />
-        <GpCard rate={rate} redeem={redeem} onRate={(r) => put('gp_rate', r)} onRedeem={(r) => put('redeem', r)} estimate={estimate(atk, gp, rate, prices)} />
+        <GpCard
+          rate={rate}
+          redeem={redeem}
+          onRate={(r) => put('gp_rate', r)}
+          onRedeem={(r) => put('redeem', r)}
+          estimate={estimate(atk, gp, rate, prices)}
+        />
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-start' }}>
@@ -258,13 +291,29 @@ function SettingsPage() {
                   <tr key={r.id} style={{ background: rewardChanged(r) ? C.subtle : undefined }}>
                     <td style={tdStyle()}>{r.name_th}</td>
                     <td style={{ ...tdStyle(), padding: '6px 12px' }}>
-                      <NumField label={`GP ${r.name_th}`} value={rv(r, 'cost_gp')} onChange={(n) => putReward(r.id, { cost_gp: n ?? NaN })} />
+                      <NumField
+                        label={`GP ${r.name_th}`}
+                        value={rv(r, 'cost_gp')}
+                        onChange={(n) => putReward(r.id, { cost_gp: n ?? NaN })}
+                      />
                     </td>
                     <td style={{ ...tdStyle(), padding: '6px 12px' }}>
-                      <NumField label={`คงเหลือ ${r.name_th}`} nullable value={rv(r, 'stock')} onChange={(n) => putReward(r.id, { stock: n })} style={{ width: 80 }} />
+                      <NumField
+                        label={`คงเหลือ ${r.name_th}`}
+                        nullable
+                        value={rv(r, 'stock')}
+                        onChange={(n) => putReward(r.id, { stock: n })}
+                        style={{ width: 80 }}
+                      />
                     </td>
                     <td style={tdStyle()}>
-                      <input type="checkbox" aria-label={`เปิดแลก ${r.name_th}`} checked={rv(r, 'active')} onChange={(e) => putReward(r.id, { active: e.target.checked })} style={check} />
+                      <input
+                        type="checkbox"
+                        aria-label={`เปิดแลก ${r.name_th}`}
+                        checked={rv(r, 'active')}
+                        onChange={(e) => putReward(r.id, { active: e.target.checked })}
+                        style={check}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -282,7 +331,7 @@ function SettingsPage() {
           </Button>
         }
       >
-        <p style={{ ...note, margin: "0 0 10px" }}>
+        <p style={{ ...note, margin: '0 0 10px' }}>
           กระดานคะแนนแยกตามระดับ ง่าย กลาง ยาก ตารางนี้ใช้กับทุกระดับแยกกัน เช่น อันดับ 1 รายวัน ได้รางวัลระดับละหนึ่งคน
         </p>
         {prizes.length === 0 ? (
@@ -306,13 +355,22 @@ function SettingsPage() {
             <tbody>
               {prizes.map((p, i) => {
                 const name = `${BOARD_TH[p.board] ?? p.board} อันดับ ${p.ranks.replace('-', '–')}`;
-                const set = (patch: Partial<Prize>) => put('rank_prizes', prizes.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+                const set = (patch: Partial<Prize>) =>
+                  put(
+                    'rank_prizes',
+                    prizes.map((x, j) => (j === i ? { ...x, ...patch } : x)),
+                  );
                 return (
                   <tr key={i}>
                     <td style={{ ...tdStyle(), fontWeight: W.strong }}>{BOARD_TH[p.board] ?? p.board}</td>
                     <td style={tdStyle()}>อันดับ {p.ranks.replace('-', '–')}</td>
                     <td style={{ ...tdStyle(), padding: '6px 12px' }}>
-                      <NumField label={`GP โบนัส ${name}`} value={p.gp} onChange={(n) => set({ gp: n ?? NaN })} style={{ width: 80 }} />
+                      <NumField
+                        label={`GP โบนัส ${name}`}
+                        value={p.gp}
+                        onChange={(n) => set({ gp: n ?? NaN })}
+                        style={{ width: 80 }}
+                      />
                     </td>
                     <td style={{ ...tdStyle(), padding: '6px 12px' }}>
                       <input
@@ -323,7 +381,10 @@ function SettingsPage() {
                         onChange={(e) => {
                           const item = e.target.value;
                           const { item: _old, ...rest } = p;
-                          put('rank_prizes', prizes.map((x, j) => (j === i ? (item ? { ...rest, item } : rest) : x)));
+                          put(
+                            'rank_prizes',
+                            prizes.map((x, j) => (j === i ? (item ? { ...rest, item } : rest) : x)),
+                          );
                         }}
                         style={{ ...cellBox, width: 220, ...NUM }}
                       />
@@ -332,13 +393,24 @@ function SettingsPage() {
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                         <span>{p.stock == null ? '—' : fmt(p.stock)}</span>
                         <span style={{ display: 'flex', gap: 4 }}>
-                          <Button variant="ghost" size="sm" onClick={() => setPrizeAt(i)} aria-label={`แก้ ${name}`} style={{ color: C.label }}>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setPrizeAt(i)}
+                            aria-label={`แก้ ${name}`}
+                            style={{ color: C.label }}
+                          >
                             แก้ไข
                           </Button>
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => put('rank_prizes', prizes.filter((_x, j) => j !== i))}
+                            onClick={() =>
+                              put(
+                                'rank_prizes',
+                                prizes.filter((_x, j) => j !== i),
+                              )
+                            }
                             aria-label={`ลบ ${name}`}
                             style={{ color: C.danger }}
                           >
@@ -366,15 +438,9 @@ function SettingsPage() {
         <AtkEditor atk={atk} edit={atkEdit} onChange={(a) => put('atk_table', a)} />
       </Card>
 
-      <Card title="ค่าความยากของมินิเกม" actions={<Pill tone="warn">ร่างแรก ต้องปรับหลังทดสอบเล่น</Pill>}>
-        <DifficultyTable
-          table={difficulty}
-          stats={q.data?.difficulty_stats ?? {}}
-          onEdit={setDiffGame}
-          minPlays={adminN?.avg_step_min_plays ?? 20}
-          days={adminN?.avg_step_days ?? 30}
-        />
-      </Card>
+      <p style={{ margin: 0, fontSize: T.sm, lineHeight: 1.6, color: C.muted }}>
+        ค่าความยากย้ายไปอยู่ในหน้าจัดการแต่ละด่าน <Link to="/admin/stations">ไปที่ตารางสถานี</Link>
+      </p>
 
       <BackOffice
         admin={adminN}
@@ -387,7 +453,12 @@ function SettingsPage() {
         onPark={(h) => put('park_hours', h)}
       />
 
-      <LegalReceiptSection legal={legal} receipt={receipt} onLegal={(l) => put('legal_docs', l)} onReceipt={(r) => put('receipt', r)} />
+      <LegalReceiptSection
+        legal={legal}
+        receipt={receipt}
+        onLegal={(l) => put('legal_docs', l)}
+        onReceipt={(r) => put('receipt', r)}
+      />
 
       <SettingsHistory />
 
@@ -396,7 +467,7 @@ function SettingsPage() {
         title="เผยแพร่การเปลี่ยนแปลง"
         body={
           <>
-            <div>เปลี่ยน {count} รายการ มีผลกับรอบที่ซื้อจากนี้ (รอบที่เล่นอยู่ใช้ค่าเดิม)</div>
+            <div>เปลี่ยน {count} รายการ มีผลทันทีเมื่อกดเผยแพร่ ผลเล่นและแต้มที่ได้ไปแล้วไม่เปลี่ยน</div>
             <ul style={{ margin: '6px 0', paddingLeft: 20 }}>
               {dirtyKeys.map((k) => (
                 <li key={k}>{KEY_TH[k] ?? k}</li>
@@ -423,19 +494,22 @@ function SettingsPage() {
         onConfirm={() => void publish()}
         onClose={() => !busy && setConfirm(false)}
       />
-      <DifficultyDialog
-        game={diffGame}
-        levels={diffGame ? difficulty[diffGame] : undefined}
-        onClose={() => setDiffGame(null)}
-        onApply={(next) => diffGame && put('difficulty', { ...difficulty, [diffGame]: next })}
-      />
       <PrizeDialog
         open={prizeAt != null}
         prize={typeof prizeAt === 'number' ? (prizes[prizeAt] ?? null) : null}
         onClose={() => setPrizeAt(null)}
-        onSave={(p) => put('rank_prizes', typeof prizeAt === 'number' ? prizes.map((x, j) => (j === prizeAt ? p : x)) : [...prizes, p])}
+        onSave={(p) =>
+          put(
+            'rank_prizes',
+            typeof prizeAt === 'number' ? prizes.map((x, j) => (j === prizeAt ? p : x)) : [...prizes, p],
+          )
+        }
       />
-      <RewardDialog open={addReward} onClose={() => setAddReward(false)} onDone={(n) => showToast('ok', `เพิ่ม "${n}" แล้ว (ยังปิดแลก)`)} />
+      <RewardDialog
+        open={addReward}
+        onClose={() => setAddReward(false)}
+        onDone={(n) => showToast('ok', `เพิ่ม "${n}" แล้ว (ยังปิดแลก)`)}
+      />
       <Toast msg={toast} onClose={clearToast} />
     </>
   );
@@ -458,7 +532,15 @@ function SettingsSkeleton() {
   );
 }
 
-function PricesCard({ prices, groups, onChange }: { prices: Prices; groups: GroupSizes | undefined; onChange: (p: Prices) => void }) {
+function PricesCard({
+  prices,
+  groups,
+  onChange,
+}: {
+  prices: Prices;
+  groups: GroupSizes | undefined;
+  onChange: (p: Prices) => void;
+}) {
   const rows: [keyof Prices, string][] = [
     ['solo_adult', 'คนเดียว ผู้ใหญ่'],
     ['solo_child', 'คนเดียว เด็ก'],
@@ -470,7 +552,12 @@ function PricesCard({ prices, groups, onChange }: { prices: Prices; groups: Grou
       <div style={formGrid(130)}>
         {rows.map(([k, label]) => (
           <Field key={k} label={label}>
-            <NumField label={`ราคา ${label}`} value={prices[k]} onChange={(n) => onChange({ ...prices, [k]: n ?? NaN })} style={numBox} />
+            <NumField
+              label={`ราคา ${label}`}
+              value={prices[k]}
+              onChange={(n) => onChange({ ...prices, [k]: n ?? NaN })}
+              style={numBox}
+            />
           </Field>
         ))}
       </div>
@@ -487,14 +574,25 @@ function LanguagesCard({ lang, onChange }: { lang: Languages; onChange: (l: Lang
   const toggle = (l: Lang, on: boolean) => {
     const enabled = on ? [...lang.enabled, l] : lang.enabled.filter((x) => x !== l);
     const ok = (x: Lang) => (enabled.includes(x) ? x : 'th');
-    onChange({ ...lang, enabled: (['th', 'en', 'zh'] as Lang[]).filter((x) => enabled.includes(x)), default: ok(lang.default), fallback: ok(lang.fallback) });
+    onChange({
+      ...lang,
+      enabled: (['th', 'en', 'zh'] as Lang[]).filter((x) => enabled.includes(x)),
+      default: ok(lang.default),
+      fallback: ok(lang.fallback),
+    });
   };
   return (
     <Card title="ภาษา">
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
         {(['th', 'en', 'zh'] as Lang[]).map((l) => (
           <label key={l} style={checkRow}>
-            <input type="checkbox" checked={l === 'th' || lang.enabled.includes(l)} disabled={l === 'th'} onChange={(e) => toggle(l, e.target.checked)} style={check} />
+            <input
+              type="checkbox"
+              checked={l === 'th' || lang.enabled.includes(l)}
+              disabled={l === 'th'}
+              onChange={(e) => toggle(l, e.target.checked)}
+              style={check}
+            />
             {l === 'zh' ? <span lang="zh-Hans">中文（简体）</span> : LANG_TH[l]}
           </label>
         ))}
@@ -503,9 +601,14 @@ function LanguagesCard({ lang, onChange }: { lang: Languages; onChange: (l: Lang
         <Choice<Lang | 'auto'>
           label="ภาษาเริ่มต้น"
           value={lang.auto_detect ? 'auto' : lang.default}
-          onChange={(v) => onChange(v === 'auto' ? { ...lang, auto_detect: true } : { ...lang, auto_detect: false, default: v })}
+          onChange={(v) =>
+            onChange(v === 'auto' ? { ...lang, auto_detect: true } : { ...lang, auto_detect: false, default: v })
+          }
           style={{ fontSize: T.sm }}
-          options={[{ value: 'auto', label: 'ตามภาษาเครื่อง' }, ...lang.enabled.map((l) => ({ value: l, label: LANG_TH[l] }))]}
+          options={[
+            { value: 'auto', label: 'ตามภาษาเครื่อง' },
+            ...lang.enabled.map((l) => ({ value: l, label: LANG_TH[l] })),
+          ]}
         />
       </Field>
       <Field label="ภาษาสำรองเมื่อยังไม่แปล">
@@ -514,7 +617,9 @@ function LanguagesCard({ lang, onChange }: { lang: Languages; onChange: (l: Lang
           value={lang.fallback}
           onChange={(fallback) => onChange({ ...lang, fallback })}
           style={{ fontSize: T.sm }}
-          options={(['en', 'th', 'zh'] as Lang[]).filter((l) => lang.enabled.includes(l)).map((l) => ({ value: l, label: LANG_TH[l] }))}
+          options={(['en', 'th', 'zh'] as Lang[])
+            .filter((l) => lang.enabled.includes(l))
+            .map((l) => ({ value: l, label: LANG_TH[l] }))}
         />
       </Field>
       <div style={note}>ภาษาไทยปิดไม่ได้ ผู้เล่นเปลี่ยนภาษาเองได้ที่หน้าแรกและหน้าตั้งค่า</div>
@@ -526,7 +631,17 @@ function LanguagesCard({ lang, onChange }: { lang: Languages; onChange: (l: Lang
 function estimate(atk: AtkTable, gp: GpSources, rate: GpRate, prices: Prices): string | null {
   const run = (mode: Mode) =>
     expectedRunGp(
-      { mode, step: 7, stations: 10, explorerCards: 2, explorerStep: 7, quizCorrect: 7, signsScanned: 5, allTen: true, setBonus: false },
+      {
+        mode,
+        step: 7,
+        stations: 10,
+        explorerCards: 2,
+        explorerStep: 7,
+        quizCorrect: 7,
+        signsScanned: 5,
+        allTen: true,
+        setBonus: false,
+      },
       { atk_table: atk, gp_sources: gp },
     );
   const baht = (mode: Mode) => (run(mode) * rate.baht) / rate.gp;
@@ -553,18 +668,35 @@ function GpCard({
     <Card title="แต้ม GP และส่วนลด">
       <div style={formGrid(140)}>
         <Field label={`มูลค่า ${fmt(rate.gp)} GP (บาท)`}>
-          <NumField label={`มูลค่า ${rate.gp} GP เป็นบาท`} value={rate.baht} onChange={(n) => onRate({ ...rate, baht: n ?? NaN })} style={numBox} />
+          <NumField
+            label={`มูลค่า ${rate.gp} GP เป็นบาท`}
+            value={rate.baht}
+            onChange={(n) => onRate({ ...rate, baht: n ?? NaN })}
+            style={numBox}
+          />
         </Field>
         <Field label="แลกขั้นต่ำ (GP)">
-          <NumField label="แลกขั้นต่ำ (GP)" value={redeem.min_gp} onChange={(n) => onRedeem({ ...redeem, min_gp: n ?? NaN })} style={numBox} />
+          <NumField
+            label="แลกขั้นต่ำ (GP)"
+            value={redeem.min_gp}
+            onChange={(n) => onRedeem({ ...redeem, min_gp: n ?? NaN })}
+            style={numBox}
+          />
         </Field>
         <Field label="ส่วนลดสูงสุดต่อบิล (%)">
-          <NumField label="ส่วนลดสูงสุดต่อบิล (%)" value={redeem.max_bill_pct} onChange={(n) => onRedeem({ ...redeem, max_bill_pct: n ?? NaN })} style={numBox} />
+          <NumField
+            label="ส่วนลดสูงสุดต่อบิล (%)"
+            value={redeem.max_bill_pct}
+            onChange={(n) => onRedeem({ ...redeem, max_bill_pct: n ?? NaN })}
+            style={numBox}
+          />
         </Field>
       </div>
       <div style={{ ...NUM, paddingTop: 12, borderTop: `1px solid ${C.rowLine}`, fontSize: T.sm, lineHeight: 1.6 }}>
         <div style={{ color: C.ink }}>{text ?? 'ใส่ตัวเลขให้ครบเพื่อดูค่าประมาณ'}</div>
-        <div style={{ color: C.muted }}>ประมาณจากการเล่นทั่วไป: ขั้น 7 ทุกสถานี การ์ดสำรวจ 2 ใบ ตอบถูก 7 ข้อ สแกน 5 ป้าย เทียบราคาผู้ใหญ่</div>
+        <div style={{ color: C.muted }}>
+          ประมาณจากการเล่นทั่วไป: ขั้น 7 ทุกสถานี การ์ดสำรวจ 2 ใบ ตอบถูก 7 ข้อ สแกน 5 ป้าย เทียบราคาผู้ใหญ่
+        </div>
       </div>
     </Card>
   );
@@ -618,7 +750,13 @@ function GpSourcesTable({ gp, onChange }: { gp: GpSources; onChange: (g: GpSourc
 }
 
 const MODES: Mode[] = ['easy', 'medium', 'hard'];
-const atkCell: CSSProperties = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 80, height: 36 };
+const atkCell: CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  width: 80,
+  height: 36,
+};
 
 function AtkEditor({ atk, edit, onChange }: { atk: AtkTable; edit: boolean; onChange: (a: AtkTable) => void }) {
   const falling = MODES.filter((m) => atk[m].some((x, i) => i > 0 && x < atk[m][i - 1]));
@@ -640,7 +778,14 @@ function AtkEditor({ atk, edit, onChange }: { atk: AtkTable; edit: boolean; onCh
             <tr key={m}>
               <td style={{ ...tdStyle(), fontWeight: W.strong }}>{MODE_TH[m]}</td>
               {atk[m].map((x, i) => (
-                <td key={i} style={{ ...tdStyle('center'), padding: '6px 4px', fontWeight: i === atk[m].length - 1 ? W.strong : undefined }}>
+                <td
+                  key={i}
+                  style={{
+                    ...tdStyle('center'),
+                    padding: '6px 4px',
+                    fontWeight: i === atk[m].length - 1 ? W.strong : undefined,
+                  }}
+                >
                   {edit ? (
                     <NumField
                       label={`ATK ${MODE_TH[m]} ขั้น ${atk.steps[i]}`}
@@ -657,7 +802,10 @@ function AtkEditor({ atk, edit, onChange }: { atk: AtkTable; edit: boolean; onCh
           ))}
         </tbody>
       </TableWrap>
-      <WarnSlot msg={falling.length ? `ATK ต้องไม่ลดลงเมื่อขั้นสูงขึ้น (${falling.map((m) => MODE_TH[m]).join(', ')})` : null} style={{ fontSize: T.sm }} />
+      <WarnSlot
+        msg={falling.length ? `ATK ต้องไม่ลดลงเมื่อขั้นสูงขึ้น (${falling.map((m) => MODE_TH[m]).join(', ')})` : null}
+        style={{ fontSize: T.sm }}
+      />
     </>
   );
 }
@@ -687,8 +835,6 @@ function BackOffice({
     ['camera_issue_pct', 'เตือนกล้องมีปัญหา เมื่อใช้เกมสำรองเกิน (%)'],
     ['camera_issue_min_plays', 'เตือนกล้องเมื่อเล่นวันนี้อย่างน้อย (ครั้ง)'],
     ['gp_adjust_max', 'ปรับ GP ด้วยมือได้ครั้งละไม่เกิน (GP)'],
-    ['avg_step_min_plays', 'ขั้นเฉลี่ย: ต้องมีผลเล่นอย่างน้อย (ครั้ง)'],
-    ['avg_step_days', 'ขั้นเฉลี่ย: นับย้อนหลัง (วัน)'],
   ];
   const payRows: [keyof PaymentNumbers, string][] = [
     ['promptpay_qr_minutes', 'QR PromptPay หมดอายุ (นาที)'],
@@ -700,22 +846,42 @@ function BackOffice({
         {admin
           ? adminRows.map(([k, label]) => (
               <Field key={k} label={label}>
-                <NumField label={label} value={admin[k]} onChange={(n) => onAdmin({ ...admin, [k]: n ?? NaN })} style={numBox} />
+                <NumField
+                  label={label}
+                  value={admin[k]}
+                  onChange={(n) => onAdmin({ ...admin, [k]: n ?? NaN })}
+                  style={numBox}
+                />
               </Field>
             ))
           : null}
         {pay
           ? payRows.map(([k, label]) => (
               <Field key={k} label={label}>
-                <NumField label={label} value={pay[k]} onChange={(n) => onPay({ ...pay, [k]: n ?? NaN })} style={numBox} />
+                <NumField
+                  label={label}
+                  value={pay[k]}
+                  onChange={(n) => onPay({ ...pay, [k]: n ?? NaN })}
+                  style={numBox}
+                />
               </Field>
             ))
           : null}
         <Field label="แลกส่วนลดทีละ (GP)">
-          <NumField label="แลกส่วนลดทีละ (GP)" value={redeem.step_gp} onChange={(n) => onRedeem({ ...redeem, step_gp: n ?? NaN })} style={numBox} />
+          <NumField
+            label="แลกส่วนลดทีละ (GP)"
+            value={redeem.step_gp}
+            onChange={(n) => onRedeem({ ...redeem, step_gp: n ?? NaN })}
+            style={numBox}
+          />
         </Field>
         <Field label="โค้ดแลกส่วนลดหมดอายุ (นาที)">
-          <NumField label="โค้ดแลกส่วนลดหมดอายุ (นาที)" value={redeem.token_minutes} onChange={(n) => onRedeem({ ...redeem, token_minutes: n ?? NaN })} style={numBox} />
+          <NumField
+            label="โค้ดแลกส่วนลดหมดอายุ (นาที)"
+            value={redeem.token_minutes}
+            onChange={(n) => onRedeem({ ...redeem, token_minutes: n ?? NaN })}
+            style={numBox}
+          />
         </Field>
       </div>
       {park ? <ParkHoursRow park={park} onChange={onPark} /> : null}
@@ -739,24 +905,44 @@ function ParkHoursRow({ park, onChange }: { park: ParkHours; onChange: (h: ParkH
         value={park[k]}
         disabled={allDay}
         onChange={(e) => onChange({ ...park, [k]: e.target.value })}
-        style={{ ...inputStyle, ...NUM, width: 140, opacity: allDay ? 0.5 : 1, cursor: allDay ? 'not-allowed' : undefined }}
+        style={{
+          ...inputStyle,
+          ...NUM,
+          width: 140,
+          opacity: allDay ? 0.5 : 1,
+          cursor: allDay ? 'not-allowed' : undefined,
+        }}
       />
     </Field>
   );
   const bad = !allDay && !(park.open < park.close);
   return (
-    <div style={{ paddingTop: 14, borderTop: `1px solid ${C.rowLine}`, display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: '10px 24px' }}>
+    <div
+      style={{
+        paddingTop: 14,
+        borderTop: `1px solid ${C.rowLine}`,
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'flex-end',
+        gap: '10px 24px',
+      }}
+    >
       <h3 style={{ ...h3, flexBasis: '100%' }}>เวลาเปิดสวน</h3>
       <label style={{ ...checkRow, flexBasis: '100%' }}>
-        <input type="checkbox" checked={allDay} onChange={(e) => onChange({ ...park, always_open: e.target.checked })} style={check} />
+        <input
+          type="checkbox"
+          checked={allDay}
+          onChange={(e) => onChange({ ...park, always_open: e.target.checked })}
+          style={check}
+        />
         เปิดสวน 24 ชั่วโมง (ไม่ตรวจเวลาปิด)
       </label>
       {time('เปิด', 'open')}
       {time('ปิด', 'close')}
       <span style={{ ...note, flexBasis: '100%', minHeight: 42 }}>
         {allDay
-          ? 'ซื้อรอบได้ทุกเวลา รอบเล่นและรหัสกลุ่มหมดอายุเที่ยงคืน (เวลาไทย) เอาติ๊กออกเพื่อกลับไปใช้เวลาเปิด–ปิด'
-          : 'หลังเวลาปิดซื้อรอบไม่ได้ รอบเล่นและรหัสกลุ่มหมดอายุเมื่อสวนปิด'}
+          ? 'เริ่มรอบได้ทุกเวลา รอบเล่นและรหัสกลุ่มหมดอายุเที่ยงคืน (เวลาไทย) เอาติ๊กออกเพื่อกลับไปใช้เวลาเปิด–ปิด'
+          : 'หลังเวลาปิดเริ่มรอบใหม่ไม่ได้ รอบเล่นและรหัสกลุ่มหมดอายุเมื่อสวนปิด'}
       </span>
       <WarnSlot msg={bad ? 'เวลาเปิดต้องก่อนเวลาปิด' : null} style={{ flexBasis: '100%' }} />
     </div>

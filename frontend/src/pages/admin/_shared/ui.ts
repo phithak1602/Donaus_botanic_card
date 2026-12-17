@@ -1,7 +1,7 @@
 // Shared values of the back office (docs/08, design: handoff/design/screens/Admin*.dc.html).
 // The back office is Thai only: strings live in the pages, copied from the design's markup.
 import type { CSSProperties } from 'react';
-import type { GameId } from '@bcq/shared';
+import type { GameId, Mode } from '@bcq/shared';
 import { isApiError } from '@/api/client';
 
 export const C = {
@@ -92,6 +92,8 @@ export const GAME_TH: Record<GameId, string> = {
   fb_lotusload: 'บัวรับน้ำหนัก',
   fb_planthome: 'พาพืชกลับบ้าน',
 };
+
+export const MODE_TH: Record<Mode, string> = { easy: 'ง่าย', medium: 'ปานกลาง', hard: 'ยาก' };
 
 export const ROLE_TH = { admin: 'ผู้ดูแลระบบ', staff: 'พนักงาน' } as const;
 

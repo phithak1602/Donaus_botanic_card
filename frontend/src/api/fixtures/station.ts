@@ -134,6 +134,7 @@ function brief(id: number): StationBrief {
     mode: MODE,
     params: DEFAULT_SETTINGS.difficulty[s.game]?.[MODE] ?? {},
     fallback_params: DEFAULT_SETTINGS.difficulty[s.fallback]?.[MODE] ?? {},
+    config_version: 1,
     plant: { th: content('th'), en: content('en'), zh: content('zh') },
     progress: {
       station_id: id,

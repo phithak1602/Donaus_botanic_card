@@ -1,13 +1,14 @@
 // GET /stations (public map data, cacheable) and GET /stations/:id/brief (Station + GameIntro, player session).
 import { Router } from 'express';
 import type { DifficultyParams, Lang, PlantContent, StationBrief, StationView } from '@bcq/shared';
-import { LANGS } from '@bcq/shared';
-import { getPool } from '../../db';
+import { LANGS, targetOfStation, withGameConfig } from '@bcq/shared';
+import { getPool, one } from '../../db';
 import { requirePlayer } from '../../lib/auth';
 import { ah, notFound } from '../../lib/errors';
 import { idParam, parse, playerLang } from '../../lib/http';
 import { now } from '../../lib/time';
 import { settings } from '../../settings';
+import { liveConfig, pinnedVersion } from '../game-config/service';
 import { requireUsableRun } from '../runs/service';
 import { sessionUser } from '../users/service';
 import {
@@ -23,7 +24,15 @@ import {
   templateById,
   templateForPlant,
 } from './content';
-import { runProgress, stationClosed, stationRow, stationRows, toStationView } from './service';
+import {
+  runProgress,
+  stationClosed,
+  stationFallback,
+  stationRow,
+  stationRows,
+  toStationView,
+  withLiveFallback,
+} from './service';
 
 export const stationsRouter = Router();
 
@@ -31,7 +40,8 @@ stationsRouter.get(
   '/stations',
   ah(async (_req, res) => {
     const db = getPool();
-    const rows = await stationRows(db, await contentSeason(db, now()));
+    const at = now();
+    const rows = await withLiveFallback(db, await stationRows(db, await contentSeason(db, at)), at);
     const out: StationView[] = rows.map(toStationView);
     // short: admins open/close stations during the day
     res.set('Cache-Control', 'public, max-age=30');
@@ -60,12 +70,33 @@ stationsRouter.get(
     if (row.plant_id == null) throw notFound('STATION_NOT_FOUND', 'Station has no plant this season');
 
     const plant = await plantById(db, Number(row.plant_id));
-    const tpl = row.template_id != null ? await templateById(db, Number(row.template_id)) : await templateForPlant(db, seasonId, Number(row.plant_id));
+    const tpl =
+      row.template_id != null
+        ? await templateById(db, Number(row.template_id))
+        : await templateForPlant(db, seasonId, Number(row.plant_id));
     if (!plant || !tpl) throw notFound('STATION_NOT_FOUND', 'Station card is missing');
     const [season, owned] = await Promise.all([seasonById(db, seasonId), ownedCard(db, userId, Number(tpl.id))]);
     const lang = playerLang(req, u.locale);
     const mode = run.play_mode;
-    const station = toStationView(row);
+    const target = targetOfStation(id);
+    const pin = await one<{ config_version_id: number | null; created_at: Date }>(
+      db,
+      `SELECT config_version_id, created_at FROM checkins
+        WHERE user_id = ? AND run_id = ? AND station_id = ? AND expires_at > ? ORDER BY id DESC LIMIT 1`,
+      [userId, run.id, id, at],
+    );
+    const version = pin
+      ? await pinnedVersion(
+          db,
+          target,
+          pin.config_version_id == null ? null : Number(pin.config_version_id),
+          new Date(pin.created_at),
+        )
+      : await liveConfig(db, target, at);
+    const station = {
+      ...toStationView({ ...row, fallback_game: stationFallback(id, version.config) }),
+      game: version.config.game,
+    };
 
     const facts = perLangList(tpl.station_facts, s);
     const content = (l: Lang) => buildCard({ template: tpl, plant, season, owned, lang: l }, s);
@@ -74,7 +105,10 @@ stationsRouter.get(
     // fb_quiz uses the season's bonus-question bank (05 row 73): this station's card first, then every other card's
     const bank: unknown[] = [];
     if (withQuiz) {
-      const [rows] = await db.query<any[]>('SELECT id, quiz FROM card_templates WHERE season_id = ? AND quiz IS NOT NULL ORDER BY id', [seasonId]);
+      const [rows] = await db.query<any[]>(
+        'SELECT id, quiz FROM card_templates WHERE season_id = ? AND quiz IS NOT NULL ORDER BY id',
+        [seasonId],
+      );
       bank.push(tpl.quiz, ...rows.filter((r) => Number(r.id) !== Number(tpl.id)).map((r) => r.quiz));
     }
     const quizBank = (l: Lang) => bank.flatMap((v) => quizFor(v, l, s) ?? []);
@@ -95,7 +129,8 @@ stationsRouter.get(
         quiz: withQuiz ? quizBank(l) : undefined,
       };
     }
-    const diff = (game: string): DifficultyParams => s.difficulty?.[game]?.[mode] ?? {};
+    const versioned = withGameConfig(s, version.config);
+    const diff = (game: string): DifficultyParams => versioned.difficulty?.[game]?.[mode] ?? {};
     const [progress] = await runProgress(db, run, s, at, id);
 
     const out: StationBrief = {
@@ -105,8 +140,9 @@ stationsRouter.get(
       mascot: station.mascot,
       mascot_lines: perLangList(tpl.mascot_lines, s),
       mode,
-      params: diff(row.game_type),
-      fallback_params: diff(row.fallback_game),
+      params: diff(version.config.game),
+      fallback_params: diff(station.fallback_game),
+      config_version: version.version_no,
       plant: plantContent,
       progress,
     };

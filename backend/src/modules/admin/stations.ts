@@ -3,7 +3,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import type { AdminStationRow, QrPrintRow, Settings } from '@bcq/shared';
-import { FALLBACK_GAMES } from '@bcq/shared';
 import { exec, getPool, one, q, tx, type Db } from '../../db';
 import { audit } from '../../lib/audit';
 import { ah, bad, notFound } from '../../lib/errors';
@@ -12,7 +11,7 @@ import { now, startOfToday } from '../../lib/time';
 import { settings } from '../../settings';
 import { rotateSecrets, stationQrText } from '../checkins/qr';
 import { contentSeason, i18n } from '../stations/content';
-import { fallbackOptions, stationRows, toStationView, type FallbackGame, type StationRow } from '../stations/service';
+import { fallbackOptions, stationRows, toStationView, withLiveFallback } from '../stations/service';
 import { staffSession } from './staff';
 
 export const adminStationsRouter = Router();
@@ -21,7 +20,11 @@ export const adminStationsRouter = Router();
 export type AdminStationOut = AdminStationRow & Required<Pick<AdminStationRow, 'fallback_options' | 'active_now'>>;
 
 async function adminRows(db: Db, s: Settings, at: Date, onlyId?: number): Promise<AdminStationOut[]> {
-  const rows = (await stationRows(db, await contentSeason(db, at))).filter((r) => onlyId == null || Number(r.id) === onlyId);
+  const rows = await withLiveFallback(
+    db,
+    (await stationRows(db, await contentSeason(db, at))).filter((r) => onlyId == null || Number(r.id) === onlyId),
+    at,
+  );
   const from = startOfToday(s, at);
   const counts = await q<{ station_id: number; today: number; now_: number }>(
     db,
@@ -30,7 +33,7 @@ async function adminRows(db: Db, s: Settings, at: Date, onlyId?: number): Promis
     [at, from, new Date(from.getTime() + 24 * 3600_000)],
   );
   const by = new Map(counts.map((c) => [Number(c.station_id), c]));
-  return rows.map((r: StationRow) => ({
+  return rows.map((r) => ({
     ...toStationView(r),
     plant_change: r.plant_change,
     checkins_today: Number(by.get(Number(r.id))?.today ?? 0),
@@ -52,7 +55,6 @@ const patchBody = z
   .object({
     active: z.boolean().optional(),
     closed_reason: z.string().trim().max(160).nullable().optional(),
-    fallback_game: z.enum(FALLBACK_GAMES).optional(),
     force_fallback: z.boolean().optional(),
     lat: z.number().min(-90).max(90).nullable().optional(),
     lng: z.number().min(-180).max(180).nullable().optional(),
@@ -60,17 +62,17 @@ const patchBody = z
   .strict()
   .refine((b) => Object.keys(b).length > 0, { message: 'nothing to change' });
 
-const PATCH_COLS = ['active', 'closed_reason', 'fallback_game', 'force_fallback', 'lat', 'lng'] as const;
+const PATCH_COLS = ['active', 'closed_reason', 'force_fallback', 'lat', 'lng'] as const;
 
 adminStationsRouter.patch(
   '/admin/stations/:id',
   ...staffSession(),
   ah(async (req, res) => {
     const { id } = parse(idParam, req.params);
-    const body = parse(patchBody, req.body);
-    if (body.fallback_game && !fallbackOptions(id).includes(body.fallback_game as FallbackGame)) {
-      throw bad('FALLBACK_NOT_ALLOWED', 'This fallback game does not fit the station', { allowed: fallbackOptions(id) });
+    if (req.body && typeof req.body === 'object' && 'fallback_game' in req.body) {
+      throw bad('FALLBACK_MOVED', 'The fallback game is now changed on the station config page');
     }
+    const body = parse(patchBody, req.body);
     const change: Record<string, unknown> = { ...body };
     if (change.closed_reason === '') change.closed_reason = null;
     // reopening clears the closed note unless one is sent

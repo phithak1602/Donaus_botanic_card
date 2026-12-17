@@ -7,7 +7,17 @@ import { isApiError, useFixtures } from '@/api/client';
 import { ConfirmDialog } from '../_shared/Dialog';
 import Choice from '../_shared/Choice';
 import { C, NUM, T, W, errorText, thaiDate } from '../_shared/ui';
-import { Button, Card, EmptyState, Field, LoadError, Pill, SkeletonRows, inputStyle, labelTextStyle } from '../_shared/kit';
+import {
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  LoadError,
+  Pill,
+  SkeletonRows,
+  inputStyle,
+  labelTextStyle,
+} from '../_shared/kit';
 import { bkkDate, fmt } from './format';
 
 const AGE_TH = { adult: 'ผู้ใหญ่', under15: 'อายุต่ำกว่า 15 ปี' } as const;
@@ -53,11 +63,25 @@ export function PlayerPanel({ onToast }: { onToast: (kind: 'ok' | 'err', text: s
           style={inputStyle}
         />
       </Field>
-      {search.isError ? <LoadError error={search.error} onRetry={() => search.refetch()} retrying={search.isFetching} /> : null}
+      {search.isError ? (
+        <LoadError error={search.error} onRetry={() => search.refetch()} retrying={search.isFetching} />
+      ) : null}
       {q.length >= 2 && !search.data && search.isFetching ? <SkeletonRows rows={2} label="กำลังค้นหาผู้เล่น" /> : null}
-      {q.length >= 2 && search.data && rows.length === 0 ? <EmptyState title="ไม่พบผู้เล่น" hint="ลองพิมพ์เบอร์โทรเต็ม เลข 4 ตัวท้าย หรือชื่อเล่นอีกครั้ง" /> : null}
+      {q.length >= 2 && search.data && rows.length === 0 ? (
+        <EmptyState title="ไม่พบผู้เล่น" hint="ลองพิมพ์เบอร์โทรเต็ม เลข 4 ตัวท้าย หรือชื่อเล่นอีกครั้ง" />
+      ) : null}
       {rows.length > 1 ? (
-        <ul aria-label="ผลการค้นหา" style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', borderTop: `1px solid ${C.rowLine}` }}>
+        <ul
+          aria-label="ผลการค้นหา"
+          style={{
+            margin: 0,
+            padding: 0,
+            listStyle: 'none',
+            display: 'flex',
+            flexDirection: 'column',
+            borderTop: `1px solid ${C.rowLine}`,
+          }}
+        >
           {rows.map((r) => (
             <li key={r.id} style={{ borderBottom: `1px solid ${C.rowLine}` }}>
               <button
@@ -87,16 +111,37 @@ export function PlayerPanel({ onToast }: { onToast: (kind: 'ok' | 'err', text: s
       ) : null}
       {player ? (
         <>
-          <div style={{ borderTop: `1px solid ${C.rowLine}`, paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 2, fontSize: T.sm, lineHeight: 1.6 }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6 }}>
+          <div
+            style={{
+              borderTop: `1px solid ${C.rowLine}`,
+              paddingTop: 12,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 2,
+              fontSize: T.sm,
+              lineHeight: 1.6,
+            }}
+          >
+            <span
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                flexWrap: 'wrap',
+                fontWeight: W.strong,
+                fontSize: T.md,
+                lineHeight: 1.6,
+              }}
+            >
               {player.nickname}
               {player.nickname_status === 'reported' ? <Pill tone="danger">ถูกรายงาน</Pill> : null}
             </span>
             <span style={NUM}>
-              ซื้อแล้ว {fmt(player.runs)} รอบ, GP คงเหลือ {fmt(player.gp)}
+              ทั้งหมด {fmt(player.runs)} รอบ, GP คงเหลือ {fmt(player.gp)}
             </span>
             <span style={{ color: C.muted }}>
-              ลงทะเบียน {thaiDate(bkkDate(player.created_at))} {AGE_TH[player.age_group]} <span title="เบอร์โทรแสดงบางส่วน (PDPA)">{player.phone_masked}</span>
+              ลงทะเบียน {thaiDate(bkkDate(player.created_at))} {AGE_TH[player.age_group]}{' '}
+              <span title="เบอร์โทรแสดงบางส่วน (PDPA)">{player.phone_masked}</span>
             </span>
           </div>
           <GpAdjust player={player} onToast={onToast} />
@@ -108,7 +153,13 @@ export function PlayerPanel({ onToast }: { onToast: (kind: 'ok' | 'err', text: s
 
 const area: CSSProperties = { ...inputStyle, height: 84, padding: '10px 12px', resize: 'vertical' };
 
-function GpAdjust({ player, onToast }: { player: AdminPlayerRow; onToast: (kind: 'ok' | 'err', text: string) => void }) {
+function GpAdjust({
+  player,
+  onToast,
+}: {
+  player: AdminPlayerRow;
+  onToast: (kind: 'ok' | 'err', text: string) => void;
+}) {
   const [sign, setSign] = useState<1 | -1>(1);
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
@@ -140,7 +191,9 @@ function GpAdjust({ player, onToast }: { player: AdminPlayerRow; onToast: (kind:
     );
 
   return (
-    <div style={{ borderTop: `1px solid ${C.rowLine}`, paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <div
+      style={{ borderTop: `1px solid ${C.rowLine}`, paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}
+    >
       <h3 style={{ margin: 0, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6, color: C.ink }}>ปรับ GP ด้วยมือ</h3>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, alignItems: 'end' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
@@ -167,7 +220,14 @@ function GpAdjust({ player, onToast }: { player: AdminPlayerRow; onToast: (kind:
         </Field>
       </div>
       <Field label="เหตุผล (บังคับ)" hint="เช่น ระบบล่มระหว่างเกม" error={problem} reserveError>
-        <textarea required aria-label="เหตุผล" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={255} style={area} />
+        <textarea
+          required
+          aria-label="เหตุผล"
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          maxLength={255}
+          style={area}
+        />
       </Field>
       <Button variant="primary" onClick={check}>
         บันทึกการปรับ GP
@@ -177,7 +237,8 @@ function GpAdjust({ player, onToast }: { player: AdminPlayerRow; onToast: (kind:
         title="ยืนยันการปรับ GP"
         body={
           <>
-            {sign > 0 ? 'เพิ่ม' : 'ลด'} <b style={{ fontWeight: W.strong }}>{fmt(n)} GP</b> {sign > 0 ? 'ให้' : 'ของ'} {player.nickname} ({player.phone_masked})
+            {sign > 0 ? 'เพิ่ม' : 'ลด'} <b style={{ fontWeight: W.strong }}>{fmt(n)} GP</b> {sign > 0 ? 'ให้' : 'ของ'}{' '}
+            {player.nickname} ({player.phone_masked})
             <br />
             <span style={NUM}>
               GP คงเหลือ {fmt(player.gp)} → {fmt(player.gp + delta)}
@@ -185,14 +246,19 @@ function GpAdjust({ player, onToast }: { player: AdminPlayerRow; onToast: (kind:
             <br />
             เหตุผล: {reason.trim()}
             <br />
-            <span style={{ fontSize: T.sm, color: C.muted }}>บันทึกลงประวัติ GP พร้อมชื่อผู้ทำรายการ แก้ไขภายหลังไม่ได้ (ปรับกลับได้ด้วยรายการใหม่)</span>
+            <span style={{ fontSize: T.sm, color: C.muted }}>
+              บันทึกลงประวัติ GP พร้อมชื่อผู้ทำรายการ แก้ไขภายหลังไม่ได้ (ปรับกลับได้ด้วยรายการใหม่)
+            </span>
           </>
         }
         confirmLabel="บันทึก"
         busy={adjust.isPending}
         danger={sign < 0}
         error={
-          <div role={adjust.isError ? 'alert' : undefined} style={{ minHeight: 23, color: C.danger, fontSize: T.sm, fontWeight: W.strong, lineHeight: 1.6 }}>
+          <div
+            role={adjust.isError ? 'alert' : undefined}
+            style={{ minHeight: 23, color: C.danger, fontSize: T.sm, fontWeight: W.strong, lineHeight: 1.6 }}
+          >
             {adjust.isError ? adjustError(adjust.error) : null}
           </div>
         }

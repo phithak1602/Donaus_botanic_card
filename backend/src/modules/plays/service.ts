@@ -4,15 +4,24 @@
 // Idempotent on client_play_id (offline queue retries): the id is kept in plays.events_digest (JSON, no new column).
 import type { PoolConnection } from 'mysql2/promise';
 import type { DifficultyParams, GameId, Lang, Mode, PlayRequest, PlayResponse, Settings, StepRule } from '@bcq/shared';
-import { playsLeft, plausibilityFlags, replayDelta, scorePlay, shouldUpgrade } from '@bcq/shared';
+import {
+  playsLeft,
+  plausibilityFlags,
+  replayDelta,
+  scorePlay,
+  shouldUpgrade,
+  targetOfStation,
+  withGameConfig,
+} from '@bcq/shared';
 import { exec, getPool, one, tx, type Db } from '../../db';
 import { AppError, bad, conflict, notFound } from '../../lib/errors';
 import { addGp, balance } from '../../lib/ledger';
 import { now, today } from '../../lib/time';
 import { settings } from '../../settings';
 import { checkCheckin } from '../checkins/service';
+import { pinnedVersion } from '../game-config/service';
 import { stationsDone, stationsTotal } from '../runs/service';
-import { fallbackOptions, stationRow } from '../stations/service';
+import { stationFallback, stationRow } from '../stations/service';
 import { buildCard, ownedCard, plantById, seasonById, templateById, templateForPlant, type TemplateRow } from '../stations/content';
 import { awardBonuses, bonusesFor, computeRunScore, quizState, upsertPlayCard } from '../cards/service';
 
@@ -57,11 +66,11 @@ const checkinError = (reason: 'NOT_FOUND' | 'WRONG_USER' | 'CHECKIN_EXPIRED' | '
 };
 
 /** The station card template of a season (season_stations link, else the plant's template at that station). */
-async function stationTemplate(db: Db, seasonId: number, stationId: number): Promise<{ tpl: TemplateRow; game: string; fallback: string } | null> {
+async function stationTemplate(db: Db, seasonId: number, stationId: number): Promise<{ tpl: TemplateRow } | null> {
   const row = await stationRow(db, seasonId, stationId);
   if (!row || row.plant_id == null) return null;
   const tpl = row.template_id != null ? await templateById(db, Number(row.template_id)) : await templateForPlant(db, seasonId, Number(row.plant_id));
-  return tpl ? { tpl, game: row.game_type, fallback: row.fallback_game } : null;
+  return tpl ? { tpl } : null;
 }
 
 export async function submitPlay(userId: number, body: PlayRequest, lang: Lang): Promise<PlayResponseOut> {
@@ -111,11 +120,18 @@ async function recordPlay(
 
   const st = await stationTemplate(conn, seasonId, stationId);
   if (!st) throw notFound('STATION_NOT_FOUND', 'Station has no card this season');
+  const version = await pinnedVersion(conn, targetOfStation(stationId), ci.config_version_id, new Date(ci.created_at));
+  const versioned = withGameConfig(s, version.config);
+  const main = version.config.game;
   const game = body.game_type;
-  const fallbacks = new Set<string>([...fallbackOptions(stationId), st.fallback]);
-  const gameOk = body.is_fallback ? game !== st.game && fallbacks.has(game) : game === st.game;
+  const fallback = stationFallback(stationId, version.config);
+  const gameOk = body.is_fallback ? game !== main && game === fallback : game === main;
   if (!gameOk) {
-    throw bad('GAME_MISMATCH', 'This game does not belong to the station', { station_id: stationId, game: st.game, fallbacks: [...fallbacks] });
+    throw bad('GAME_MISMATCH', 'This game does not belong to the station', {
+      station_id: stationId,
+      game: main,
+      fallbacks: [fallback],
+    });
   }
 
   const playDate = today(s, at);
@@ -131,8 +147,8 @@ async function recordPlay(
 
   // step → ATK → tier → GP value, exactly as Game Lab shows it (shared/src/rules)
   const kind = st.tpl.kind;
-  const outcome = scorePlay(game as GameId, body.raw, mode, kind, s);
-  const params = s.difficulty?.[game]?.[mode] ?? {};
+  const outcome = scorePlay(game as GameId, body.raw, mode, kind, versioned);
+  const params = versioned.difficulty?.[game]?.[mode] ?? {};
   const flags = plausibilityFlags({
     gameId: game as GameId,
     step: outcome.step,
@@ -140,7 +156,7 @@ async function recordPlay(
     limitSeconds: limitSeconds(params),
     maxTapsPerSecond: num(body.events_digest?.maxTapsPerSecond) ?? num(body.raw.events?.maxTapsPerSecond) ?? undefined,
     rawScore: body.raw.rawScore,
-    theoreticalMax: theoreticalMax(s.step_rules[game], params),
+    theoreticalMax: theoreticalMax(versioned.step_rules[game], params),
   });
 
   // replays pay only the difference over what this station already paid in this run (04 §4)
@@ -155,8 +171,8 @@ async function recordPlay(
     conn,
     `INSERT INTO plays (user_id, run_id, station_id, checkin_id, game_type, is_fallback, play_mode, play_date, attempt_no,
                         raw_score, step, atk, tier, gp_awarded, duration_ms, events_digest, client_started_at,
-                        flagged, flag_reason, review_status, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                        flagged, flag_reason, review_status, config_version_id, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       userId,
       ci.run_id,
@@ -178,6 +194,7 @@ async function recordPlay(
       flags.length ? 1 : 0,
       flags.length ? flags.join(',').slice(0, 160) : null,
       flags.length ? 'pending' : 'none',
+      version.id,
       received,
     ],
   );

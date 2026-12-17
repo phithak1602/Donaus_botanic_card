@@ -287,18 +287,10 @@ export interface AdminSettingMeta {
   editable: boolean;
 }
 
-export interface DifficultyStat {
-  /** average step 0–10 of real plays in the last settings.admin.avg_step_days days (null = fewer than avg_step_min_plays) */
-  avg: number | null;
-  plays: number;
-}
-
 /** GET /admin/settings (admin) */
 export interface AdminSettingsResponse {
   values: Record<string, unknown>;
   meta: AdminSettingMeta[];
-  /** per game, per mode */
-  difficulty_stats: Record<string, Partial<Record<Mode, DifficultyStat>>>;
 }
 
 /**

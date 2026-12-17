@@ -32,6 +32,7 @@ import {
   toSummary,
   toTemplate,
   translationOf,
+  withStationFallback,
   type TemplateDbRow,
 } from './service';
 
@@ -62,7 +63,14 @@ adminTemplatesRouter.get(
     const db = getPool();
     const season = f.season ?? (await newestSeasonId(db));
     if (season == null) return res.json([]);
-    const rows = await q<TemplateDbRow>(db, `${TEMPLATE_SQL} WHERE t.season_id = ? ORDER BY t.station_id IS NULL, t.station_id, FIELD(t.kind, 'hero', 'heritage', 'explorer', 'knowledge', 'secret'), t.card_no, t.id`, [season]);
+    const rows = await withStationFallback(
+      db,
+      await q<TemplateDbRow>(
+        db,
+        `${TEMPLATE_SQL} WHERE t.season_id = ? ORDER BY t.station_id IS NULL, t.station_id, FIELD(t.kind, 'hero', 'heritage', 'explorer', 'knowledge', 'secret'), t.card_no, t.id`,
+        [season],
+      ),
+    );
     const out = rows
       .filter((r) => (f.kind ? r.kind === f.kind : true))
       .filter((r) => (f.review ? r.review_status === f.review : true))

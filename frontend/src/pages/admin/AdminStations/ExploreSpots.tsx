@@ -2,16 +2,18 @@
 // status pill opens (per spot E1–E3: open/close and which plant = which explorer card of the season on the map).
 // Coordinates and alert radius of the spots are edited in the coordinates table (GeoSection).
 // The magnifier has no fallback game (it plays on a picture without a camera, DECISIONS.md) and no check-in: the
-// fallback select and force switch of the design are shown disabled; "อยู่ตอนนี้" counts players who played a spot within
-// the check-in token window (settings.checkin_token_minutes), the window a station's count uses.
+// fallback column says "ไม่มี" with the live config version and the force switch is shown disabled; "อยู่ตอนนี้"
+// counts players who played a spot within the check-in token window (settings.checkin_token_minutes), the window a
+// station's count uses.
 import { useState, type CSSProperties } from 'react';
-import type { AdminExploreSpot, AdminExploreSpotPatch, AdminExploreSpotsResponse } from '@bcq/shared';
+import type { AdminExploreSpot, AdminExploreSpotPatch, AdminExploreSpotsResponse, AdminGameConfigListRow } from '@bcq/shared';
 import { isApiError } from '@/api/client';
 import { Dialog, DialogActions } from '../_shared/Dialog';
 import { ErrorLine } from '../_shared/AdminShell';
 import Choice from '../_shared/Choice';
 import { C, GAME_TH, RADIUS, T, W, errorText } from '../_shared/ui';
 import { Button, EmptyState, Field, Pill, tdStyle } from '../_shared/kit';
+import { StationLink, VersionCell } from './VersionCell';
 
 export const pillButton: CSSProperties = { border: 0, padding: 0, background: 'none', cursor: 'pointer', borderRadius: RADIUS.pill };
 
@@ -76,24 +78,34 @@ function issueOf(spots: AdminExploreSpot[]): string {
   return out.join(', ');
 }
 
-export function LensRow({ data, busy, onOpen }: { data: AdminExploreSpotsResponse; busy: boolean; onOpen: () => void }) {
+export function LensRow({
+  data,
+  config,
+  configLoading,
+  busy,
+  onOpen,
+}: {
+  data: AdminExploreSpotsResponse;
+  config: AdminGameConfigListRow | undefined;
+  configLoading: boolean;
+  busy: boolean;
+  onOpen: () => void;
+}) {
   const spots = data.spots;
   const st = statusOf(spots);
   const issue = issueOf(spots);
   const plays = spots.reduce((n, s) => n + s.plays_today, 0);
   return (
     <tr style={{ background: st.on ? 'transparent' : C.offRow }} aria-busy={busy || undefined}>
-      <td style={{ ...tdStyle(), fontWeight: W.strong }}>◇</td>
+      <td style={tdStyle()}>
+        <StationLink target="explorer" label="แว่นขยาย" />
+      </td>
       <td style={tdStyle()}>{GAME_TH.explorer_lens}</td>
       <td style={tdStyle()}>
-        <Choice
-          disabled
-          label="เกมสำรองแว่นขยาย (ไม่มี: เล่นได้โดยไม่ใช้กล้อง)"
+        <VersionCell
+          row={config}
+          loading={configLoading}
           title="แว่นขยายเล่นได้โดยไม่ใช้กล้อง (เล็งบนภาพแทน) จึงไม่มีเกมสำรอง"
-          value="none"
-          onChange={() => undefined}
-          style={{ width: 168, height: 34, fontSize: T.xs }}
-          options={[{ value: 'none', label: 'ไม่มี' }]}
         />
       </td>
       <td style={tdStyle()}>

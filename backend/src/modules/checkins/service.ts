@@ -2,13 +2,22 @@
 // user + station + run.
 // The first check-in of a station in a run gives settings.gp_sources.checkin GP (ledger, same transaction).
 import type { CheckinResponse, Settings } from '@bcq/shared';
-import { inPlayZone, metresOutsideZone, parseQr, playsLeft, validPlayZone, zoneAllowanceM } from '@bcq/shared';
+import {
+  inPlayZone,
+  metresOutsideZone,
+  parseQr,
+  playsLeft,
+  targetOfStation,
+  validPlayZone,
+  zoneAllowanceM,
+} from '@bcq/shared';
 import { exec, getPool, one, tx, type Db } from '../../db';
 import { AppError, bad, conflict } from '../../lib/errors';
 import { token43 } from '../../lib/http';
 import { addGp } from '../../lib/ledger';
 import { addMinutes, now, today } from '../../lib/time';
 import { settings } from '../../settings';
+import { liveConfig } from '../game-config/service';
 import { requireUsableRun } from '../runs/service';
 import { scanSign } from '../signs/service';
 import { stationClosed } from '../stations/service';
@@ -55,6 +64,7 @@ export async function checkin(userId: number, qr: string, pos: CheckinPosition =
 
   const run = await requireUsableRun(db, userId, at);
   const stationId = Number(st.id);
+  const version = await liveConfig(db, targetOfStation(stationId), at);
   return tx(async (conn) => {
     // one check-in at a time per run: the "first of run" GP cannot be given twice
     await exec(conn, 'SELECT id FROM runs WHERE id = ? FOR UPDATE', [run.id]);
@@ -72,9 +82,9 @@ export async function checkin(userId: number, qr: string, pos: CheckinPosition =
     const expiresAt = addMinutes(at, s.checkin_token_minutes);
     const r = await exec(
       conn,
-      `INSERT INTO checkins (user_id, run_id, station_id, token, expires_at, first_of_run, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [userId, run.id, stationId, token, expiresAt, prior ? 0 : 1, at],
+      `INSERT INTO checkins (user_id, run_id, station_id, token, expires_at, first_of_run, config_version_id, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [userId, run.id, stationId, token, expiresAt, prior ? 0 : 1, version.id, at],
     );
     let gp = 0;
     if (!prior) {
@@ -99,6 +109,7 @@ export interface ValidCheckin {
   station_id: number;
   season_id: number;
   play_mode: 'easy' | 'medium' | 'hard';
+  config_version_id: number | null;
   created_at: Date;
   expires_at: Date;
 }
@@ -119,7 +130,7 @@ export async function checkCheckin(token: string, opts: { userId?: number; at?: 
   if (!/^[A-Za-z0-9_-]{43}$/.test(token ?? '')) return { ok: false, reason: 'NOT_FOUND' };
   const c = await one<ValidCheckin & { run_status: string; valid_until: Date }>(
     db,
-    `SELECT c.id, c.user_id, c.run_id, c.station_id, c.created_at, c.expires_at,
+    `SELECT c.id, c.user_id, c.run_id, c.station_id, c.config_version_id, c.created_at, c.expires_at,
             r.season_id, r.play_mode, r.status AS run_status, r.valid_until
        FROM checkins c JOIN runs r ON r.id = c.run_id WHERE c.token = ?`,
     [token],
@@ -140,6 +151,7 @@ export async function checkCheckin(token: string, opts: { userId?: number; at?: 
       run_id: Number(row.run_id),
       station_id: Number(row.station_id),
       season_id: Number(row.season_id),
+      config_version_id: row.config_version_id == null ? null : Number(row.config_version_id),
     },
   };
 }

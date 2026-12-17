@@ -7,6 +7,7 @@ import {
   PARAM_SPECS,
   defaultGameBlock,
   nextBangkokMidnight,
+  sameJson,
   specAccepts,
   stationIdOf,
   targetOfStation,
@@ -236,6 +237,39 @@ describe('validateGameConfig', () => {
       step_rules: { pitcher: D.step_rules.pitcher, fb_quiz: D.step_rules.fb_quiz },
     };
     expect(validateGameConfig(cfg, b, OPTS).issues).toEqual([]);
+  });
+
+  it('compares locked params and step rules without regard to key order', () => {
+    const reorder = <T extends object>(o: T): T => Object.fromEntries(Object.entries(o).reverse()) as T;
+    const b: GameConfig = {
+      game: 'pitcher',
+      fallback_game: 'fb_quiz',
+      difficulty: { pitcher: D.difficulty.pitcher, fb_quiz: D.difficulty.fb_quiz },
+      step_rules: { pitcher: D.step_rules.pitcher, fb_quiz: D.step_rules.fb_quiz },
+    };
+    const cfg = clone(b);
+    cfg.step_rules.fb_quiz = reorder(D.step_rules.fb_quiz);
+    for (const m of MODES) cfg.difficulty.fb_quiz![m] = reorder(D.difficulty.fb_quiz[m]);
+    expect(JSON.stringify(cfg.step_rules.fb_quiz)).not.toBe(JSON.stringify(D.step_rules.fb_quiz));
+    const r = validateGameConfig(cfg, b, OPTS);
+    expect(r.issues).toEqual([]);
+    expect(r.warnings).toEqual([]);
+    const fresh = clone(cfg);
+    const noQuiz: GameConfig = {
+      ...b,
+      fallback_game: 'fb_spotdiff',
+      difficulty: { pitcher: D.difficulty.pitcher },
+      step_rules: { pitcher: D.step_rules.pitcher },
+    };
+    expect(validateGameConfig(fresh, noQuiz, OPTS).issues).toEqual([]);
+  });
+
+  it('sameJson ignores object key order but not array order', () => {
+    expect(sameJson({ a: 1, b: { c: [1, 2], d: null } }, { b: { d: null, c: [1, 2] }, a: 1 })).toBe(true);
+    expect(sameJson({ a: [1, 2] }, { a: [2, 1] })).toBe(false);
+    expect(sameJson({ a: 1 }, { a: 1, b: 2 })).toBe(false);
+    expect(sameJson(undefined, undefined)).toBe(true);
+    expect(sameJson(1, '1')).toBe(false);
   });
 
   it('rejects a fallback outside the station options', () => {

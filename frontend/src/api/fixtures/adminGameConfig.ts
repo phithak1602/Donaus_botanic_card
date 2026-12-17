@@ -107,6 +107,7 @@ drafts.set(DRAFT_TARGET, {
   updated_by_name: 'ผู้ดูแลระบบ',
   updated_at: NOW,
   warnings: warningsOf(DRAFT_TARGET, draftConfig),
+  reference: {},
 });
 
 function lookup(params: Record<string, string>): ConfigTarget {
@@ -205,6 +206,7 @@ export const routes: FixtureRoute[] = [
         updated_by_name: 'ผู้ดูแลระบบ',
         updated_at: NOW,
         warnings: warningsOf(t, b.config),
+        reference: {},
       };
       drafts.set(t, saved);
       return saved;
@@ -225,7 +227,11 @@ export const routes: FixtureRoute[] = [
       const t = lookup(p);
       const b = body as AdminConfigPublish;
       const draft = drafts.get(t);
-      if (!draft) throw new ApiError('NO_DRAFT', 409, 'ยังไม่มีร่างให้เผยแพร่');
+      const latest = pendingOf(t) ?? liveOf(t);
+      if (b.base_version_no !== latest.version_no || (draft && draft.base_version_no !== latest.version_no))
+        throw new ApiError('VERSION_CHANGED', 409, 'มีฉบับใหม่กว่าร่างนี้', { version_no: latest.version_no });
+      if (!draft || draft.revision !== b.revision)
+        throw new ApiError('DRAFT_CHANGED', 409, 'ร่างเปลี่ยนไปแล้ว', { draft: draft ?? null });
       drafts.delete(t);
       return made(t, draft.config, b.effective, b.note, null);
     },

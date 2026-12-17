@@ -203,13 +203,46 @@ export function specAccepts(game: GameId, key: string, value: unknown): boolean 
   return spec !== undefined && judge(spec, value) === 'ok';
 }
 
-export function defaultGameBlock(game: GameId): { difficulty: Record<Mode, DifficultyParams>; step_rule: StepRule } {
+export interface GameBlock {
+  difficulty: Record<Mode, DifficultyParams>;
+  step_rule: StepRule;
+}
+
+export type GameReference = Partial<Record<GameId, GameBlock>>;
+
+export function defaultGameBlock(game: GameId): GameBlock {
   return { difficulty: DEFAULT_SETTINGS.difficulty[game], step_rule: DEFAULT_SETTINGS.step_rules[game] };
 }
 
-function same(a: unknown, b: unknown): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
+export function withReference(base: GameConfig, reference: GameReference): GameConfig {
+  const difficulty = { ...base.difficulty };
+  const step_rules = { ...base.step_rules };
+  for (const g of GAME_IDS) {
+    const ref = reference[g];
+    if (!ref || (difficulty[g] && step_rules[g])) continue;
+    difficulty[g] = ref.difficulty;
+    step_rules[g] = ref.step_rule;
+  }
+  return { ...base, difficulty, step_rules };
 }
+
+function canonicalJson(v: unknown): string | undefined {
+  return JSON.stringify(v, (_k, x: unknown) =>
+    x !== null && typeof x === 'object' && !Array.isArray(x)
+      ? Object.fromEntries(
+          Object.keys(x)
+            .sort()
+            .map((k) => [k, (x as Record<string, unknown>)[k]]),
+        )
+      : x,
+  );
+}
+
+export function sameJson(a: unknown, b: unknown): boolean {
+  return canonicalJson(a) === canonicalJson(b);
+}
+
+const same = sameJson;
 
 const COUNT_PARAM: Partial<Record<GameId, string>> = {
   leafseeker: 'bugs',

@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { MODES, defaultGameBlock, validateGameConfig } from '@bcq/shared';
+import { MODES, defaultGameBlock, sameJson, validateGameConfig, withReference } from '@bcq/shared';
 import type {
   AdminConfigDraft,
   AdminGameConfigDetail,
@@ -7,6 +7,7 @@ import type {
   ConfigTarget,
   GameConfig,
   GameId,
+  GameReference,
   Mode,
   ParamSpec,
 } from '@bcq/shared';
@@ -46,6 +47,8 @@ export interface ConfigFormProps {
   notify: Notify;
   restarting: boolean;
   onRestart: () => Promise<void>;
+  onRefresh: () => Promise<AdminGameConfigDetail | undefined>;
+  onHold: (draft: AdminConfigDraft | null) => void;
 }
 
 type Slot = { kind: 'error' | 'warn' | 'info'; text: string } | null;
@@ -56,7 +59,7 @@ const h3: CSSProperties = { margin: 0, fontWeight: W.black, fontSize: T.md, line
 const muted: CSSProperties = { fontSize: T.xs, color: C.muted, lineHeight: 1.6 };
 const divider: CSSProperties = { borderTop: `1px solid ${C.line}`, paddingTop: 16 };
 const numInput: CSSProperties = { ...inputStyle, ...NUM, height: 40, textAlign: 'right' };
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const same = sameJson;
 const BOOL_OPTIONS = [
   { value: 'true', label: 'มี' },
   { value: 'false', label: 'ไม่มี' },
@@ -90,7 +93,16 @@ function Was({ text }: { text: string }) {
   return <span style={{ ...muted, ...NUM, whiteSpace: 'nowrap' }}>{text}</span>;
 }
 
-export default function ConfigForm({ target, detail, draft, notify, restarting, onRestart }: ConfigFormProps) {
+export default function ConfigForm({
+  target,
+  detail,
+  draft,
+  notify,
+  restarting,
+  onRestart,
+  onRefresh,
+  onHold,
+}: ConfigFormProps) {
   const saveM = useSaveDraft();
   const publishM = usePublish();
   const discardM = useDiscardDraft();
@@ -100,6 +112,7 @@ export default function ConfigForm({ target, detail, draft, notify, restarting, 
   const [baseNo, setBaseNo] = useState(draft.base_version_no);
   const [stamp, setStamp] = useState({ at: draft.updated_at, by: draft.updated_by_name });
   const [serverWarnings, setServerWarnings] = useState<ConfigIssue[]>(draft.warnings);
+  const [reference, setReference] = useState<GameReference>(draft.reference);
   const [serverIssues, setServerIssues] = useState<ConfigIssue[]>([]);
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [touched, setTouched] = useState<Set<string>>(() => new Set());
@@ -121,7 +134,10 @@ export default function ConfigForm({ target, detail, draft, notify, restarting, 
   const latest = pending ?? live;
   const latestNo = latest.version_no;
   const stale = versionChanged || baseNo !== latestNo;
-  const baseCfg = baseNo === live.version_no ? live.config : pending?.version_no === baseNo ? pending.config : saved;
+  const baseCfg = withReference(
+    baseNo === live.version_no ? live.config : pending?.version_no === baseNo ? pending.config : saved,
+    reference,
+  );
   const check = validateGameConfig(cfg, baseCfg, detail.fallback_options);
   const issues = withoutPendingGames(check.issues, cfg);
   const changes = configChanges(cfg, live.config, (g) => specsOf(detail, g));
@@ -147,6 +163,7 @@ export default function ConfigForm({ target, detail, draft, notify, restarting, 
     setBaseNo(d.base_version_no);
     setStamp({ at: d.updated_at, by: d.updated_by_name });
     setServerWarnings(d.warnings);
+    setReference(d.reference);
     setServerIssues([]);
     setTexts({});
   }
@@ -236,7 +253,7 @@ export default function ConfigForm({ target, detail, draft, notify, restarting, 
         delete next.step_rules[old];
       }
       next.fallback_game = g;
-      const src = [saved, live.config, pending?.config].find((c) => c?.difficulty[g] && c.step_rules[g]);
+      const src = [saved, baseCfg, live.config, pending?.config].find((c) => c?.difficulty[g] && c.step_rules[g]);
       if (src?.difficulty[g] && src.step_rules[g]) {
         next.difficulty[g] = structuredClone(src.difficulty[g]);
         next.step_rules[g] = structuredClone(src.step_rules[g]);
@@ -252,15 +269,26 @@ export default function ConfigForm({ target, detail, draft, notify, restarting, 
     return true;
   }
 
-  function fail(e: unknown) {
+  async function draftGone() {
+    onHold(draft);
+    const fresh = await onRefresh().catch(() => undefined);
+    const freshNo = fresh ? (fresh.pending ?? fresh.live).version_no : latestNo;
+    if (freshNo !== baseNo) {
+      setVersionChanged(true);
+      return;
+    }
+    setRevision(null);
+    setFormMsg('มีคนทิ้งร่างนี้ไปแล้ว กดบันทึกร่างเพื่อเริ่มร่างใหม่จากค่าที่กรอกไว้');
+  }
+
+  async function fail(e: unknown) {
     if (isApiError(e, 'DRAFT_CHANGED')) {
       const d = (e.details as { draft?: AdminConfigDraft | null } | undefined)?.draft;
       if (d) {
         adopt(d);
         setFormMsg(configErrorText(e));
       } else {
-        setRevision(null);
-        setFormMsg('มีคนทิ้งร่างนี้ไปแล้ว กดบันทึกร่างเพื่อเริ่มร่างใหม่จากค่าที่กรอกไว้');
+        await draftGone();
       }
       return;
     }
@@ -276,9 +304,10 @@ export default function ConfigForm({ target, detail, draft, notify, restarting, 
     try {
       const d = await saveM.mutateAsync({ target, body: { config: cfg, revision } });
       adopt(d);
+      onHold(null);
       return d;
     } catch (e) {
-      fail(e);
+      await fail(e);
       return null;
     }
   }
@@ -298,19 +327,22 @@ export default function ConfigForm({ target, detail, draft, notify, restarting, 
     setWorking(true);
     try {
       let base = baseNo;
-      if (dirty) {
+      let rev = revision;
+      if (dirty || rev === null) {
         const d = await saveNow();
         if (!d) return;
         base = d.base_version_no;
+        rev = d.revision;
       }
       const text = note.trim();
       const v = await publishM.mutateAsync({
         target,
-        body: { base_version_no: base, effective: eff, ...(text ? { note: text } : {}) },
+        body: { base_version_no: base, revision: rev, effective: eff, ...(text ? { note: text } : {}) },
       });
+      onHold(null);
       notify('ok', `เผยแพร่ฉบับที่ ${v.version_no} แล้ว มีผล${eff === 'now' ? 'ทันที' : ` ${whenText(v.effective_at)}`}`);
     } catch (e) {
-      fail(e);
+      await fail(e);
     } finally {
       setWorking(false);
       setAskNow(false);
@@ -334,6 +366,7 @@ export default function ConfigForm({ target, detail, draft, notify, restarting, 
       {
         onSuccess: () => {
           setAskDiscard(false);
+          onHold(null);
           notify('ok', `ทิ้งร่างแล้ว ${name} ยังใช้ฉบับที่ ${live.version_no} เหมือนเดิม`);
         },
       },

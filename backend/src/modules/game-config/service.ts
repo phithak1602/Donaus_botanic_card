@@ -5,8 +5,9 @@ import {
   nextBangkokMidnight,
   stationIdOf,
   validateGameConfig,
+  withReference,
 } from '@bcq/shared';
-import type { ConfigIssue, ConfigTarget, GameConfig, GameId, Settings } from '@bcq/shared';
+import type { ConfigIssue, ConfigTarget, GameConfig, GameId, GameReference, Settings } from '@bcq/shared';
 import type { PoolConnection } from 'mysql2/promise';
 import { exec, getPool, json, one, q, tx, type Db } from '../../db';
 import { audit } from '../../lib/audit';
@@ -38,7 +39,6 @@ export interface DraftRow {
 }
 
 export type Effective = 'now' | 'midnight';
-export type GameBlock = ReturnType<typeof defaultGameBlock>;
 
 interface VersionDbRow {
   id: number;
@@ -268,11 +268,21 @@ export async function getDraft(db: Db, target: ConfigTarget): Promise<DraftRow |
 }
 
 export async function discardDraft(target: ConfigTarget): Promise<boolean> {
-  const r = await exec(getPool(), 'DELETE FROM game_config_drafts WHERE target = ?', [target]);
-  return r.affectedRows > 0;
+  return write(target, async (conn) => {
+    await lockTarget(conn, target, now());
+    const r = await exec(conn, 'DELETE FROM game_config_drafts WHERE target = ?', [target]);
+    return r.affectedRows > 0;
+  });
 }
 
-export async function fallbackBlock(db: Db, target: ConfigTarget, game: GameId, at: Date): Promise<GameBlock> {
+export async function referenceBlocks(
+  db: Db,
+  target: ConfigTarget,
+  games: readonly GameId[],
+  at: Date,
+): Promise<GameReference> {
+  const out: GameReference = {};
+  if (!games.length) return out;
   const rows = await q<{ target: string; config: unknown }>(
     db,
     `SELECT v.target, v.config FROM game_config_versions v
@@ -285,22 +295,26 @@ export async function fallbackBlock(db: Db, target: ConfigTarget, game: GameId, 
   let s: Settings | null = null;
   for (const t of CONFIG_TARGETS) {
     if (t === target) continue;
+    if (games.every((g) => out[g])) break;
     let cfg = live.get(t);
     if (!cfg) {
       s ??= await loadSettings(db);
       cfg = await bootstrapConfig(db, t, s);
     }
-    const difficulty = cfg.difficulty[game];
-    const step_rule = cfg.step_rules[game];
-    if (difficulty && step_rule) return { difficulty, step_rule };
+    for (const g of games) {
+      const difficulty = cfg.difficulty[g];
+      const step_rule = cfg.step_rules[g];
+      if (!out[g] && difficulty && step_rule) out[g] = { difficulty, step_rule };
+    }
   }
-  return defaultGameBlock(game);
+  for (const g of games) out[g] ??= defaultGameBlock(g);
+  return out;
 }
 
-function needsReference(cfg: GameConfig, base: GameConfig): GameId | null {
-  const fb = cfg.fallback_game;
-  if (fb === null || fb === base.fallback_game || (base.difficulty[fb] && base.step_rules[fb])) return null;
-  return fb;
+export function referenceGames(base: GameConfig, games: readonly (GameId | null)[]): GameId[] {
+  const out = new Set<GameId>();
+  for (const g of games) if (g !== null && g !== base.game && !(base.difficulty[g] && base.step_rules[g])) out.add(g);
+  return [...out];
 }
 
 async function prepare(
@@ -311,26 +325,17 @@ async function prepare(
   game: GameId,
   at: Date,
 ): Promise<GameConfig> {
-  const refGame = needsReference(cfg, base);
-  const ref = refGame === null ? null : await fallbackBlock(db, target, refGame, at);
+  const ref = await referenceBlocks(db, target, referenceGames(base, [cfg.fallback_game]), at);
   const difficulty: GameConfig['difficulty'] = {};
   const step_rules: GameConfig['step_rules'] = {};
   for (const g of cfg.fallback_game === null ? [cfg.game] : [cfg.game, cfg.fallback_game]) {
-    const fromRef = ref !== null && g === refGame;
-    const d = cfg.difficulty[g] ?? (fromRef ? ref.difficulty : undefined);
-    const r = cfg.step_rules[g] ?? (fromRef ? ref.step_rule : undefined);
+    const d = cfg.difficulty[g] ?? ref[g]?.difficulty;
+    const r = cfg.step_rules[g] ?? ref[g]?.step_rule;
     if (d) difficulty[g] = d;
     if (r) step_rules[g] = r;
   }
   const prepared: GameConfig = { game: cfg.game, fallback_game: cfg.fallback_game, difficulty, step_rules };
-  const checkBase =
-    ref === null || refGame === null
-      ? base
-      : {
-          ...base,
-          difficulty: { ...base.difficulty, [refGame]: ref.difficulty },
-          step_rules: { ...base.step_rules, [refGame]: ref.step_rule },
-        };
+  const checkBase = withReference(base, ref);
 
   const stationId = stationIdOf(target);
   const issues: ConfigIssue[] = [];
@@ -467,6 +472,7 @@ export async function saveDraft(
 export async function publishDraft(
   target: ConfigTarget,
   baseVersionNo: number,
+  revision: number,
   effective: Effective,
   note: string | null,
   staffId: number,
@@ -474,13 +480,15 @@ export async function publishDraft(
 ): Promise<ConfigVersion> {
   return write(target, async (conn) => {
     const { latest, nextNo, pending } = await lockTarget(conn, target, at);
-    const draft = await getDraft(conn, target);
-    if (!draft) throw conflict('DRAFT_CHANGED', 'There is no draft to publish', { draft: null });
-    if (draft.base_version_no !== latest.version_no)
-      throw conflict('VERSION_CHANGED', 'Another version was published after this draft was made', {
+    const versionChanged = () =>
+      conflict('VERSION_CHANGED', 'Another version was published after this draft was made', {
         version_no: latest.version_no,
       });
-    if (baseVersionNo !== draft.base_version_no)
+    if (baseVersionNo !== latest.version_no) throw versionChanged();
+    const draft = await getDraft(conn, target);
+    if (!draft) throw conflict('DRAFT_CHANGED', 'There is no draft to publish', { draft: null });
+    if (draft.base_version_no !== latest.version_no) throw versionChanged();
+    if (draft.revision !== revision)
       throw conflict('DRAFT_CHANGED', 'The draft was changed by someone else', { draft });
     if (pending) throw pendingExists(pending);
     const config = await prepare(conn, target, draft.config, latest.config, latest.config.game, at);

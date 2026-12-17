@@ -42,7 +42,7 @@ describe('admin game config hooks', () => {
   it('publish invalidates list and detail', async () => {
     const { spy, wrapper } = setup();
     const { result } = renderHook(() => usePublish(), { wrapper });
-    result.current.mutate({ target: 'station-3', body: { base_version_no: 2, effective: 'midnight' } });
+    result.current.mutate({ target: 'station-3', body: { base_version_no: 2, revision: 3, effective: 'midnight' } });
     await waitFor(() => expect(spy).toHaveBeenCalled());
     const keys = spy.mock.calls.map((c) => c[0]?.queryKey);
     expect(keys).toContainEqual([...ADMIN_GAME_CONFIG_KEY]);
@@ -50,7 +50,7 @@ describe('admin game config hooks', () => {
     expect(calls.at(-1)).toMatchObject({
       method: 'POST',
       path: '/admin/game-config/station-3/publish',
-      body: { base_version_no: 2, effective: 'midnight' },
+      body: { base_version_no: 2, revision: 3, effective: 'midnight' },
     });
   });
 

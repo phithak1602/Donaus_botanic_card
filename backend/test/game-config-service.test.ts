@@ -73,7 +73,7 @@ async function draftConfig(target: ConfigTarget, seconds: number): Promise<GameC
 
 async function publishEdit(target: ConfigTarget, effective: 'now' | 'midnight', seconds = 90) {
   const draft = await saveDraft(target, await editedConfig(target, seconds), null, staffId, now());
-  return publishDraft(target, draft.base_version_no, effective, null, staffId, now());
+  return publishDraft(target, draft.base_version_no, draft.revision, effective, null, staffId, now());
 }
 
 const bangkok = (time: string, date = TEST_DAY) => zonedTimeToUtc(date, time, 'Asia/Bangkok');
@@ -175,7 +175,7 @@ describe('publish', () => {
     expect(await discardDraft('station-1')).toBe(true);
     expect(await getDraft(db, 'station-1')).toBeNull();
     expect(await discardDraft('station-1')).toBe(false);
-    const e = await rejection(publishDraft('station-1', 1, 'now', null, staffId, now()));
+    const e = await rejection(publishDraft('station-1', 1, 1, 'now', null, staffId, now()));
     expect(e.code).toBe('DRAFT_CHANGED');
   });
 
@@ -197,10 +197,52 @@ describe('publish', () => {
        VALUES ('station-1', ?, 1, 1, ?, ?)`,
       [JSON.stringify(await editedConfig('station-1', 120)), staffId, now()],
     );
-    const e = await rejection(publishDraft('station-1', 1, 'now', null, staffId, now()));
+    const e = await rejection(publishDraft('station-1', 1, 1, 'now', null, staffId, now()));
     expect(e.status).toBe(409);
     expect(e.code).toBe('VERSION_CHANGED');
     expect(await versionCount('station-1')).toBe(2);
+  });
+
+  it('a publish after another publish on the same base answers VERSION_CHANGED even with no draft left', async () => {
+    const draft = await saveDraft('station-1', await editedConfig('station-1', 90), null, staffId, now());
+    await publishDraft('station-1', 1, draft.revision, 'now', null, staffId, now());
+    expect(await getDraft(db, 'station-1')).toBeNull();
+    const e = await rejection(publishDraft('station-1', 1, draft.revision, 'now', null, staffId, now()));
+    expect(e.status).toBe(409);
+    expect(e.code).toBe('VERSION_CHANGED');
+    expect(e.details).toEqual({ version_no: 2 });
+    expect(await versionCount('station-1')).toBe(2);
+  });
+
+  it('publishing a draft revision the caller has not seen is refused', async () => {
+    const d1 = await saveDraft('station-1', await editedConfig('station-1', 90), null, staffId, now());
+    const d2 = await saveDraft('station-1', await editedConfig('station-1', 120), d1.revision, staffId, now());
+    const e = await rejection(publishDraft('station-1', 1, d1.revision, 'now', null, staffId, now()));
+    expect(e.status).toBe(409);
+    expect(e.code).toBe('DRAFT_CHANGED');
+    expect((e.details as { draft: { revision: number } }).draft.revision).toBe(d2.revision);
+    expect(await versionCount('station-1')).toBe(1);
+    expect((await getDraft(db, 'station-1'))?.revision).toBe(d2.revision);
+  });
+
+  it('discarding a draft waits for the station lock like every other write', async () => {
+    await saveDraft('station-1', await editedConfig('station-1', 90), null, staffId, now());
+    const conn = await db.getConnection();
+    let settled = false;
+    try {
+      await conn.query('START TRANSACTION');
+      await conn.query("SELECT id FROM game_config_versions WHERE target = 'station-1' AND version_no = 1 FOR UPDATE");
+      const p = discardDraft('station-1').finally(() => {
+        settled = true;
+      });
+      await new Promise((r) => setTimeout(r, 300));
+      expect(settled).toBe(false);
+      await conn.query('COMMIT');
+      expect(await p).toBe(true);
+    } finally {
+      conn.release();
+    }
+    expect(await getDraft(db, 'station-1')).toBeNull();
   });
 
   it('first drafts saved at the same moment on different stations all succeed', async () => {
@@ -234,7 +276,7 @@ describe('publish', () => {
         const drafts = [];
         for (const t of group) drafts.push(await saveDraft(t, await draftConfig(t, seconds), null, staffId, now()));
         const out = await Promise.all(
-          drafts.map((d) => publishDraft(d.target, d.base_version_no, 'now', null, staffId, now())),
+          drafts.map((d) => publishDraft(d.target, d.base_version_no, d.revision, 'now', null, staffId, now())),
         );
         expect(out.map((v) => v.target)).toEqual(group);
       }
@@ -254,7 +296,7 @@ describe('publish', () => {
     );
 
     const published = await Promise.allSettled([
-      publishDraft('station-1', 1, 'now', null, staffId, now()),
+      publishDraft('station-1', 1, 1, 'now', null, staffId, now()),
       reuseVersion('station-1', 1, 'now', null, staffId, now()),
     ]);
     expect(published.every((r) => r.status === 'fulfilled' || r.reason instanceof AppError)).toBe(true);
@@ -288,7 +330,7 @@ describe('publish', () => {
     await publishEdit('station-1', 'midnight');
     const draft = await saveDraft('station-1', await editedConfig('station-1', 120), null, staffId, now());
     expect(draft.base_version_no).toBe(2);
-    const e = await rejection(publishDraft('station-1', 2, 'midnight', null, staffId, now()));
+    const e = await rejection(publishDraft('station-1', 2, draft.revision, 'midnight', null, staffId, now()));
     expect(e.status).toBe(409);
     expect(e.code).toBe('PENDING_EXISTS');
     expect(await versionCount('station-1')).toBe(2);
@@ -358,7 +400,7 @@ describe('publish', () => {
     expect(cfg.difficulty.leafseeker?.easy.seconds).toBe(7);
     const draft = await saveDraft('station-2', cfg, null, staffId, now());
     expect(draft.config.difficulty.leafseeker?.easy.seconds).toBe(7);
-    const v2 = await publishDraft('station-2', 1, 'now', null, staffId, now());
+    const v2 = await publishDraft('station-2', 1, draft.revision, 'now', null, staffId, now());
     expect(v2.config.difficulty.leafseeker?.easy.seconds).toBe(7);
   });
 
@@ -428,7 +470,7 @@ describe('cancel and reuse', () => {
     if (!leaf) throw new Error('leafseeker block missing');
     leaf.easy.seconds = 60;
     const draft = await saveDraft('station-2', cfg, null, staffId, now());
-    await publishDraft('station-2', draft.base_version_no, 'now', null, staffId, now());
+    await publishDraft('station-2', draft.base_version_no, draft.revision, 'now', null, staffId, now());
     const v3 = await reuseVersion('station-2', 1, 'now', null, staffId, now());
     expect(v3.config.difficulty.leafseeker?.easy.seconds).toBe(7);
   });

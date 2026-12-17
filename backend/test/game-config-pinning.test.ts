@@ -55,7 +55,7 @@ async function publish(
   const cfg = structuredClone((await liveConfig(db, target, now())).config);
   edit(cfg);
   const draft = await saveDraft(target, cfg, null, staffId, now());
-  return publishDraft(target, draft.base_version_no, effective, null, staffId, now());
+  return publishDraft(target, draft.base_version_no, draft.revision, effective, null, staffId, now());
 }
 
 function block(cfg: GameConfig, game: GameId) {

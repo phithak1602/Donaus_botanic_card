@@ -1,7 +1,15 @@
 import { Router } from 'express';
 import type { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
-import { CONFIG_TARGETS, GAME_IDS, MODES, PARAM_SPECS, stationIdOf, validateGameConfig } from '@bcq/shared';
+import {
+  CONFIG_TARGETS,
+  GAME_IDS,
+  MODES,
+  PARAM_SPECS,
+  stationIdOf,
+  validateGameConfig,
+  withReference,
+} from '@bcq/shared';
 import type {
   AdminConfigDraft,
   AdminConfigStat,
@@ -28,6 +36,8 @@ import {
   liveConfig,
   pendingVersion,
   publishDraft,
+  referenceBlocks,
+  referenceGames,
   reuseVersion,
   saveDraft,
   versionByNo,
@@ -103,14 +113,14 @@ const draftBody = z.object({ config: configBody, revision: z.number().int().min(
 
 const note = z
   .string()
-  .max(500)
+  .trim()
+  .max(255)
   .optional()
-  .transform((v) => {
-    const t = v?.trim();
-    return t ? t : null;
-  });
+  .transform((v) => (v ? v : null));
 const effective = z.enum(['now', 'midnight']);
-const publishBody = z.object({ base_version_no: z.number().int().min(0), effective, note }).strict();
+const publishBody = z
+  .object({ base_version_no: z.number().int().min(0), revision: z.number().int().min(1), effective, note })
+  .strict();
 const reuseBody = z.object({ effective, note }).strict();
 
 const versionsQuery = z.object({
@@ -181,9 +191,11 @@ async function draftOut(db: Db, target: ConfigTarget, d: DraftRow): Promise<Admi
   const names = await staffNames(db, [d.updated_by]);
   const base = await versionByNo(db, target, d.base_version_no);
   const stationId = stationIdOf(target);
-  const warnings = base
-    ? validateGameConfig(d.config, base.config, stationId === null ? [] : fallbackOptions(stationId)).warnings
-    : [];
+  const options = stationId === null ? [] : fallbackOptions(stationId);
+  const reference = base
+    ? await referenceBlocks(db, target, referenceGames(base.config, [d.config.fallback_game, ...options]), now())
+    : {};
+  const warnings = base ? validateGameConfig(d.config, withReference(base.config, reference), options).warnings : [];
   return {
     config: d.config,
     base_version_no: d.base_version_no,
@@ -191,6 +203,7 @@ async function draftOut(db: Db, target: ConfigTarget, d: DraftRow): Promise<Admi
     updated_by_name: d.updated_by === null ? null : (names.get(d.updated_by) ?? null),
     updated_at: iso(d.updated_at),
     warnings,
+    reference,
   };
 }
 
@@ -371,7 +384,7 @@ gameConfigRouter.post(
     const body = parse(publishBody, req.body);
     const db = getPool();
     const made = await withDraftDetails(db, target, () =>
-      publishDraft(target, body.base_version_no, body.effective, body.note, req.staff!.sub, now()),
+      publishDraft(target, body.base_version_no, body.revision, body.effective, body.note, req.staff!.sub, now()),
     );
     res.json((await versionsOut(db, [made]))[0]);
   }),

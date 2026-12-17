@@ -50,9 +50,11 @@ async function saveAndPublish(agent: Agent, target: string, seconds: number, eff
     .put(`/api/admin/game-config/${target}/draft`)
     .send({ config: edited(base.config, seconds), revision: d.draft?.revision ?? null })
     .expect(200);
-  return agent
-    .post(`/api/admin/game-config/${target}/publish`)
-    .send({ base_version_no: (saved.body as AdminConfigDraft).base_version_no, effective });
+  return agent.post(`/api/admin/game-config/${target}/publish`).send({
+    base_version_no: (saved.body as AdminConfigDraft).base_version_no,
+    revision: (saved.body as AdminConfigDraft).revision,
+    effective,
+  });
 }
 
 beforeAll(async () => {
@@ -198,7 +200,7 @@ describe('game config admin api', () => {
     await admin.get('/api/admin/game-config/station-1/versions?limit=51').expect(400);
   });
 
-  it('note is trimmed, empty becomes null, over 500 chars is rejected', async () => {
+  it('note is trimmed, empty becomes null, over 255 chars is rejected', async () => {
     const admin = await staffAgent(app, 'test_gc_note', 'staff');
     await detail(admin, 'station-1');
     const a = await admin
@@ -213,8 +215,93 @@ describe('game config admin api', () => {
     expect(b.body.note).toBe('ปรับ');
     await admin
       .post('/api/admin/game-config/station-1/versions/1/reuse')
-      .send({ effective: 'now', note: 'x'.repeat(501) })
+      .send({ effective: 'now', note: 'x'.repeat(256) })
       .expect(400);
+    const c = await admin
+      .post('/api/admin/game-config/station-1/versions/1/reuse')
+      .send({ effective: 'now', note: `  ${'ก'.repeat(255)}  ` })
+      .expect(200);
+    expect(c.body.note).toBe('ก'.repeat(255));
+    const d = await detail(admin, 'station-1');
+    const draft = await admin
+      .put('/api/admin/game-config/station-1/draft')
+      .send({ config: edited(d.live.config, 70), revision: null })
+      .expect(200);
+    await admin
+      .post('/api/admin/game-config/station-1/publish')
+      .send({
+        base_version_no: draft.body.base_version_no,
+        revision: draft.body.revision,
+        effective: 'now',
+        note: 'x'.repeat(256),
+      })
+      .expect(400);
+  });
+
+  it('publish without the revision the caller saw is refused, and a stale one answers DRAFT_CHANGED', async () => {
+    const admin = await staffAgent(app, 'test_gc_rev', 'staff');
+    const live = (await detail(admin, 'station-6')).live.config;
+    const r1 = await admin
+      .put('/api/admin/game-config/station-6/draft')
+      .send({ config: edited(live, 70), revision: null })
+      .expect(200);
+    const r2 = await admin
+      .put('/api/admin/game-config/station-6/draft')
+      .send({ config: edited(live, 80), revision: r1.body.revision })
+      .expect(200);
+    await admin
+      .post('/api/admin/game-config/station-6/publish')
+      .send({ base_version_no: 1, effective: 'now' })
+      .expect(400);
+    const stale = await admin
+      .post('/api/admin/game-config/station-6/publish')
+      .send({ base_version_no: 1, revision: r1.body.revision, effective: 'now' })
+      .expect(409);
+    expect(stale.body.error.code).toBe('DRAFT_CHANGED');
+    expect(stale.body.error.details.draft).toMatchObject({ revision: r2.body.revision });
+    expect((await detail(admin, 'station-6')).live.version_no).toBe(1);
+  });
+
+  it('a draft that switches to a fallback the base lacks carries the reference block the server checks against', async () => {
+    const admin = await staffAgent(app, 'test_gc_ref', 'staff');
+    const one = structuredClone((await detail(admin, 'station-1')).live.config);
+    const quiz = one.difficulty.fb_quiz;
+    if (!quiz) throw new Error('fb_quiz block missing');
+    for (const m of ['easy', 'medium', 'hard'] as const) quiz[m] = { ...quiz[m], questions: 5 };
+    await db.query(`UPDATE game_config_versions SET config = ? WHERE target = 'station-1' AND version_no = 1`, [
+      JSON.stringify({ ...one, step_rules: { ...one.step_rules, fb_quiz: { max: 5, type: 'count' } } }),
+    ]);
+    clearConfigCache();
+    const two = (await detail(admin, 'station-2')).live.config;
+    expect(two.fallback_game).not.toBe('fb_quiz');
+    const cfg: GameConfig = structuredClone(two);
+    const old = cfg.fallback_game;
+    if (old) {
+      delete cfg.difficulty[old];
+      delete cfg.step_rules[old];
+    }
+    cfg.fallback_game = 'fb_quiz';
+    cfg.difficulty.fb_quiz = {
+      easy: { seconds_each: quiz.easy.seconds_each ?? null, choices: quiz.easy.choices ?? 3, questions: 5 },
+      medium: { seconds_each: quiz.medium.seconds_each ?? null, choices: quiz.medium.choices ?? 4, questions: 5 },
+      hard: { seconds_each: quiz.hard.seconds_each ?? null, choices: quiz.hard.choices ?? 4, questions: 5 },
+    };
+    cfg.step_rules.fb_quiz = { type: 'count', max: 5 };
+    const saved = await admin.put('/api/admin/game-config/station-2/draft').send({ config: cfg, revision: null });
+    expect(saved.status).toBe(200);
+    const draft = saved.body as AdminConfigDraft;
+    expect(draft.reference.fb_quiz).toEqual({ difficulty: quiz, step_rule: { type: 'count', max: 5 } });
+    expect(draft.warnings).toEqual([]);
+    const again = await admin
+      .put('/api/admin/game-config/station-2/draft')
+      .send({ config: draft.config, revision: draft.revision })
+      .expect(200);
+    expect((await detail(admin, 'station-2')).draft?.reference.fb_quiz?.step_rule).toEqual({ type: 'count', max: 5 });
+    const v = await admin
+      .post('/api/admin/game-config/station-2/publish')
+      .send({ base_version_no: again.body.base_version_no, revision: again.body.revision, effective: 'now' });
+    expect(v.status).toBe(200);
+    expect((v.body as AdminConfigVersion).config.fallback_game).toBe('fb_quiz');
   });
 
   it('draft: bad shape 400, stale revision 409 DRAFT_CHANGED with draft, invalid value CONFIG_INVALID, discard', async () => {
@@ -301,7 +388,7 @@ describe('game config admin api', () => {
     await b.post('/api/admin/game-config/station-4/versions/1/reuse').send({ effective: 'now' }).expect(200);
     const r = await a
       .post('/api/admin/game-config/station-4/publish')
-      .send({ base_version_no: sa.body.base_version_no, effective: 'now' });
+      .send({ base_version_no: sa.body.base_version_no, revision: sa.body.revision, effective: 'now' });
     expect(r.status).toBe(409);
     expect(r.body).toMatchObject({ error: { code: 'VERSION_CHANGED' } });
     expect(JSON.stringify(r.body)).not.toMatch(/\bat \S+\(|\.ts:\d+|node_modules|Error:/);

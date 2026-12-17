@@ -1,4 +1,4 @@
-import type { ConfigIssue, ConfigTarget, GameConfig, ParamSpec } from './rules/gameConfig';
+import type { ConfigIssue, ConfigTarget, GameConfig, GameReference, ParamSpec } from './rules/gameConfig';
 import type { GameId, Mode } from './types';
 
 export interface AdminGameConfigListRow {
@@ -31,6 +31,7 @@ export interface AdminConfigDraft {
   updated_by_name: string | null;
   updated_at: string;
   warnings: ConfigIssue[];
+  reference: GameReference;
 }
 
 export interface AdminConfigStat {
@@ -58,6 +59,7 @@ export interface AdminGameConfigDetail {
 
 export interface AdminConfigPublish {
   base_version_no: number;
+  revision: number;
   effective: 'now' | 'midnight';
   note?: string;
 }

@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { CONFIG_TARGETS, MODES, stationIdOf } from '@bcq/shared';
 import type {
+  AdminConfigDraft,
   AdminGameConfigDetail,
   AdminStationPatch,
   AdminStationRow,
@@ -451,7 +452,10 @@ function DraftSection({ target, detail, notify, refetch }: DraftSectionProps) {
   const saveM = useSaveDraft();
   const discardM = useDiscardDraft();
   const [restarting, setRestarting] = useState(false);
+  const [held, setHeld] = useState<AdminConfigDraft | null>(null);
+  const [generation, setGeneration] = useState(0);
   const latest = detail.pending ?? detail.live;
+  const draft = detail.draft ?? held;
 
   function start() {
     saveM.mutate(
@@ -467,9 +471,11 @@ function DraftSection({ target, detail, notify, refetch }: DraftSectionProps) {
     setRestarting(true);
     try {
       await discardM.mutateAsync({ target });
+      setHeld(null);
       const fresh = (await refetch()) ?? detail;
       const from = fresh.pending ?? fresh.live;
       await saveM.mutateAsync({ target, body: { config: from.config, revision: null } });
+      setGeneration((g) => g + 1);
       notify('ok', `เริ่มร่างใหม่จากฉบับที่ ${from.version_no} แล้ว ค่าที่แก้ในร่างเดิมไม่ถูกเก็บ`);
     } catch (e) {
       notify('err', configErrorText(e));
@@ -478,7 +484,7 @@ function DraftSection({ target, detail, notify, refetch }: DraftSectionProps) {
     }
   }
 
-  if (!detail.draft)
+  if (!draft)
     return (
       <Card title="ร่าง" subtitle="ยังไม่มีร่าง">
         <div
@@ -495,13 +501,15 @@ function DraftSection({ target, detail, notify, refetch }: DraftSectionProps) {
     );
   return (
     <ConfigForm
-      key={target}
+      key={`${target}:${generation}`}
       target={target}
       detail={detail}
-      draft={detail.draft}
+      draft={draft}
       notify={notify}
       restarting={restarting}
       onRestart={restart}
+      onRefresh={refetch}
+      onHold={setHeld}
     />
   );
 }

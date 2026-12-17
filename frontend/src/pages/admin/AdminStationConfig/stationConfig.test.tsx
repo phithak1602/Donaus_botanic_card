@@ -78,6 +78,7 @@ function draftOf(config: GameConfig, patch: Partial<AdminConfigDraft> = {}): Adm
     updated_by_name: 'สมศรี',
     updated_at: '2026-12-17T03:00:00.000Z',
     warnings: [],
+    reference: {},
     ...patch,
   };
 }
@@ -275,8 +276,19 @@ describe('station game config page', () => {
     expect(calls[0]).toEqual({
       method: 'POST',
       path: '/admin/game-config/station-1/publish',
-      body: { base_version_no: 2, effective: 'now' },
+      body: { base_version_no: 2, revision: 4, effective: 'now' },
     });
+  });
+
+  it('publishing right after saving sends the revision the save returned', async () => {
+    detail = detailOf({ draft: draftOf(baseConfig()) });
+    view();
+    const input = await screen.findByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' });
+    fireEvent.change(input, { target: { value: '90' } });
+    fireEvent.blur(input);
+    fireEvent.click(screen.getByRole('button', { name: 'เผยแพร่ฉบับนี้' }));
+    await waitFor(() => expect(calls.map((c) => c.method)).toEqual(['PUT', 'POST']));
+    expect(calls[1].body).toEqual({ base_version_no: 2, revision: 5, effective: 'midnight' });
   });
 
   it('409 VERSION_CHANGED shows the Thai message and keeps the form', async () => {
@@ -312,6 +324,76 @@ describe('station game config page', () => {
       await within(draftCard()).findByText('มีคนบันทึกร่างนี้ไปก่อนแล้ว โหลดร่างล่าสุดมาให้แล้ว ตรวจแล้วบันทึกอีกครั้ง'),
     ).toBeTruthy();
     expect(secondsEasy()).toHaveProperty('value', '70');
+  });
+
+  it('a draft gone because someone published explains the newer version and offers only to start over', async () => {
+    detail = detailOf({ draft: draftOf(baseConfig()) });
+    putReply = async () => {
+      detail = detailOf({ live: version(3, baseConfig()), stats: { 3: {} } });
+      throw new ApiError('DRAFT_CHANGED', 409, 'x', { draft: null });
+    };
+    view();
+    const input = await screen.findByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' });
+    fireEvent.change(input, { target: { value: '90' } });
+    fireEvent.blur(input);
+    fireEvent.click(screen.getByRole('button', { name: 'บันทึกร่าง' }));
+    expect(
+      await within(draftCard()).findByText(
+        'มีคนเผยแพร่ฉบับที่ 3 หลังจากร่างนี้สร้างจากฉบับที่ 2 ร่างนี้จึงเผยแพร่ไม่ได้ กดเริ่มร่างใหม่จากฉบับล่าสุดแล้วแก้ค่าอีกครั้ง',
+      ),
+    ).toBeTruthy();
+    expect(within(draftCard()).queryByText(/มีคนทิ้งร่างนี้ไปแล้ว/)).toBeNull();
+    expect(within(draftCard()).getByRole('button', { name: 'เริ่มร่างใหม่จากฉบับล่าสุด' })).toBeTruthy();
+    expect(within(draftCard()).queryByRole('button', { name: 'เผยแพร่ฉบับนี้' })).toBeNull();
+    expect(secondsEasy()).toHaveProperty('value', '90');
+    fireEvent.click(within(draftCard()).getByRole('button', { name: 'บันทึกร่าง' }));
+    await waitFor(() => expect(calls).toHaveLength(2));
+    expect((calls[1].body as { revision: number | null }).revision).toBe(4);
+  });
+
+  it('starting over after the draft was published away loads a fresh draft from the newer version', async () => {
+    detail = detailOf({ draft: draftOf(baseConfig()) });
+    const v3 = baseConfig();
+    v3.difficulty.pitcher!.easy.seconds = 100;
+    putReply = async () => {
+      detail = detailOf({ live: version(3, v3), stats: { 3: {} } });
+      throw new ApiError('DRAFT_CHANGED', 409, 'x', { draft: null });
+    };
+    view();
+    const input = await screen.findByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' });
+    fireEvent.change(input, { target: { value: '90' } });
+    fireEvent.click(screen.getByRole('button', { name: 'บันทึกร่าง' }));
+    const restart = await within(draftCard()).findByRole('button', { name: 'เริ่มร่างใหม่จากฉบับล่าสุด' });
+    putReply = async (_path, body) => {
+      const d = draftOf((body as { config: GameConfig }).config, { base_version_no: 3, revision: 1 });
+      detail = detailOf({ live: version(3, v3), stats: { 3: {} }, draft: d });
+      return d;
+    };
+    fireEvent.click(restart);
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'ทิ้งร่างนี้แล้วเริ่มใหม่' }));
+    await waitFor(() => expect(calls.map((c) => c.method)).toEqual(['PUT', 'DELETE', 'PUT']));
+    expect(calls[2].body).toEqual({ config: v3, revision: null });
+    expect(await within(draftCard()).findByRole('button', { name: 'เผยแพร่ฉบับนี้' })).toBeTruthy();
+    expect(secondsEasy()).toHaveProperty('value', '100');
+  });
+
+  it('a draft someone discarded on the same version can be saved again from the values typed', async () => {
+    detail = detailOf({ draft: draftOf(baseConfig()) });
+    putReply = async () => {
+      detail = detailOf();
+      throw new ApiError('DRAFT_CHANGED', 409, 'x', { draft: null });
+    };
+    view();
+    const input = await screen.findByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' });
+    fireEvent.change(input, { target: { value: '90' } });
+    fireEvent.blur(input);
+    fireEvent.click(screen.getByRole('button', { name: 'บันทึกร่าง' }));
+    expect(await within(draftCard()).findByText('มีคนทิ้งร่างนี้ไปแล้ว กดบันทึกร่างเพื่อเริ่มร่างใหม่จากค่าที่กรอกไว้')).toBeTruthy();
+    expect(secondsEasy()).toHaveProperty('value', '90');
+    putReply = async (_path, body) => draftOf((body as { config: GameConfig }).config, { revision: 1 });
+    fireEvent.click(within(draftCard()).getByRole('button', { name: 'บันทึกร่าง' }));
+    await waitFor(() => expect(calls).toHaveLength(2));
+    expect((calls[1].body as { revision: number | null }).revision).toBeNull();
   });
 
   it('history reuse calls reuse with the version number', async () => {
@@ -393,6 +475,33 @@ describe('station game config page', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'ทิ้งร่างนี้แล้วเริ่มใหม่' }));
     await waitFor(() => expect(calls.map((c) => c.method)).toEqual(['DELETE', 'PUT']));
     expect(calls[1].body).toEqual({ config: baseConfig(), revision: null });
+  });
+
+  it('a new fallback checked against the server reference can be saved and published', async () => {
+    const spot = defaultGameBlock('fb_spotdiff');
+    const refDifficulty = structuredClone(spot.difficulty);
+    refDifficulty.easy.differences = 5;
+    const cfg = baseConfig();
+    delete cfg.difficulty.fb_quiz;
+    delete cfg.step_rules.fb_quiz;
+    cfg.fallback_game = 'fb_spotdiff';
+    cfg.difficulty.fb_spotdiff = {
+      easy: { differences: 5, seconds: 120 },
+      medium: { differences: 8, seconds: 90 },
+      hard: { differences: 10, seconds: 75 },
+    };
+    cfg.step_rules.fb_spotdiff = { param: 'differences', type: 'ratio_of_param' };
+    const reference = { fb_spotdiff: { difficulty: refDifficulty, step_rule: spot.step_rule } };
+    detail = detailOf({ draft: draftOf(cfg, { reference }) });
+    putReply = async (_path, body) => draftOf((body as { config: GameConfig }).config, { revision: 5, reference });
+    view();
+    const input = await screen.findByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' });
+    fireEvent.change(input, { target: { value: '90' } });
+    fireEvent.blur(input);
+    fireEvent.click(screen.getByRole('button', { name: 'เผยแพร่ฉบับนี้' }));
+    await waitFor(() => expect(calls.map((c) => c.method)).toEqual(['PUT', 'POST']));
+    expect(within(draftCard()).queryByText(/^จุดต่าง ผูกกับกติกาคะแนน/)).toBeNull();
+    expect(within(draftCard()).queryByText('กติกาการให้ขั้นของเกมนี้แก้ไม่ได้')).toBeNull();
   });
 
   it('buttons lock while pending', async () => {

@@ -16,6 +16,7 @@ import { P, R } from '@/app/paths';
 import { GameImage } from '@/components/GameImage';
 import { TabBar } from '@/components/TabBar';
 import { HomeButton } from '@/components/HomeButton';
+import KeepWords from '@/components/KeepWords';
 import { LANG_TAG, currentLang, fmtNum } from '@/i18n';
 import { routeForError } from '../Station/errors';
 import { defaultGp, discountBounds, loc, snapGp } from './format';
@@ -490,7 +491,7 @@ export default function Rewards() {
                     lineHeight: 1.4,
                   }}
                 >
-                  {name}
+                  <KeepWords text={name} />
                 </span>
                 <span
                   style={{

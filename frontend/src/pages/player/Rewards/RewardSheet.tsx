@@ -8,6 +8,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { RewardItemView } from '@bcq/shared';
 import { R } from '@/app/paths';
+import KeepWords from '@/components/KeepWords';
 import { fmtNum } from '@/i18n';
 import {
   buttonGreen,
@@ -267,7 +268,7 @@ export function RewardSheet({
                 id="reward-sheet-name"
                 style={{ margin: 0, fontWeight: 800, fontSize: 21, lineHeight: 1.4, overflowWrap: 'anywhere' }}
               >
-                {name}
+                <KeepWords text={name} />
               </h2>
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '2px 10px', marginTop: 4 }}>
                 <span style={{ fontWeight: 800, fontSize: 22, color: buttonGreen, fontVariantNumeric: 'tabular-nums' }}>

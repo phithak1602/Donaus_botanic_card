@@ -45,11 +45,11 @@ The owner chose to host the video on the game server (2026-12-15). If monthly tr
 | Item | Value |
 |---|---|
 | Writes | Staff only: saving a draft, publishing, cancelling, reusing a version. A few per week across all 11 stations. Players never write to these tables. |
-| `game_config_versions` growth | At most a few rows a week, each a JSON config of about 4 to 8 KB: under 2 MB a year. One row per (station, version number); versions are immutable once published. |
-| `game_config_drafts` growth | At most 11 rows (one draft per station), each about 4 to 8 KB. |
+| `game_config_versions` growth | At most a few rows a week, each a JSON config under 1 KB (measured: the 10 version-1 rows bootstrapped in the local test database, `LENGTH(config)` 499 to 884 bytes; the spec allows up to 4 KB): well under 1 MB a year. One row per (station, version number); versions are immutable once published. |
+| `game_config_drafts` growth | At most 11 rows (one draft per station), each the same size as a version (under 1 KB measured). |
 | `checkins` and `plays` | Each gains one 8-byte column holding the pinned version id. At 1,000 plays a day that is about 3 MB a year for each table. |
 | Retention | Versions are kept forever: they are the audit trail of which rules a play was scored with, and they are small. A draft is deleted when it is published or discarded. |
 | Personal data | None. The tables hold game rules and the id of the staff member who created the version. |
-| Reads | `liveConfig` is cached in memory per station until the next pending effective time or 60 seconds, whichever comes first, so reading the live config adds no query on a cache hit. Play paths do add one primary-key lookup: `POST /plays` and the check-in brief each do one `versionById` read (not cached) to load the pinned version. |
+| Reads | `liveConfig` keeps one cache slot per target (station), valid for the version's effective window [from, until) and for 60 seconds. A read at the current time hits the slot and adds no query. A read at a past time outside the window always misses: it runs 2 queries (the version, then `MIN(effective_at)` of the next one) and overwrites the slot, so the next normal play on that target misses too. Reads at a past time are explorer results (at max(start, received - 2 h)), check-ins with no `config_version_id`, and AdminReview of old plays. Play paths also add one primary-key lookup: `POST /plays` and the check-in brief each do one `versionById` read, never cached. |
 | Indexes | `uq_gcv_target_no` (station and version number, unique), `ix_gcv_live` (station and effective time, for the live and pending lookups), `ix_plays_gcv` (plays by version id). |
 | Polling | None added. The staff page loads on open and refetches after its own actions. |

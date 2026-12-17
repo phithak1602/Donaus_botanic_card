@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import type { ConfigTarget, GameConfig, GameId } from '@bcq/shared';
+import { scorePlay, withGameConfig } from '@bcq/shared';
 import { createApp } from '../src/app';
 import { closePool, exec, getPool, one, q } from '../src/db';
 import { now } from '../src/lib/time';
@@ -13,6 +14,7 @@ import {
   type ConfigVersion,
 } from '../src/modules/game-config/service';
 import { limitSeconds, theoreticalMax } from '../src/modules/plays/service';
+import { settings } from '../src/settings';
 import {
   checkinToken,
   createStaff,
@@ -201,7 +203,12 @@ describe('POST /plays', () => {
       .send(playBody(first, 'pollinator', { rawScore: 5 }, { is_fallback: true }))
       .expect(400);
     expect(mismatch.body.error).toMatchObject({ code: 'GAME_MISMATCH', details: { game: 'pollinator' } });
-    expect(mismatch.body.error.details.fallbacks[0]).toBe(old);
+    expect(mismatch.body.error.details.fallbacks).toEqual([old]);
+    const notPinned = await agent
+      .post('/api/plays')
+      .send(playBody(first, fresh, { rawScore: 5 }, { is_fallback: true }))
+      .expect(400);
+    expect(notPinned.body.error).toMatchObject({ code: 'GAME_MISMATCH', details: { fallbacks: [old] } });
 
     const kept = await agent
       .post('/api/plays')
@@ -216,12 +223,50 @@ describe('POST /plays', () => {
       .post('/api/plays')
       .send(playBody(second, 'pollinator', { rawScore: 5 }, { is_fallback: true }))
       .expect(400);
-    expect(mismatch2.body.error.details.fallbacks[0]).toBe(fresh);
+    expect(mismatch2.body.error.details.fallbacks).toEqual([fresh]);
+    const stale = await agent
+      .post('/api/plays')
+      .send(playBody(second, old, { rawScore: 5 }, { is_fallback: true }))
+      .expect(400);
+    expect(stale.body.error).toMatchObject({ code: 'GAME_MISMATCH', details: { fallbacks: [fresh] } });
     const moved = await agent
       .post('/api/plays')
       .send(playBody(second, fresh, { rawScore: 5 }, { is_fallback: true }))
       .expect(200);
     expect(await playVersion(moved.body.play_id)).toBe(v2.id);
+  });
+
+  it('a fallback in the station options but not pinned is refused; the pinned one scores with pinned params', async () => {
+    if ((await firstVersion(db, 'station-9')).config.fallback_game !== 'fb_orchidmatch') {
+      await publish('station-9', (c) => {
+        c.fallback_game = 'fb_orchidmatch';
+      });
+    }
+    const pinned = await liveConfig(db, 'station-9', now());
+    const { agent } = await paidSolo(app);
+    const token = await checkinToken(agent, 9);
+    const params = block(pinned.config, 'fb_orchidmatch').medium;
+    const moved = await publish('station-9', (c) => {
+      block(c, 'fb_orchidmatch').medium.seconds = params.seconds === 30 ? 60 : 30;
+    });
+
+    const quiz = await agent
+      .post('/api/plays')
+      .send(playBody(token, 'fb_quiz', { rawScore: 10 }, { is_fallback: true, duration_ms: 60_000 }))
+      .expect(400);
+    expect(quiz.body.error).toMatchObject({ code: 'GAME_MISMATCH', details: { fallbacks: ['fb_orchidmatch'] } });
+
+    const raw = { rawScore: Number(params.pairs), extra: { pairsFound: Number(params.pairs), flips: 0, seconds: 50 } };
+    const s = await settings();
+    const stepWith = (v: ConfigVersion) =>
+      scorePlay('fb_orchidmatch', { ...raw, durationMs: 60_000 }, 'medium', 'hero', withGameConfig(s, v.config)).step;
+    expect(stepWith(pinned)).not.toBe(stepWith(moved));
+    const r = await agent
+      .post('/api/plays')
+      .send(playBody(token, 'fb_orchidmatch', raw, { is_fallback: true, duration_ms: 60_000 }))
+      .expect(200);
+    expect(r.body.step).toBe(stepWith(pinned));
+    expect(await playVersion(r.body.play_id)).toBe(pinned.id);
   });
 });
 

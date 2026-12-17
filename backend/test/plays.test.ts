@@ -11,6 +11,7 @@ import {
   checkinToken,
   ledgerSum,
   paidSolo,
+  pinnedFallback,
   playBody,
   resetClock,
   resetPlayerData,
@@ -128,7 +129,7 @@ describe('POST /plays · scoring on the server', () => {
     expect(Number(h.body.card.serial.slice(-6))).toBeGreaterThan(Number(e.body.card.serial.slice(-6)));
   });
 
-  it('fallback game: same card and ATK row; only the station game or its allowed fallbacks (GAME_MISMATCH)', async () => {
+  it('fallback game: same card and ATK row; only the station game or its pinned fallback (GAME_MISMATCH)', async () => {
     const { agent } = await paidSolo(app);
     const token = await checkinToken(agent, 5);
     for (const [game, fb] of [
@@ -136,6 +137,7 @@ describe('POST /plays · scoring on the server', () => {
       ['fb_planthome', false],
       ['pipes', true],
       ['fb_spotdiff', true],
+      ['fb_quiz', true],
       ['explorer_lens', false],
     ] as const) {
       const r = await agent.post('/api/plays').send(playBody(token, game, quizRaw(5), { is_fallback: fb })).expect(400);
@@ -284,7 +286,13 @@ describe('POST /plays · run completion (03 §2, 04 §5 §6)', () => {
     let last: any = null;
     for (let st = 1; st <= 10; st++) {
       const token = await checkinToken(agent, st);
-      last = (await agent.post('/api/plays').send(playBody(token, 'fb_quiz', quizRaw(10), { is_fallback: true, duration_ms: 60_000 })).expect(200)).body;
+      const fb = await pinnedFallback(st, 10);
+      last = (
+        await agent
+          .post('/api/plays')
+          .send(playBody(token, fb.game, fb.raw, { is_fallback: true, duration_ms: 60_000 }))
+          .expect(200)
+      ).body;
       if (st < 10) expect(last).toMatchObject({ run_completed: false, bonuses: [] });
     }
     expect(last).toMatchObject({
@@ -304,7 +312,11 @@ describe('POST /plays · run completion (03 §2, 04 §5 §6)', () => {
     expect(last.gp_balance).toBe(10 * 20 + 10 * 200 + 200 + 300);
 
     const token = await checkinToken(agent, 1);
-    const again = await agent.post('/api/plays').send(playBody(token, 'fb_quiz', quizRaw(10), { is_fallback: true, duration_ms: 60_000 })).expect(200);
+    const fb1 = await pinnedFallback(1, 10);
+    const again = await agent
+      .post('/api/plays')
+      .send(playBody(token, fb1.game, fb1.raw, { is_fallback: true, duration_ms: 60_000 }))
+      .expect(200);
     expect(again.body).toMatchObject({ run_completed: true, run_just_completed: false, bonuses: [], gp_awarded: 0 });
     expect((await ledger(me.id, 'complete_bonus')).map((x) => [x.delta, x.ref_type, x.ref_id])).toEqual([[200, 'run', runId]]);
     expect((await ledger(me.id, 'perfect_bonus')).length).toBe(1);
@@ -317,13 +329,21 @@ describe('POST /plays · run completion (03 §2, 04 §5 §6)', () => {
     const { agent, me } = await paidSolo(app);
     for (let st = 1; st <= 10; st++) {
       const token = await checkinToken(agent, st);
-      await agent.post('/api/plays').send(playBody(token, 'fb_quiz', quizRaw(st === 3 ? 7 : 10), { is_fallback: true, duration_ms: 60_000 })).expect(200);
+      const fb = await pinnedFallback(st, st === 3 ? 7 : 10);
+      await agent
+        .post('/api/plays')
+        .send(playBody(token, fb.game, fb.raw, { is_fallback: true, duration_ms: 60_000 }))
+        .expect(200);
     }
     expect((await ledger(me.id, 'complete_bonus')).length).toBe(1);
     expect((await ledger(me.id, 'perfect_bonus')).length).toBe(0);
     // a perfect replay at station 3 later in the day gives the perfect bonus then
     const token = await checkinToken(agent, 3);
-    const r = await agent.post('/api/plays').send(playBody(token, 'fb_quiz', quizRaw(10), { is_fallback: true, duration_ms: 60_000 })).expect(200);
+    const fb3 = await pinnedFallback(3, 10);
+    const r = await agent
+      .post('/api/plays')
+      .send(playBody(token, fb3.game, fb3.raw, { is_fallback: true, duration_ms: 60_000 }))
+      .expect(200);
     expect(r.body.bonuses).toEqual([{ kind: 'perfect_bonus', gp: s.gp_sources.perfect_bonus }]);
     await expectLedgerConsistent(me.id, agent);
   });

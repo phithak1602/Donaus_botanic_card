@@ -13,6 +13,7 @@ import {
   checkinToken,
   ledgerSum,
   paidSolo,
+  pinnedFallback,
   playBody,
   resetClock,
   resetPlayerData,
@@ -46,7 +47,6 @@ afterAll(async () => {
 });
 
 const pipes = (levels: number) => ({ rawScore: levels, finishedLevels: levels });
-const quizRaw = (correct: number) => ({ rawScore: correct });
 type Agent = ReturnType<typeof request.agent>;
 
 const board = async () =>
@@ -347,7 +347,8 @@ describe('flagged plays', () => {
     let cheatId = 0;
     for (let st = 1; st <= 10; st++) {
       const token = await checkinToken(agent, st);
-      const body = playBody(token, 'fb_quiz', quizRaw(10), {
+      const fb = await pinnedFallback(st, 10);
+      const body = playBody(token, fb.game, fb.raw, {
         is_fallback: true,
         duration_ms: st === 3 ? 1500 : 60_000,
       });

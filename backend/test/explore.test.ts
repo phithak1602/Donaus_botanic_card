@@ -11,7 +11,18 @@ import { now } from '../src/lib/time';
 import { settings } from '../src/settings';
 import { GPS_TOLERANCE_M } from '../src/modules/explore/service';
 import { clearShareCache } from '../src/modules/share/service';
-import { checkinToken, insertUser, ledgerSum, paidSolo, playBody, resetClock, resetPlayerData, setBangkokTime, signUp } from './helpers';
+import {
+  checkinToken,
+  insertUser,
+  ledgerSum,
+  paidSolo,
+  pinnedFallback,
+  playBody,
+  resetClock,
+  resetPlayerData,
+  setBangkokTime,
+  signUp,
+} from './helpers';
 
 const app = createApp();
 let s: Settings;
@@ -250,7 +261,11 @@ describe('GET /me/runs/:id/summary', () => {
     const { agent, me, runId } = await paidSolo(app);
     for (let st = 1; st <= 10; st++) {
       const token = await checkinToken(agent, st);
-      await agent.post('/api/plays').send(playBody(token, 'fb_quiz', { rawScore: 10 }, { is_fallback: true, duration_ms: 60_000 })).expect(200);
+      const fb = await pinnedFallback(st, 10);
+      await agent
+        .post('/api/plays')
+        .send(playBody(token, fb.game, fb.raw, { is_fallback: true, duration_ms: 60_000 }))
+        .expect(200);
     }
     const ex = await agent.post('/api/explore/1/plays').send(exploreBody([1, 0.8, 0.9])).expect(200);
     const sum = (await agent.get(`/api/me/runs/${runId}/summary`).expect(200)).body;

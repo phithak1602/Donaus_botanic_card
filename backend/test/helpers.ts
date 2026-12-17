@@ -2,7 +2,8 @@
 import request from 'supertest';
 import type { Express } from 'express';
 import { expect } from 'vitest';
-import { zonedTimeToUtc } from '@bcq/shared';
+import { scorePlay, targetOfStation, withGameConfig, zonedTimeToUtc } from '@bcq/shared';
+import type { Mode } from '@bcq/shared';
 import { config } from '../src/config';
 import { getPool } from '../src/db';
 import { now as serverNow, setClockOffsetForTests } from '../src/lib/time';
@@ -224,4 +225,19 @@ export function playBody(
 export async function ledgerSum(userId: number): Promise<number> {
   const [rows] = await getPool().query<any>('SELECT COALESCE(SUM(delta),0) AS s FROM gp_ledger WHERE user_id = ?', [userId]);
   return Number(rows[0].s);
+}
+
+export async function pinnedFallback(stationId: number, wanted: number, mode: Mode = 'medium') {
+  const { liveConfig } = await import('../src/modules/game-config/service');
+  const { settings } = await import('../src/settings');
+  const v = await liveConfig(getPool(), targetOfStation(stationId), serverNow());
+  const game = v.config.fallback_game;
+  if (game === null) throw new Error(`station ${stationId} has no fallback game`);
+  const rules = withGameConfig(await settings(), v.config);
+  for (let n = 0; n <= 100; n++) {
+    const raw = { rawScore: n, extra: { pairsFound: n, flips: 0, seconds: 30 } };
+    const step = scorePlay(game, { ...raw, durationMs: 60_000 }, mode, 'hero', rules).step;
+    if (step === wanted) return { game, raw };
+  }
+  throw new Error(`no raw result gives step ${wanted} in ${game}`);
 }

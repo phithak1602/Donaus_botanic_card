@@ -21,7 +21,7 @@ import { settings } from '../../settings';
 import { checkCheckin } from '../checkins/service';
 import { pinnedVersion } from '../game-config/service';
 import { stationsDone, stationsTotal } from '../runs/service';
-import { fallbackOptions, stationFallback, stationRow } from '../stations/service';
+import { stationFallback, stationRow } from '../stations/service';
 import { buildCard, ownedCard, plantById, seasonById, templateById, templateForPlant, type TemplateRow } from '../stations/content';
 import { awardBonuses, bonusesFor, computeRunScore, quizState, upsertPlayCard } from '../cards/service';
 
@@ -124,13 +124,13 @@ async function recordPlay(
   const versioned = withGameConfig(s, version.config);
   const main = version.config.game;
   const game = body.game_type;
-  const fallbacks = new Set<string>([stationFallback(stationId, version.config), ...fallbackOptions(stationId)]);
-  const gameOk = body.is_fallback ? game !== main && fallbacks.has(game) : game === main;
+  const fallback = stationFallback(stationId, version.config);
+  const gameOk = body.is_fallback ? game !== main && game === fallback : game === main;
   if (!gameOk) {
     throw bad('GAME_MISMATCH', 'This game does not belong to the station', {
       station_id: stationId,
       game: main,
-      fallbacks: [...fallbacks],
+      fallbacks: [fallback],
     });
   }
 

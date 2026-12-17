@@ -24,7 +24,6 @@ export default defineConfig({
       JWT_SECRET: 'test-secret-test-secret-test-secret-test-secret',
       COOKIE_SECURE: 'false',
       UPLOAD_DIR: './uploads-test',
-      SMS_PROVIDER: 'mock',
       PAYMENT_PROVIDER: 'mock',
       LOG_LEVEL: 'silent',
       BCQ_DISABLE_JOBS: '1',

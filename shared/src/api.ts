@@ -3,25 +3,6 @@ import type { AgeGroup, Lang, Mode, OrderKind } from './types';
 import type { RunStationProgress } from './api-walk';
 
 // ── auth ───────────────────────────────────────────────────────────────────────────────────
-export interface OtpRequest {
-  phone: string;
-}
-export interface OtpResponse {
-  sent: true;
-  /** seconds until the code expires */
-  expires_in: number;
-  /** seconds before another code can be asked for this phone */
-  resend_in: number;
-  /** only with SMS_PROVIDER=mock outside production (dev + tests) */
-  dev_code?: string;
-}
-
-/** login = sign in an existing player · register = add a new player to this phone (Register page) */
-export interface VerifyRequest {
-  phone: string;
-  code: string;
-  intent: 'login' | 'register';
-}
 export interface PlayerChoice {
   id: number;
   nickname: string;

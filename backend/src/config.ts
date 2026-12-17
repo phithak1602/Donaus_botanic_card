@@ -55,11 +55,6 @@ const schema = z.object({
   UPLOAD_PUBLIC_URL: z.string().min(1).default('/uploads'),
   UPLOAD_MAX_MB: z.coerce.number().positive().default(5),
 
-  SMS_PROVIDER: z.enum(['mock', 'http']).default('mock'),
-  SMS_API_URL: z.string().optional().default(''),
-  SMS_API_KEY: z.string().optional().default(''),
-  SMS_SENDER: z.string().optional().default(''),
-
   PAYMENT_PROVIDER: z.enum(['mock', 'http']).default('mock'),
   PAYMENT_API_URL: z.string().optional().default(''),
   PAYMENT_PUBLIC_KEY: z.string().optional().default(''),
@@ -67,11 +62,6 @@ const schema = z.object({
   PAYMENT_WEBHOOK_SECRET: z.string().optional().default(''),
 
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
-
-  // Trial run on the real server before opening (owner, 2026-12-08: "make the server work like our tests"): with
-  // SMS_PROVIDER=mock the login page gets the OTP filled in, as in development. Ignored with a real SMS provider.
-  // The mock station scans are never on in production, TEST_MODE or not (owner, 2026-12-15).
-  TEST_MODE: bool,
 });
 
 export type Config = z.infer<typeof schema>;
@@ -85,15 +75,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   const c = r.data;
   if (c.NODE_ENV === 'production') {
-    if (c.SMS_PROVIDER === 'mock') console.warn('[config] SMS_PROVIDER=mock in production: OTP codes are only written to the log');
     if (c.PAYMENT_PROVIDER === 'mock') console.warn('[config] PAYMENT_PROVIDER=mock in production: orders are marked paid without money');
-    if (testShortcuts(c)) console.warn('[config] TEST_MODE=true: the OTP is shown on the login page (turn off before opening); mock station scans stay off in production');
   }
   return c;
 }
-
-/** Mock SMS shown to the player (OTP filled in on the login page): development, or a server trial with TEST_MODE. */
-export const testShortcuts = (c: Config) => c.SMS_PROVIDER === 'mock' && (c.NODE_ENV !== 'production' || c.TEST_MODE);
 
 export const mockScanAllowed = (c: Pick<Config, 'NODE_ENV'>) => c.NODE_ENV !== 'production';
 

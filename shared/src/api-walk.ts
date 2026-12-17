@@ -31,7 +31,7 @@ export interface RunStationProgress {
   checkin: { token: string; expires_at: string } | null;
 }
 
-/** GET /checkins/mock-qr (SMS_PROVIDER=mock, not production; else 404): today's QR text of every open station,
+/** GET /checkins/mock-qr (not production; else 404): today's QR text of every open station,
  *  for the Scanner's mock scan buttons */
 export interface MockStationQrResponse {
   stations: { id: number; qr: string }[];

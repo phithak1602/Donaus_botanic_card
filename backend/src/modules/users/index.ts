@@ -1,4 +1,4 @@
-// Players: create after OTP (POST /users), profile (GET/PATCH /me), delete account (DELETE /me).
+// Players: create after the phone PIN (POST /users), profile (GET/PATCH /me), delete account (DELETE /me).
 import { Router } from 'express';
 import { z } from 'zod';
 import { checkNickname, LANGS } from '@bcq/shared';
@@ -69,7 +69,7 @@ usersRouter.post(
     });
     const u = await getUser(getPool(), id);
     setSession(res, { aud: 'player', sub: id });
-    // bcq_pending stays (10 min) so a parent can add another child without a new OTP
+    // bcq_pending stays (10 min) so a parent can add another child without entering the PIN again
     res.status(201).json({ player: await toMe(getPool(), u!) });
   }),
 );

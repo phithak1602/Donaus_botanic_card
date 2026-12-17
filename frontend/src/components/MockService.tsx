@@ -1,6 +1,5 @@
 // Mock payment helper for testing the real flow (API + database) on a phone, where the mock checkout QR is out of
-// reach. (A mock SMS code goes straight into the OTP boxes of Register / Login; a mock scan is a button on the
-// map's station card.) It renders only when the server says it is in mock mode:
+// reach. (A mock scan is a button on the map's station card.) It renders only when the server says it is in mock mode:
 //   MockPayButtons  ← POST /orders answered `mock_payment: true` (PAYMENT_PROVIDER=mock)
 // A real payment gateway never sends that field, so players never see this box. Thai only: a tester's
 // tool, not player text (no i18n keys). Hidden in visual mode so design comparisons are unchanged.
@@ -56,7 +55,10 @@ export function MockPayButtons({
     setBusy(true);
     setErr(null);
     try {
-      const r = await api.post<{ order_id: number; status: string }>(`/payments/mock/checkout/${encodeURIComponent(orderCode)}`, { result });
+      const r = await api.post<{ order_id: number; status: string }>(
+        `/payments/mock/checkout/${encodeURIComponent(orderCode)}`,
+        { result },
+      );
       onDone(r.status);
     } catch (e) {
       setErr((e as Error)?.message ?? 'ไม่สำเร็จ');
@@ -70,7 +72,12 @@ export function MockPayButtons({
         <button type="button" style={button} disabled={busy} onClick={() => void pay('paid')}>
           จำลอง: จ่ายเงินสำเร็จ
         </button>
-        <button type="button" style={{ ...button, background: '#fff' }} disabled={busy} onClick={() => void pay('failed')}>
+        <button
+          type="button"
+          style={{ ...button, background: '#fff' }}
+          disabled={busy}
+          onClick={() => void pay('failed')}
+        >
           จำลอง: จ่ายไม่สำเร็จ
         </button>
       </div>

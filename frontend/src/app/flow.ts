@@ -12,7 +12,7 @@ export interface Flow {
   groupName?: string;
   /** set by JoinGroup: Register then joins this group instead of paying */
   join?: { groupId: number; code: string; kind: 'team' | 'school'; mode: Mode; name: string };
-  /** set by LoginPick "+ add a player": Register skips the OTP (cookie bcq_pending is still valid) */
+  /** set by LoginPick "+ add a player": Register skips the PIN (cookie bcq_pending is still valid) */
   phoneVerified?: string;
   /** last order created on Payment */
   orderId?: number;

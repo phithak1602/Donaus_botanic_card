@@ -39,3 +39,17 @@ The owner chose to host the video on the game server (2026-12-15). If monthly tr
 | Lock state | Per phone in the row (20 wrong tries in an hour, 1 h lock). Per phone and IP in API memory (5 in 15 min, 15 min lock), bounded to 10,000 keys, oldest dropped first. |
 | Cost per sign-in | One bcrypt compare (cost 10, about 60 ms of CPU). Rate limits above and `verifyPerIp` (30 per 10 min per IP) bound it. |
 | Admin lookup | `GET /admin/phone-pins?phone=` returns one phone's players (one grouped query), never a list. |
+
+## Game config versions (`game_config_versions`, `game_config_drafts`, migration 017)
+
+| Item | Value |
+|---|---|
+| Writes | Staff only: saving a draft, publishing, cancelling, reusing a version. A few per week across all 11 stations. Players never write to these tables. |
+| `game_config_versions` growth | At most a few rows a week, each a JSON config of about 4 to 8 KB: under 2 MB a year. One row per (station, version number); versions are immutable once published. |
+| `game_config_drafts` growth | At most 11 rows (one draft per station), each about 4 to 8 KB. |
+| `checkins` and `plays` | Each gains one 8-byte column holding the pinned version id. At 1,000 plays a day that is about 3 MB a year for each table. |
+| Retention | Versions are kept forever: they are the audit trail of which rules a play was scored with, and they are small. A draft is deleted when it is published or discarded. |
+| Personal data | None. The tables hold game rules and the id of the staff member who created the version. |
+| Reads | `liveConfig` is cached in memory per station until the next pending effective time or 60 seconds, whichever comes first, so reading the live config adds no query on a cache hit. Play paths do add one primary-key lookup: `POST /plays` and the check-in brief each do one `versionById` read (not cached) to load the pinned version. |
+| Indexes | `uq_gcv_target_no` (station and version number, unique), `ix_gcv_live` (station and effective time, for the live and pending lookups), `ix_plays_gcv` (plays by version id). |
+| Polling | None added. The staff page loads on open and refetches after its own actions. |

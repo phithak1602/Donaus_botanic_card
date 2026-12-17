@@ -31,6 +31,24 @@ describe('database', () => {
   });
 });
 
+describe('schema', () => {
+  it('schema has game config tables and version 1.0.16', async () => {
+    const cols = await getPool().query(
+      `SELECT TABLE_NAME AS t FROM information_schema.COLUMNS
+       WHERE TABLE_SCHEMA = DATABASE() AND COLUMN_NAME = 'config_version_id' AND TABLE_NAME IN ('checkins', 'plays')
+       ORDER BY TABLE_NAME`,
+    );
+    expect((cols[0] as { t: string }[]).map((r) => r.t)).toEqual(['checkins', 'plays']);
+    const tables = await getPool().query(
+      `SELECT TABLE_NAME AS t FROM information_schema.TABLES
+       WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('game_config_versions', 'game_config_drafts')`,
+    );
+    expect((tables[0] as unknown[]).length).toBe(2);
+    const v = await one<{ version: string }>(getPool(), "SELECT version FROM schema_version WHERE version = '1.0.16'");
+    expect(v?.version).toBe('1.0.16');
+  });
+});
+
 describe('http', () => {
   const app = createApp();
   it('GET /api/health → ok, db true, version', async () => {

@@ -5,6 +5,7 @@
 import { DEFAULT_SETTINGS, tierForStep } from '@bcq/shared';
 import type { PlayRequest, PlayResponse, StationBrief } from '@bcq/shared';
 import { api, ApiError } from '../client';
+import { quizOpenForCard } from './cards';
 import type { FixtureRoute } from './index';
 
 const DESIGN = { step: 8, atk: 1500, gp: 150, balance: 1940 + 150 };
@@ -36,7 +37,7 @@ async function play(body: PlayRequest): Promise<PlayResponse> {
     plays_left: Math.max(0, brief.progress.plays_left - 1),
     run_completed: false,
     bonuses: [],
-    quiz_available: true,
+    quiz_available: quizOpenForCard(stationId),
     flagged: false,
     flag_reason: null,
     run_just_completed: false,

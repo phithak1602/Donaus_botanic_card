@@ -7,6 +7,7 @@ import { DEFAULT_SETTINGS, scorePlay } from '@bcq/shared';
 import type { ExplorePlayRequest, ExplorePlayResponse, ExploreSpot } from '@bcq/shared';
 import { DESIGN_SAMPLE_POSITION } from '@/pages/player/MapScreen/mapGeo';
 import { ApiError } from '../client';
+import { quizOpenForCard } from './cards';
 import type { FixtureRoute } from './index';
 
 const M_PER_DEG = 111_320;
@@ -143,7 +144,7 @@ function play(spotId: number, body: ExplorePlayRequest): ExplorePlayResponse {
     plays_left: 2,
     run_completed: false,
     bonuses: [],
-    quiz_available: true,
+    quiz_available: quizOpenForCard(900 + spotId),
     flagged: false,
     flag_reason: null,
     run_just_completed: false,

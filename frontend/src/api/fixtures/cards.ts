@@ -534,6 +534,11 @@ function quizState(tplId: number): CardDetailResponse['quiz'] {
   return { available: !!QUIZ[tplId] && !a, answered: !!a, correct: a ? a.correct : null };
 }
 
+export function quizOpenForCard(cardId: number): boolean {
+  const entry = Object.entries(OWNED).find(([, o]) => String(o.id) === String(cardId));
+  return entry ? quizState(Number(entry[0])).available : false;
+}
+
 function detail(id: string): CardDetailResponse {
   const { t, o } = byCardId(id);
   const share = `${location.origin}/api/share/card/${id}`;

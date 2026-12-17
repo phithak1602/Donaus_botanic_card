@@ -103,7 +103,7 @@ function saveError(e: unknown): string {
 }
 
 const LANG_TH: Record<Lang, string> = { th: 'ไทย', en: 'English', zh: '中文' };
-const SUBTITLE = 'แก้แล้วกดเผยแพร่ มีผลกับรอบที่ซื้อหลังจากนั้น';
+const SUBTITLE = 'แก้แล้วกดเผยแพร่ มีผลทันที ผลเล่นและแต้มที่ได้ไปแล้วไม่เปลี่ยน';
 const REWARD_FIELDS = ['cost_gp', 'stock', 'active'] as const;
 
 function SettingsPage() {
@@ -202,7 +202,7 @@ function SettingsPage() {
     setNoteText('');
     setAtkEdit(false);
     if (failed.length) showToast('err', `บันทึกค่าเกมแล้ว แต่ของรางวัล ${failed.length} รายการยังไม่ถูกบันทึก ลองเผยแพร่อีกครั้ง`);
-    else showToast('ok', 'เผยแพร่แล้ว มีผลกับรอบที่ซื้อจากนี้');
+    else showToast('ok', 'เผยแพร่แล้ว มีผลทันที');
   };
 
   const prices = v<Prices>('prices');
@@ -467,7 +467,7 @@ function SettingsPage() {
         title="เผยแพร่การเปลี่ยนแปลง"
         body={
           <>
-            <div>เปลี่ยน {count} รายการ มีผลกับรอบที่ซื้อจากนี้ (รอบที่เล่นอยู่ใช้ค่าเดิม)</div>
+            <div>เปลี่ยน {count} รายการ มีผลทันทีเมื่อกดเผยแพร่ ผลเล่นและแต้มที่ได้ไปแล้วไม่เปลี่ยน</div>
             <ul style={{ margin: '6px 0', paddingLeft: 20 }}>
               {dirtyKeys.map((k) => (
                 <li key={k}>{KEY_TH[k] ?? k}</li>

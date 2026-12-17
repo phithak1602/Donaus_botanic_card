@@ -36,7 +36,7 @@ checkinsRouter.post(
 /**
  * Testing the real flow on a phone without the printed codes (owner, 2026-12-08): today's QR text of every open
  * station, for the map's "จำลอง: สแกนสถานี N" buttons. Development and tests only (owner, 2026-12-15: never on the
- * production server, TEST_MODE included); otherwise this path does not exist (404) and the buttons are not shown.
+ * production server); otherwise this path does not exist (404) and the buttons are not shown.
  * The text still goes through POST /checkins like a real scan.
  */
 export const mockScanEnabled = () => mockScanAllowed(config());

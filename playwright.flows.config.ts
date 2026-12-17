@@ -39,7 +39,6 @@ export default defineConfig({
         DB_NAME: E2E_DB,
         PUBLIC_BASE_URL: `http://localhost:${WEB}`,
         CORS_ORIGINS: `http://localhost:${WEB}`,
-        SMS_PROVIDER: 'mock',
         PAYMENT_PROVIDER: 'mock',
         BCQ_DISABLE_RATE_LIMIT: '1',
         BCQ_DISABLE_JOBS: '1',

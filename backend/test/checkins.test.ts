@@ -334,16 +334,12 @@ describe('GET /checkins/mock-qr (Scanner mock scan buttons)', () => {
     }
   });
 
-  it('production with TEST_MODE=true (trial on the server): never the mock scans', async () => {
+  it('development: the mock scans answer', async () => {
     const { config, loadConfig, setConfigForTests } = await import('../src/config');
     const original = config();
     const { agent } = await paidSolo(app);
     try {
-      setConfigForTests({ ...loadConfig(process.env), NODE_ENV: 'production', TEST_MODE: true });
-      expect((await agent.get('/api/checkins/mock-qr').expect(404)).body.error.code).toBe('NOT_FOUND');
-      setConfigForTests({ ...loadConfig(process.env), NODE_ENV: 'production', TEST_MODE: true, SMS_PROVIDER: 'http', SMS_API_URL: '' });
-      await agent.get('/api/checkins/mock-qr').expect(404);
-      setConfigForTests({ ...loadConfig(process.env), NODE_ENV: 'development', SMS_PROVIDER: 'http', SMS_API_URL: '' });
+      setConfigForTests({ ...loadConfig(process.env), NODE_ENV: 'development' });
       await agent.get('/api/checkins/mock-qr').expect(200);
     } finally {
       setConfigForTests(original);

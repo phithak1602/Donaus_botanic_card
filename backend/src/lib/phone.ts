@@ -14,8 +14,3 @@ export function maskPhone(phone: string): string {
   if (!phone || phone.length < 6) return '';
   return `${phone.slice(0, 2)}x-xxx-${phone.slice(-4)}`;
 }
-
-/** "0812345678" → "+66812345678" (for SMS gateways) */
-export function toE164(phone: string): string {
-  return '+66' + phone.slice(1);
-}

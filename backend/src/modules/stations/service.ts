@@ -1,9 +1,19 @@
 // Stations of a season (map, admin), the closed-station suggestion, and per-run station progress (03 §3).
-import type { FALLBACK_GAMES, GameId, MascotId, RunStationProgress, Settings, StationState, StationView } from '@bcq/shared';
-import { playsLeft } from '@bcq/shared';
+import type {
+  FALLBACK_GAMES,
+  GameConfig,
+  GameId,
+  MascotId,
+  RunStationProgress,
+  Settings,
+  StationState,
+  StationView,
+} from '@bcq/shared';
+import { playsLeft, targetOfStation } from '@bcq/shared';
 import { one, q, type Db } from '../../db';
 import { conflict } from '../../lib/errors';
 import { today } from '../../lib/time';
+import { liveConfig } from '../game-config/service';
 import { i18n } from './content';
 
 export type FallbackGame = (typeof FALLBACK_GAMES)[number];
@@ -34,7 +44,6 @@ export interface StationRow {
   lat: number | null;
   lng: number | null;
   game_type: string;
-  fallback_game: string;
   force_fallback: number;
   plant_change: 'staff' | 'needs_art' | 'fixed';
   active: number;
@@ -51,7 +60,7 @@ export interface StationRow {
 }
 
 const STATION_SQL = `
-  SELECT s.id, s.house_name_th, s.house_name_en, s.house_name_zh, s.lat, s.lng, s.game_type, s.fallback_game,
+  SELECT s.id, s.house_name_th, s.house_name_en, s.house_name_zh, s.lat, s.lng, s.game_type,
          s.force_fallback, s.plant_change, s.active, s.closed_reason, s.updated_at,
          ss.plant_id, COALESCE(ss.host_mascot, t.host_mascot) AS host_mascot,
          p.name_th AS plant_th, p.name_en AS plant_en, p.name_zh AS plant_zh, p.scientific,
@@ -68,7 +77,22 @@ export const stationRow = (db: Db, seasonId: number, id: number) => one<StationR
 
 const num = (v: unknown) => (v == null ? null : Number(v));
 
-export function toStationView(r: StationRow): StationView {
+export const stationFallback = (stationId: number, cfg: GameConfig): GameId =>
+  cfg.fallback_game ?? fallbackOptions(stationId)[0];
+
+export async function liveFallback(db: Db, stationId: number, at: Date): Promise<GameId> {
+  return stationFallback(stationId, (await liveConfig(db, targetOfStation(stationId), at)).config);
+}
+
+export async function withLiveFallback<T extends { id: number }>(
+  db: Db,
+  rows: T[],
+  at: Date,
+): Promise<(T & { fallback_game: GameId })[]> {
+  return Promise.all(rows.map(async (r) => ({ ...r, fallback_game: await liveFallback(db, Number(r.id), at) })));
+}
+
+export function toStationView(r: StationRow & { fallback_game: GameId }): StationView {
   return {
     id: Number(r.id),
     name: i18n(r.house_name_th, r.house_name_en, r.house_name_zh),
@@ -77,7 +101,7 @@ export function toStationView(r: StationRow): StationView {
     active: !!Number(r.active),
     closed_reason: r.closed_reason,
     game: r.game_type as GameId,
-    fallback_game: r.fallback_game as GameId,
+    fallback_game: r.fallback_game,
     force_fallback: !!Number(r.force_fallback),
     // a station with no season row yet still shows on the map; pruk hosts by default
     mascot: (r.host_mascot ?? 'pruk') as MascotId,

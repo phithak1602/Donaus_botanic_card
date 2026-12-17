@@ -11,6 +11,7 @@ import { ah, bad, conflict, forbidden, notFound } from '../../lib/errors';
 import { idParam, parse } from '../../lib/http';
 import { now } from '../../lib/time';
 import { staffSession } from '../admin/staff';
+import { withLiveFallback } from '../stations/service';
 import {
   TEMPLATE_SQL,
   TZ,
@@ -21,6 +22,7 @@ import {
   seasonViews,
   toPlant,
   toSummary,
+  withStationFallback,
   type TemplateDbRow,
 } from './service';
 
@@ -270,7 +272,6 @@ interface StationDbRow {
   id: number;
   house_name_th: string;
   game_type: GameId;
-  fallback_game: GameId;
   plant_change: PlantChange;
 }
 
@@ -279,19 +280,22 @@ async function stationTemplate(
   seasonId: number,
   ss: { station_id: number; plant_id: number; card_template_id: number | null },
 ) {
-  if (ss.card_template_id != null)
-    return one<TemplateDbRow>(db, `${TEMPLATE_SQL} WHERE t.id = ?`, [ss.card_template_id]);
-  return one<TemplateDbRow>(
-    db,
-    `${TEMPLATE_SQL} WHERE t.season_id = ? AND t.plant_id = ? AND t.station_id = ? LIMIT 1`,
-    [seasonId, ss.plant_id, ss.station_id],
-  );
+  const r =
+    ss.card_template_id != null
+      ? await one<TemplateDbRow>(db, `${TEMPLATE_SQL} WHERE t.id = ?`, [ss.card_template_id])
+      : await one<TemplateDbRow>(
+          db,
+          `${TEMPLATE_SQL} WHERE t.season_id = ? AND t.plant_id = ? AND t.station_id = ? LIMIT 1`,
+          [seasonId, ss.plant_id, ss.station_id],
+        );
+  return r ? (await withStationFallback(db, [r]))[0] : null;
 }
 
 async function seasonStations(db: Db, seasonId: number, onlyStation?: number): Promise<AdminSeasonStation[]> {
-  const stations = await q<StationDbRow>(
+  const stations = await withLiveFallback(
     db,
-    'SELECT id, house_name_th, game_type, fallback_game, plant_change FROM stations ORDER BY id',
+    await q<StationDbRow>(db, 'SELECT id, house_name_th, game_type, plant_change FROM stations ORDER BY id'),
+    now(),
   );
   const ss = await q<{
     station_id: number;
@@ -375,7 +379,7 @@ adminSeasonsRouter.put(
       guardSeason(season.status, b.plant_id !== undefined ? 'structure' : 'content');
       const st = await one<StationDbRow>(
         conn,
-        'SELECT id, house_name_th, game_type, fallback_game, plant_change FROM stations WHERE id = ?',
+        'SELECT id, house_name_th, game_type, plant_change FROM stations WHERE id = ?',
         [stationId],
       );
       if (!st) throw notFound('STATION_NOT_FOUND');

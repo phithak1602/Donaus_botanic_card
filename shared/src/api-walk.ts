@@ -71,9 +71,10 @@ export interface StationBrief {
   mascot: MascotId;
   mascot_lines: Record<'th' | 'en' | 'zh', string[]> | null;
   mode: Mode;
-  /** difficulty params of the station game and of its fallback for the run's mode (settings.difficulty) */
+  /** difficulty params of the station game and of its fallback for the run's mode, from the game config version */
   params: DifficultyParams;
   fallback_params: DifficultyParams;
+  config_version: number;
   /** plant content handed to the game through props */
   plant: Record<'th' | 'en' | 'zh', PlantContent>;
   progress: RunStationProgress;

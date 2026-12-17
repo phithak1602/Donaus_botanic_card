@@ -4,7 +4,15 @@
 // the card is only ever upgraded, GP above the best of the run at that spot only, all in one transaction.
 import type { PoolConnection } from 'mysql2/promise';
 import type { ExplorePlayRequest, ExplorePlayResponse, ExploreSpot, Lang, Mode, PlayResponse, Settings, Tier } from '@bcq/shared';
-import { capped, playsLeft, plausibilityFlags, replayDelta, scorePlay, shouldUpgrade } from '@bcq/shared';
+import {
+  capped,
+  playsLeft,
+  plausibilityFlags,
+  replayDelta,
+  scorePlay,
+  shouldUpgrade,
+  withGameConfig,
+} from '@bcq/shared';
 import { exec, getPool, json, one, q, tx, type Db } from '../../db';
 import { bad, conflict, notFound } from '../../lib/errors';
 import { distanceM } from '../../lib/geo';
@@ -12,6 +20,7 @@ import { addGp, balance } from '../../lib/ledger';
 import { now, today } from '../../lib/time';
 import { settings } from '../../settings';
 import { bonusesFor, quizState, upsertPlayCard } from '../cards/service';
+import { liveConfig, type ConfigVersion } from '../game-config/service';
 import { CLOCK_SKEW_MS, findByClientId, limitSeconds, playNote, settleRun, theoreticalMax } from '../plays/service';
 import { requireUsableRun, stationsTotal, usableRun } from '../runs/service';
 import { buildCard, contentSeason, i18n, ownedCard, plantById, seasonById, templateById } from '../stations/content';
@@ -25,6 +34,7 @@ export const EXPLORER_GAME = 'explorer_lens' as const;
  */
 export const GPS_TOLERANCE_M = 30;
 export const GPS_ACCURACY_CAP_M = 100;
+export const VERSION_LOOKBACK_MS = 2 * 3600_000;
 
 export interface SpotRow {
   id: number;
@@ -78,7 +88,8 @@ export async function listSpots(db: Db, userId: number, at: Date, s: Settings): 
   );
   const playedBy = new Map(played.map((r) => [Number(r.spot_id), Number(r.n)]));
   const mode = (run?.play_mode ?? null) as Mode | null;
-  const params = (mode ? s.difficulty?.[EXPLORER_GAME]?.[mode] : undefined) ?? {};
+  const versioned = withGameConfig(s, (await liveConfig(db, 'explorer', at)).config);
+  const params = (mode ? versioned.difficulty?.[EXPLORER_GAME]?.[mode] : undefined) ?? {};
   return spots.map((r) => {
     const c = cardBy.get(Number(r.template_id));
     const n = playedBy.get(Number(r.id)) ?? 0;
@@ -139,6 +150,8 @@ export async function submitExplorePlay(userId: number, spotId: number, body: Ex
     throw bad('VALIDATION', 'client_started_at is in the future', { field: 'client_started_at' });
   }
   const at = new Date(Math.min(started.getTime(), received.getTime()));
+  const versionAt = new Date(Math.max(at.getTime(), received.getTime() - VERSION_LOOKBACK_MS));
+  const version = await liveConfig(db, 'explorer', versionAt);
 
   // the run is judged when the result arrives (as POST /plays does): NO_RUN / RUN_EXPIRED
   const run = await requireUsableRun(db, userId, received);
@@ -165,6 +178,7 @@ export async function submitExplorePlay(userId: number, spotId: number, body: Ex
       received,
       distance,
       s,
+      version,
     });
   });
   return explorePlayResponse(db, userId, playId, lang, s, spotId);
@@ -183,9 +197,11 @@ async function recordExplorePlay(
     received: Date;
     distance: number | null;
     s: Settings;
+    version: ConfigVersion;
   },
 ): Promise<number> {
-  const { userId, runId, seasonId, mode, spot, body, at, received, s } = p;
+  const { userId, runId, seasonId, mode, spot, body, at, received, s, version } = p;
+  const versioned = withGameConfig(s, version.config);
   const tpl = await templateById(conn, Number(spot.template_id));
   if (!tpl) throw notFound('SPOT_NOT_FOUND');
   const spotId = Number(spot.id);
@@ -202,8 +218,8 @@ async function recordExplorePlay(
     throw conflict('REPLAY_LIMIT', 'No plays left today at this spot', { spot_id: spotId, plays_today: playsToday });
   }
 
-  const outcome = scorePlay(EXPLORER_GAME, body.raw, mode, 'explorer', s);
-  const params = s.difficulty?.[EXPLORER_GAME]?.[mode] ?? {};
+  const outcome = scorePlay(EXPLORER_GAME, body.raw, mode, 'explorer', versioned);
+  const params = versioned.difficulty?.[EXPLORER_GAME]?.[mode] ?? {};
   const flags = plausibilityFlags({
     gameId: EXPLORER_GAME,
     step: outcome.step,
@@ -211,7 +227,7 @@ async function recordExplorePlay(
     limitSeconds: limitSeconds(params),
     maxTapsPerSecond: (body.events_digest?.maxTapsPerSecond ?? body.raw.events?.maxTapsPerSecond) || undefined,
     rawScore: body.raw.rawScore,
-    theoreticalMax: theoreticalMax(s.step_rules[EXPLORER_GAME], params),
+    theoreticalMax: theoreticalMax(versioned.step_rules[EXPLORER_GAME], params),
   });
 
   // GP = ATK ÷ explore_divisor capped per card (exploreGp); a replay pays only the part above what this spot already
@@ -232,8 +248,8 @@ async function recordExplorePlay(
     conn,
     `INSERT INTO plays (user_id, run_id, station_id, spot_id, checkin_id, game_type, is_fallback, play_mode, play_date, attempt_no,
                         raw_score, step, atk, tier, gp_awarded, duration_ms, events_digest, client_started_at,
-                        flagged, flag_reason, review_status, created_at)
-     VALUES (?, ?, NULL, ?, NULL, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                        flagged, flag_reason, review_status, config_version_id, created_at)
+     VALUES (?, ?, NULL, ?, NULL, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       userId,
       runId,
@@ -253,6 +269,7 @@ async function recordExplorePlay(
       flags.length ? 1 : 0,
       flags.length ? flags.join(',').slice(0, 160) : null,
       flags.length ? 'pending' : 'none',
+      version.id,
       received,
     ],
   );

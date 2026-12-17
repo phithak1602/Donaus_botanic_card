@@ -190,6 +190,26 @@ export async function versionById(db: Db, id: number): Promise<ConfigVersion | n
   return r ? toVersion(r) : null;
 }
 
+export async function versionsByIds(db: Db, ids: number[]): Promise<Map<number, ConfigVersion>> {
+  const unique = [...new Set(ids)];
+  if (!unique.length) return new Map();
+  const rows = await q<VersionDbRow>(db, `SELECT ${VERSION_COLS} FROM game_config_versions WHERE id IN (?)`, [unique]);
+  return new Map(rows.map((r) => [Number(r.id), toVersion(r)]));
+}
+
+export async function pinnedVersion(
+  db: Db,
+  target: ConfigTarget,
+  versionId: number | null,
+  at: Date,
+): Promise<ConfigVersion> {
+  if (versionId !== null) {
+    const v = await versionById(db, versionId);
+    if (v && v.target === target) return v;
+  }
+  return liveConfig(db, target, at);
+}
+
 export async function firstVersion(db: Db, target: ConfigTarget): Promise<ConfigVersion> {
   const found = await versionByNo(db, target, 1);
   if (found) return found;

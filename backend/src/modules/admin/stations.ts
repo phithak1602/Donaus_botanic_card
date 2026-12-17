@@ -11,7 +11,7 @@ import { now, startOfToday } from '../../lib/time';
 import { settings } from '../../settings';
 import { rotateSecrets, stationQrText } from '../checkins/qr';
 import { contentSeason, i18n } from '../stations/content';
-import { fallbackOptions, stationRows, toStationView, type StationRow } from '../stations/service';
+import { fallbackOptions, stationRows, toStationView, withLiveFallback } from '../stations/service';
 import { staffSession } from './staff';
 
 export const adminStationsRouter = Router();
@@ -20,7 +20,11 @@ export const adminStationsRouter = Router();
 export type AdminStationOut = AdminStationRow & Required<Pick<AdminStationRow, 'fallback_options' | 'active_now'>>;
 
 async function adminRows(db: Db, s: Settings, at: Date, onlyId?: number): Promise<AdminStationOut[]> {
-  const rows = (await stationRows(db, await contentSeason(db, at))).filter((r) => onlyId == null || Number(r.id) === onlyId);
+  const rows = await withLiveFallback(
+    db,
+    (await stationRows(db, await contentSeason(db, at))).filter((r) => onlyId == null || Number(r.id) === onlyId),
+    at,
+  );
   const from = startOfToday(s, at);
   const counts = await q<{ station_id: number; today: number; now_: number }>(
     db,
@@ -29,7 +33,7 @@ async function adminRows(db: Db, s: Settings, at: Date, onlyId?: number): Promis
     [at, from, new Date(from.getTime() + 24 * 3600_000)],
   );
   const by = new Map(counts.map((c) => [Number(c.station_id), c]));
-  return rows.map((r: StationRow) => ({
+  return rows.map((r) => ({
     ...toStationView(r),
     plant_change: r.plant_change,
     checkins_today: Number(by.get(Number(r.id))?.today ?? 0),

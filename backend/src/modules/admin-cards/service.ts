@@ -22,7 +22,8 @@ import type {
 import { GAME_ASSET_NEEDS, GAME_ITEM_CATEGORIES, LANGS, STATION_FACTS, countMissing, zonedDate, zonedTimeToUtc } from '@bcq/shared';
 import { json, one, q, type Db } from '../../db';
 import { conflict, notFound } from '../../lib/errors';
-import { fallbackOptions } from '../stations/service';
+import { now } from '../../lib/time';
+import { fallbackOptions, liveFallback } from '../stations/service';
 
 export const TZ = 'Asia/Bangkok';
 
@@ -66,15 +67,26 @@ export interface TemplateDbRow {
 export const TEMPLATE_SQL = `
   SELECT t.*, p.name_th AS p_name_th, p.name_en AS p_name_en, p.name_zh AS p_name_zh,
          p.location_th AS p_location_th, p.location_en AS p_location_en, p.location_zh AS p_location_zh, p.scientific AS p_scientific,
-         s.game_type AS s_game, s.fallback_game AS s_fallback, s.house_name_th AS s_house_th, s.plant_change AS s_plant_change,
+         s.game_type AS s_game, NULL AS s_fallback, s.house_name_th AS s_house_th, s.plant_change AS s_plant_change,
          se.status AS season_status
     FROM card_templates t
     JOIN plants p ON p.id = t.plant_id
     JOIN seasons se ON se.id = t.season_id
     LEFT JOIN stations s ON s.id = t.station_id`;
 
-export const templateRow = (db: Db, id: number, lock = false) =>
-  one<TemplateDbRow>(db, `${TEMPLATE_SQL} WHERE t.id = ?${lock ? ' FOR UPDATE' : ''}`, [id]);
+export async function withStationFallback(db: Db, rows: TemplateDbRow[]): Promise<TemplateDbRow[]> {
+  const at = now();
+  return Promise.all(
+    rows.map(async (r) =>
+      r.station_id == null || !r.s_game ? r : { ...r, s_fallback: await liveFallback(db, Number(r.station_id), at) },
+    ),
+  );
+}
+
+export async function templateRow(db: Db, id: number, lock = false): Promise<TemplateDbRow | null> {
+  const r = await one<TemplateDbRow>(db, `${TEMPLATE_SQL} WHERE t.id = ?${lock ? ' FOR UPDATE' : ''}`, [id]);
+  return r ? (await withStationFallback(db, [r]))[0] : null;
+}
 
 export async function requireTemplate(db: Db, id: number, lock = false): Promise<TemplateDbRow> {
   const r = await templateRow(db, id, lock);

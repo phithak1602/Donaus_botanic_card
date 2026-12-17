@@ -20,6 +20,7 @@ import type {
   AdminReviewPlay,
   AdminReviewPlayResult,
   CardKind,
+  ConfigTarget,
   GameId,
   Mode,
   ReviewListStatus,
@@ -27,7 +28,17 @@ import type {
   Settings,
   Tier,
 } from '@bcq/shared';
-import { atkFor, isNicknameClean, randomNickname, runScore, shouldUpgrade, tierForStep, zonedDate } from '@bcq/shared';
+import {
+  atkFor,
+  isNicknameClean,
+  randomNickname,
+  runScore,
+  shouldUpgrade,
+  targetOfStation,
+  tierForStep,
+  withGameConfig,
+  zonedDate,
+} from '@bcq/shared';
 import { exec, getPool, json, one, q, tx, type Db } from '../../db';
 import { audit } from '../../lib/audit';
 import { conflict, notFound } from '../../lib/errors';
@@ -35,6 +46,7 @@ import { addGp, balance, lockUser } from '../../lib/ledger';
 import { now } from '../../lib/time';
 import { tz } from '../../settings';
 import { computeRunScore } from '../cards/service';
+import { firstVersion, versionsByIds, type ConfigVersion } from '../game-config/service';
 import { clearLeaderboardCache } from '../leaderboard/service';
 import { limitSeconds, theoreticalMax } from '../plays/service';
 import { stationsTotal } from '../runs/service';
@@ -82,6 +94,7 @@ interface PlayDbRow {
   reviewed_at: Date | null;
   reviewer: string | null;
   created_at: Date;
+  config_version_id: number | null;
   nickname: string;
   age_group: 'adult' | 'under15';
   nickname_status: 'ok' | 'reported' | 'replaced';
@@ -96,7 +109,7 @@ interface PlayDbRow {
 const PLAY_SELECT = `
   SELECT p.id, p.user_id, p.run_id, p.station_id, p.spot_id, e.code AS spot_code, p.game_type, p.is_fallback, p.play_mode,
          p.raw_score, p.step, p.atk, p.tier, p.gp_awarded, p.duration_ms, p.events_digest, p.flag_reason, p.review_status,
-         p.reviewed_at, su.display_name AS reviewer, p.created_at,
+         p.reviewed_at, su.display_name AS reviewer, p.created_at, p.config_version_id,
          u.nickname, u.age_group, u.nickname_status,
          r.play_mode AS run_mode, DATE_FORMAT(r.play_date, '%Y-%m-%d') AS run_date, r.run_score,
          g.id AS group_id, g.kind AS group_kind, g.group_name
@@ -142,10 +155,41 @@ async function notesFor(db: Db, action: string, targets: string[]): Promise<Map<
   return m;
 }
 
-async function toReviewPlay(db: Db, r: PlayDbRow, s: Settings, note: string | null): Promise<AdminReviewPlay> {
+async function playVersions(db: Db, rows: PlayDbRow[]): Promise<ConfigVersion[]> {
+  const pinned = await versionsByIds(
+    db,
+    rows.flatMap((r) => (r.config_version_id == null ? [] : [Number(r.config_version_id)])),
+  );
+  const first = new Map<ConfigTarget, ConfigVersion>();
+  const out: ConfigVersion[] = [];
+  for (const r of rows) {
+    const target: ConfigTarget = r.station_id == null ? 'explorer' : targetOfStation(Number(r.station_id));
+    const v = r.config_version_id == null ? undefined : pinned.get(Number(r.config_version_id));
+    if (v) {
+      out.push(v);
+      continue;
+    }
+    let v1 = first.get(target);
+    if (!v1) {
+      v1 = await firstVersion(db, target);
+      first.set(target, v1);
+    }
+    out.push(v1);
+  }
+  return out;
+}
+
+async function toReviewPlay(
+  db: Db,
+  r: PlayDbRow,
+  s: Settings,
+  note: string | null,
+  version: ConfigVersion,
+): Promise<AdminReviewPlay> {
   const zone = tz(s);
   const created = new Date(r.created_at);
-  const params = s.difficulty?.[r.game_type]?.[r.play_mode] ?? {};
+  const versioned = withGameConfig(s, version.config);
+  const params = versioned.difficulty?.[r.game_type]?.[r.play_mode] ?? {};
   const status = r.review_status;
   return {
     id: Number(r.id),
@@ -178,7 +222,7 @@ async function toReviewPlay(db: Db, r: PlayDbRow, s: Settings, note: string | nu
       .filter(Boolean),
     digest: digestNumbers(r.events_digest),
     limit_seconds: limitSeconds(params),
-    theoretical_max: theoreticalMax(s.step_rules?.[r.game_type as GameId], params),
+    theoretical_max: theoreticalMax(versioned.step_rules?.[r.game_type as GameId], params),
     created_at: iso(created),
     created_date: zonedDate(created, zone),
     created_time: hhmm(created, zone),
@@ -207,8 +251,11 @@ export async function listPlays(
           rows.map((r) => `play:${r.id}`),
         )
       : new Map<string, string | null>();
+  const versions = await playVersions(db, rows);
   const items: AdminReviewPlay[] = [];
-  for (const r of rows) items.push(await toReviewPlay(db, r, s, notes.get(`play:${r.id}`) ?? null));
+  for (const [i, r] of rows.entries()) {
+    items.push(await toReviewPlay(db, r, s, notes.get(`play:${r.id}`) ?? null, versions[i]));
+  }
   return { items, total: Number(total?.n ?? 0) };
 }
 

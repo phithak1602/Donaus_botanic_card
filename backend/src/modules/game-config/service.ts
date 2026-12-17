@@ -312,16 +312,21 @@ async function prepare(
 }
 
 async function lockTarget(conn: PoolConnection, target: ConfigTarget, at: Date): Promise<Locked> {
-  await q(conn, 'SELECT id FROM game_config_versions WHERE target = ? FOR UPDATE', [target]);
+  const first = await one<{ id: number }>(
+    conn,
+    'SELECT id FROM game_config_versions WHERE target = ? AND version_no = 1 FOR UPDATE',
+    [target],
+  );
+  if (!first) throw notFound('TARGET_NOT_FOUND');
   const latest = await one<VersionDbRow>(
     conn,
     `SELECT ${VERSION_COLS} FROM game_config_versions
-      WHERE target = ? AND cancelled_at IS NULL ORDER BY version_no DESC LIMIT 1 FOR UPDATE`,
+      WHERE target = ? AND cancelled_at IS NULL ORDER BY version_no DESC LIMIT 1`,
     [target],
   );
   const max = await one<{ n: number | null }>(
     conn,
-    'SELECT MAX(version_no) AS n FROM game_config_versions WHERE target = ? FOR UPDATE',
+    'SELECT MAX(version_no) AS n FROM game_config_versions WHERE target = ?',
     [target],
   );
   if (!latest) throw notFound('TARGET_NOT_FOUND');
@@ -331,13 +336,6 @@ async function lockTarget(conn: PoolConnection, target: ConfigTarget, at: Date):
     nextNo: Number(max?.n ?? 0) + 1,
     pending: l.effective_at.getTime() > at.getTime() ? l : null,
   };
-}
-
-async function draftForUpdate(conn: PoolConnection, target: ConfigTarget): Promise<DraftRow | null> {
-  const r = await one<DraftDbRow>(conn, `SELECT ${DRAFT_COLS} FROM game_config_drafts WHERE target = ? FOR UPDATE`, [
-    target,
-  ]);
-  return r ? toDraft(r) : null;
 }
 
 async function mustVersion(db: Db, id: number): Promise<ConfigVersion> {
@@ -404,7 +402,7 @@ export async function saveDraft(
 ): Promise<DraftRow> {
   return write(target, async (conn) => {
     const { latest } = await lockTarget(conn, target, at);
-    const current = await draftForUpdate(conn, target);
+    const current = await getDraft(conn, target);
     if (revision === null ? current !== null : current?.revision !== revision)
       throw conflict('DRAFT_CHANGED', 'The draft was changed by someone else', { draft: current });
     const baseNo = current ? current.base_version_no : latest.version_no;
@@ -425,7 +423,7 @@ export async function saveDraft(
         [target, JSON.stringify(prepared), baseNo, staffId, at],
       );
     }
-    const saved = await draftForUpdate(conn, target);
+    const saved = await getDraft(conn, target);
     if (!saved) throw new Error(`draft of ${target} vanished`);
     return saved;
   });
@@ -441,7 +439,7 @@ export async function publishDraft(
 ): Promise<ConfigVersion> {
   return write(target, async (conn) => {
     const { latest, nextNo, pending } = await lockTarget(conn, target, at);
-    const draft = await draftForUpdate(conn, target);
+    const draft = await getDraft(conn, target);
     if (!draft) throw conflict('DRAFT_CHANGED', 'There is no draft to publish', { draft: null });
     if (draft.base_version_no !== latest.version_no)
       throw conflict('VERSION_CHANGED', 'Another version was published after this draft was made', {

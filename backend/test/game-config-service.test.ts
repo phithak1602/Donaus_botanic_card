@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { zonedTimeToUtc } from '@bcq/shared';
+import { CONFIG_TARGETS, zonedTimeToUtc } from '@bcq/shared';
 import type { ConfigTarget, GameConfig } from '@bcq/shared';
 import { closePool, getPool, json, one, q } from '../src/db';
 import { AppError } from '../src/lib/errors';
@@ -59,6 +59,15 @@ async function editedConfig(target: ConfigTarget, seconds = 90): Promise<GameCon
   const block = cfg.difficulty[cfg.game];
   if (!block) throw new Error('main game block missing');
   block.medium.seconds = seconds;
+  return cfg;
+}
+
+async function draftConfig(target: ConfigTarget, seconds: number): Promise<GameConfig> {
+  if (target !== 'explorer') return editedConfig(target, seconds);
+  const cfg = structuredClone((await liveConfig(db, target, now())).config);
+  const lens = cfg.difficulty.explorer_lens;
+  if (!lens) throw new Error('explorer_lens block missing');
+  lens.medium.hold_s = lens.medium.hold_s === 2 ? 1.5 : 2;
   return cfg;
 }
 
@@ -192,6 +201,44 @@ describe('publish', () => {
     expect(e.status).toBe(409);
     expect(e.code).toBe('VERSION_CHANGED');
     expect(await versionCount('station-1')).toBe(2);
+  });
+
+  it('first drafts saved at the same moment on different stations all succeed', async () => {
+    const groups: ConfigTarget[][] = [
+      ['station-1', 'station-3'],
+      ['explorer', 'station-1'],
+      ['station-1', 'station-10'],
+      [...CONFIG_TARGETS],
+    ];
+    for (let round = 0; round < 5; round += 1) {
+      for (const group of groups) {
+        await db.query('DELETE FROM game_config_drafts');
+        const cfgs = await Promise.all(group.map((t) => draftConfig(t, 90)));
+        const done = await Promise.all(group.map((t, i) => saveDraft(t, cfgs[i], null, staffId, now())));
+        expect(done.map((d) => d.target)).toEqual(group);
+      }
+    }
+  });
+
+  it('publishes at the same moment on different stations all succeed', async () => {
+    const groups: ConfigTarget[][] = [
+      ['station-1', 'station-10'],
+      ['explorer', 'station-1'],
+      ['station-1', 'station-3'],
+      [...CONFIG_TARGETS],
+    ];
+    let seconds = 60;
+    for (let round = 0; round < 3; round += 1) {
+      for (const group of groups) {
+        seconds += 5;
+        const drafts = [];
+        for (const t of group) drafts.push(await saveDraft(t, await draftConfig(t, seconds), null, staffId, now()));
+        const out = await Promise.all(
+          drafts.map((d) => publishDraft(d.target, d.base_version_no, 'now', null, staffId, now())),
+        );
+        expect(out.map((v) => v.target)).toEqual(group);
+      }
+    }
   });
 
   it('concurrent writes on one station are serialized, never a server error', async () => {

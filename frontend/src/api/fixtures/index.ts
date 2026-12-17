@@ -4,7 +4,11 @@
 // Only reachable with LAB_ENABLED + ?fixture=design.
 import { ApiError } from '../client';
 
-export type FixtureHandler = (params: Record<string, string>, body: any, query: URLSearchParams) => unknown | Promise<unknown>;
+export type FixtureHandler = (
+  params: Record<string, string>,
+  body: any,
+  query: URLSearchParams,
+) => unknown | Promise<unknown>;
 export type FixtureRoute = [method: string, pattern: string, handler: FixtureHandler];
 
 const modules = import.meta.glob<{ routes: FixtureRoute[] }>('./*.ts', { eager: true });

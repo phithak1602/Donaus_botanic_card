@@ -11,19 +11,71 @@ import type { FixtureRoute } from './index';
 
 const M_PER_DEG = 111_320;
 const north = (m: number) => DESIGN_SAMPLE_POSITION.lat + m / M_PER_DEG;
-const east = (m: number) => DESIGN_SAMPLE_POSITION.lng + m / (M_PER_DEG * Math.cos((DESIGN_SAMPLE_POSITION.lat * Math.PI) / 180));
+const east = (m: number) =>
+  DESIGN_SAMPLE_POSITION.lng + m / (M_PER_DEG * Math.cos((DESIGN_SAMPLE_POSITION.lat * Math.PI) / 180));
 
-const base = { radius_m: 25, found: false, card_id: null, best_step: null, atk: null, tier: null, plays_today: 0, plays_left: 3 };
+const base = {
+  radius_m: 25,
+  found: false,
+  card_id: null,
+  best_step: null,
+  atk: null,
+  tier: null,
+  plays_today: 0,
+  plays_left: 3,
+};
 export const FIXTURE_SPOTS: ExploreSpot[] = [
-  { ...base, id: 1, code: 'E1', name: { th: 'หญ้าต้น', en: 'Grass tree', zh: '黄脂木' }, plant: { id: 3, scientific: 'Xanthorrhoea glauca', art: null }, template_id: 3, lat: north(18), lng: DESIGN_SAMPLE_POSITION.lng },
-  { ...base, id: 2, code: 'E2', name: { th: 'ปรงเขาชะเมา', en: 'Khao Chamao cycad' }, plant: { id: 20, scientific: 'Cycas chamaoensis', art: null }, template_id: 20, lat: north(-240), lng: east(160) },
-  { ...base, id: 3, code: 'E3', name: { th: 'เสม็ดขาว', en: 'Cajeput tree' }, plant: { id: 19, scientific: 'Melaleuca cajuputi', art: null }, template_id: 19, lat: north(-260), lng: east(120) },
+  {
+    ...base,
+    id: 1,
+    code: 'E1',
+    name: { th: 'หญ้าต้น', en: 'Grass tree', zh: '黄脂木' },
+    plant: { id: 3, scientific: 'Xanthorrhoea glauca', art: null },
+    template_id: 3,
+    lat: north(18),
+    lng: DESIGN_SAMPLE_POSITION.lng,
+  },
+  {
+    ...base,
+    id: 2,
+    code: 'E2',
+    name: { th: 'ปรงเขาชะเมา', en: 'Khao Chamao cycad' },
+    plant: { id: 20, scientific: 'Cycas chamaoensis', art: null },
+    template_id: 20,
+    lat: north(-240),
+    lng: east(160),
+  },
+  {
+    ...base,
+    id: 3,
+    code: 'E3',
+    name: { th: 'เสม็ดขาว', en: 'Cajeput tree' },
+    plant: { id: 19, scientific: 'Melaleuca cajuputi', art: null },
+    template_id: 19,
+    lat: north(-260),
+    lng: east(120),
+  },
 ];
 
 /** card numbers / facts of the explorer cards (cards fixture) */
-const CARD: Record<number, { no: string; element: 'dry' | 'water'; status: string; cites: string | null; fact?: string }> = {
-  1: { no: 'E1/03', element: 'dry', status: 'LC', cites: null, fact: 'อายุยืนได้หลายร้อยปี ทนไฟป่า ชาวพื้นเมืองออสเตรเลียใช้ก้านช่อดอกทำด้ามหอก' },
-  2: { no: 'E2/03', element: 'dry', status: 'EN', cites: 'II', fact: 'ปรงถิ่นเดียวของไทย ขึ้นบนหน้าผาหินแกรนิต อช.เขาชะเมา–เขาวง จ.ระยอง' },
+const CARD: Record<
+  number,
+  { no: string; element: 'dry' | 'water'; status: string; cites: string | null; fact?: string }
+> = {
+  1: {
+    no: 'E1/03',
+    element: 'dry',
+    status: 'LC',
+    cites: null,
+    fact: 'อายุยืนได้หลายร้อยปี ทนไฟป่า ชาวพื้นเมืองออสเตรเลียใช้ก้านช่อดอกทำด้ามหอก',
+  },
+  2: {
+    no: 'E2/03',
+    element: 'dry',
+    status: 'EN',
+    cites: 'II',
+    fact: 'ปรงถิ่นเดียวของไทย ขึ้นบนหน้าผาหินแกรนิต อช.เขาชะเมา–เขาวง จ.ระยอง',
+  },
   3: { no: 'E3/03', element: 'water', status: 'LC', cites: null },
 };
 
@@ -34,11 +86,18 @@ let balance = 1940;
 
 /** the outcome of a play whose 3 photos all scored step/10 (= that step) */
 const forStep = (step: number) =>
-  scorePlay('explorer_lens', { rawScore: step * 10, durationMs: 0, extra: { shots: [step / 10, step / 10, step / 10] } }, 'medium', 'explorer', DEFAULT_SETTINGS);
+  scorePlay(
+    'explorer_lens',
+    { rawScore: step * 10, durationMs: 0, extra: { shots: [step / 10, step / 10, step / 10] } },
+    'medium',
+    'explorer',
+    DEFAULT_SETTINGS,
+  );
 
 function play(spotId: number, body: ExplorePlayRequest): ExplorePlayResponse {
   const forced = typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('bcq.fixture.exploreError') : null;
-  if (forced === 'TOO_FAR') throw new ApiError('TOO_FAR', 409, 'Too far from the spot', { distance_m: 64, allowed_m: 40 });
+  if (forced === 'TOO_FAR')
+    throw new ApiError('TOO_FAR', 409, 'Too far from the spot', { distance_m: 64, allowed_m: 40 });
   if (forced) throw new ApiError(forced, forced === 'SPOT_NOT_FOUND' ? 404 : forced === 'GPS_REQUIRED' ? 400 : 409);
   const spot = FIXTURE_SPOTS.find((s) => s.id === spotId);
   if (!spot) throw new ApiError('SPOT_NOT_FOUND', 404);

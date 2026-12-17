@@ -391,7 +391,8 @@ describe('settings', () => {
     const g = (await admin.get('/api/admin/settings').expect(200)).body;
     expect(g.values.prices).toMatchObject({ solo_adult: 120 });
     expect(g.meta.find((m: any) => m.key === 'prices')).toMatchObject({ editable: true });
-    expect(g.difficulty_stats).toBeTypeOf('object');
+    expect(g).not.toHaveProperty('difficulty_stats');
+    expect(g.meta.find((m: { key: string }) => m.key === 'difficulty')).toMatchObject({ editable: false });
     const old = g.values.prices;
     const hist0 = (await admin.get('/api/admin/settings/history?key=prices').expect(200)).body.total;
     const next = { ...old, solo_adult: 130 };

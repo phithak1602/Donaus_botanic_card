@@ -225,7 +225,7 @@ const values: Record<string, unknown> = structuredClone({
   },
   receipt: { issuer_name: 'องค์การสวนพฤกษศาสตร์', issuer_address: '', issuer_tax_id: '', vat_registered: false, vat_rate_pct: 7, footer_note: '', placeholder: true },
 });
-const PAGE = ['prices', 'languages', 'gp_rate', 'redeem', 'gp_sources', 'rank_prizes', 'atk_table', 'difficulty', 'admin', 'payment', 'legal_docs', 'receipt'];
+const PAGE = ['prices', 'languages', 'gp_rate', 'redeem', 'gp_sources', 'rank_prizes', 'atk_table', 'admin', 'payment', 'legal_docs', 'receipt'];
 const meta = () =>
   Object.keys(values)
     .sort()
@@ -233,7 +233,7 @@ const meta = () =>
 const history: AdminSettingsHistoryRow[] = [
   { id: 1, key: 'prices', old_value: { solo_adult: 100, solo_child: 80, team: 100, school: 60 }, new_value: { solo_adult: 120, solo_child: 80, team: 100, school: 60 }, updated_by: 'สมหญิง ใจดี', updated_at: at('09:00', '2026-12-01') },
 ];
-const settingsResponse = (): AdminSettingsResponse => ({ values, meta: meta(), difficulty_stats: {} });
+const settingsResponse = (): AdminSettingsResponse => ({ values, meta: meta() });
 
 export const routes: FixtureRoute[] = [
   ['GET', '/admin/dashboard', () => dashboard()],

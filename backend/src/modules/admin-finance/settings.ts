@@ -4,23 +4,22 @@
 // One transaction: settings rows + settings_history (old/new/who) + audit_log; then the settings cache is reloaded.
 import { Router } from 'express';
 import { z } from 'zod';
-import type { AdminSettingMeta, AdminSettingsHistory, AdminSettingsResponse, DifficultyStat, Mode } from '@bcq/shared';
-import { LANGS, MODES, TIERS } from '@bcq/shared';
+import type { AdminSettingMeta, AdminSettingsHistory, AdminSettingsResponse } from '@bcq/shared';
+import { LANGS, TIERS } from '@bcq/shared';
 import { exec, getPool, json, one, q, tx, type Db } from '../../db';
 import { audit } from '../../lib/audit';
 import { AppError, ah, bad, notFound } from '../../lib/errors';
 import { parse } from '../../lib/http';
 import { log } from '../../lib/log';
-import { now, today } from '../../lib/time';
-import { reloadSettings, settings } from '../../settings';
+import { now } from '../../lib/time';
+import { reloadSettings } from '../../settings';
 import { staffSession } from '../admin/staff';
-import { addDays } from '../checkins/qr';
-import { ADMIN_DEFAULTS, PAYMENT_DEFAULTS, adminCfg, iso } from './service';
+import { ADMIN_DEFAULTS, PAYMENT_DEFAULTS, iso } from './service';
 
 export const settingsRouter = Router();
 
 /** Keys with a form on the AdminSettings page (others: API only). */
-export const PAGE_KEYS = ['prices', 'languages', 'gp_rate', 'redeem', 'gp_sources', 'rank_prizes', 'atk_table', 'difficulty', 'admin', 'payment', 'legal_docs', 'receipt'];
+export const PAGE_KEYS = ['prices', 'languages', 'gp_rate', 'redeem', 'gp_sources', 'rank_prizes', 'atk_table', 'admin', 'payment', 'legal_docs', 'receipt'];
 
 // ── shapes ──────────────────────────────────────────────────────────────────────────────────
 
@@ -183,46 +182,8 @@ export function shapeIssues(old: unknown, val: unknown, path: (string | number)[
   return [];
 }
 
-/** difficulty: the same games and modes; each existing parameter keeps its type (a number may be cleared to null only if it was null-able). */
-function difficultyIssues(old: unknown, val: unknown): Issue[] {
-  if (!val || typeof val !== 'object' || Array.isArray(val)) return [{ path: [], message: 'expected an object' }];
-  const o = (old ?? {}) as Record<string, Record<string, Record<string, unknown>>>;
-  const v = val as Record<string, Record<string, Record<string, unknown>>>;
-  const out: Issue[] = [];
-  for (const g of Object.keys(o)) if (!(g in v)) out.push({ path: [g], message: 'game missing' });
-  for (const g of Object.keys(v)) {
-    if (!(g in o)) {
-      out.push({ path: [g], message: 'unknown game' });
-      continue;
-    }
-    for (const m of MODES) {
-      const ov = o[g]?.[m] ?? {};
-      const nv = v[g]?.[m];
-      if (!nv || typeof nv !== 'object' || Array.isArray(nv)) {
-        out.push({ path: [g, m], message: 'mode missing' });
-        continue;
-      }
-      for (const [k, x] of Object.entries(nv)) {
-        const t = x === null ? 'null' : typeof x;
-        if (!['number', 'string', 'boolean', 'null'].includes(t)) out.push({ path: [g, m, k], message: 'plain values only' });
-        else if (t === 'number' && (!Number.isFinite(x) || (x as number) < 0 || (x as number) > 100_000)) out.push({ path: [g, m, k], message: '0–100000' });
-        else if (t === 'string' && (x as string).length > 40) out.push({ path: [g, m, k], message: 'too long' });
-        else if (k in ov) {
-          const ot = ov[k] === null ? 'null' : typeof ov[k];
-          // a null param (e.g. "no hint") may become a number and back; otherwise the type stays
-          const ok = ot === t || (ot === 'null' && t === 'number') || (ot === 'number' && t === 'null' && Object.values(o[g]).some((mv) => mv?.[k] === null));
-          if (!ok) out.push({ path: [g, m, k], message: `expected ${ot}` });
-        }
-      }
-      for (const k of Object.keys(ov)) if (!(k in nv)) out.push({ path: [g, m, k], message: 'missing' });
-    }
-  }
-  return out;
-}
-
 export function validateSetting(key: string, old: unknown, val: unknown): Issue[] {
   if (val === undefined) return [{ path: [], message: 'value required' }];
-  if (key === 'difficulty') return difficultyIssues(old, val);
   const schema = SCHEMAS[key];
   if (schema) {
     const r = schema.safeParse(val);
@@ -243,24 +204,6 @@ function canonical(v: unknown): string {
 
 // ── routes ──────────────────────────────────────────────────────────────────────────────────
 
-async function difficultyStats(db: Db): Promise<AdminSettingsResponse['difficulty_stats']> {
-  const s = await settings();
-  const cfg = adminCfg(s);
-  const since = addDays(today(s, now()), -Math.max(1, Math.round(cfg.avg_step_days)));
-  const rows = await q<{ game_type: string; play_mode: Mode; avg: number; n: number }>(
-    db,
-    `SELECT game_type, play_mode, AVG(step) AS avg, COUNT(*) AS n FROM plays
-      WHERE play_date >= ? AND review_status <> 'voided' GROUP BY game_type, play_mode`,
-    [since],
-  );
-  const out: Record<string, Partial<Record<Mode, DifficultyStat>>> = {};
-  for (const r of rows) {
-    const n = Number(r.n);
-    (out[r.game_type] ??= {})[r.play_mode] = { plays: n, avg: n >= cfg.avg_step_min_plays ? Math.round(Number(r.avg) * 10) / 10 : null };
-  }
-  return out;
-}
-
 async function settingsResponse(db: Db): Promise<AdminSettingsResponse> {
   const rows = await q<{ setting_key: string; setting_value: unknown; note: string | null; updated_at: Date; staff: string | null }>(
     db,
@@ -273,7 +216,7 @@ async function settingsResponse(db: Db): Promise<AdminSettingsResponse> {
     values[r.setting_key] = json(r.setting_value, null);
     meta.push({ key: r.setting_key, note: r.note, updated_at: iso(r.updated_at)!, updated_by: r.staff ?? null, editable: PAGE_KEYS.includes(r.setting_key) });
   }
-  return { values, meta, difficulty_stats: await difficultyStats(db) };
+  return { values, meta };
 }
 
 settingsRouter.get(

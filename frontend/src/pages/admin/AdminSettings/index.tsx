@@ -1,17 +1,16 @@
 // AdminSettings (/admin/settings, admin only), design: handoff/design/screens/AdminSettings.dc.html (docs/02, docs/08).
 // Every business number of the game lives in `settings` (prices, languages, GP rate and sources, rank prizes, ATK table,
-// mini-game difficulty, back-office thresholds). Edits stay on this page until "เผยแพร่การเปลี่ยนแปลง": one PUT
-// /admin/settings with every changed key (all or nothing, history + audit, server cache reloaded) + a PATCH per changed
-// reward item. New runs use the new values. Below the design: back-office numbers, legal documents + receipt issuer
-// (Legal.tsx) and the change history.
+// back-office thresholds; mini-game difficulty moved to each station's page /admin/stations/:target). Edits stay on
+// this page until "เผยแพร่การเปลี่ยนแปลง": one PUT /admin/settings with every changed key (all or nothing, history +
+// audit, server cache reloaded) + a PATCH per changed reward item. New runs use the new values. Below the design:
+// back-office numbers, legal documents + receipt issuer (Legal.tsx) and the change history.
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import {
   expectedRunGp,
   type AdminRewardPatch,
   type AdminRewardRow,
   type AtkTable,
-  type DifficultyParams,
-  type GameId,
   type GpRate,
   type GpSources,
   type GroupSizes,
@@ -31,10 +30,9 @@ import { AdminShell, useSessionExpired } from '../_shared/AdminShell';
 import { ConfirmDialog } from '../_shared/Dialog';
 import { Toast, useToast } from '../_shared/Toast';
 import Choice from '../_shared/Choice';
-import { C, NUM, T, W, errorText } from '../_shared/ui';
-import { Button, Card, EmptyState, Field, LoadError, PageHeader, Pill, SkeletonRows, TableWrap, Th, inputStyle, tdStyle } from '../_shared/kit';
+import { C, MODE_TH, NUM, T, W, errorText } from '../_shared/ui';
+import { Button, Card, EmptyState, Field, LoadError, PageHeader, SkeletonRows, TableWrap, Th, inputStyle, tdStyle } from '../_shared/kit';
 import { fmt, money } from '../AdminFinance/format';
-import { DifficultyDialog, DifficultyTable, MODE_TH } from './Difficulty';
 import { BOARD_TH, PrizeDialog, RewardDialog, type Prize } from './Dialogs';
 import { KEY_TH, SettingsHistory } from './History';
 import { LegalReceiptSection } from './Legal';
@@ -57,8 +55,6 @@ interface AdminNumbers {
   camera_issue_pct: number;
   camera_issue_min_plays: number;
   gp_adjust_max: number;
-  avg_step_min_plays: number;
-  avg_step_days: number;
 }
 interface PaymentNumbers {
   promptpay_qr_minutes: number;
@@ -84,7 +80,7 @@ function saveError(e: unknown): string {
 }
 
 const LANG_TH: Record<Lang, string> = { th: 'ไทย', en: 'English', zh: '中文' };
-const SUBTITLE = 'ค่าทั้งหมดในหน้านี้เป็นค่าจำลอง แก้แล้วมีผลกับรอบที่ซื้อหลังกดเผยแพร่';
+const SUBTITLE = 'แก้แล้วกดเผยแพร่ มีผลกับรอบที่ซื้อหลังจากนั้น';
 const REWARD_FIELDS = ['cost_gp', 'stock', 'active'] as const;
 
 function SettingsPage() {
@@ -100,7 +96,6 @@ function SettingsPage() {
   const [noteText, setNoteText] = useState('');
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
-  const [diffGame, setDiffGame] = useState<GameId | null>(null);
   const [atkEdit, setAtkEdit] = useState(false);
   const [prizeAt, setPrizeAt] = useState<number | 'new' | null>(null);
   const [addReward, setAddReward] = useState(false);
@@ -185,7 +180,6 @@ function SettingsPage() {
   const gp = v<GpSources>('gp_sources');
   const prizes = v<Prize[]>('rank_prizes') ?? [];
   const atk = v<AtkTable>('atk_table');
-  const difficulty = v<Record<string, Record<Mode, DifficultyParams>>>('difficulty');
   const adminN = v<AdminNumbers | undefined>('admin');
   const payN = v<PaymentNumbers | undefined>('payment');
   const legal = v<LegalDocsSetting | undefined>('legal_docs');
@@ -366,15 +360,9 @@ function SettingsPage() {
         <AtkEditor atk={atk} edit={atkEdit} onChange={(a) => put('atk_table', a)} />
       </Card>
 
-      <Card title="ค่าความยากของมินิเกม" actions={<Pill tone="warn">ร่างแรก ต้องปรับหลังทดสอบเล่น</Pill>}>
-        <DifficultyTable
-          table={difficulty}
-          stats={q.data?.difficulty_stats ?? {}}
-          onEdit={setDiffGame}
-          minPlays={adminN?.avg_step_min_plays ?? 20}
-          days={adminN?.avg_step_days ?? 30}
-        />
-      </Card>
+      <p style={{ margin: 0, fontSize: T.sm, lineHeight: 1.6, color: C.muted }}>
+        ค่าความยากย้ายไปอยู่ในหน้าจัดการแต่ละด่าน <Link to="/admin/stations">ไปที่ตารางสถานี</Link>
+      </p>
 
       <BackOffice
         admin={adminN}
@@ -422,12 +410,6 @@ function SettingsPage() {
         error={<WarnSlot msg={problem} style={{ fontSize: T.sm }} />}
         onConfirm={() => void publish()}
         onClose={() => !busy && setConfirm(false)}
-      />
-      <DifficultyDialog
-        game={diffGame}
-        levels={diffGame ? difficulty[diffGame] : undefined}
-        onClose={() => setDiffGame(null)}
-        onApply={(next) => diffGame && put('difficulty', { ...difficulty, [diffGame]: next })}
       />
       <PrizeDialog
         open={prizeAt != null}
@@ -687,8 +669,6 @@ function BackOffice({
     ['camera_issue_pct', 'เตือนกล้องมีปัญหา เมื่อใช้เกมสำรองเกิน (%)'],
     ['camera_issue_min_plays', 'เตือนกล้องเมื่อเล่นวันนี้อย่างน้อย (ครั้ง)'],
     ['gp_adjust_max', 'ปรับ GP ด้วยมือได้ครั้งละไม่เกิน (GP)'],
-    ['avg_step_min_plays', 'ขั้นเฉลี่ย: ต้องมีผลเล่นอย่างน้อย (ครั้ง)'],
-    ['avg_step_days', 'ขั้นเฉลี่ย: นับย้อนหลัง (วัน)'],
   ];
   const payRows: [keyof PaymentNumbers, string][] = [
     ['promptpay_qr_minutes', 'QR PromptPay หมดอายุ (นาที)'],

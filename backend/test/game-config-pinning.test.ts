@@ -135,6 +135,23 @@ describe('check-in and brief', () => {
     expect(after.params.seconds).toBe(fresh);
     expect(after.config_version).toBe(2);
   });
+  it('brief names the game of the pinned version even when stations.game_type says otherwise', async () => {
+    const { agent } = await paidSolo(app);
+    const token = await checkinToken(agent, 1);
+    const v1 = await firstVersion(db, 'station-1');
+    expect(v1.config.game).toBe('pitcher');
+    await db.query("UPDATE stations SET game_type = 'leafseeker' WHERE id = 1");
+    try {
+      const brief = (await agent.get('/api/stations/1/brief').expect(200)).body;
+      expect(brief.station.game).toBe('pitcher');
+      expect(brief.config_version).toBe(1);
+      const r = await agent.post('/api/plays').send(playBody(token, brief.station.game, { rawScore: 500 }));
+      expect(r.status).toBe(200);
+      expect(await playVersion(r.body.play_id)).toBe(v1.id);
+    } finally {
+      await db.query("UPDATE stations SET game_type = 'pitcher' WHERE id = 1");
+    }
+  });
 });
 
 describe('POST /plays', () => {

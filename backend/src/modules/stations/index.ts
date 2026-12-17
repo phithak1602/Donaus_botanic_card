@@ -93,7 +93,10 @@ stationsRouter.get(
           new Date(pin.created_at),
         )
       : await liveConfig(db, target, at);
-    const station = toStationView({ ...row, fallback_game: stationFallback(id, version.config) });
+    const station = {
+      ...toStationView({ ...row, fallback_game: stationFallback(id, version.config) }),
+      game: version.config.game,
+    };
 
     const facts = perLangList(tpl.station_facts, s);
     const content = (l: Lang) => buildCard({ template: tpl, plant, season, owned, lang: l }, s);

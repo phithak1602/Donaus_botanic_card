@@ -15,7 +15,11 @@ export function phrases(text: string): Phrase[] {
       last.text = `${last.text} ${token}`;
       continue;
     }
-    for (const part of token.split(/(?<=\/)/)) out.push({ text: part, gap: '' });
+    const parts = token.split('/');
+    parts.forEach((part, i) => {
+      const text = i < parts.length - 1 ? `${part}/` : part;
+      if (text) out.push({ text, gap: '' });
+    });
     out[out.length - 1].gap = ' ';
   }
   if (out.length) out[out.length - 1].gap = '';

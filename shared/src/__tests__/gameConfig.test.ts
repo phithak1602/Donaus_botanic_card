@@ -75,6 +75,21 @@ describe('defaultGameBlock', () => {
 });
 
 describe('validateGameConfig', () => {
+  it('every seed game block passes validation as a new block', () => {
+    const empty: GameConfig = { game: 'pitcher', fallback_game: null, difficulty: {}, step_rules: {} };
+    for (const g of GAME_IDS) {
+      const blk = defaultGameBlock(g);
+      const cfg: GameConfig = {
+        game: g,
+        fallback_game: null,
+        difficulty: { [g]: clone(blk.difficulty) },
+        step_rules: { [g]: clone(blk.step_rule) },
+      };
+      const r = validateGameConfig(cfg, empty, []);
+      expect(r.issues, g).toEqual([]);
+    }
+  });
+
   it('accepts the base unchanged', () => {
     const r = validateGameConfig(base, base, OPTS);
     expect(r.issues).toEqual([]);

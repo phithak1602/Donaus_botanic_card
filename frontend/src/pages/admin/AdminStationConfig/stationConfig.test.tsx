@@ -331,6 +331,70 @@ describe('station game config page', () => {
     });
   });
 
+  it('a draft copied from a pending version says to wait, then explains the dead end once that version is cancelled', async () => {
+    const draft = draftOf(baseConfig(), { base_version_no: 3 });
+    detail = detailOf({ pending: version(3, baseConfig(), { effective_at: '2026-12-18T00:00:00+07:00' }), draft });
+    postReply = async (path) => {
+      if (path === '/admin/game-config/station-1/versions/3/cancel') detail = detailOf({ draft });
+      return version(3, baseConfig(), { cancelled_at: '2026-12-17T04:00:00.000Z' });
+    };
+    view();
+    await screen.findByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' });
+    expect(within(draftCard()).getByText(/เผยแพร่ร่างนี้ได้หลังฉบับที่ 3 มีผล/)).toBeTruthy();
+    expect(within(draftCard()).queryByText(/ยกเลิกฉบับนั้นก่อน/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'ยกเลิกฉบับที่รอมีผล' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.textContent).toContain('ร่างที่คัดลอกจากฉบับที่ 3 จะเผยแพร่ไม่ได้');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'ยกเลิกฉบับที่รอมีผล' }));
+    expect(
+      await within(draftCard()).findByText(
+        'ฉบับที่ 3 ที่ร่างนี้คัดลอกมาถูกยกเลิกแล้ว ร่างนี้จึงเผยแพร่ไม่ได้ กดเริ่มร่างใหม่จากฉบับล่าสุด (ฉบับที่ 2) แล้วแก้ค่าอีกครั้ง',
+      ),
+    ).toBeTruthy();
+    expect(within(draftCard()).getByRole('button', { name: 'เริ่มร่างใหม่จากฉบับล่าสุด' })).toBeTruthy();
+    expect(within(draftCard()).queryByRole('button', { name: 'เผยแพร่ฉบับนี้' })).toBeNull();
+  });
+
+  it('a draft from an older version explains why it cannot be published as soon as the page opens', async () => {
+    detail = detailOf({ live: version(3, baseConfig()), stats: { 3: {} }, draft: draftOf(baseConfig()) });
+    view();
+    await screen.findByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' });
+    expect(
+      within(draftCard()).getByText(
+        'มีคนเผยแพร่ฉบับที่ 3 หลังจากร่างนี้สร้างจากฉบับที่ 2 ร่างนี้จึงเผยแพร่ไม่ได้ กดเริ่มร่างใหม่จากฉบับล่าสุดแล้วแก้ค่าอีกครั้ง',
+      ),
+    ).toBeTruthy();
+    const input = secondsEasy();
+    fireEvent.change(input, { target: { value: '90' } });
+    expect(within(draftCard()).getByText(/มีคนเผยแพร่ฉบับที่ 3/)).toBeTruthy();
+  });
+
+  it('starting over asks first and names how many edits are lost', async () => {
+    const cfg = baseConfig();
+    cfg.difficulty.pitcher!.easy.seconds = 80;
+    cfg.difficulty.pitcher!.hard.seconds = 50;
+    detail = detailOf({ live: version(3, baseConfig()), stats: { 3: {} }, draft: draftOf(cfg) });
+    delReply = async () => {
+      detail = detailOf({ live: version(3, baseConfig()), stats: { 3: {} } });
+      return { ok: true };
+    };
+    putReply = async (_path, body) => {
+      const d = draftOf((body as { config: GameConfig }).config, { base_version_no: 3, revision: 1 });
+      detail = detailOf({ live: version(3, baseConfig()), stats: { 3: {} }, draft: d });
+      return d;
+    };
+    view();
+    await screen.findByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' });
+    fireEvent.click(within(draftCard()).getByRole('button', { name: 'เริ่มร่างใหม่จากฉบับล่าสุด' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.textContent).toContain('2 ช่องที่ต่างจากฉบับที่ 3');
+    await new Promise((r) => setTimeout(r, 20));
+    expect(calls).toEqual([]);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'ทิ้งร่างนี้แล้วเริ่มใหม่' }));
+    await waitFor(() => expect(calls.map((c) => c.method)).toEqual(['DELETE', 'PUT']));
+    expect(calls[1].body).toEqual({ config: baseConfig(), revision: null });
+  });
+
   it('buttons lock while pending', async () => {
     detail = detailOf({ draft: draftOf(baseConfig()) });
     putReply = () => new Promise(() => undefined);

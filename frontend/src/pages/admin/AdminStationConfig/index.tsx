@@ -410,6 +410,9 @@ function PendingCard({
           <>
             ฉบับที่ {p.version_no} ของ {detail.name_th} จะไม่มีผล ค่าที่เปลี่ยนในฉบับนี้ {changes.length} ช่องจะไม่ถูกใช้ ผู้เล่นยังใช้ฉบับที่{' '}
             {detail.live.version_no} ต่อไป ฉบับที่ยกเลิกยังอยู่ในประวัติและใช้อีกครั้งได้
+            {detail.draft?.base_version_no === p.version_no
+              ? ` ร่างที่คัดลอกจากฉบับที่ ${p.version_no} จะเผยแพร่ไม่ได้ ต้องเริ่มร่างใหม่จากฉบับที่ ${detail.live.version_no}`
+              : ''}
           </>
         }
         confirmLabel="ยกเลิกฉบับที่รอมีผล"
@@ -498,7 +501,7 @@ function DraftSection({ target, detail, notify, refetch }: DraftSectionProps) {
       draft={detail.draft}
       notify={notify}
       restarting={restarting}
-      onRestart={() => void restart()}
+      onRestart={restart}
     />
   );
 }

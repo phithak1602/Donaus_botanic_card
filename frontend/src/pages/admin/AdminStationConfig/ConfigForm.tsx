@@ -45,7 +45,7 @@ export interface ConfigFormProps {
   draft: AdminConfigDraft;
   notify: Notify;
   restarting: boolean;
-  onRestart: () => void;
+  onRestart: () => Promise<void>;
 }
 
 type Slot = { kind: 'error' | 'warn' | 'info'; text: string } | null;
@@ -110,6 +110,7 @@ export default function ConfigForm({ target, detail, draft, notify, restarting, 
   const [note, setNote] = useState('');
   const [askNow, setAskNow] = useState(false);
   const [askDiscard, setAskDiscard] = useState(false);
+  const [askRestart, setAskRestart] = useState(false);
   const [working, setWorking] = useState(false);
 
   const live = detail.live;
@@ -117,12 +118,14 @@ export default function ConfigForm({ target, detail, draft, notify, restarting, 
   const name = detail.name_th;
   const dirty = revision === null || !same(cfg, saved);
   const busy = working || restarting || saveM.isPending || publishM.isPending || discardM.isPending;
-  const latestNo = (pending ?? live).version_no;
+  const latest = pending ?? live;
+  const latestNo = latest.version_no;
   const stale = versionChanged || baseNo !== latestNo;
   const baseCfg = baseNo === live.version_no ? live.config : pending?.version_no === baseNo ? pending.config : saved;
   const check = validateGameConfig(cfg, baseCfg, detail.fallback_options);
   const issues = withoutPendingGames(check.issues, cfg);
   const changes = configChanges(cfg, live.config, (g) => specsOf(detail, g));
+  const lost = configChanges(cfg, latest.config, (g) => specsOf(detail, g));
   const waiting = pendingGames(cfg);
   const isStation = detail.fallback_options.length > 0 || cfg.fallback_game !== null;
 
@@ -192,9 +195,14 @@ export default function ConfigForm({ target, detail, draft, notify, restarting, 
     ? { kind: 'error', text: formMsg }
     : stray
       ? { kind: 'error', text: stray[1] }
-      : pending && !stale
-        ? { kind: 'info', text: `มีฉบับที่ ${pending.version_no} รอมีผลอยู่ ยกเลิกฉบับนั้นก่อนจึงเผยแพร่ร่างนี้ได้` }
-        : null;
+      : stale
+        ? { kind: 'error', text: staleText(baseNo, latestNo) }
+        : pending
+          ? {
+              kind: 'info',
+              text: `ร่างนี้ต่อจากฉบับที่ ${pending.version_no} ที่รอมีผล ${whenText(pending.effective_at)} เผยแพร่ร่างนี้ได้หลังฉบับที่ ${pending.version_no} มีผล ถ้ายกเลิกฉบับที่ ${pending.version_no} ต้องเริ่มร่างใหม่จากฉบับที่ ${live.version_no}`,
+            }
+          : null;
 
   function update(fn: (next: GameConfig) => void) {
     const next = structuredClone(cfg);
@@ -313,6 +321,11 @@ export default function ConfigForm({ target, detail, draft, notify, restarting, 
     if (busy || blocked()) return;
     if (effective === 'now') setAskNow(true);
     else void publish('midnight');
+  }
+
+  async function restart() {
+    await onRestart();
+    setAskRestart(false);
   }
 
   function discard() {
@@ -589,7 +602,13 @@ export default function ConfigForm({ target, detail, draft, notify, restarting, 
               บันทึกร่าง
             </Button>
             {stale ? (
-              <Button variant="primary" busy={restarting} disabled={busy} onClick={onRestart} style={{ minWidth: 240 }}>
+              <Button
+                variant="primary"
+                busy={restarting}
+                disabled={busy}
+                onClick={() => setAskRestart(true)}
+                style={{ minWidth: 240 }}
+              >
                 เริ่มร่างใหม่จากฉบับล่าสุด
               </Button>
             ) : (
@@ -647,8 +666,31 @@ export default function ConfigForm({ target, detail, draft, notify, restarting, 
           discardM.reset();
         }}
       />
+      <ConfirmDialog
+        open={askRestart}
+        title={`เริ่มร่างใหม่จากฉบับที่ ${latestNo}?`}
+        body={
+          <>
+            ค่าที่แก้ไว้ในร่างของ {name} ({lost.length} ช่องที่ต่างจากฉบับที่ {latestNo}) จะหายและเอากลับมาไม่ได้ ร่างใหม่จะคัดลอกค่าจากฉบับที่{' '}
+            {latestNo} ให้แก้ต่อ
+          </>
+        }
+        confirmLabel="ทิ้งร่างนี้แล้วเริ่มใหม่"
+        danger
+        busy={restarting}
+        onConfirm={() => void restart()}
+        onClose={() => !restarting && setAskRestart(false)}
+      />
     </Card>
   );
+}
+
+function staleText(baseNo: number, latestNo: number): string {
+  if (baseNo > latestNo)
+    return `ฉบับที่ ${baseNo} ที่ร่างนี้คัดลอกมาถูกยกเลิกแล้ว ร่างนี้จึงเผยแพร่ไม่ได้ กดเริ่มร่างใหม่จากฉบับล่าสุด (ฉบับที่ ${latestNo}) แล้วแก้ค่าอีกครั้ง`;
+  if (baseNo < latestNo)
+    return `มีคนเผยแพร่ฉบับที่ ${latestNo} หลังจากร่างนี้สร้างจากฉบับที่ ${baseNo} ร่างนี้จึงเผยแพร่ไม่ได้ กดเริ่มร่างใหม่จากฉบับล่าสุดแล้วแก้ค่าอีกครั้ง`;
+  return 'มีคนเผยแพร่ฉบับใหม่ไปก่อนแล้ว ร่างนี้สร้างจากฉบับเก่า เริ่มร่างใหม่จากฉบับล่าสุด';
 }
 
 function Row({ spec, children }: { spec: ParamSpec; children: ReactNode }) {

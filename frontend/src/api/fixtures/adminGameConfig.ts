@@ -200,7 +200,7 @@ export const routes: FixtureRoute[] = [
       const prev = drafts.get(t);
       const saved: AdminConfigDraft = {
         config: b.config,
-        base_version_no: prev?.base_version_no ?? liveOf(t).version_no,
+        base_version_no: prev?.base_version_no ?? (pendingOf(t) ?? liveOf(t)).version_no,
         revision: (prev?.revision ?? 0) + 1,
         updated_by_name: 'ผู้ดูแลระบบ',
         updated_at: NOW,

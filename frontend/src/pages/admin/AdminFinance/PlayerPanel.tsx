@@ -137,7 +137,7 @@ export function PlayerPanel({ onToast }: { onToast: (kind: 'ok' | 'err', text: s
               {player.nickname_status === 'reported' ? <Pill tone="danger">ถูกรายงาน</Pill> : null}
             </span>
             <span style={NUM}>
-              ซื้อแล้ว {fmt(player.runs)} รอบ, GP คงเหลือ {fmt(player.gp)}
+              ทั้งหมด {fmt(player.runs)} รอบ, GP คงเหลือ {fmt(player.gp)}
             </span>
             <span style={{ color: C.muted }}>
               ลงทะเบียน {thaiDate(bkkDate(player.created_at))} {AGE_TH[player.age_group]}{' '}

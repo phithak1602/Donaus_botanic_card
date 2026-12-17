@@ -241,7 +241,7 @@ export function ManageSeasonDialog({
           {confirm === 'publish'
             ? live
               ? `${live.name_th} ที่เผยแพร่อยู่จะจบทันที แล้ว${s.name_th}เริ่มใช้แทน ยืนยัน?`
-              : `เผยแพร่${s.name_th} ผู้เล่นที่ซื้อรอบใหม่จะได้การ์ดชุดนี้ ยืนยัน?`
+              : `เผยแพร่${s.name_th} รอบที่เริ่มหลังจากนี้จะได้การ์ดชุดนี้ ยืนยัน?`
             : `ปิด${s.name_th}ตอนนี้? ผู้เล่นใหม่จะไม่ได้การ์ดชุดนี้อีก`}
         </div>
         <ErrorSlot error={confirm ? patchError : ''} />

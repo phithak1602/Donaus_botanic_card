@@ -25,7 +25,7 @@
   "purchase_err_group_full": ["ที่นั่งในกลุ่มเต็มแล้ว", "This group is full", "小组名额已满"],
   "purchase_err_group_other_today": ["เบอร์นี้อยู่กลุ่มอื่นแล้ววันนี้", "This phone is already in another group today", "此手机号今天已加入其他小组"],
   "purchase_err_rate_limited": ["ลองใหม่อีกครั้งในอีกสักครู่", "Please try again in a moment", "请稍后再试"],
-  "purchase_err_park_closed": ["สวนปิดแล้ว ซื้อรอบได้ช่วง {{open}}–{{close}} น.", "The garden is closed. Buy a run between {{open}} and {{close}}", "园区已关闭，请在 {{open}}–{{close}} 购买"],
+  "purchase_err_park_closed": ["สวนปิดแล้ว เริ่มรอบได้ช่วง {{open}}–{{close}} น.", "The garden is closed. Start a run between {{open}} and {{close}}", "园区已关闭，请在 {{open}}–{{close}} 开始游戏"],
   "purchase_err_seats": ["จำนวนคนไม่ถูกต้อง", "This number of players is not allowed", "人数不符合要求"],
   "purchase_err_method": ["ใช้วิธีจ่ายนี้ไม่ได้", "This payment method can't be used", "无法使用此支付方式"],
   "purchase_err_invoice": ["กรอกชื่อหน่วยงาน เลขผู้เสียภาษี 13 หลัก และอีเมลให้ครบ", "Fill in the organisation, 13-digit tax ID and email", "请填写单位名称、13位税号和邮箱"]

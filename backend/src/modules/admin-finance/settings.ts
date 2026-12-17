@@ -8,7 +8,7 @@ import type { AdminSettingMeta, AdminSettingsHistory, AdminSettingsResponse, Dif
 import { LANGS, MODES, TIERS } from '@bcq/shared';
 import { exec, getPool, json, one, q, tx, type Db } from '../../db';
 import { audit } from '../../lib/audit';
-import { AppError, ah, notFound } from '../../lib/errors';
+import { AppError, ah, bad, notFound } from '../../lib/errors';
 import { parse } from '../../lib/http';
 import { log } from '../../lib/log';
 import { now, today } from '../../lib/time';
@@ -297,6 +297,9 @@ settingsRouter.put(
   ...staffSession('admin'),
   ah(async (req, res) => {
     const body = parse(updateBody, req.body);
+    if ('difficulty' in body.changes || 'step_rules' in body.changes) {
+      throw bad('SETTINGS_KEY_MOVED', 'Difficulty and step rules are now changed on each station config page');
+    }
     const staffId = req.staff!.sub;
     const changed = await tx(async (conn) => {
       const keys = Object.keys(body.changes);

@@ -161,7 +161,7 @@ async function bootstrapConfig(db: Db, target: ConfigTarget, s: Settings): Promi
   return { game, fallback_game: fallback, difficulty, step_rules };
 }
 
-async function versionByNo(db: Db, target: ConfigTarget, versionNo: number): Promise<ConfigVersion | null> {
+export async function versionByNo(db: Db, target: ConfigTarget, versionNo: number): Promise<ConfigVersion | null> {
   const r = await one<VersionDbRow>(
     db,
     `SELECT ${VERSION_COLS} FROM game_config_versions WHERE target = ? AND version_no = ?`,

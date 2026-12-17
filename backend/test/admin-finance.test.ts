@@ -428,24 +428,16 @@ describe('settings', () => {
     await bad({ gp_sources: { ...before.gp_sources, play_divisor: 0 } }, 'gp_sources');
     await bad({ gp_rate: { gp: 100 } }, 'gp_rate');
     await bad({ rank_prizes: [{ board: 'daily', ranks: 'top', gp: 1 }] }, 'rank_prizes');
-    const diff = structuredClone(before.difficulty);
-    diff.pitcher.easy.seconds = 'long';
-    await bad({ difficulty: diff }, 'difficulty');
-    const diff2 = structuredClone(before.difficulty);
-    delete diff2.pipes;
-    await bad({ difficulty: diff2 }, 'difficulty');
+    const moved = await admin.put('/api/admin/settings').send({ changes: { difficulty: before.difficulty } }).expect(400);
+    expect(moved.body.error.code).toBe('SETTINGS_KEY_MOVED');
+    await admin.put('/api/admin/settings').send({ changes: { step_rules: {} } }).expect(400);
     // keys without a schema keep the stored shape
     await bad({ duel: { ...before.duel, turns: 'five' } }, 'duel');
     expect((await admin.put('/api/admin/settings').send({ changes: { nope: 1 } }).expect(404)).body.error.code).toBe('SETTING_NOT_FOUND');
     const after = (await admin.get('/api/admin/settings').expect(200)).body.values;
     expect(after.redeem).toEqual(before.redeem);
     expect(after.prices).toEqual(before.prices);
-    // a good difficulty edit (hint becomes a number, then back to null) passes
-    const diff3 = structuredClone(before.difficulty);
-    diff3.leafseeker.hard.hint_after_s = 60;
-    diff3.pitcher.easy.seconds = 80;
-    await admin.put('/api/admin/settings').send({ changes: { difficulty: diff3, languages: { ...before.languages, enabled: ['th', 'en'], fallback: 'en', auto_detect: true } } }).expect(200);
-    expect((await settings()).difficulty.pitcher.easy.seconds).toBe(80);
+    await admin.put('/api/admin/settings').send({ changes: { languages: { ...before.languages, enabled: ['th', 'en'], fallback: 'en', auto_detect: true } } }).expect(200);
     expect((await settings()).languages.enabled).toEqual(['th', 'en']);
   });
 

@@ -534,10 +534,21 @@ function quizState(tplId: number): CardDetailResponse['quiz'] {
   return { available: !!QUIZ[tplId] && !a, answered: !!a, correct: a ? a.correct : null };
 }
 
+export function quizOpenForCard(cardId: number): boolean {
+  const entry = Object.entries(OWNED).find(([, o]) => String(o.id) === String(cardId));
+  return entry ? quizState(Number(entry[0])).available : false;
+}
+
 function detail(id: string): CardDetailResponse {
   const { t, o } = byCardId(id);
   const share = `${location.origin}/api/share/card/${id}`;
-  return { card: view(t, o, currentLang()), station_id: t.station, template_id: t.id, quiz: quizState(t.id), share: { image: `${share}.png`, page: share } };
+  return {
+    card: view(t, o, currentLang()),
+    station_id: t.station,
+    template_id: t.id,
+    quiz: quizState(t.id),
+    share: { image: `${share}.png`, page: share },
+  };
 }
 
 function question(id: string): QuizQuestion {
@@ -568,7 +579,13 @@ export const routes: FixtureRoute[] = [
     'GET',
     '/seasons',
     (): SeasonListItem[] => [
-      { id: SEASON.id, name: pick(SEASON.name, currentLang()), status: 'live', starts_at: '2026-11-30T17:00:00.000Z', ends_at: '2027-03-31T16:59:59.000Z' },
+      {
+        id: SEASON.id,
+        name: pick(SEASON.name, currentLang()),
+        status: 'live',
+        starts_at: '2026-11-30T17:00:00.000Z',
+        ends_at: '2027-03-31T16:59:59.000Z',
+      },
     ],
   ],
   ['GET', '/cards/showcase', (): ShowcaseResponse => showcase()],

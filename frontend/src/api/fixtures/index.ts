@@ -4,10 +4,14 @@
 // Only reachable with LAB_ENABLED + ?fixture=design.
 import { ApiError } from '../client';
 
-export type FixtureHandler = (params: Record<string, string>, body: any, query: URLSearchParams) => unknown | Promise<unknown>;
+export type FixtureHandler = (
+  params: Record<string, string>,
+  body: any,
+  query: URLSearchParams,
+) => unknown | Promise<unknown>;
 export type FixtureRoute = [method: string, pattern: string, handler: FixtureHandler];
 
-const modules = import.meta.glob<{ routes: FixtureRoute[] }>('./*.ts', { eager: true });
+const modules = import.meta.glob<{ routes: FixtureRoute[] }>(['./*.ts', '!./*.test.ts'], { eager: true });
 const all: FixtureRoute[] = Object.entries(modules)
   .filter(([k]) => !k.endsWith('/index.ts'))
   .flatMap(([, m]) => m.routes ?? []);

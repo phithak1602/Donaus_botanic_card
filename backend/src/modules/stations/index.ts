@@ -70,7 +70,10 @@ stationsRouter.get(
     if (row.plant_id == null) throw notFound('STATION_NOT_FOUND', 'Station has no plant this season');
 
     const plant = await plantById(db, Number(row.plant_id));
-    const tpl = row.template_id != null ? await templateById(db, Number(row.template_id)) : await templateForPlant(db, seasonId, Number(row.plant_id));
+    const tpl =
+      row.template_id != null
+        ? await templateById(db, Number(row.template_id))
+        : await templateForPlant(db, seasonId, Number(row.plant_id));
     if (!plant || !tpl) throw notFound('STATION_NOT_FOUND', 'Station card is missing');
     const [season, owned] = await Promise.all([seasonById(db, seasonId), ownedCard(db, userId, Number(tpl.id))]);
     const lang = playerLang(req, u.locale);
@@ -99,7 +102,10 @@ stationsRouter.get(
     // fb_quiz uses the season's bonus-question bank (05 row 73): this station's card first, then every other card's
     const bank: unknown[] = [];
     if (withQuiz) {
-      const [rows] = await db.query<any[]>('SELECT id, quiz FROM card_templates WHERE season_id = ? AND quiz IS NOT NULL ORDER BY id', [seasonId]);
+      const [rows] = await db.query<any[]>(
+        'SELECT id, quiz FROM card_templates WHERE season_id = ? AND quiz IS NOT NULL ORDER BY id',
+        [seasonId],
+      );
       bank.push(tpl.quiz, ...rows.filter((r) => Number(r.id) !== Number(tpl.id)).map((r) => r.quiz));
     }
     const quizBank = (l: Lang) => bank.flatMap((v) => quizFor(v, l, s) ?? []);

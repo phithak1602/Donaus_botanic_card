@@ -1,5 +1,6 @@
 import { MODES, PARAM_SPECS } from '@bcq/shared';
 import type {
+  AdminConfigVersion,
   AdminGameConfigDetail,
   ConfigIssue,
   DifficultyParams,
@@ -30,6 +31,14 @@ export const fieldPath = (game: GameId, mode: Mode, key: string) => `difficulty.
 export const thresholdPath = (game: GameId, mode: Mode) => `step_rules.${game}.thresholds.${mode}`;
 
 export const whenText = (iso: string) => `${bkkDateTime(iso)} น.`;
+
+export const BOOTSTRAP_TEXT = 'ค่าเดิมก่อนมีระบบฉบับ';
+
+export const isBootstrap = (v: Pick<AdminConfigVersion, 'version_no' | 'created_by_name'>) =>
+  v.version_no === 1 && v.created_by_name === null;
+
+export const effectiveText = (v: Pick<AdminConfigVersion, 'version_no' | 'created_by_name' | 'effective_at'>) =>
+  isBootstrap(v) ? BOOTSTRAP_TEXT : whenText(v.effective_at);
 
 export function valueText(spec: ParamSpec, v: DifficultyParams[string] | undefined): string {
   if (v === undefined) return 'ไม่ใช้ในระดับนี้';

@@ -47,7 +47,17 @@ import { fmt } from '../AdminFinance/format';
 import { StationDialog } from '../AdminStations/StationDialog';
 import ConfigForm, { Keep, type Notify } from './ConfigForm';
 import History from './History';
-import { configChanges, configErrorText, gamesOf, specsOf, stepRuleText, valueText, whenText } from './format';
+import {
+  BOOTSTRAP_TEXT,
+  configChanges,
+  configErrorText,
+  gamesOf,
+  isBootstrap,
+  specsOf,
+  stepRuleText,
+  valueText,
+  whenText,
+} from './format';
 
 const STATIONS_KEY = ['admin', 'stations'] as const;
 const backLink: CSSProperties = { alignSelf: 'flex-start', fontSize: T.sm, lineHeight: 1.6, color: C.green };
@@ -361,7 +371,7 @@ function LiveCard({ detail }: { detail: AdminGameConfigDetail }) {
   return (
     <Card
       title={`ใช้อยู่: ฉบับที่ ${live.version_no}`}
-      subtitle={`มีผลตั้งแต่ ${whenText(live.effective_at)} โดย ${live.created_by_name ?? 'ระบบ (ค่าตั้งต้น)'}${live.note ? ` หมายเหตุ: ${live.note}` : ''}`}
+      subtitle={`${isBootstrap(live) ? BOOTSTRAP_TEXT : `มีผลตั้งแต่ ${whenText(live.effective_at)}`} โดย ${live.created_by_name ?? 'ระบบ (ค่าตั้งต้น)'}${live.note ? ` หมายเหตุ: ${live.note}` : ''}`}
     >
       <ConfigSummary config={live.config} detail={detail} />
     </Card>

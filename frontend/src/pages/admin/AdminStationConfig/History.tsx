@@ -19,7 +19,7 @@ import {
 } from '../_shared/kit';
 import { WarnSlot } from '../AdminSettings/fields';
 import { Keep, type Notify } from './ConfigForm';
-import { EFFECTIVE_OPTIONS, configErrorText, whenText, type Effective } from './format';
+import { EFFECTIVE_OPTIONS, configErrorText, effectiveText, whenText, type Effective } from './format';
 
 export interface HistoryProps {
   target: ConfigTarget;
@@ -164,7 +164,7 @@ function VersionRow({
         </div>
       </td>
       <td style={{ ...tdStyle(), ...NUM }}>
-        <div>{whenText(v.effective_at)}</div>
+        <div>{effectiveText(v)}</div>
         {v.cancelled_at ? <div style={muted}>ยกเลิกเมื่อ {whenText(v.cancelled_at)}</div> : null}
       </td>
       <td style={tdStyle()}>{v.created_by_name ?? 'ระบบ (ค่าตั้งต้น)'}</td>

@@ -504,6 +504,23 @@ describe('station game config page', () => {
     expect(within(draftCard()).queryByText('กติกาการให้ขั้นของเกมนี้แก้ไม่ได้')).toBeNull();
   });
 
+  it('version 1 from before the versioning system shows that instead of a made-up date', async () => {
+    const boot = version(1, baseConfig(), {
+      created_by_name: null,
+      effective_at: '2000-01-01T00:00:00.000Z',
+      note: 'ย้ายจากค่าเดิม',
+    });
+    detail = detailOf({ live: boot, stats: { 1: {} } });
+    history = { versions: [boot], has_more: false };
+    view();
+    const live = await screen.findByRole('region', { name: 'ใช้อยู่: ฉบับที่ 1' });
+    expect(live.textContent).toContain('ค่าเดิมก่อนมีระบบฉบับ');
+    expect(live.textContent).not.toContain('2543');
+    const row = (await screen.findByText('ฉบับที่ 1', { selector: 'td *, td' })).closest('tr') as HTMLElement;
+    expect(row.textContent).toContain('ค่าเดิมก่อนมีระบบฉบับ');
+    expect(row.textContent).not.toContain('2543');
+  });
+
   it('buttons lock while pending', async () => {
     detail = detailOf({ draft: draftOf(baseConfig()) });
     putReply = () => new Promise(() => undefined);

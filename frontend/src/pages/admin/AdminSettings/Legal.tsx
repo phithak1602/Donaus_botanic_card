@@ -16,7 +16,10 @@ const LANGS: Lang[] = ['th', 'en', 'zh'];
 const PLACEHOLDER = /^\s*\[(ข้อความตัวอย่าง|Placeholder|占位文本)\]/;
 
 const area: CSSProperties = { ...inputStyle, height: 'auto', padding: '8px 12px', resize: 'vertical' };
-const tab = (on: boolean): CSSProperties => ({ ...buttonStyle(on ? 'primary' : 'secondary', 'sm'), borderRadius: RADIUS.pill });
+const tab = (on: boolean): CSSProperties => ({
+  ...buttonStyle(on ? 'primary' : 'secondary', 'sm'),
+  borderRadius: RADIUS.pill,
+});
 
 export function LegalReceiptSection({
   legal,
@@ -31,8 +34,19 @@ export function LegalReceiptSection({
 }) {
   return (
     <Card title="เอกสารทางกฎหมายและใบเสร็จ">
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))', gap: '16px 32px', alignItems: 'start' }}>
-        {legal ? <LegalEditor legal={legal} onChange={onLegal} /> : <Missing what="ข้อตกลงและนโยบายความเป็นส่วนตัว (legal_docs)" />}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))',
+          gap: '16px 32px',
+          alignItems: 'start',
+        }}
+      >
+        {legal ? (
+          <LegalEditor legal={legal} onChange={onLegal} />
+        ) : (
+          <Missing what="ข้อตกลงและนโยบายความเป็นส่วนตัว (legal_docs)" />
+        )}
         {receipt ? <ReceiptEditor r={receipt} onChange={onReceipt} /> : <Missing what="ผู้ออกใบเสร็จ (receipt)" />}
       </div>
     </Card>
@@ -61,7 +75,14 @@ function LegalEditor({ legal, onChange }: { legal: LegalDocsSetting; onChange: (
       <h3 style={h3}>ข้อตกลงและนโยบายความเป็นส่วนตัว (ฉบับเต็ม)</h3>
       <div role="tablist" aria-label="เอกสาร" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
         {(['terms', 'privacy'] as LegalDocId[]).map((k) => (
-          <button key={k} type="button" role="tab" aria-selected={doc === k} onClick={() => setDoc(k)} style={tab(doc === k)}>
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={doc === k}
+            onClick={() => setDoc(k)}
+            style={tab(doc === k)}
+          >
             {DOC_TH[k]}
             {legal[k].placeholder !== false ? ' ตัวอย่าง' : ''}
           </button>
@@ -69,7 +90,12 @@ function LegalEditor({ legal, onChange }: { legal: LegalDocsSetting; onChange: (
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
         <Field label="เวอร์ชัน">
-          <input value={d.version} maxLength={40} onChange={(e) => set({ version: e.target.value })} style={{ ...inputStyle, width: 160 }} />
+          <input
+            value={d.version}
+            maxLength={40}
+            onChange={(e) => set({ version: e.target.value })}
+            style={{ ...inputStyle, width: 160 }}
+          />
         </Field>
         <Field label="มีผลตั้งแต่">
           <input
@@ -82,16 +108,32 @@ function LegalEditor({ legal, onChange }: { legal: LegalDocsSetting; onChange: (
         </Field>
       </div>
       <label style={checkRow}>
-        <input type="checkbox" checked={!final} onChange={(e) => set({ placeholder: e.target.checked })} style={check} />
+        <input
+          type="checkbox"
+          checked={!final}
+          onChange={(e) => set({ placeholder: e.target.checked })}
+          style={check}
+        />
         ยังเป็นข้อความตัวอย่าง (รอฝ่ายกฎหมาย หน้าผู้เล่นแสดงป้ายบอก)
       </label>
       <WarnSlot
         lines={2}
-        msg={final && stillPlaceholder ? 'ยังมีข้อความตัวอย่างอยู่ ใส่ข้อความจากฝ่ายกฎหมายให้ครบก่อน หรือติ๊ก "ยังเป็นข้อความตัวอย่าง" ไว้ (เผยแพร่ไม่ได้)' : null}
+        msg={
+          final && stillPlaceholder
+            ? 'ยังมีข้อความตัวอย่างอยู่ ใส่ข้อความจากฝ่ายกฎหมายให้ครบก่อน หรือติ๊ก "ยังเป็นข้อความตัวอย่าง" ไว้ (เผยแพร่ไม่ได้)'
+            : null
+        }
       />
       <div role="tablist" aria-label="ภาษา" style={{ display: 'flex', gap: 8 }}>
         {LANGS.map((l) => (
-          <button key={l} type="button" role="tab" aria-selected={lang === l} onClick={() => setLang(l)} style={tab(lang === l)}>
+          <button
+            key={l}
+            type="button"
+            role="tab"
+            aria-selected={lang === l}
+            onClick={() => setLang(l)}
+            style={tab(lang === l)}
+          >
             {l === 'zh' ? <span lang="zh-Hans">{LANG_TAB[l]}</span> : LANG_TAB[l]}
           </button>
         ))}
@@ -117,9 +159,7 @@ function LegalEditor({ legal, onChange }: { legal: LegalDocsSetting; onChange: (
           style={area}
         />
       </Field>
-      <div style={note}>
-        ภาษาไทยต้องมีเสมอ ภาษาที่เว้นว่างจะแสดงภาษาสำรองแทน เปลี่ยนข้อความแล้วควรเปลี่ยนเวอร์ชันและวันที่มีผลด้วย
-      </div>
+      <div style={note}>ภาษาไทยต้องมีเสมอ ภาษาที่เว้นว่างจะแสดงภาษาสำรองแทน เปลี่ยนข้อความแล้วควรเปลี่ยนเวอร์ชันและวันที่มีผลด้วย</div>
     </div>
   );
 }
@@ -131,10 +171,22 @@ function ReceiptEditor({ r, onChange }: { r: ReceiptSetting; onChange: (v: Recei
     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0 }}>
       <h3 style={h3}>ผู้ออกใบเสร็จ (PDF ในประวัติรอบ)</h3>
       <Field label="ชื่อผู้ออกใบเสร็จ">
-        <input value={r.issuer_name} maxLength={200} onChange={(e) => set({ issuer_name: e.target.value })} aria-invalid={!r.issuer_name.trim() || undefined} style={inputStyle} />
+        <input
+          value={r.issuer_name}
+          maxLength={200}
+          onChange={(e) => set({ issuer_name: e.target.value })}
+          aria-invalid={!r.issuer_name.trim() || undefined}
+          style={inputStyle}
+        />
       </Field>
       <Field label="ที่อยู่ (หลายบรรทัดได้)">
-        <textarea value={r.issuer_address} rows={3} maxLength={500} onChange={(e) => set({ issuer_address: e.target.value })} style={area} />
+        <textarea
+          value={r.issuer_address}
+          rows={3}
+          maxLength={500}
+          onChange={(e) => set({ issuer_address: e.target.value })}
+          style={area}
+        />
       </Field>
       <Field label="เลขประจำตัวผู้เสียภาษี (13 หลัก เว้นว่าง = ไม่พิมพ์)">
         <input
@@ -143,22 +195,47 @@ function ReceiptEditor({ r, onChange }: { r: ReceiptSetting; onChange: (v: Recei
           maxLength={13}
           onChange={(e) => set({ issuer_tax_id: e.target.value.replace(/[\s-]/g, '') })}
           aria-invalid={!taxOk || undefined}
-          style={{ ...inputStyle, width: 200, fontVariantNumeric: 'tabular-nums', ...(taxOk ? null : { borderColor: C.danger }) }}
+          style={{
+            ...inputStyle,
+            width: 200,
+            fontVariantNumeric: 'tabular-nums',
+            ...(taxOk ? null : { borderColor: C.danger }),
+          }}
         />
       </Field>
       <label style={checkRow}>
-        <input type="checkbox" checked={r.vat_registered} onChange={(e) => set({ vat_registered: e.target.checked })} style={check} />
+        <input
+          type="checkbox"
+          checked={r.vat_registered}
+          onChange={(e) => set({ vat_registered: e.target.checked })}
+          style={check}
+        />
         จดทะเบียน VAT (ใบเสร็จแสดง VAT ที่รวมในราคา)
       </label>
       <Field label="อัตรา VAT (%)">
-        <NumField label="อัตรา VAT (%)" value={r.vat_rate_pct} onChange={(n) => set({ vat_rate_pct: n ?? NaN })} style={{ width: 120, height: 42 }} />
+        <NumField
+          label="อัตรา VAT (%)"
+          value={r.vat_rate_pct}
+          onChange={(n) => set({ vat_rate_pct: n ?? NaN })}
+          style={{ width: 120, height: 42 }}
+        />
       </Field>
       <WarnSlot msg={r.vat_registered && !r.issuer_tax_id ? 'จดทะเบียน VAT ต้องใส่เลขประจำตัวผู้เสียภาษี' : null} />
       <Field label="ข้อความท้ายใบเสร็จ (ถ้ามี)">
-        <input value={r.footer_note} maxLength={300} onChange={(e) => set({ footer_note: e.target.value })} style={inputStyle} />
+        <input
+          value={r.footer_note}
+          maxLength={300}
+          onChange={(e) => set({ footer_note: e.target.value })}
+          style={inputStyle}
+        />
       </Field>
       <label style={checkRow}>
-        <input type="checkbox" checked={r.placeholder !== false} onChange={(e) => set({ placeholder: e.target.checked })} style={check} />
+        <input
+          type="checkbox"
+          checked={r.placeholder !== false}
+          onChange={(e) => set({ placeholder: e.target.checked })}
+          style={check}
+        />
         ยังเป็นค่าตัวอย่าง (รอฝ่ายการเงินยืนยัน ใบเสร็จพิมพ์บรรทัดแจ้ง)
       </label>
       <div style={note}>ยังไม่จดทะเบียน VAT = ใบเสร็จระบุว่าไม่ใช่ใบกำกับภาษี มีผลกับใบเสร็จที่เปิดหลังเผยแพร่ (รวมของรอบเก่า)</div>

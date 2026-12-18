@@ -56,6 +56,7 @@ export const W = { regular: 700, strong: 700, black: 800 } as const;
 export const RADIUS = { sm: 8, md: 12, lg: 24, pill: 999 } as const;
 export const POP_SHADOW = '0 10px 15px -3px rgba(15, 23, 42, 0.1), 0 4px 6px -4px rgba(15, 23, 42, 0.1)';
 export const CARD_SHADOW = '0 1px 2px 0 rgba(15, 23, 42, 0.04)';
+export const SEG_SHADOW = '0 1px 2px 0 rgba(15, 23, 42, 0.08)';
 export const NUM: CSSProperties = { fontVariantNumeric: 'tabular-nums' };
 
 /** One font for the whole back office: Sarabun, as in the owner's other back offices. */

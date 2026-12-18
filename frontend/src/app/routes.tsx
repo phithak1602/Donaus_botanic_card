@@ -128,6 +128,7 @@ const admin: [string, string][] = [
   ['/admin/pins', 'admin/AdminPlayers'],
   ['/admin/finance', 'admin/AdminFinance'],
   ['/admin/review', 'admin/AdminReview'],
+  ['/admin/feedback', 'admin/AdminFeedback'],
   ['/admin/settings', 'admin/AdminSettings'],
 ];
 

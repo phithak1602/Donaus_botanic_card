@@ -37,7 +37,11 @@ dashboardRouter.get(
       [day],
     );
     const byKind = Object.fromEntries(kinds.map((k) => [k.kind, Number(k.n)])) as Record<string, number>;
-    const total = await one<{ n: number }>(db, "SELECT COUNT(DISTINCT user_id) AS n FROM runs WHERE play_date = ? AND status <> 'refunded'", [day]);
+    const total = await one<{ n: number }>(
+      db,
+      "SELECT COUNT(DISTINCT user_id) AS n FROM runs WHERE play_date = ? AND status <> 'refunded'",
+      [day],
+    );
 
     // completion: runs bought today; minutes from the first check-in to the 10th station
     const comp = await one<{ runs: number; done: number; avg_s: number | null }>(
@@ -53,10 +57,14 @@ dashboardRouter.get(
     const completed = Number(comp?.done ?? 0);
 
     // stations: players there now (live token), check-ins and plays today, share played on the fallback game
-    const st = await q<{ id: number; house_name_th: string; game_type: string; active: number; closed_reason: string | null; force_fallback: number }>(
-      db,
-      'SELECT id, house_name_th, game_type, active, closed_reason, force_fallback FROM stations ORDER BY id',
-    );
+    const st = await q<{
+      id: number;
+      house_name_th: string;
+      game_type: string;
+      active: number;
+      closed_reason: string | null;
+      force_fallback: number;
+    }>(db, 'SELECT id, house_name_th, game_type, active, closed_reason, force_fallback FROM stations ORDER BY id');
     const ci = await q<{ station_id: number; today: number; now_: number }>(
       db,
       `SELECT station_id, COUNT(*) AS today, COUNT(DISTINCT CASE WHEN expires_at > ? THEN user_id END) AS now_
@@ -82,7 +90,8 @@ dashboardRouter.get(
       // players choosing the fallback themselves (camera / motion sensor would not start) — only while not forced
       const pct = plays ? Math.round((fb / plays) * 100) : 0;
       const cameraIssue = active && !forced && plays >= cfg.camera_issue_min_plays && pct >= cfg.camera_issue_pct;
-      if (cameraIssue) camera.push({ station_id: id, name: r.house_name_th, plays_today: plays, fallback_plays_today: fb, pct });
+      if (cameraIssue)
+        camera.push({ station_id: id, name: r.house_name_th, plays_today: plays, fallback_plays_today: fb, pct });
       const status: DashStationStatus = !active
         ? 'closed'
         : cameraIssue
@@ -117,7 +126,16 @@ dashboardRouter.get(
     );
 
     // shops: accounts, redemptions confirmed today
-    const shopRows = await q<{ id: number; name_th: string; shop_kind: AdminDashShop['kind']; active: number; staff: number; n: number; baht: number; gp: number }>(
+    const shopRows = await q<{
+      id: number;
+      name_th: string;
+      shop_kind: AdminDashShop['kind'];
+      active: number;
+      staff: number;
+      n: number;
+      baht: number;
+      gp: number;
+    }>(
       db,
       `SELECT s.id, s.name_th, s.shop_kind, s.active,
               (SELECT COUNT(*) FROM shop_staff ss WHERE ss.shop_id = s.id AND ss.active = 1) AS staff,
@@ -144,19 +162,37 @@ dashboardRouter.get(
            FROM orders WHERE paid_at >= ? AND paid_at < ? AND status IN ('paid','partially_refunded','refunded')`,
         [from, to],
       );
-      const rf = await one<{ amount: number }>(db, 'SELECT COALESCE(SUM(amount), 0) AS amount FROM order_refunds WHERE created_at >= ? AND created_at < ?', [from, to]);
+      const rf = await one<{ amount: number }>(
+        db,
+        'SELECT COALESCE(SUM(amount), 0) AS amount FROM order_refunds WHERE created_at >= ? AND created_at < ?',
+        [from, to],
+      );
       const amount = Number(sa?.amount ?? 0);
       const refunded = Number(rf?.amount ?? 0);
-      sales = { amount, refunded, net: Math.round((amount - refunded) * 100) / 100, orders: Number(sa?.orders ?? 0), seats: Number(sa?.seats ?? 0) };
+      sales = {
+        amount,
+        refunded,
+        net: Math.round((amount - refunded) * 100) / 100,
+        orders: Number(sa?.orders ?? 0),
+        seats: Number(sa?.seats ?? 0),
+      };
       refundTodo = (await refundCandidates(db, s, at)).length;
-      const pe = await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM orders WHERE status IN ('pending','invoiced')");
+      const pe = await one<{ n: number }>(
+        db,
+        "SELECT COUNT(*) AS n FROM orders WHERE status IN ('pending','invoiced')",
+      );
       pending = Number(pe?.n ?? 0);
     }
 
     const out: AdminDashboard = {
       date: day,
       generated_at: at.toISOString(),
-      players: { total: Number(total?.n ?? 0), solo: byKind.solo ?? 0, team: byKind.team ?? 0, school: byKind.school ?? 0 },
+      players: {
+        total: Number(total?.n ?? 0),
+        solo: byKind.solo ?? 0,
+        team: byKind.team ?? 0,
+        school: byKind.school ?? 0,
+      },
       sales,
       discounts: { baht: Number(disc?.baht ?? 0), gp: Number(disc?.gp ?? 0), count: Number(disc?.n ?? 0) },
       completion: {

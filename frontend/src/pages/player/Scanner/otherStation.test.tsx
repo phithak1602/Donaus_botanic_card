@@ -1,12 +1,19 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const post = vi.fn(async (_path: string, _body?: unknown): Promise<unknown> => ({ kind: "station", station_id: 2, token: "t", expires_at: "", plays_left: 3, gp_awarded: 20 }));
+const post = vi.fn(async (_path: string, _body?: unknown): Promise<unknown> => ({
+  kind: 'station',
+  station_id: 2,
+  token: 't',
+  expires_at: '',
+  plays_left: 3,
+  gp_awarded: 20,
+}));
 
-vi.mock("@/api/client", async (importOriginal) => {
-  const real = await importOriginal<typeof import("@/api/client")>();
+vi.mock('@/api/client', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/api/client')>();
   return {
     ...real,
     api: {
@@ -19,30 +26,36 @@ vi.mock("@/api/client", async (importOriginal) => {
   };
 });
 
-const { useScanSubmit } = await import("./useScanSubmit");
+const { useScanSubmit } = await import('./useScanSubmit');
 
-const QR_STATION_2 = "BCQ:S:2:abcdefghijklmnop";
+const QR_STATION_2 = 'BCQ:S:2:abcdefghijklmnop';
 
 function Where() {
   const l = useLocation();
-  return <p data-testid="where">{l.pathname + " " + JSON.stringify((l.state as { chosen_station?: number } | null)?.chosen_station ?? null)}</p>;
+  return <p data-testid="where">{l.pathname}</p>;
 }
 
 function Scan({ chosen }: { chosen: number | null }) {
-  const { submit } = useScanSubmit(chosen);
+  const { submit, status, wrong } = useScanSubmit(chosen);
   return (
-    <button type="button" onClick={() => submit(QR_STATION_2)}>
-      scan
-    </button>
+    <>
+      <button type="button" onClick={() => submit(QR_STATION_2)}>
+        scan
+      </button>
+      <p data-testid="status">{status + (wrong ? ` ${wrong.scanned}/${wrong.chosen}` : '')}</p>
+    </>
   );
 }
 
 async function scanStation2(chosen: number | null) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } });
-  qc.setQueryData(["settings", "public"], { play_zone: { enabled: false, south: 18.886315, west: 98.8611, north: 18.888385, east: 98.86285, margin_m: 50 }, checkin_token_minutes: 30 });
+  qc.setQueryData(['settings', 'public'], {
+    play_zone: { enabled: false, south: 18.886315, west: 98.8611, north: 18.888385, east: 98.86285, margin_m: 30 },
+    checkin_token_minutes: 30,
+  });
   render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={["/scan"]}>
+      <MemoryRouter initialEntries={['/scan']}>
         <Routes>
           <Route path="/scan" element={<Scan chosen={chosen} />} />
           <Route path="*" element={<Where />} />
@@ -51,24 +64,30 @@ async function scanStation2(chosen: number | null) {
     </QueryClientProvider>,
   );
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "scan" }));
+    fireEvent.click(screen.getByRole('button', { name: 'scan' }));
   });
-  return screen.getByTestId("where").textContent;
 }
 
 beforeEach(() => post.mockClear());
 afterEach(cleanup);
 
-describe("scanning the sign of a different station than the one chosen on the map", () => {
-  it("opens the scanned station and tells it which station had been chosen", async () => {
-    expect(await scanStation2(1)).toBe("/station/2 1");
+describe('scanning the QR of a different station than the one chosen on the map', () => {
+  it('stays on the scanner, says it is the wrong station, and checks in nowhere', async () => {
+    await scanStation2(1);
+    expect(screen.getByTestId('status').textContent).toBe('wrong 2/1');
+    expect(screen.queryByTestId('where')).toBeNull();
+    expect(post).not.toHaveBeenCalled();
   });
 
-  it("scanning the chosen station passes no other station", async () => {
-    expect(await scanStation2(2)).toBe("/station/2 null");
+  it('scanning the chosen station checks in and opens it', async () => {
+    await scanStation2(2);
+    expect(screen.getByTestId('where').textContent).toBe('/station/2');
+    expect(post).toHaveBeenCalledTimes(1);
   });
 
-  it("scanning without a chosen station passes no other station", async () => {
-    expect(await scanStation2(null)).toBe("/station/2 null");
+  it('scanning without a chosen station checks in and opens it', async () => {
+    await scanStation2(null);
+    expect(screen.getByTestId('where').textContent).toBe('/station/2');
+    expect(post).toHaveBeenCalledTimes(1);
   });
 });

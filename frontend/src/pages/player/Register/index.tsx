@@ -17,6 +17,7 @@ import {
 } from '@bcq/shared';
 import { IMG } from '@/assets/manifest';
 import { P, R } from '@/app/paths';
+import { isPhone, phoneDigits } from '@/app/phoneInput';
 import { clearFlow, getFlow, setFlow } from '@/app/flow';
 import { runInUse, useLeaveStartIfRunInUse } from '@/app/runInUse';
 import { DemoSlot } from '@/demo';
@@ -28,7 +29,23 @@ import { errorKey } from '@/pages/player/Login/signin';
 import { MainButton, PageHeader, StepBar, errorTextStyle, purchaseErrorKey } from '@/components/PurchaseUi';
 import { DESIGN_SAMPLE } from './designSample';
 import { ExistingAccounts } from './ExistingAccounts';
-import { buttonGreen, cream, forest, forestGround, goldButton, goldDeep, goldRim, goldRimInner, inputField, inputFocusOutline, lime, lineOnCream, mutedOnCream, saleRed, withAlpha } from '@/theme/themeA';
+import {
+  buttonGreen,
+  cream,
+  forest,
+  forestGround,
+  goldButton,
+  goldDeep,
+  goldRim,
+  goldRimInner,
+  inputField,
+  inputFocusOutline,
+  lime,
+  lineOnCream,
+  mutedOnCream,
+  saleRed,
+  withAlpha,
+} from '@/theme/themeA';
 
 const INK = forest;
 const PANEL_R = 28;
@@ -88,12 +105,11 @@ const consentDivider: React.CSSProperties = { ...consentRow, borderTop: `2px sol
 
 /** 0812345678 → 081-234-5678 (Thai mobile), anything else as typed digits */
 function formatPhone(raw: string) {
-  const d = raw.replace(/\D/g, '').slice(0, 10);
+  const d = phoneDigits(raw);
   if (d.length <= 3) return d;
   if (d.length <= 6) return `${d.slice(0, 3)}-${d.slice(3)}`;
   return `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
 }
-const phoneOk = (p: string) => /^0\d{8,9}$/.test(p.replace(/\D/g, ''));
 const PIN_CODES = ['PIN_WEAK', 'PIN_INVALID', 'PIN_LOCKED', 'PHONE_TAKEN', 'APP_UPDATED'];
 const registerErrorKey = (e: unknown) =>
   isApiError(e) && PIN_CODES.includes(e.code) ? errorKey(e) : purchaseErrorKey(e);
@@ -137,9 +153,10 @@ export default function Register() {
   const [parentOk, setParentOk] = useState(!!sample);
   const [termsOk, setTermsOk] = useState(!!sample);
   const [pdpaOk, setPdpaOk] = useState(!!sample);
-  const [error, setError] = useState<{ key: string; field?: 'nickname' | 'group' | 'phone' | 'pin' | 'pinAgain' | 'age' } | null>(
-    null,
-  );
+  const [error, setError] = useState<{
+    key: string;
+    field?: 'nickname' | 'group' | 'phone' | 'pin' | 'pinAgain' | 'age';
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const created = useRef(false);
   const [existing, setExisting] = useState<{ players: PlayerChoice[]; canAdd: boolean; fromSubmit: boolean } | null>(
@@ -279,7 +296,7 @@ export default function Register() {
     if (isGroup && !join && !groupName.trim()) return fail('purchase_err_group_name', 'group');
     const digits = phone.replace(/\D/g, '');
     if (!verified) {
-      if (!phoneOk(digits)) return fail('purchase_err_phone_invalid', 'phone');
+      if (!isPhone(digits)) return fail('purchase_err_phone_invalid', 'phone');
       if (!new RegExp(`^\\d{${PIN_LEN}}$`).test(pin)) return fail('pin_err_length', 'pin');
       if (pinAgain !== pin) return fail('pin_err_mismatch', 'pinAgain');
     }
@@ -657,7 +674,11 @@ export default function Register() {
             </span>
           </label>
         </div>
-        <p id={errId} role="alert" style={{ ...errorTextStyle, lineHeight: 1.6, minHeight: '6.4em', paddingRight: 100 }}>
+        <p
+          id={errId}
+          role="alert"
+          style={{ ...errorTextStyle, lineHeight: 1.6, minHeight: '6.4em', paddingRight: 100 }}
+        >
           {error ? t(error.key) : ''}
           {phoneTaken ? (
             <>
@@ -696,7 +717,7 @@ export default function Register() {
           },
           skipOtp: () => {
             const digits = phone.replace(/\D/g, '');
-            setVerified(phoneOk(digits) ? digits : '0812345678');
+            setVerified(isPhone(digits) ? digits : '0812345678');
             setError(null);
           },
         }}

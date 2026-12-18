@@ -68,8 +68,8 @@ INSERT INTO settings (setting_key, setting_value, note) VALUES
  'หลังบ้าน: เกณฑ์สถานีแน่น/กล้องมีปัญหา ความยาวแถบ เพดานปรับ GP ต่อครั้ง ขั้นเฉลี่ยจากผู้เล่นจริง (ค่าเสนอ)'),
 ('payment', '{"promptpay_qr_minutes":10,"card_pending_minutes":30,"free_play":true}',
  'อายุ QR พร้อมเพย์ / หน้าจ่ายบัตร ก่อนคำสั่งซื้อที่ยังไม่จ่ายเปลี่ยนเป็นไม่สำเร็จ (รอ gateway จริง)'),
-  -- added by migration 015 (play_zone; payment.free_play above)
-('play_zone', '{"enabled":true,"south":18.886315,"west":98.8611,"north":18.888385,"east":98.86285,"margin_m":50}',
+  -- added by migration 015 (play_zone; payment.free_play above), margin_m 30 since migration 018
+('play_zone', '{"enabled":true,"south":18.886315,"west":98.8611,"north":18.888385,"east":98.86285,"margin_m":30}',
  'เช็กอินสถานีได้เฉพาะในกลุ่มอาคารเรือนกระจก (กรอบเดียวกับแผนที่ในเกม) เผื่อ GPS คลาดเคลื่อน margin_m เมตร enabled false = ไม่ตรวจตำแหน่ง');
 
 -- name_en / name_zh left NULL where no checked translation exists yet: staff fill them in AdminCardEdit.
@@ -204,4 +204,4 @@ UPDATE card_templates t JOIN plants p ON p.id = t.plant_id
  WHERE p.scientific IN ('Nepenthes mirabilis', 'Equisetum diffusum', 'Gossypium herbaceum', 'Naringi crenulata',
                         'Bromeliaceae (species to be chosen)', 'Nymphaea ''Queen Sirikit''');
 
-INSERT INTO schema_version (version) VALUES ('1.0.1'), ('1.0.2'), ('1.0.3'), ('1.0.4'), ('1.0.5'), ('1.0.6'), ('1.0.7'), ('1.0.8'), ('1.0.9'), ('1.0.10'), ('1.0.11'), ('1.0.12'), ('1.0.13'), ('1.0.14'), ('1.0.15'), ('1.0.16');
+INSERT INTO schema_version (version) VALUES ('1.0.1'), ('1.0.2'), ('1.0.3'), ('1.0.4'), ('1.0.5'), ('1.0.6'), ('1.0.7'), ('1.0.8'), ('1.0.9'), ('1.0.10'), ('1.0.11'), ('1.0.12'), ('1.0.13'), ('1.0.14'), ('1.0.15'), ('1.0.16'), ('1.0.17');

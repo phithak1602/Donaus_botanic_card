@@ -11,6 +11,7 @@ import { IMG } from '@/assets/manifest';
 import { GameImage } from '@/components/GameImage';
 import PinInput from '@/components/PinInput';
 import { R } from '@/app/paths';
+import { isPhone, phoneDigits } from '@/app/phoneInput';
 import { setFlow } from '@/app/flow';
 import { DemoSlot } from '@/demo';
 import { LANG_TAG, currentLang } from '@/i18n';
@@ -18,12 +19,28 @@ import { isApiError } from '@/api/client';
 import { pinVerify } from '@/api/onboarding';
 import { becomePlayer } from '@/api/session';
 import { errorKey, goAfterSignIn, PICK_KEY } from './signin';
-import { cream, creamA, errorTone, forest, forestGround, gold, goldA, goldPill, inputField, inputFocusOutlineOnForest, primaryButton } from '@/theme/themeA';
+import {
+  cream,
+  creamA,
+  errorTone,
+  forest,
+  forestGround,
+  gold,
+  goldA,
+  goldPill,
+  inputField,
+  inputFocusOutlineOnForest,
+  primaryButton,
+} from '@/theme/themeA';
 
 const FONT = "Prompt, 'Noto Sans SC', sans-serif";
-const digitsOf = (s: string) => s.replace(/\D/g, '');
 const bangkokTime = (iso: string) =>
-  new Date(iso).toLocaleTimeString('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hour12: false });
+  new Date(iso).toLocaleTimeString('en-GB', {
+    timeZone: 'Asia/Bangkok',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
 
 export default function Login() {
   const { t } = useTranslation();
@@ -46,8 +63,8 @@ export default function Login() {
 
   async function signIn(rawPhone = phone, value = pin) {
     if (busy) return;
-    const p = digitsOf(rawPhone);
-    if (p.length < 9 || p.length > 15) return setError(t('login_err_phone_invalid'));
+    const p = phoneDigits(rawPhone);
+    if (!isPhone(p)) return setError(t('login_err_phone_invalid'));
     if (!/^\d{6}$/.test(value)) return setError(t('pin_err_length'));
     setBusy(true);
     setError('');
@@ -189,7 +206,7 @@ export default function Login() {
             autoComplete="tel"
             value={phone}
             onChange={(e) => {
-              setPhone(e.target.value.replace(/[^\d\s+-]/g, ''));
+              setPhone(phoneDigits(e.target.value));
               setError('');
             }}
             onFocus={() => setPhoneFocus(true)}
@@ -222,7 +239,10 @@ export default function Login() {
             invalid={!!error}
             describedBy="login-pin-help"
           />
-          <p id="login-pin-help" style={{ margin: 0, fontWeight: 700, fontSize: 16, lineHeight: 1.6, color: creamA(0.85) }}>
+          <p
+            id="login-pin-help"
+            style={{ margin: 0, fontWeight: 700, fontSize: 16, lineHeight: 1.6, color: creamA(0.85) }}
+          >
             {t('pin_temp_hint')}
           </p>
         </div>
@@ -265,12 +285,32 @@ export default function Login() {
           {t('login_signin')}
         </button>
       </form>
-      <p style={{ position: 'relative', margin: 0, textAlign: 'center', fontWeight: 800, fontSize: 16, lineHeight: 1.6, color: gold }}>
+      <p
+        style={{
+          position: 'relative',
+          margin: 0,
+          textAlign: 'center',
+          fontWeight: 800,
+          fontSize: 16,
+          lineHeight: 1.6,
+          color: gold,
+        }}
+      >
         {t('pin_forgot')}
       </p>
       <Link
         to={R.Mode}
-        style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 48, textAlign: 'center', fontWeight: 900, fontSize: 18, color: gold }}
+        style={{
+          position: 'relative',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          minHeight: 48,
+          textAlign: 'center',
+          fontWeight: 900,
+          fontSize: 18,
+          color: gold,
+        }}
       >
         {t('login_no_account_start_new')}
       </Link>

@@ -7,7 +7,6 @@ import { R } from '@/app/paths';
 /** location.state of /station/:id and /sign/:plantId after a scan */
 export interface ScanState {
   checkin: CheckinResponse;
-  chosen_station?: number;
 }
 
 const ROUTE: Record<string, string> = {
@@ -21,7 +20,8 @@ const ROUTE: Record<string, string> = {
   NO_SESSION: R.Login,
 };
 
-const withStation = (path: string, stationId: number | null | undefined) => (stationId ? `${path}?station=${stationId}` : path);
+const withStation = (path: string, stationId: number | null | undefined) =>
+  stationId ? `${path}?station=${stationId}` : path;
 
 export function locationErrorRoute(reason: 'denied' | 'unavailable', stationId?: number | null): string {
   return withStation(reason === 'denied' ? R.ErrLocationDenied : R.ErrLocationUnavailable, stationId);

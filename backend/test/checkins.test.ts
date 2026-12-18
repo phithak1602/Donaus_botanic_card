@@ -9,7 +9,17 @@ import { addDays, qrSignature } from '../src/modules/checkins/qr';
 import { checkCheckin, validCheckin } from '../src/modules/checkins/service';
 import { now, setClockOffsetForTests } from '../src/lib/time';
 import { settings } from '../src/settings';
-import { insertPlay, paidSolo, resetClock, resetPlayerData, setBangkokTime, signUp, snapshotStations, stationQr, TEST_DAY } from './helpers';
+import {
+  insertPlay,
+  paidSolo,
+  resetClock,
+  resetPlayerData,
+  setBangkokTime,
+  signUp,
+  snapshotStations,
+  stationQr,
+  TEST_DAY,
+} from './helpers';
 
 const app = createApp();
 let restoreStations: () => Promise<void>;
@@ -31,10 +41,11 @@ afterAll(async () => {
 });
 
 const ledger = (userId: number, reason: string) =>
-  q<{ delta: number; ref_type: string; ref_id: number; season_id: number }>(getPool(), 'SELECT delta, ref_type, ref_id, season_id FROM gp_ledger WHERE user_id = ? AND reason = ?', [
-    userId,
-    reason,
-  ]);
+  q<{ delta: number; ref_type: string; ref_id: number; season_id: number }>(
+    getPool(),
+    'SELECT delta, ref_type, ref_id, season_id FROM gp_ledger WHERE user_id = ? AND reason = ?',
+    [userId, reason],
+  );
 
 describe('GET /stations', () => {
   it('10 stations of the season with names, games, mascot and plant; cacheable; no session needed', async () => {
@@ -53,7 +64,12 @@ describe('GET /stations', () => {
       fallback_game: 'fb_orchidmatch',
       force_fallback: false,
       mascot: 'cattleya',
-      plant: { id: 13, name: { th: 'พลูช้าง', en: 'Siamese vanilla', zh: '暹罗香荚兰' }, scientific: 'Vanilla siamensis', art: '/assets/images/card_vanilla_siamensis.webp' },
+      plant: {
+        id: 13,
+        name: { th: 'พลูช้าง', en: 'Siamese vanilla', zh: '暹罗香荚兰' },
+        scientific: 'Vanilla siamensis',
+        art: '/assets/images/card_vanilla_siamensis.webp',
+      },
     });
     expect(r.body.map((x: any) => x.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   });
@@ -62,21 +78,39 @@ describe('GET /stations', () => {
 describe('POST /checkins · station QR', () => {
   it("today's QR → token for 30 min, +20 GP the first time in the run only", async () => {
     const { agent, me, runId } = await paidSolo(app);
-    const r = await agent.post('/api/checkins').send({ qr: await stationQr(1) }).expect(200);
-    expect(r.body).toMatchObject({ kind: 'station', station_id: 1, plays_left: s.replays_per_day, gp_awarded: s.gp_sources.checkin });
+    const r = await agent
+      .post('/api/checkins')
+      .send({ qr: await stationQr(1) })
+      .expect(200);
+    expect(r.body).toMatchObject({
+      kind: 'station',
+      station_id: 1,
+      plays_left: s.replays_per_day,
+      gp_awarded: s.gp_sources.checkin,
+    });
     expect(r.body.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
     const ttl = new Date(r.body.expires_at).getTime() - now().getTime();
     expect(Math.abs(ttl - s.checkin_token_minutes * 60000)).toBeLessThan(2000);
 
-    const again = await agent.post('/api/checkins').send({ qr: await stationQr(1) }).expect(200);
+    const again = await agent
+      .post('/api/checkins')
+      .send({ qr: await stationQr(1) })
+      .expect(200);
     expect(again.body.gp_awarded).toBe(0);
     expect(again.body.token).not.toBe(r.body.token);
-    await agent.post('/api/checkins').send({ qr: await stationQr(2) }).expect(200);
+    await agent
+      .post('/api/checkins')
+      .send({ qr: await stationQr(2) })
+      .expect(200);
 
     const rows = await ledger(me.id, 'checkin');
     expect(rows.map((x) => x.delta)).toEqual([20, 20]);
     expect(rows.every((x) => x.ref_type === 'checkin' && x.season_id === 1)).toBe(true);
-    const ci = await q(getPool(), 'SELECT station_id, first_of_run, run_id FROM checkins WHERE user_id = ? ORDER BY id', [me.id]);
+    const ci = await q(
+      getPool(),
+      'SELECT station_id, first_of_run, run_id FROM checkins WHERE user_id = ? ORDER BY id',
+      [me.id],
+    );
     expect(ci.map((c) => [c.station_id, c.first_of_run, c.run_id])).toEqual([
       [1, 1, runId],
       [1, 0, runId],
@@ -87,12 +121,23 @@ describe('POST /checkins · station QR', () => {
 
   it('a new run gives the check-in GP again (once per station per run)', async () => {
     const { agent, me } = await paidSolo(app);
-    await agent.post('/api/checkins').send({ qr: await stationQr(3) }).expect(200);
+    await agent
+      .post('/api/checkins')
+      .send({ qr: await stationQr(3) })
+      .expect(200);
     setBangkokTime('09:00', addDays(TEST_DAY, 1));
     await agent.post('/api/orders').send({ kind: 'solo', mode: 'easy', method: 'promptpay', seats: 1 }).expect(201);
-    const o = (await q(getPool(), "SELECT order_code FROM orders WHERE buyer_user_id = ? AND status = 'pending'", [me.id]))[0];
-    await request(app).post('/api/webhooks/payment').send({ provider: 'mock', order_code: o.order_code, status: 'paid' }).expect(200);
-    const r = await agent.post('/api/checkins').send({ qr: await stationQr(3) }).expect(200);
+    const o = (
+      await q(getPool(), "SELECT order_code FROM orders WHERE buyer_user_id = ? AND status = 'pending'", [me.id])
+    )[0];
+    await request(app)
+      .post('/api/webhooks/payment')
+      .send({ provider: 'mock', order_code: o.order_code, status: 'paid' })
+      .expect(200);
+    const r = await agent
+      .post('/api/checkins')
+      .send({ qr: await stationQr(3) })
+      .expect(200);
     expect(r.body.gp_awarded).toBe(20);
     expect((await ledger(me.id, 'checkin')).length).toBe(2);
   });
@@ -107,12 +152,29 @@ describe('POST /checkins · station QR', () => {
     resetClock();
 
     const flip = good.slice(0, -1) + (good.endsWith('A') ? 'B' : 'A');
-    expect((await agent.post('/api/checkins').send({ qr: flip }).expect(400)).body.error).toMatchObject({ code: 'QR_INVALID', details: { reason: 'invalid' } });
+    expect((await agent.post('/api/checkins').send({ qr: flip }).expect(400)).body.error).toMatchObject({
+      code: 'QR_INVALID',
+      details: { reason: 'invalid' },
+    });
     // the signature of station 1 does not work for station 2
-    expect((await agent.post('/api/checkins').send({ qr: good.replace('BCQ:S:1:', 'BCQ:S:2:') }).expect(400)).body.error.code).toBe('QR_INVALID');
+    expect(
+      (
+        await agent
+          .post('/api/checkins')
+          .send({ qr: good.replace('BCQ:S:1:', 'BCQ:S:2:') })
+          .expect(400)
+      ).body.error.code,
+    ).toBe('QR_INVALID');
     // an old daily code (with a date) of the same station
     const sig = good.split(':').pop();
-    expect((await agent.post('/api/checkins').send({ qr: `BCQ:S:1:${TEST_DAY.replace(/-/g, '')}:${sig}` }).expect(400)).body.error.code).toBe('QR_INVALID');
+    expect(
+      (
+        await agent
+          .post('/api/checkins')
+          .send({ qr: `BCQ:S:1:${TEST_DAY.replace(/-/g, '')}:${sig}` })
+          .expect(400)
+      ).body.error.code,
+    ).toBe('QR_INVALID');
     for (const qr of ['BCQ:S:99:abcdefghijklmnop', 'hello', 'BCQ:X:1']) {
       expect((await agent.post('/api/checkins').send({ qr }).expect(400)).body.error.code).toBe('QR_INVALID');
     }
@@ -129,39 +191,82 @@ describe('POST /checkins · station QR', () => {
     const { agent } = await paidSolo(app);
     await getPool().query('UPDATE stations SET lat = NULL, lng = NULL');
     await getPool().query("UPDATE stations SET active = 0, closed_reason = 'ซ่อมบำรุง' WHERE id = 3");
-    const noCoords = await agent.post('/api/checkins').send({ qr: await stationQr(3) }).expect(409);
-    expect(noCoords.body.error).toMatchObject({ code: 'STATION_CLOSED', details: { station_id: 3, nearest_open: null } });
+    const noCoords = await agent
+      .post('/api/checkins')
+      .send({ qr: await stationQr(3) })
+      .expect(409);
+    expect(noCoords.body.error).toMatchObject({
+      code: 'STATION_CLOSED',
+      details: { station_id: 3, nearest_open: null },
+    });
 
     await getPool().query('UPDATE stations SET lat = 18.9000, lng = 98.8600 WHERE id = 3');
     await getPool().query('UPDATE stations SET lat = 18.9100, lng = 98.8600 WHERE id = 2'); // ~1.1 km
     await getPool().query('UPDATE stations SET lat = 18.9010, lng = 98.8600 WHERE id = 7'); // ~110 m
     await getPool().query('UPDATE stations SET lat = 18.9001, lng = 98.8600, active = 0 WHERE id = 8'); // closer but closed
-    const r = await agent.post('/api/checkins').send({ qr: await stationQr(3) }).expect(409);
+    const r = await agent
+      .post('/api/checkins')
+      .send({ qr: await stationQr(3) })
+      .expect(409);
     expect(r.body.error.details).toEqual({ station_id: 3, nearest_open: 7 });
   });
 
   it('no run → NO_RUN; after park close → RUN_EXPIRED', async () => {
     const { agent } = await signUp(app);
-    expect((await agent.post('/api/checkins').send({ qr: await stationQr(1) }).expect(409)).body.error.code).toBe('NO_RUN');
+    expect(
+      (
+        await agent
+          .post('/api/checkins')
+          .send({ qr: await stationQr(1) })
+          .expect(409)
+      ).body.error.code,
+    ).toBe('NO_RUN');
     const p = await paidSolo(app);
     setBangkokTime('16:31');
-    expect((await p.agent.post('/api/checkins').send({ qr: await stationQr(1) }).expect(409)).body.error.code).toBe('RUN_EXPIRED');
-    await request(app).post('/api/checkins').send({ qr: await stationQr(1) }).expect(401);
+    expect(
+      (
+        await p.agent
+          .post('/api/checkins')
+          .send({ qr: await stationQr(1) })
+          .expect(409)
+      ).body.error.code,
+    ).toBe('RUN_EXPIRED');
+    await request(app)
+      .post('/api/checkins')
+      .send({ qr: await stationQr(1) })
+      .expect(401);
   });
 
   it('4th play of the day is refused at check-in (REPLAY_LIMIT), counted per Bangkok day', async () => {
     const { agent, me, runId } = await paidSolo(app);
     await insertPlay({ userId: me.id, runId, stationId: 5 });
     await insertPlay({ userId: me.id, runId, stationId: 5 });
-    expect((await agent.post('/api/checkins').send({ qr: await stationQr(5) }).expect(200)).body.plays_left).toBe(1);
+    expect(
+      (
+        await agent
+          .post('/api/checkins')
+          .send({ qr: await stationQr(5) })
+          .expect(200)
+      ).body.plays_left,
+    ).toBe(1);
     await insertPlay({ userId: me.id, runId, stationId: 5 });
-    const r = await agent.post('/api/checkins').send({ qr: await stationQr(5) }).expect(409);
+    const r = await agent
+      .post('/api/checkins')
+      .send({ qr: await stationQr(5) })
+      .expect(409);
     expect(r.body.error).toMatchObject({ code: 'REPLAY_LIMIT', details: { station_id: 5, plays_today: 3 } });
     // other stations are not affected, nor yesterday's plays
     await insertPlay({ userId: me.id, runId, stationId: 6, playDate: addDays(TEST_DAY, -1) });
     await insertPlay({ userId: me.id, runId, stationId: 6, playDate: addDays(TEST_DAY, -1) });
     await insertPlay({ userId: me.id, runId, stationId: 6, playDate: addDays(TEST_DAY, -1) });
-    expect((await agent.post('/api/checkins').send({ qr: await stationQr(6) }).expect(200)).body.plays_left).toBe(3);
+    expect(
+      (
+        await agent
+          .post('/api/checkins')
+          .send({ qr: await stationQr(6) })
+          .expect(200)
+      ).body.plays_left,
+    ).toBe(3);
   });
 });
 
@@ -170,12 +275,30 @@ describe('run progress + check-in token lifetime', () => {
     const { agent, me, runId } = await paidSolo(app);
     const cur0 = (await agent.get('/api/me/run/current').expect(200)).body.run;
     expect(cur0.stations).toHaveLength(10);
-    expect(cur0.stations[0]).toEqual({ station_id: 1, state: 'locked', best_step: null, plays_today: 0, plays_left: 3, checkin: null });
+    expect(cur0.stations[0]).toEqual({
+      station_id: 1,
+      state: 'locked',
+      best_step: null,
+      plays_today: 0,
+      plays_left: 3,
+      checkin: null,
+    });
 
-    const c = (await agent.post('/api/checkins').send({ qr: await stationQr(1) }).expect(200)).body;
+    const c = (
+      await agent
+        .post('/api/checkins')
+        .send({ qr: await stationQr(1) })
+        .expect(200)
+    ).body;
     const at1 = (await agent.get('/api/me/run/current')).body.run.stations[0];
     expect(at1).toMatchObject({ state: 'ready', checkin: { token: c.token, expires_at: c.expires_at } });
-    expect(await validCheckin(c.token, { userId: me.id })).toMatchObject({ run_id: runId, station_id: 1, user_id: me.id, season_id: 1, play_mode: 'medium' });
+    expect(await validCheckin(c.token, { userId: me.id })).toMatchObject({
+      run_id: runId,
+      station_id: 1,
+      user_id: me.id,
+      season_id: 1,
+      play_mode: 'medium',
+    });
 
     setBangkokTime('10:29');
     expect((await agent.get('/api/me/run/current')).body.run.stations[0].state).toBe('ready');
@@ -203,7 +326,12 @@ describe('run progress + check-in token lifetime', () => {
   it('validCheckin: unknown / malformed token, another user, run past park close', async () => {
     const a = await paidSolo(app);
     const b = await paidSolo(app);
-    const c = (await a.agent.post('/api/checkins').send({ qr: await stationQr(2) }).expect(200)).body;
+    const c = (
+      await a.agent
+        .post('/api/checkins')
+        .send({ qr: await stationQr(2) })
+        .expect(200)
+    ).body;
     expect(await validCheckin('x'.repeat(43))).toBeNull();
     expect(await validCheckin('not a token')).toBeNull();
     expect(await checkCheckin(c.token, { userId: b.me.id })).toEqual({ ok: false, reason: 'WRONG_USER' });
@@ -222,9 +350,23 @@ describe('plant signs', () => {
     const first = await agent.post('/api/checkins').send({ qr: 'BCQ:P:9' }).expect(200);
     expect(first.body).toEqual({ kind: 'sign', plant_id: 9, first_time: true, gp_awarded: s.gp_sources.scan });
     const v1 = (await agent.get('/api/signs/9').expect(200)).body;
-    expect(v1).toMatchObject({ plant_id: 9, scanned_before: false, gp_awarded: 5, station_id: null, scanned: true, signs_scanned: 1 });
+    expect(v1).toMatchObject({
+      plant_id: 9,
+      scanned_before: false,
+      gp_awarded: 5,
+      station_id: null,
+      scanned: true,
+      signs_scanned: 1,
+    });
     expect(v1.signs_total).toBeGreaterThanOrEqual(25);
-    expect(v1.card).toMatchObject({ kind: 'knowledge', tier: 'common', sci: 'Phanera aureifolia', no: 'K4/09', cardName: 'ใบสีทอง', status: 'EN' });
+    expect(v1.card).toMatchObject({
+      kind: 'knowledge',
+      tier: 'common',
+      sci: 'Phanera aureifolia',
+      no: 'K4/09',
+      cardName: 'ใบสีทอง',
+      status: 'EN',
+    });
 
     const again = await agent.post('/api/checkins').send({ qr: 'BCQ:P:9' }).expect(200);
     expect(again.body).toMatchObject({ first_time: false, gp_awarded: 0 });
@@ -240,7 +382,9 @@ describe('plant signs', () => {
 
   it('unknown plant → QR_INVALID; without a run → NO_RUN', async () => {
     const { agent } = await paidSolo(app);
-    expect((await agent.post('/api/checkins').send({ qr: 'BCQ:P:999' }).expect(400)).body.error.code).toBe('QR_INVALID');
+    expect((await agent.post('/api/checkins').send({ qr: 'BCQ:P:999' }).expect(400)).body.error.code).toBe(
+      'QR_INVALID',
+    );
     const lone = await signUp(app);
     expect((await lone.agent.post('/api/checkins').send({ qr: 'BCQ:P:9' }).expect(409)).body.error.code).toBe('NO_RUN');
   });
@@ -255,14 +399,35 @@ describe('GET /stations/:id/brief', () => {
     expect(b.params).toEqual(s.difficulty.pollinator.hard);
     expect(b.fallback_params).toEqual(s.difficulty.fb_orchidmatch.hard);
     expect(b.mascot).toBe('cattleya');
-    expect(b.card).toMatchObject({ kind: 'hero', tier: 'seedling', atk: null, step: null, no: 'No.09/10', sci: 'Vanilla siamensis', element: 'forest' });
+    expect(b.card).toMatchObject({
+      kind: 'hero',
+      tier: 'seedling',
+      atk: null,
+      step: null,
+      no: 'No.09/10',
+      sci: 'Vanilla siamensis',
+      element: 'forest',
+    });
     expect(b.facts.th).toHaveLength(3);
     expect(b.facts.en).toHaveLength(3);
     expect(b.facts.zh).toHaveLength(3);
     expect(Object.keys(b.plant).sort()).toEqual(['en', 'th', 'zh']);
-    expect(b.plant.th).toMatchObject({ plantId: 13, name: 'พลูช้าง', scientific: 'Vanilla siamensis', element: 'forest', facts: b.facts.th });
+    expect(b.plant.th).toMatchObject({
+      plantId: 13,
+      name: 'พลูช้าง',
+      scientific: 'Vanilla siamensis',
+      element: 'forest',
+      facts: b.facts.th,
+    });
     expect(b.plant.en.name).toBe('Siamese vanilla');
-    expect(b.progress).toEqual({ station_id: 9, state: 'locked', best_step: null, plays_today: 0, plays_left: 3, checkin: null });
+    expect(b.progress).toEqual({
+      station_id: 9,
+      state: 'locked',
+      best_step: null,
+      plays_today: 0,
+      plays_left: 3,
+      checkin: null,
+    });
 
     // station without station_facts: the front fact stands in
     const b1 = (await agent.get('/api/stations/1/brief').expect(200)).body;
@@ -273,20 +438,34 @@ describe('GET /stations/:id/brief', () => {
 
   it('fb_quiz fallback gets the season bonus-question bank, station card first (05 row 73)', async () => {
     const { agent } = await paidSolo(app);
-    const q = (n: number) => JSON.stringify({ th: { q: `คำถาม ${n}`, choices: ['ก', 'ข', 'ค', 'ง'] }, en: { q: `Q${n}`, choices: ['a', 'b', 'c', 'd'] }, answer: n % 4 });
-    const [[tpl1]] = await getPool().query<any[]>("SELECT id FROM card_templates WHERE station_id = 1 AND kind = 'hero' ORDER BY id LIMIT 1");
-    const [others] = await getPool().query<any[]>('SELECT id FROM card_templates WHERE id <> ? ORDER BY id LIMIT 2', [tpl1.id]);
+    const q = (n: number) =>
+      JSON.stringify({
+        th: { q: `คำถาม ${n}`, choices: ['ก', 'ข', 'ค', 'ง'] },
+        en: { q: `Q${n}`, choices: ['a', 'b', 'c', 'd'] },
+        answer: n % 4,
+      });
+    const [[tpl1]] = await getPool().query<any[]>(
+      "SELECT id FROM card_templates WHERE station_id = 1 AND kind = 'hero' ORDER BY id LIMIT 1",
+    );
+    const [others] = await getPool().query<any[]>('SELECT id FROM card_templates WHERE id <> ? ORDER BY id LIMIT 2', [
+      tpl1.id,
+    ]);
     const backup = await getPool().query<any[]>('SELECT id, quiz FROM card_templates');
     try {
       await getPool().query('UPDATE card_templates SET quiz = ? WHERE id = ?', [q(1), tpl1.id]);
-      for (const [i, o] of others.entries()) await getPool().query('UPDATE card_templates SET quiz = ? WHERE id = ?', [q(i + 2), o.id]);
+      for (const [i, o] of others.entries())
+        await getPool().query('UPDATE card_templates SET quiz = ? WHERE id = ?', [q(i + 2), o.id]);
       const b = (await agent.get('/api/stations/1/brief').expect(200)).body; // station 1 falls back to fb_quiz
       expect(b.plant.th.quiz.map((x: any) => x.q)).toEqual(['คำถาม 1', 'คำถาม 2', 'คำถาม 3']);
       expect(b.plant.zh.quiz[0]).toMatchObject({ q: 'Q1', answer: 1 }); // zh falls back through the language order (en)
       const b9 = (await agent.get('/api/stations/9/brief').expect(200)).body; // not fb_quiz: no answers sent
       expect(b9.plant.th.quiz).toBeUndefined();
     } finally {
-      for (const r of backup[0]) await getPool().query('UPDATE card_templates SET quiz = ? WHERE id = ?', [r.quiz == null ? null : typeof r.quiz === 'string' ? r.quiz : JSON.stringify(r.quiz), r.id]);
+      for (const r of backup[0])
+        await getPool().query('UPDATE card_templates SET quiz = ? WHERE id = ?', [
+          r.quiz == null ? null : typeof r.quiz === 'string' ? r.quiz : JSON.stringify(r.quiz),
+          r.id,
+        ]);
     }
   });
 
@@ -306,12 +485,16 @@ describe('station QR', () => {
     expect(qrSignature('k', 1)).toBe(qrSignature('k', 1));
     expect(qrSignature('k', 1)).not.toBe(qrSignature('k', 2));
     expect(qrSignature('k', 1)).not.toBe(qrSignature('k2', 1));
-    expect(parseQr(`BCQ:S:1:${qrSignature('k', 1)}`)).toEqual({ kind: 'station', stationId: 1, sig: qrSignature('k', 1) });
+    expect(parseQr(`BCQ:S:1:${qrSignature('k', 1)}`)).toEqual({
+      kind: 'station',
+      stationId: 1,
+      sig: qrSignature('k', 1),
+    });
   });
 });
 
 describe('GET /checkins/mock-qr (Scanner mock scan buttons)', () => {
-  it('mock SMS + not production: today\'s code of every open station, accepted by POST /checkins', async () => {
+  it("mock SMS + not production: today's code of every open station, accepted by POST /checkins", async () => {
     const { agent } = await paidSolo(app);
     await request(app).get('/api/checkins/mock-qr').expect(401);
     const r = (await agent.get('/api/checkins/mock-qr').expect(200)).body;
@@ -347,78 +530,111 @@ describe('GET /checkins/mock-qr (Scanner mock scan buttons)', () => {
   });
 });
 
-describe("play zone at station check-in (settings.play_zone, migration 015)", () => {
+describe('play zone at station check-in (settings.play_zone, migration 015)', () => {
   const INSIDE = { lat: 18.88735, lng: 98.86197, accuracy: 12 };
   const OUTSIDE = { lat: 18.8955, lng: 98.8611, accuracy: 10 };
   const setZone = async (on: boolean) => {
-    const { reloadSettings } = await import("../src/settings");
+    const { reloadSettings } = await import('../src/settings');
     await getPool().query(
       "UPDATE settings SET setting_value = JSON_SET(setting_value, '$.enabled', JSON_EXTRACT(?, '$')) WHERE setting_key = 'play_zone'",
-      [on ? "true" : "false"],
+      [on ? 'true' : 'false'],
     );
     await reloadSettings();
   };
   afterEach(() => setZone(false));
 
-  it("inside the greenhouse complex: checked in", async () => {
+  it('inside the greenhouse complex: checked in', async () => {
     await setZone(true);
     const { agent } = await paidSolo(app);
-    const r = await agent.post("/api/checkins").send({ qr: await stationQr(2), ...INSIDE }).expect(200);
-    expect(r.body).toMatchObject({ kind: "station", station_id: 2 });
+    const r = await agent
+      .post('/api/checkins')
+      .send({ qr: await stationQr(2), ...INSIDE })
+      .expect(200);
+    expect(r.body).toMatchObject({ kind: 'station', station_id: 2 });
   });
 
-  it("just past the edge but inside the margin: checked in", async () => {
+  it('just past the edge but inside the margin: checked in', async () => {
     await setZone(true);
     const { agent } = await paidSolo(app);
     const south = 18.886315 - 40 / 111_320;
-    await agent.post("/api/checkins").send({ qr: await stationQr(3), lat: south, lng: 98.862, accuracy: null }).expect(200);
+    await agent
+      .post('/api/checkins')
+      .send({ qr: await stationQr(3), lat: south, lng: 98.862, accuracy: null })
+      .expect(200);
   });
 
-  it("outside: 403 OUT_OF_ZONE with the distance, no check-in and no GP", async () => {
+  it('outside: 403 OUT_OF_ZONE with the distance, no check-in and no GP', async () => {
     await setZone(true);
     const { agent, runId } = await paidSolo(app);
-    const r = await agent.post("/api/checkins").send({ qr: await stationQr(2), ...OUTSIDE }).expect(403);
-    expect(r.body.error.code).toBe("OUT_OF_ZONE");
+    const r = await agent
+      .post('/api/checkins')
+      .send({ qr: await stationQr(2), ...OUTSIDE })
+      .expect(403);
+    expect(r.body.error.code).toBe('OUT_OF_ZONE');
     expect(r.body.error.details.distance_m).toBeGreaterThan(700);
     expect(r.body.error.details.allowed_m).toBe(60);
-    const rows = await q<{ n: number }>(getPool(), "SELECT COUNT(*) AS n FROM checkins WHERE run_id = ?", [runId]);
+    const rows = await q<{ n: number }>(getPool(), 'SELECT COUNT(*) AS n FROM checkins WHERE run_id = ?', [runId]);
     expect(Number(rows[0]?.n)).toBe(0);
   });
 
-  it("no position: 400 LOCATION_REQUIRED", async () => {
+  it('no position: 400 LOCATION_REQUIRED', async () => {
     await setZone(true);
     const { agent } = await paidSolo(app);
-    const r = await agent.post("/api/checkins").send({ qr: await stationQr(2) }).expect(400);
-    expect(r.body.error.code).toBe("LOCATION_REQUIRED");
-    const n = await agent.post("/api/checkins").send({ qr: await stationQr(2), lat: null, lng: null, accuracy: null }).expect(400);
-    expect(n.body.error.code).toBe("LOCATION_REQUIRED");
+    const r = await agent
+      .post('/api/checkins')
+      .send({ qr: await stationQr(2) })
+      .expect(400);
+    expect(r.body.error.code).toBe('LOCATION_REQUIRED');
+    const n = await agent
+      .post('/api/checkins')
+      .send({ qr: await stationQr(2), lat: null, lng: null, accuracy: null })
+      .expect(400);
+    expect(n.body.error.code).toBe('LOCATION_REQUIRED');
   });
 
-  it("a bad QR is still QR_INVALID, and plant signs need no position", async () => {
+  it('a bad QR is still QR_INVALID, and plant signs need no position', async () => {
     await setZone(true);
     const { agent } = await paidSolo(app);
-    expect((await agent.post("/api/checkins").send({ qr: "BCQ:S:2:nope" }).expect(400)).body.error.code).toBe("QR_INVALID");
-    const sign = await agent.post("/api/checkins").send({ qr: "BCQ:P:9" }).expect(200);
-    expect(sign.body).toMatchObject({ kind: "sign", plant_id: 9 });
+    expect((await agent.post('/api/checkins').send({ qr: 'BCQ:S:2:nope' }).expect(400)).body.error.code).toBe(
+      'QR_INVALID',
+    );
+    const sign = await agent.post('/api/checkins').send({ qr: 'BCQ:P:9' }).expect(200);
+    expect(sign.body).toMatchObject({ kind: 'sign', plant_id: 9 });
   });
 
-  it("zone switched off: no position needed", async () => {
+  it('zone switched off: no position needed', async () => {
     await setZone(false);
     const { agent } = await paidSolo(app);
-    await agent.post("/api/checkins").send({ qr: await stationQr(2) }).expect(200);
-    await agent.post("/api/checkins").send({ qr: await stationQr(3), ...OUTSIDE }).expect(200);
+    await agent
+      .post('/api/checkins')
+      .send({ qr: await stationQr(2) })
+      .expect(200);
+    await agent
+      .post('/api/checkins')
+      .send({ qr: await stationQr(3), ...OUTSIDE })
+      .expect(200);
   });
 
-  it("rejects a position that is not a coordinate", async () => {
+  it('rejects a position that is not a coordinate', async () => {
     await setZone(true);
     const { agent } = await paidSolo(app);
-    const r = await agent.post("/api/checkins").send({ qr: await stationQr(2), lat: 200, lng: 98.86, accuracy: 5 }).expect(400);
-    expect(r.body.error.code).toBe("VALIDATION");
+    const r = await agent
+      .post('/api/checkins')
+      .send({ qr: await stationQr(2), lat: 200, lng: 98.86, accuracy: 5 })
+      .expect(400);
+    expect(r.body.error.code).toBe('VALIDATION');
   });
 
-  it("public settings carry the zone", async () => {
+  it('public settings carry the zone', async () => {
     await setZone(true);
-    const r = await request(app).get("/api/settings/public").expect(200);
-    expect(r.body.play_zone).toEqual({ enabled: true, south: 18.886315, west: 98.8611, north: 18.888385, east: 98.86285, margin_m: 50 });
+    const r = await request(app).get('/api/settings/public').expect(200);
+    expect(r.body.play_zone).toEqual({
+      enabled: true,
+      south: 18.886315,
+      west: 98.8611,
+      north: 18.888385,
+      east: 98.86285,
+      margin_m: 30,
+    });
   });
 });

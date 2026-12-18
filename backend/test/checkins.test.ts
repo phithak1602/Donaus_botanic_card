@@ -553,14 +553,26 @@ describe('play zone at station check-in (settings.play_zone, migration 015)', ()
     expect(r.body).toMatchObject({ kind: 'station', station_id: 2 });
   });
 
-  it('just past the edge but inside the margin: checked in', async () => {
+  it('just past the edge but inside the 30 m margin: checked in', async () => {
     await setZone(true);
     const { agent } = await paidSolo(app);
-    const south = 18.886315 - 40 / 111_320;
+    const south = 18.886315 - 20 / 111_320;
     await agent
       .post('/api/checkins')
       .send({ qr: await stationQr(3), lat: south, lng: 98.862, accuracy: null })
       .expect(200);
+  });
+
+  it('40 m past the edge with no accuracy is outside the 30 m margin: 403 OUT_OF_ZONE', async () => {
+    await setZone(true);
+    const { agent } = await paidSolo(app);
+    const south = 18.886315 - 40 / 111_320;
+    const r = await agent
+      .post('/api/checkins')
+      .send({ qr: await stationQr(3), lat: south, lng: 98.862, accuracy: null })
+      .expect(403);
+    expect(r.body.error.code).toBe('OUT_OF_ZONE');
+    expect(r.body.error.details.allowed_m).toBe(30);
   });
 
   it('outside: 403 OUT_OF_ZONE with the distance, no check-in and no GP', async () => {
@@ -572,7 +584,7 @@ describe('play zone at station check-in (settings.play_zone, migration 015)', ()
       .expect(403);
     expect(r.body.error.code).toBe('OUT_OF_ZONE');
     expect(r.body.error.details.distance_m).toBeGreaterThan(700);
-    expect(r.body.error.details.allowed_m).toBe(60);
+    expect(r.body.error.details.allowed_m).toBe(40);
     const rows = await q<{ n: number }>(getPool(), 'SELECT COUNT(*) AS n FROM checkins WHERE run_id = ?', [runId]);
     expect(Number(rows[0]?.n)).toBe(0);
   });

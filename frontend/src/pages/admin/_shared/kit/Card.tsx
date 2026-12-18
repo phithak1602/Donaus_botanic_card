@@ -3,7 +3,7 @@ import { C, CARD_SHADOW, RADIUS, T, W } from '../ui';
 
 export const cardStyle: CSSProperties = {
   background: C.white,
-  border: `1px solid ${C.line}`,
+  border: '1px solid transparent',
   borderRadius: RADIUS.lg,
   boxShadow: CARD_SHADOW,
   padding: 24,

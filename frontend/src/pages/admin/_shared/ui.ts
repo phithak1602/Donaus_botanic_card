@@ -5,7 +5,7 @@ import type { GameId, Mode } from '@bcq/shared';
 import { isApiError } from '@/api/client';
 
 export const C = {
-  bg: '#F8FAFC',
+  bg: '#F1F5F9',
   card: '#FFFFFF',
   white: '#FFFFFF',
   dangerLine: '#FECACA',
@@ -16,15 +16,15 @@ export const C = {
   line: '#E2E8F0',
   rowLine: '#F1F5F9',
   field: '#CBD5E1',
-  menuBg: '#0F172A',
-  menuText: '#CBD5E1',
-  menuLine: '#1E293B',
-  menuOnBg: 'rgba(16, 185, 129, 0.15)',
-  menuOnText: '#34D399',
-  menuOnLine: 'rgba(16, 185, 129, 0.25)',
-  menuBtnLine: '#334155',
-  menuBtnText: '#E2E8F0',
-  menuError: '#FCA5A5',
+  menuBg: '#FFFFFF',
+  menuText: '#475569',
+  menuLine: '#E2E8F0',
+  menuOnBg: '#ECFDF5',
+  menuOnText: '#047857',
+  menuOnLine: 'transparent',
+  menuBtnLine: '#E2E8F0',
+  menuBtnText: '#334155',
+  menuError: '#B91C1C',
   green: '#047857',
   greenHover: '#065F46',
   danger: '#DC2626',
@@ -49,7 +49,7 @@ export const T = { xs: 14, sm: 14, md: 16, lg: 18, xl: 24, num: 30 } as const;
 export const W = { regular: 700, strong: 700, black: 800 } as const;
 export const RADIUS = { sm: 8, md: 12, lg: 24, pill: 999 } as const;
 export const POP_SHADOW = '0 10px 15px -3px rgba(15, 23, 42, 0.1), 0 4px 6px -4px rgba(15, 23, 42, 0.1)';
-export const CARD_SHADOW = '0 1px 2px 0 rgba(15, 23, 42, 0.05)';
+export const CARD_SHADOW = '0 1px 2px 0 rgba(15, 23, 42, 0.04)';
 export const NUM: CSSProperties = { fontVariantNumeric: 'tabular-nums' };
 
 /** One font for the whole back office: Sarabun, as in the owner's other back offices. */

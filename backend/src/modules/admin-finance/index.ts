@@ -9,8 +9,9 @@ import { ordersRouter } from './orders';
 import { playersRouter } from './players';
 import { refundsRouter } from './refunds';
 import { settingsRouter } from './settings';
+import { todayRouter } from './today';
 
 export const adminFinanceRouter = Router();
-adminFinanceRouter.use(dashboardRouter, ordersRouter, refundsRouter, playersRouter, settingsRouter);
+adminFinanceRouter.use(dashboardRouter, ordersRouter, refundsRouter, playersRouter, settingsRouter, todayRouter);
 
 registerJob({ name: 'expire-orders', cron: '* * * * *', run: () => expireOrdersJob() });

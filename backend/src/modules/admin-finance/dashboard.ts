@@ -152,6 +152,39 @@ dashboardRouter.get(
       [from, to],
     );
 
+    const runTotals = await one<{
+      started: number;
+      playing: number;
+      completed: number;
+      stopped: number;
+      score: number;
+    }>(
+      db,
+      `SELECT COUNT(*) AS started,
+              COALESCE(SUM(status = 'active' AND completed_at IS NULL), 0) AS playing,
+              COALESCE(SUM(completed_at IS NOT NULL), 0) AS completed,
+              COALESCE(SUM(status = 'expired' AND completed_at IS NULL), 0) AS stopped,
+              COALESCE(SUM(run_score), 0) AS score
+         FROM runs WHERE play_date = ? AND status <> 'refunded'`,
+      [day],
+    );
+    const rvToday = await one<{ n: number; avg: number | null }>(
+      db,
+      `SELECT COUNT(*) AS n, AVG(rr.stars) AS avg FROM run_reviews rr JOIN runs r ON r.id = rr.run_id
+        WHERE r.play_date = ? AND r.status <> 'refunded'`,
+      [day],
+    );
+    const shift = (24 - from.getUTCHours()) % 24;
+    const hours = await q<{ h: number; n: number }>(
+      db,
+      `SELECT HOUR(started_at) AS h, COUNT(*) AS n FROM runs
+        WHERE play_date = ? AND status <> 'refunded' GROUP BY HOUR(started_at)`,
+      [day],
+    );
+    const hourly = hours
+      .map((r) => ({ hour: (Number(r.h) + shift) % 24, n: Number(r.n) }))
+      .sort((a, b) => a.hour - b.hour);
+
     let sales: AdminDashboard['sales'] = null;
     let refundTodo: number | null = null;
     let pending: number | null = null;
@@ -211,6 +244,16 @@ dashboardRouter.get(
         refund_candidates: refundTodo,
         pending_orders: pending,
       },
+      today: {
+        started: Number(runTotals?.started ?? 0),
+        playing: Number(runTotals?.playing ?? 0),
+        completed: Number(runTotals?.completed ?? 0),
+        stopped: Number(runTotals?.stopped ?? 0),
+        score_total: Number(runTotals?.score ?? 0),
+        reviews: Number(rvToday?.n ?? 0),
+        avg_stars: rvToday?.avg == null ? null : Math.round(Number(rvToday.avg) * 10) / 10,
+      },
+      hourly,
       shops: shopRows.map((r) => ({
         id: Number(r.id),
         name: r.name_th,

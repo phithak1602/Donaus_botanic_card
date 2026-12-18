@@ -73,6 +73,35 @@ export interface AdminDashboard {
     pending_orders: number | null;
   };
   shops: AdminDashShop[];
+  today: AdminDashToday;
+  hourly: { hour: number; n: number }[];
+}
+
+export interface AdminDashToday {
+  started: number;
+  playing: number;
+  completed: number;
+  stopped: number;
+  score_total: number;
+  reviews: number;
+  avg_stars: number | null;
+}
+
+export type AdminTodayStatus = 'playing' | 'completed' | 'stopped';
+
+export interface AdminTodayPlayer {
+  run_id: number;
+  nickname: string;
+  group_name: string | null;
+  started_at: string;
+  stations: number;
+  score: number;
+  status: AdminTodayStatus;
+}
+
+export interface AdminTodayPlayers {
+  rows: AdminTodayPlayer[];
+  next: number | null;
 }
 
 // ── finance ────────────────────────────────────────────────────────────────────────────────

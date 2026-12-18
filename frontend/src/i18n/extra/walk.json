@@ -7,5 +7,6 @@
   "mapscreen_perfect": ["สมบูรณ์", ", perfect", "，满分"],
   "mapscreen_closed": ["ปิดชั่วคราว", ", closed for now", "，暂时关闭"],
   "scanner_checking": ["กำลังตรวจ QR…", "Checking the QR…", "正在检查二维码…"],
+  "scanner_wrong_station": ["สแกน QR ผิดด่าน นี่คือ QR ของสถานี {{n}} ไปสแกนที่สถานี {{chosen}} ที่เลือกไว้นะ", "Wrong station QR. This is the QR of station {{n}}. Scan the one at station {{chosen}}, the station you picked.", "扫错站了。这是第{{n}}站的二维码，请到你选的第{{chosen}}站扫描。"],
   "mapscreen_compass_on": ["แตะเพื่อดูว่าหันไปทางไหน", "Tap to see which way you face", "轻触查看你面向的方向"]
 }

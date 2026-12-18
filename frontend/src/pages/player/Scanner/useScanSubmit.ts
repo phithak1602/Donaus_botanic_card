@@ -13,13 +13,19 @@ import { locateForCheckin, type CheckinFix } from './locate';
 /** the same code is ignored for this long after it was sent (camera reads a code many times a second) */
 const REPEAT_MS = 4000;
 
-export type ScanStatus = 'idle' | 'checking' | 'failed';
+export type ScanStatus = 'idle' | 'checking' | 'failed' | 'wrong';
+
+export interface WrongStation {
+  scanned: number;
+  chosen: number;
+}
 
 export function useScanSubmit(chosenStation: number | null = null) {
   const nav = useNavigate();
   const checkin = useCheckin();
   const zoneOn = usePublicSettings().data?.play_zone?.enabled;
   const [status, setStatus] = useState<ScanStatus>('idle');
+  const [wrong, setWrong] = useState<WrongStation | null>(null);
   const busy = useRef(false);
   const last = useRef({ text: '', at: 0 });
 
@@ -33,19 +39,23 @@ export function useScanSubmit(chosenStation: number | null = null) {
       // a friend's duel-room QR (<base>/duel/room?code=NNNN): open the room instead of checking in
       const room = duelRoomCode(text);
       if (room) return void nav(`${R.DuelRoom}?code=${room}`);
-      busy.current = true;
-      playSound('scan');
-      setStatus('checking');
       const parsed = parseQr(text);
       const stationId = parsed.kind === 'station' ? parsed.stationId : null;
+      if (chosenStation != null && stationId != null && stationId !== chosenStation) {
+        playSound('error');
+        setWrong({ scanned: stationId, chosen: chosenStation });
+        setStatus('wrong');
+        return;
+      }
+      busy.current = true;
+      playSound('scan');
+      setWrong(null);
+      setStatus('checking');
       const send = (fix: CheckinFix | null) =>
         checkin.mutate(fix ? { qr: text, ...fix } : { qr: text }, {
           onSuccess: (r) => {
             playSound('success');
-            const state: ScanState =
-              r.kind === 'station' && chosenStation != null && chosenStation !== r.station_id
-                ? { checkin: r, chosen_station: chosenStation }
-                : { checkin: r };
+            const state: ScanState = { checkin: r };
             if (r.kind === 'station') nav(P.station(r.station_id), { state });
             else nav(P.sign(r.plant_id), { state });
           },
@@ -70,5 +80,5 @@ export function useScanSubmit(chosenStation: number | null = null) {
     [checkin, nav, zoneOn, chosenStation],
   );
 
-  return { submit, status };
+  return { submit, status, wrong };
 }

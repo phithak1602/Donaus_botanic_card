@@ -34,7 +34,7 @@ export default function Scanner() {
   // the station chosen on the map (?station=N): its number and name at the top
   const [qs] = useSearchParams();
   const targetId = Number(qs.get('station')) || null;
-  const { submit, status } = useScanSubmit(targetId);
+  const { submit, status, wrong } = useScanSubmit(targetId);
   const stations = useStations(!!targetId);
   const target = targetId ? stations.data?.find((x) => x.id === targetId) : undefined;
 
@@ -78,11 +78,13 @@ export default function Scanner() {
   const message =
     status === 'checking'
       ? t('scanner_checking')
-      : status === 'failed'
-        ? t('common_try_again')
-        : camErr
-          ? t('fallbacknotice_camera_unavailable')
-          : null;
+      : status === 'wrong' && wrong
+        ? t('scanner_wrong_station', { n: wrong.scanned, chosen: wrong.chosen })
+        : status === 'failed'
+          ? t('common_try_again')
+          : camErr
+            ? t('fallbacknotice_camera_unavailable')
+            : null;
 
   return (
     <div

@@ -38,23 +38,27 @@ export function useScanSubmit(chosenStation: number | null = null) {
       setStatus('checking');
       const parsed = parseQr(text);
       const stationId = parsed.kind === 'station' ? parsed.stationId : null;
-      const send = (fix: CheckinFix | null) => checkin.mutate(fix ? { qr: text, ...fix } : { qr: text }, {
-        onSuccess: (r) => {
-          playSound('success');
-          const state: ScanState = r.kind === 'station' && chosenStation != null && chosenStation !== r.station_id ? { checkin: r, chosen_station: chosenStation } : { checkin: r };
-          if (r.kind === 'station') nav(P.station(r.station_id), { state });
-          else nav(P.sign(r.plant_id), { state });
-        },
-        onError: (e) => {
-          busy.current = false;
-          const to = checkinErrorRoute(e, stationId);
-          if (to) nav(to);
-          else {
-            playSound('error');
-            setStatus('failed');
-          }
-        },
-      });
+      const send = (fix: CheckinFix | null) =>
+        checkin.mutate(fix ? { qr: text, ...fix } : { qr: text }, {
+          onSuccess: (r) => {
+            playSound('success');
+            const state: ScanState =
+              r.kind === 'station' && chosenStation != null && chosenStation !== r.station_id
+                ? { checkin: r, chosen_station: chosenStation }
+                : { checkin: r };
+            if (r.kind === 'station') nav(P.station(r.station_id), { state });
+            else nav(P.sign(r.plant_id), { state });
+          },
+          onError: (e) => {
+            busy.current = false;
+            const to = checkinErrorRoute(e, stationId);
+            if (to) nav(to);
+            else {
+              playSound('error');
+              setStatus('failed');
+            }
+          },
+        });
       if (stationId == null || zoneOn === false) return send(null);
       void locateForCheckin().then((r) => {
         if (r.ok) return send(r.fix);

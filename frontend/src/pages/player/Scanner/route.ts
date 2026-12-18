@@ -21,7 +21,8 @@ const ROUTE: Record<string, string> = {
   NO_SESSION: R.Login,
 };
 
-const withStation = (path: string, stationId: number | null | undefined) => (stationId ? `${path}?station=${stationId}` : path);
+const withStation = (path: string, stationId: number | null | undefined) =>
+  stationId ? `${path}?station=${stationId}` : path;
 
 export function locationErrorRoute(reason: 'denied' | 'unavailable', stationId?: number | null): string {
   return withStation(reason === 'denied' ? R.ErrLocationDenied : R.ErrLocationUnavailable, stationId);

@@ -446,7 +446,8 @@ function Form({ t, me }: { t: AdminCardTemplate; me: StaffMe }) {
             >
               <LangPanel d={d} t={t} tab={tab} setD={setD} setLang={setLang} initial={initial} />
               <p style={note}>
-                ช่องที่ยังไม่แปล ผู้เล่นจะเห็นภาษาสำรองแทน (ตั้งได้ในตั้งค่าเกม) ข้อความหน้าการ์ดยาวไม่เกิน {FRONT_FACT_MAX} ตัวอักษรทุกภาษา
+                ช่องที่ยังไม่แปล ผู้เล่นจะเห็นภาษาสำรองแทน (ตั้งได้ในหน้าตั้งค่าระบบ) ข้อความหน้าการ์ดยาวไม่เกิน {FRONT_FACT_MAX}{' '}
+                ตัวอักษรทุกภาษา
               </p>
               <div style={{ minHeight: 34, display: 'flex', alignItems: 'center' }}>
                 {canMark ? (

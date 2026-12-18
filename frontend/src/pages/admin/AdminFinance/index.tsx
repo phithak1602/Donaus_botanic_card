@@ -43,7 +43,7 @@ import { PlayerPanel } from './PlayerPanel';
 export default function AdminFinance() {
   const badge = useReviewBadge();
   return (
-    <AdminShell active="finance" role="admin" title="การเงินและผู้เล่น" reviewCount={badge}>
+    <AdminShell active="finance" role="admin" title="การเงิน" reviewCount={badge}>
       <Finance />
     </AdminShell>
   );
@@ -161,7 +161,7 @@ function Finance() {
   return (
     <>
       <PageHeader
-        title="การเงินและผู้เล่น"
+        title="การเงิน"
         actions={
           <>
             <Choice
@@ -223,14 +223,16 @@ function Finance() {
               </button>
             ))}
             {tab === 'orders' ? (
-              <div style={{ display: 'flex', gap: 8, marginLeft: 'auto' }}>
+              <div
+                style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginLeft: 'auto', flex: '0 1 auto', minWidth: 0 }}
+              >
                 <input
                   type="search"
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   placeholder="ชื่อ / เบอร์ / เลขคำสั่งซื้อ"
                   aria-label="ค้นหาคำสั่งซื้อ"
-                  style={{ ...inputStyle, width: 220 }}
+                  style={{ ...inputStyle, flex: '1 1 180px', width: 220, minWidth: 0 }}
                 />
                 <Choice
                   label="สถานะคำสั่งซื้อ"

@@ -172,7 +172,7 @@ export function configErrorText(e: unknown): string {
   if (isApiError(e, 'PENDING_EXISTS')) return 'มีฉบับที่รอมีผลอยู่แล้ว ยกเลิกฉบับนั้นก่อน';
   if (isApiError(e, 'NOT_PENDING')) return 'ฉบับนี้มีผลไปแล้ว ยกเลิกไม่ได้ ใช้ปุ่มย้อนกลับแทน';
   if (isApiError(e, 'VERSION_NOT_FOUND')) return 'ไม่พบฉบับนี้ โหลดหน้านี้ใหม่แล้วลองอีกครั้ง';
-  if (isApiError(e, 'TARGET_NOT_FOUND')) return 'ไม่พบด่านนี้ กลับไปเลือกด่านจากหน้าสถานีและ QR';
+  if (isApiError(e, 'TARGET_NOT_FOUND')) return 'ไม่พบด่านนี้ กลับไปเลือกด่านจากหน้าสถานีและเกม';
   if (isApiError(e, 'CONFIG_INVALID')) return 'มีค่าที่ใช้ไม่ได้ ดูข้อความใต้ช่องที่ขึ้นสีแดงแล้วแก้ก่อน';
   return errorText(e);
 }

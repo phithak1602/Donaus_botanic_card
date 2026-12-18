@@ -140,7 +140,7 @@ function Hero({ d }: { d: Dash }) {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(128px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
           gap: 20,
           paddingTop: 20,
           borderTop: `1px solid ${C.rowLine}`,

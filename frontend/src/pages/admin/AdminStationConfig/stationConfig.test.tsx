@@ -191,7 +191,7 @@ describe('station game config page', () => {
 
     view('station-99');
     expect(await screen.findByText('ไม่พบด่านนี้')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'กลับไปหน้าสถานีและ QR' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'กลับไปหน้าสถานีและเกม' })).toBeTruthy();
   });
 
   it('creating a draft copies the live values', async () => {

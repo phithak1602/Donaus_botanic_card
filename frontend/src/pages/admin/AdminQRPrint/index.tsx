@@ -137,10 +137,10 @@ function Sheets({ q, toolbar }: { q: PrintQuery; toolbar: ReactNode }) {
             <div className="qr-noprint">
               <EmptyState
                 title="ยังไม่มี QR สถานีให้พิมพ์"
-                hint="QR มาจากรายการสถานีในระบบ ตรวจรายการที่หน้าสถานีและ QR แล้วกลับมาพิมพ์อีกครั้ง"
+                hint="QR มาจากรายการสถานีในระบบ ตรวจรายการที่หน้าสถานีและเกม แล้วกลับมาพิมพ์อีกครั้ง"
                 action={
                   <Link to="/admin/stations" style={buttonStyle('secondary', 'sm')}>
-                    ไปหน้าสถานีและ QR
+                    ไปหน้าสถานีและเกม
                   </Link>
                 }
               />

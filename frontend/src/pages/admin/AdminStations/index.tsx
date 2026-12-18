@@ -59,7 +59,7 @@ const COLS = ['9%', '18.5%', '22%', '14.6%', '8.7%', '21.3%', '5.9%'];
 
 export default function AdminStations() {
   return (
-    <AdminShell active="stations" title="สถานีและ QR" reviewCount={useReviewBadge()}>
+    <AdminShell active="stations" title="สถานีและเกม" reviewCount={useReviewBadge()}>
       <Stations />
     </AdminShell>
   );
@@ -145,7 +145,7 @@ function Stations() {
   return (
     <>
       <PageHeader
-        title="สถานีและ QR"
+        title="สถานีและเกม"
         subtitle={<>QR ถาวร พิมพ์ครั้งเดียวติดที่โรงเรือน รหัสเปลี่ยนเฉพาะเมื่อกด &quot;เปลี่ยนรหัสตอนนี้&quot;</>}
         actions={
           <>

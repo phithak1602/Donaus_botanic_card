@@ -82,7 +82,7 @@ function StationConfig() {
 function Back() {
   return (
     <Link to="/admin/stations" style={backLink}>
-      ‹ สถานีและ QR
+      ‹ สถานีและเกม
     </Link>
   );
 }
@@ -95,10 +95,10 @@ function NotFound() {
       <Card>
         <EmptyState
           title="ไม่พบด่านนี้"
-          hint="ลิงก์นี้อาจพิมพ์ผิดหรือด่านถูกลบไปแล้ว เลือกด่านจากตารางในหน้าสถานีและ QR"
+          hint="ลิงก์นี้อาจพิมพ์ผิดหรือด่านถูกลบไปแล้ว เลือกด่านจากตารางในหน้าสถานีและเกม"
           action={
             <Link to="/admin/stations" style={buttonStyle('secondary', 'sm')}>
-              กลับไปหน้าสถานีและ QR
+              กลับไปหน้าสถานีและเกม
             </Link>
           }
         />
@@ -170,10 +170,10 @@ function OpsCard({ target, detail, notify }: { target: ConfigTarget; detail: Adm
           style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}
         >
           <span style={{ fontSize: T.md, color: C.label, lineHeight: 1.6 }}>
-            เปิดหรือปิดจุดสำรวจแต่ละจุดได้ที่ตารางในหน้าสถานีและ QR มีผลทันทีเมื่อกด
+            เปิดหรือปิดจุดสำรวจแต่ละจุดได้ที่ตารางในหน้าสถานีและเกม มีผลทันทีเมื่อกด
           </span>
           <Link to="/admin/stations" style={buttonStyle('secondary', 'sm')}>
-            ไปหน้าสถานีและ QR
+            ไปหน้าสถานีและเกม
           </Link>
         </div>
       </Card>

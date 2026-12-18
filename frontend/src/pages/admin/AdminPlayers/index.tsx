@@ -43,7 +43,7 @@ const bodyText: CSSProperties = { margin: 0, fontSize: T.md, lineHeight: 1.6, co
 
 export default function AdminPlayers() {
   return (
-    <AdminShell active="players" title="PIN ผู้เล่น" reviewCount={useReviewBadge()}>
+    <AdminShell active="players" title="ผู้เล่นและ PIN" reviewCount={useReviewBadge()}>
       <Players />
     </AdminShell>
   );
@@ -102,7 +102,7 @@ function Players() {
 
   return (
     <>
-      <PageHeader title="PIN ผู้เล่น" subtitle="ค้นหาด้วยเบอร์โทร แล้วออกรหัสชั่วคราวให้ผู้เล่นที่ลืม PIN" />
+      <PageHeader title="ผู้เล่นและ PIN" subtitle="ค้นหาด้วยเบอร์โทร แล้วออกรหัสชั่วคราวให้ผู้เล่นที่ลืม PIN" />
 
       <Card title="ค้นหาผู้เล่น">
         <form onSubmit={submit} style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end' }}>

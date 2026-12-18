@@ -54,7 +54,7 @@ export default function AdminReview() {
   const counts = useAdminReviewCounts(!!me.data);
   const total = counts.data ? counts.data.plays + counts.data.names : undefined;
   return (
-    <AdminShell active="review" title="ตรวจสอบ" reviewCount={total}>
+    <AdminShell active="review" title="เรื่องที่ต้องตรวจ" reviewCount={total}>
       <Review />
     </AdminShell>
   );
@@ -275,7 +275,7 @@ function Review() {
 
   return (
     <>
-      <PageHeader title="ตรวจสอบ" />
+      <PageHeader title="เรื่องที่ต้องตรวจ" />
       <div role="tablist" aria-label="ประเภทงานตรวจ" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
         {(Object.keys(TAB) as Tab[]).map((k) => {
           const on = k === tab;
@@ -434,10 +434,10 @@ function Review() {
         คำขอคืนเงินอยู่ที่{' '}
         {me.data?.role === 'admin' ? (
           <Link to="/admin/finance" style={{ color: C.green, fontWeight: W.strong }}>
-            การเงินและผู้เล่น
+            หน้าการเงิน
           </Link>
         ) : (
-          <span style={{ fontWeight: W.strong }}>การเงินและผู้เล่น (ผู้ดูแลระบบ)</span>
+          <span style={{ fontWeight: W.strong }}>หน้าการเงิน (ผู้ดูแลระบบ)</span>
         )}
       </p>
 

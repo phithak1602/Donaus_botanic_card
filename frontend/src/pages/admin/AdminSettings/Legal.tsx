@@ -37,7 +37,7 @@ export function LegalReceiptSection({
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(420px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))',
           gap: '16px 32px',
           alignItems: 'start',
         }}

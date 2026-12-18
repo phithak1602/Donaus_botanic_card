@@ -1436,6 +1436,8 @@
  "runreview_send": "Send review",
  "runreview_skip": "Skip for now",
  "runreview_error": "Could not send. Please try again.",
+ "runreview_error_closed": "This run can't be reviewed anymore",
+ "runreview_error_fav": "Please pick your favourite game again",
  "runreview_thanks": "Thanks for your review",
  "runreview_thanks_sub": "Our team reads every review to make the game more fun",
  "runreview_balance": "GP now {{gp}}",

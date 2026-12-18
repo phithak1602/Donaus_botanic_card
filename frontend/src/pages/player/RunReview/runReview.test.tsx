@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RunReviewRequest, RunReviewState } from '@bcq/shared';
 
 let state: RunReviewState;
+let getError: Error | null = null;
 let post: (path: string, body: RunReviewRequest) => Promise<unknown>;
 const posts: { path: string; body: RunReviewRequest }[] = [];
 
@@ -15,6 +16,7 @@ vi.mock('@/api/client', async (importOriginal) => {
     api: {
       ...real.api,
       get: vi.fn(async (path: string) => {
+        if (getError) throw getError;
         if (path === '/me/runs/101/review') return state;
         throw new real.ApiError('NOT_FOUND', 404);
       }),
@@ -46,6 +48,7 @@ function view() {
 
 beforeEach(() => {
   posts.length = 0;
+  getError = null;
   state = {
     can_review: true,
     reviewed: false,
@@ -106,6 +109,63 @@ describe('RunReview', () => {
     fireEvent.click(submit());
     expect(await screen.findByText('runreview_thanks')).toBeTruthy();
     expect(screen.queryByText('+20 GP')).toBeNull();
+  });
+
+  it('keeps the send button locked and says the run is closed when the server will never take it', async () => {
+    post = async () => {
+      throw new ApiError('RUN_NOT_PLAYED', 409);
+    };
+    view();
+    await screen.findByText('runreview_stars_q');
+    fireEvent.click(screen.getByRole('radio', { name: '4 runreview_star_unit' }));
+    fireEvent.click(submit());
+    expect(await screen.findByText('runreview_error_closed')).toBeTruthy();
+    expect(screen.queryByText('runreview_error')).toBeNull();
+    expect((submit() as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'runreview_skip' })).toBeTruthy();
+  });
+
+  it('clears the favourite game and asks to pick again when the server rejects it', async () => {
+    post = async () => {
+      throw new ApiError('FAV_STATION_NOT_PLAYED', 400);
+    };
+    view();
+    await screen.findByText('runreview_stars_q');
+    fireEvent.click(screen.getByRole('radio', { name: '5 runreview_star_unit' }));
+    fireEvent.click(screen.getAllByRole('radio', { name: /gameintro_/ })[0]);
+    fireEvent.click(submit());
+    expect(await screen.findByText('runreview_error_fav')).toBeTruthy();
+    expect(screen.queryByText('runreview_error')).toBeNull();
+    for (const r of screen.getAllByRole('radio', { name: /gameintro_/ })) {
+      expect(r.getAttribute('aria-checked')).toBe('false');
+    }
+    expect((submit() as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('asks to send again after a network failure', async () => {
+    post = async () => {
+      throw new ApiError('OFFLINE', 0);
+    };
+    view();
+    await screen.findByText('runreview_stars_q');
+    fireEvent.click(screen.getByRole('radio', { name: '3 runreview_star_unit' }));
+    fireEvent.click(submit());
+    expect(await screen.findByText('runreview_error')).toBeTruthy();
+    expect((submit() as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('offers the map instead of try again when the run cannot be found', async () => {
+    getError = new ApiError('RUN_NOT_FOUND', 404);
+    view();
+    expect(await screen.findByText('runreview_not_ready')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'common_back_to_map' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'common_try_again' })).toBeNull();
+  });
+
+  it('offers try again when loading fails for a reason a retry can fix', async () => {
+    getError = new ApiError('OFFLINE', 0);
+    view();
+    expect(await screen.findByRole('button', { name: 'common_try_again' })).toBeTruthy();
   });
 
   it('goes back when the player skips', async () => {

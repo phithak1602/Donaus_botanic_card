@@ -1436,6 +1436,8 @@
  "runreview_send": "ส่งความเห็น",
  "runreview_skip": "ข้ามไปก่อน",
  "runreview_error": "ส่งไม่สำเร็จ ลองกดส่งอีกครั้ง",
+ "runreview_error_closed": "รอบนี้ส่งความเห็นไม่ได้แล้ว",
+ "runreview_error_fav": "เลือกเกมที่ชอบใหม่อีกครั้ง",
  "runreview_thanks": "ขอบคุณสำหรับความเห็น",
  "runreview_thanks_sub": "ทีมงานอ่านทุกความเห็นเพื่อทำให้เกมสนุกขึ้น",
  "runreview_balance": "GP ตอนนี้ {{gp}}",

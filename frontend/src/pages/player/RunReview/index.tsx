@@ -66,6 +66,35 @@ const bigBtn = (base: CSSProperties): CSSProperties => ({
   cursor: 'pointer',
 });
 
+const retryable = (e: unknown) =>
+  !isApiError(e) || e.status === 0 || e.status === 408 || e.status === 429 || e.status >= 500;
+
+type SendError = 'retry' | 'fav' | 'closed';
+
+const SEND_ERROR_KEY: Record<SendError, string> = {
+  retry: 'runreview_error',
+  fav: 'runreview_error_fav',
+  closed: 'runreview_error_closed',
+};
+
+function NotReady({ why }: { why: boolean }) {
+  const { t } = useTranslation();
+  const lang = currentLang();
+  return (
+    <div lang={LANG_TAG[lang]} style={{ ...root, justifyContent: 'center', textAlign: 'center' }}>
+      <h1 style={{ margin: 0, fontWeight: 800, fontSize: 28, lineHeight: 1.4, color: gold }}>
+        {t('runreview_not_ready')}
+      </h1>
+      {why ? (
+        <p style={{ margin: 0, fontSize: 18, lineHeight: 1.6, color: creamA(0.9) }}>{t('runreview_not_ready_sub')}</p>
+      ) : null}
+      <Link to={R.MapScreen} style={{ ...bigBtn(primaryButton), marginTop: 12 }}>
+        {t('common_back_to_map')}
+      </Link>
+    </div>
+  );
+}
+
 export default function RunReview() {
   const { t } = useTranslation();
   const page = useRunPageId();
@@ -74,6 +103,7 @@ export default function RunReview() {
 
   if (page.missing) return <Navigate to={R.MapScreen} replace />;
   const s = review.data;
+  if (!s && review.isError && !retryable(review.error)) return <NotReady why={false} />;
   if (!s || !page.id) {
     return (
       <div lang={LANG_TAG[lang]} style={{ ...root, justifyContent: 'center', alignItems: 'center' }}>
@@ -128,28 +158,16 @@ function ReviewForm({ runId, s }: { runId: number; s: RunReviewState }) {
   const [result, setResult] = useState<RunReviewResult | 'done' | null>(s.reviewed ? 'done' : null);
   const lock = useRef(false);
   const [locked, setLocked] = useState(false);
+  const [sendError, setSendError] = useState<SendError | null>(null);
 
   if (result) return <Thanks result={result} />;
-  if (!s.can_review) {
-    return (
-      <div lang={LANG_TAG[lang]} style={{ ...root, justifyContent: 'center', textAlign: 'center' }}>
-        <h1 style={{ margin: 0, fontWeight: 800, fontSize: 28, lineHeight: 1.4, color: gold }}>
-          {t('runreview_not_ready')}
-        </h1>
-        <p style={{ margin: 0, fontSize: 18, lineHeight: 1.6, color: creamA(0.9) }}>{t('runreview_not_ready_sub')}</p>
-        <Link to={R.MapScreen} style={{ ...bigBtn(primaryButton), marginTop: 12 }}>
-          {t('common_back_to_map')}
-        </Link>
-      </div>
-    );
-  }
-
-  const failed = send.isError && !isApiError(send.error, 'ALREADY_REVIEWED');
+  if (!s.can_review) return <NotReady why />;
 
   function submit() {
     if (!stars || lock.current) return;
     lock.current = true;
     setLocked(true);
+    setSendError(null);
     const text = comment.trim();
     send.mutate(
       { stars, fav_station_id: fav, comment: text ? text : null },
@@ -157,6 +175,11 @@ function ReviewForm({ runId, s }: { runId: number; s: RunReviewState }) {
         onSuccess: (r) => setResult(r),
         onError: (e) => {
           if (isApiError(e, 'ALREADY_REVIEWED')) return setResult('done');
+          if (isApiError(e, 'FAV_STATION_NOT_PLAYED')) {
+            setFav(null);
+            setSendError('fav');
+          } else if (retryable(e)) setSendError('retry');
+          else return setSendError('closed');
           lock.current = false;
           setLocked(false);
         },
@@ -307,9 +330,9 @@ function ReviewForm({ runId, s }: { runId: number; s: RunReviewState }) {
           role="alert"
           style={{ margin: 0, minHeight: 28, fontWeight: 700, fontSize: 16, lineHeight: 1.6, textAlign: 'center' }}
         >
-          {failed ? (
+          {sendError ? (
             <span style={{ ...goldPill, borderColor: saleRed, color: saleRed, borderRadius: 999, padding: '2px 12px' }}>
-              {t('runreview_error')}
+              {t(SEND_ERROR_KEY[sendError])}
             </span>
           ) : null}
         </p>
@@ -317,7 +340,7 @@ function ReviewForm({ runId, s }: { runId: number; s: RunReviewState }) {
           type="button"
           onClick={submit}
           disabled={!stars || locked}
-          aria-busy={locked}
+          aria-busy={locked && sendError !== 'closed'}
           style={{ ...bigBtn(primaryButton), opacity: !stars || locked ? 0.5 : 1 }}
         >
           {t('runreview_send')}

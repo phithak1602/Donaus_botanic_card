@@ -33,14 +33,14 @@ export interface AdminFeedbackSummary {
   finished_runs: number;
   avg_stars: number | null;
   stars: number[];
-  fav: { station_id: number; name: string; n: number }[];
+  fav: { station_id: number; game: GameId; n: number }[];
 }
 
 export interface AdminFeedbackComment {
   run_id: number;
   nickname: string;
   stars: number;
-  fav_station: string | null;
+  fav_game: GameId | null;
   stations: number;
   comment: string | null;
   created_at: string;
@@ -49,5 +49,5 @@ export interface AdminFeedbackComment {
 export interface AdminFeedbackComments {
   rows: AdminFeedbackComment[];
   counts: { all: number; text: number; low: number };
-  next: number | null;
+  next: string | null;
 }

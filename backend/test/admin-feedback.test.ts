@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
+import type { AdminFeedbackComments } from '@bcq/shared';
 import { createApp } from '../src/app';
 import { closePool, getPool, one } from '../src/db';
 import { listJobs } from '../src/jobs';
@@ -30,6 +31,18 @@ afterAll(async () => {
   await closePool();
 });
 
+async function gameOf(stationId: number): Promise<string> {
+  const r = await one<{ game_type: string }>(getPool(), 'SELECT game_type FROM stations WHERE id = ?', [stationId]);
+  return r?.game_type ?? '';
+}
+
+async function reviewedAt(runId: number, minutesAgo: number) {
+  await getPool().query('UPDATE run_reviews SET created_at = ? WHERE run_id = ?', [
+    addMinutes(now(), -minutesAgo),
+    runId,
+  ]);
+}
+
 async function reviewed(stars: number, opts: { comment?: string | null; fav?: number | null; playDate?: string } = {}) {
   const p = await paidSolo(app);
   await insertPlay({ userId: p.me.id, runId: p.runId, stationId: 3 });
@@ -46,7 +59,7 @@ async function reviewed(stars: number, opts: { comment?: string | null; fav?: nu
 }
 
 describe('GET /admin/feedback', () => {
-  it('summarises stars, response rate and favourite stations for the range', async () => {
+  it('summarises stars, response rate and favourite games for the range', async () => {
     await resetPlayerData();
     await reviewed(5, { comment: 'สนุกมาก' });
     await reviewed(4);
@@ -60,8 +73,8 @@ describe('GET /admin/feedback', () => {
     expect(today.avg_stars).toBe(3.3);
     expect(today.stars).toEqual([1, 0, 0, 1, 1]);
     expect(today.fav).toEqual([
-      { station_id: 8, name: expect.any(String), n: 2 },
-      { station_id: 3, name: expect.any(String), n: 1 },
+      { station_id: 8, game: await gameOf(8), n: 2 },
+      { station_id: 3, game: await gameOf(3), n: 1 },
     ]);
 
     const week = (await admin.get('/api/admin/feedback?days=7').expect(200)).body;
@@ -80,12 +93,21 @@ describe('GET /admin/feedback/comments', () => {
     const a = await reviewed(5, { comment: 'สนุกมาก' });
     const b = await reviewed(2);
     const c = await reviewed(1, { comment: 'ร้อนมาก' });
+    await reviewedAt(a.runId, 30);
+    await reviewedAt(b.runId, 20);
+    await reviewedAt(c.runId, 10);
 
     const all = (await admin.get('/api/admin/feedback/comments?days=1&limit=2').expect(200)).body;
     expect(all.counts).toEqual({ all: 3, text: 2, low: 2 });
     expect(all.rows.map((r: { run_id: number }) => r.run_id)).toEqual([c.runId, b.runId]);
-    expect(all.rows[0]).toMatchObject({ nickname: c.me.nickname, stars: 1, stations: 2, comment: 'ร้อนมาก' });
-    expect(all.next).toBe(b.runId);
+    expect(all.rows[0]).toMatchObject({
+      nickname: c.me.nickname,
+      stars: 1,
+      stations: 2,
+      fav_game: await gameOf(8),
+      comment: 'ร้อนมาก',
+    });
+    expect(typeof all.next).toBe('string');
     const rest = (await admin.get(`/api/admin/feedback/comments?days=1&limit=2&before=${all.next}`).expect(200)).body;
     expect(rest.rows.map((r: { run_id: number }) => r.run_id)).toEqual([a.runId]);
     expect(rest.next).toBeNull();
@@ -94,6 +116,59 @@ describe('GET /admin/feedback/comments', () => {
     expect(text.rows.map((r: { run_id: number }) => r.run_id)).toEqual([c.runId, a.runId]);
     const low = (await admin.get('/api/admin/feedback/comments?days=1&filter=low').expect(200)).body;
     expect(low.rows.map((r: { run_id: number }) => r.run_id)).toEqual([c.runId, b.runId]);
+  });
+
+  it('puts a late review of an earlier run above earlier reviews of later runs', async () => {
+    await resetPlayerData();
+    const early = await reviewed(4, { comment: 'มาเขียนทีหลัง' });
+    const later = await reviewed(5);
+    const last = await reviewed(3);
+    await reviewedAt(later.runId, 50);
+    await reviewedAt(last.runId, 40);
+    await reviewedAt(early.runId, 5);
+
+    const page1 = (await admin.get('/api/admin/feedback/comments?days=1&limit=1').expect(200)).body;
+    expect(page1.rows.map((r: { run_id: number }) => r.run_id)).toEqual([early.runId]);
+    const page2 = (await admin.get(`/api/admin/feedback/comments?days=1&limit=1&before=${page1.next}`).expect(200))
+      .body;
+    expect(page2.rows.map((r: { run_id: number }) => r.run_id)).toEqual([last.runId]);
+    const page3 = (await admin.get(`/api/admin/feedback/comments?days=1&limit=1&before=${page2.next}`).expect(200))
+      .body;
+    expect(page3.rows.map((r: { run_id: number }) => r.run_id)).toEqual([later.runId]);
+    expect(page3.next).not.toBeNull();
+    const page4 = (await admin.get(`/api/admin/feedback/comments?days=1&limit=1&before=${page3.next}`).expect(200))
+      .body;
+    expect(page4.rows).toEqual([]);
+    expect(page4.next).toBeNull();
+  });
+
+  it('pages reviews written in the same millisecond without skipping or repeating any', async () => {
+    await resetPlayerData();
+    const a = await reviewed(5);
+    const b = await reviewed(4);
+    const c = await reviewed(3);
+    await getPool().query('UPDATE run_reviews SET created_at = ? WHERE run_id IN (?, ?, ?)', [
+      addMinutes(now(), -15),
+      a.runId,
+      b.runId,
+      c.runId,
+    ]);
+    const seen: number[] = [];
+    let cursor: string | null = null;
+    for (let i = 0; i < 4; i++) {
+      const url: string = `/api/admin/feedback/comments?days=1&limit=1${cursor ? `&before=${cursor}` : ''}`;
+      const page: AdminFeedbackComments = (await admin.get(url).expect(200)).body;
+      seen.push(...page.rows.map((r) => r.run_id));
+      cursor = page.next;
+      if (!cursor) break;
+    }
+    expect(seen).toEqual([c.runId, b.runId, a.runId]);
+  });
+
+  it('rejects a cursor it did not hand out', async () => {
+    await admin.get('/api/admin/feedback/comments?days=1&before=abc').expect(400);
+    await admin.get('/api/admin/feedback/comments?days=1&before=12').expect(400);
+    await admin.get('/api/admin/feedback/comments?days=1&before=999999999999999_1').expect(400);
   });
 });
 

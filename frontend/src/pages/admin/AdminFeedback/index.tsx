@@ -4,7 +4,7 @@ import { useFeedbackComments, useFeedbackSummary } from '@/api/adminFeedback';
 import { useReviewBadge } from '@/api/adminFinance';
 import { AdminShell, ErrorLine, useSessionExpired } from '../_shared/AdminShell';
 import { Icon } from '../_shared/icons';
-import { C, NUM, RADIUS, T, W, thaiDate } from '../_shared/ui';
+import { C, GAME_TH, NUM, RADIUS, T, W, thaiDate } from '../_shared/ui';
 import { Button, Card, EmptyState, LoadError, PageHeader, Segmented, SkeletonRows } from '../_shared/kit';
 import { bkkDateTime, fmt } from '../AdminFinance/format';
 
@@ -210,7 +210,10 @@ function Favourites({ s }: { s: AdminFeedbackSummary }) {
   return (
     <Card title="เกมที่ชอบที่สุด" subtitle="5 อันดับแรกที่ผู้เล่นเลือก" style={{ flex: '1.4 1 320px' }}>
       {s.fav.length ? (
-        <Bars rows={s.fav.map((f) => ({ key: f.station_id, label: f.name, n: f.n }))} total={s.reviews} />
+        <Bars
+          rows={s.fav.map((f) => ({ key: f.station_id, label: GAME_TH[f.game] ?? f.game, n: f.n }))}
+          total={s.reviews}
+        />
       ) : (
         <EmptyState title="ยังไม่มีผู้เลือกเกมที่ชอบ" hint="ผู้เล่นเลือกหรือข้ามข้อนี้ได้" />
       )}
@@ -305,7 +308,7 @@ function CommentRow({ r, first }: { r: AdminFeedbackComment; first: boolean }) {
       <div
         style={{ display: 'flex', flexWrap: 'wrap', gap: '0 16px', fontSize: T.xs, color: C.muted, lineHeight: 1.6 }}
       >
-        {r.fav_station ? <span>{`เกมที่ชอบ: ${r.fav_station}`}</span> : null}
+        {r.fav_game ? <span>{`เกมที่ชอบ: ${GAME_TH[r.fav_game] ?? r.fav_game}`}</span> : null}
         <span style={NUM}>{`เล่น ${r.stations}/${STATIONS_PER_RUN} สถานี`}</span>
       </div>
     </li>

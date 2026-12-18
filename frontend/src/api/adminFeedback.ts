@@ -15,7 +15,7 @@ export const useFeedbackComments = (days: FeedbackDays, filter: FeedbackFilter) 
       api.get<AdminFeedbackComments>(
         `/admin/feedback/comments?days=${days}&filter=${filter}&limit=20${pageParam ? `&before=${pageParam}` : ''}`,
       ),
-    initialPageParam: undefined as number | undefined,
+    initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.next ?? undefined,
     placeholderData: (prev) => prev,
   });

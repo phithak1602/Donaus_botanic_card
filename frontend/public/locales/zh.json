@@ -1441,5 +1441,6 @@
  "runreview_balance": "当前 GP {{gp}}",
  "runreview_not_ready": "本轮暂时无法评价",
  "runreview_not_ready_sub": "本轮结束后即可评价",
- "runreview_invite": "评价本轮可得 +{{gp}} GP"
+ "runreview_invite": "评价本轮可得 +{{gp}} GP",
+ "runreview_invite_done": "感谢你评价本轮"
 }

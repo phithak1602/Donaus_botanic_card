@@ -1441,5 +1441,6 @@
  "runreview_balance": "GP now {{gp}}",
  "runreview_not_ready": "This run cannot be reviewed yet",
  "runreview_not_ready_sub": "You can review a run once it has ended",
- "runreview_invite": "Review this run for +{{gp}} GP"
+ "runreview_invite": "Review this run for +{{gp}} GP",
+ "runreview_invite_done": "Thanks for reviewing this run"
 }

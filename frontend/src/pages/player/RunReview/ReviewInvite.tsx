@@ -13,13 +13,40 @@ interface ReviewInviteProps {
 export default function ReviewInvite({ runId }: ReviewInviteProps) {
   const { t } = useTranslation();
   const review = useRunReview(runId);
-  if (!runId || !review.data?.can_review) return null;
+  const s = review.data;
+  return (
+    <div
+      data-review-slot=""
+      style={{ position: 'relative', alignSelf: 'stretch', minHeight: 52, display: 'flex', flexDirection: 'column' }}
+    >
+      {runId && s?.can_review ? (
+        <Invite runId={runId} gp={s.gp} />
+      ) : runId && s?.reviewed ? (
+        <p
+          style={{
+            margin: 'auto 0',
+            fontFamily: "Prompt, 'Noto Sans SC', sans-serif",
+            fontWeight: 700,
+            fontSize: 17,
+            lineHeight: 1.6,
+            textAlign: 'center',
+            color: cream,
+          }}
+        >
+          {t('runreview_invite_done')}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function Invite({ runId, gp }: { runId: number; gp: number }) {
+  const { t } = useTranslation();
   return (
     <Link
       to={`${R.RunReview}?run=${runId}`}
       style={{
-        position: 'relative',
-        alignSelf: 'stretch',
+        flex: '1 1 auto',
         minHeight: 52,
         display: 'flex',
         alignItems: 'center',
@@ -39,7 +66,7 @@ export default function ReviewInvite({ runId }: ReviewInviteProps) {
         textDecoration: 'none',
       }}
     >
-      {t('runreview_invite', { gp: fmtNum(review.data.gp, currentLang()) })}
+      {t('runreview_invite', { gp: fmtNum(gp, currentLang()) })}
     </Link>
   );
 }

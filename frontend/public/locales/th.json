@@ -1441,5 +1441,6 @@
  "runreview_balance": "GP ตอนนี้ {{gp}}",
  "runreview_not_ready": "ยังให้ความเห็นรอบนี้ไม่ได้",
  "runreview_not_ready_sub": "ให้ความเห็นได้หลังเล่นจบรอบ",
- "runreview_invite": "ให้ความเห็นรอบนี้ รับ +{{gp}} GP"
+ "runreview_invite": "ให้ความเห็นรอบนี้ รับ +{{gp}} GP",
+ "runreview_invite_done": "ขอบคุณที่ให้ความเห็นรอบนี้"
 }

@@ -37,13 +37,24 @@ export async function addGp(conn: PoolConnection, e: LedgerEntry): Promise<numbe
     conn,
     `INSERT INTO gp_ledger (user_id, delta, reason, ref_type, ref_id, season_id, staff_id, note)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    [e.userId, e.delta, e.reason, e.refType ?? null, e.refId ?? null, e.seasonId ?? null, e.staffId ?? null, e.note ?? null],
+    [
+      e.userId,
+      e.delta,
+      e.reason,
+      e.refType ?? null,
+      e.refId ?? null,
+      e.seasonId ?? null,
+      e.staffId ?? null,
+      e.note ?? null,
+    ],
   );
   return r.insertId;
 }
 
 export async function balance(db: Db, userId: number): Promise<number> {
-  const r = await one<{ b: number | null }>(db, 'SELECT COALESCE(SUM(delta),0) AS b FROM gp_ledger WHERE user_id = ?', [userId]);
+  const r = await one<{ b: number | null }>(db, 'SELECT COALESCE(SUM(delta),0) AS b FROM gp_ledger WHERE user_id = ?', [
+    userId,
+  ]);
   return Number(r?.b ?? 0);
 }
 

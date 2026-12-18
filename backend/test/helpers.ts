@@ -54,7 +54,8 @@ export function resetClock() {
   setClockOffsetForTests(0);
 }
 /** Park close of TEST_DAY (settings park_hours.close = 16:30 Bangkok in the seed). */
-export const parkCloseIso = (date = TEST_DAY, close = '16:30') => zonedTimeToUtc(date, close, 'Asia/Bangkok').toISOString();
+export const parkCloseIso = (date = TEST_DAY, close = '16:30') =>
+  zonedTimeToUtc(date, close, 'Asia/Bangkok').toISOString();
 
 export type Agent = ReturnType<typeof request.agent>;
 
@@ -62,14 +63,19 @@ let phoneSeq = 0;
 /** A fresh valid Thai mobile number per call. */
 export function newPhone(): string {
   phoneSeq += 1;
-  return `08${String(10_000_000 + ((Date.now() % 1_000_000) * 7 + phoneSeq * 7919) % 89_999_999).padStart(8, '0')}`;
+  return `08${String(10_000_000 + (((Date.now() % 1_000_000) * 7 + phoneSeq * 7919) % 89_999_999)).padStart(8, '0')}`;
 }
 
 /** PIN every test player gets (not a weak PIN). */
 export const TEST_PIN = '482913';
 
 /** Sign in with phone + PIN (POST /auth/pin/verify). */
-export async function pinVerify(agent: Agent, phone: string, pin: string = TEST_PIN, intent: 'login' | 'register' = 'login') {
+export async function pinVerify(
+  agent: Agent,
+  phone: string,
+  pin: string = TEST_PIN,
+  intent: 'login' | 'register' = 'login',
+) {
   return agent.post('/api/auth/pin/verify').send({ phone, pin, intent });
 }
 
@@ -90,7 +96,12 @@ export async function signUp(
   expect(v.status).toBe(200);
   const r = await agent
     .post('/api/users')
-    .send({ nickname: opts.nickname ?? `ผู้เล่น${phoneSeq}`, age_group: opts.age_group ?? 'adult', guardian_consent: true, consent: true })
+    .send({
+      nickname: opts.nickname ?? `ผู้เล่น${phoneSeq}`,
+      age_group: opts.age_group ?? 'adult',
+      guardian_consent: true,
+      consent: true,
+    })
     .expect(201);
   return { agent, phone, me: r.body.player as { id: number; nickname: string } };
 }
@@ -105,8 +116,15 @@ export async function insertUser(phone: string, nickname: string, age: 'adult' |
 }
 
 /** Mock webhook (unsigned, test env). */
-export function webhook(app: Express, order_code: string, status: 'paid' | 'failed', extra: Record<string, unknown> = {}) {
-  return request(app).post('/api/webhooks/payment').send({ provider: 'mock', order_code, status, ...extra });
+export function webhook(
+  app: Express,
+  order_code: string,
+  status: 'paid' | 'failed',
+  extra: Record<string, unknown> = {},
+) {
+  return request(app)
+    .post('/api/webhooks/payment')
+    .send({ provider: 'mock', order_code, status, ...extra });
 }
 
 export async function buy(agent: Agent, body: Record<string, unknown>) {
@@ -119,7 +137,7 @@ export async function buyGroup(app: Express, agent: Agent, kind: 'team' | 'schoo
   expect(o.status).toBe(201);
   await webhook(app, o.body.order.order_code, 'paid').expect(200);
   const v = await agent.get(`/api/orders/${o.body.order.id}`).expect(200);
-  return v.body as { id: number; group: { id: number; join_code: string } ; run_id: number };
+  return v.body as { id: number; group: { id: number; join_code: string }; run_id: number };
 }
 
 // ── phase 2 (walk, check-in, admin stations) ────────────────────────────────────────────────
@@ -141,7 +159,14 @@ export async function stationQr(stationId: number): Promise<string> {
 }
 
 /** A play row written directly (phase 3 owns POST /plays). play_date = Bangkok date. */
-export async function insertPlay(p: { userId: number; runId: number; stationId: number; step?: number; playDate?: string; reviewStatus?: string }) {
+export async function insertPlay(p: {
+  userId: number;
+  runId: number;
+  stationId: number;
+  step?: number;
+  playDate?: string;
+  reviewStatus?: string;
+}) {
   const [r] = await getPool().query<any>(
     `INSERT INTO plays (user_id, run_id, station_id, game_type, play_mode, play_date, attempt_no, raw_score, step, atk, tier, duration_ms, review_status)
      VALUES (?, ?, ?, 'pitcher', 'medium', ?, 1, 0, ?, 400, 'seedling', 60000, ?)`,
@@ -205,7 +230,13 @@ export function playBody(
   token: string,
   game: string,
   raw: Record<string, unknown>,
-  opts: { is_fallback?: boolean; duration_ms?: number; client_started_at?: string; client_play_id?: string; events_digest?: Record<string, number> | null } = {},
+  opts: {
+    is_fallback?: boolean;
+    duration_ms?: number;
+    client_started_at?: string;
+    client_play_id?: string;
+    events_digest?: Record<string, number> | null;
+  } = {},
 ) {
   clientSeq += 1;
   const duration = opts.duration_ms ?? 40_000;
@@ -223,7 +254,9 @@ export function playBody(
 
 /** Sum of the player's ledger (the balance by definition). */
 export async function ledgerSum(userId: number): Promise<number> {
-  const [rows] = await getPool().query<any>('SELECT COALESCE(SUM(delta),0) AS s FROM gp_ledger WHERE user_id = ?', [userId]);
+  const [rows] = await getPool().query<any>('SELECT COALESCE(SUM(delta),0) AS s FROM gp_ledger WHERE user_id = ?', [
+    userId,
+  ]);
   return Number(rows[0].s);
 }
 

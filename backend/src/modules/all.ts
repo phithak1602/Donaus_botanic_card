@@ -26,7 +26,20 @@ import { adminCardsRouter } from './admin-cards';
 import { adminFinanceRouter } from './admin-finance';
 
 // List every API module router here.
-export const routers: Router[] = [authRouter, usersRouter, ordersRouter, paymentsRouter, groupsRouter, runsRouter, stationsRouter, checkinsRouter, signsRouter, adminRouter, playsRouter, cardsRouter];
+export const routers: Router[] = [
+  authRouter,
+  usersRouter,
+  ordersRouter,
+  paymentsRouter,
+  groupsRouter,
+  runsRouter,
+  stationsRouter,
+  checkinsRouter,
+  signsRouter,
+  adminRouter,
+  playsRouter,
+  cardsRouter,
+];
 
 // phase 5a: GP history, rewards, redemptions, shop app
 routers.push(ledgerRouter, rewardsRouter, redemptionsRouter, shopRouter);

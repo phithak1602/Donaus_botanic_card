@@ -121,9 +121,7 @@ function Sheets({ q, toolbar }: { q: PrintQuery; toolbar: ReactNode }) {
             }}
           >
             <div>
-              <h1 style={{ margin: 0, fontWeight: W.strong, fontSize: 22, lineHeight: '35px' }}>
-                QR เช็กอินสถานี
-              </h1>
+              <h1 style={{ margin: 0, fontWeight: W.strong, fontSize: 22, lineHeight: '35px' }}>QR เช็กอินสถานี</h1>
               <div style={{ fontSize: T.xs, lineHeight: '22px', color: C.muted }}>
                 ใช้ได้ถาวร ตัดแล้วติดที่แต่ละโรงเรือน (ควรเคลือบกันน้ำ)
               </div>
@@ -173,13 +171,9 @@ function Sheets({ q, toolbar }: { q: PrintQuery; toolbar: ReactNode }) {
                   <QrImage value={c.qr} size={120} alt={`QR สถานี ${c.station_id}`} dark={C.ink} />
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <span style={{ fontWeight: W.strong, fontSize: 30, lineHeight: 1 }}>
-                    สถานี {c.station_id}
-                  </span>
+                  <span style={{ fontWeight: W.strong, fontSize: 30, lineHeight: 1 }}>สถานี {c.station_id}</span>
                   <span style={{ fontWeight: W.strong, fontSize: T.md }}>โรงเรือน{c.name.th ?? ''}</span>
-                  <span style={{ fontSize: T.xs, lineHeight: 1.6, color: C.muted }}>
-                    สแกนในแอปเพื่อเช็กอิน
-                  </span>
+                  <span style={{ fontSize: T.xs, lineHeight: 1.6, color: C.muted }}>สแกนในแอปเพื่อเช็กอิน</span>
                 </div>
               </div>
             ))}

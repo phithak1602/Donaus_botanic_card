@@ -118,7 +118,9 @@ function Stations() {
     const before = qc.getQueryData<AdminExploreSpotsResponse>(SPOT_KEY)?.spots.find((s) => s.id === id);
     if (!before) return false;
     const { plant_id: _plant, ...quick } = p;
-    const undo = Object.fromEntries(Object.keys(quick).map((k) => [k, before[k as keyof AdminExploreSpot]])) as Partial<AdminExploreSpot>;
+    const undo = Object.fromEntries(
+      Object.keys(quick).map((k) => [k, before[k as keyof AdminExploreSpot]]),
+    ) as Partial<AdminExploreSpot>;
     await qc.cancelQueries({ queryKey: SPOT_KEY });
     const merge = (part: Partial<AdminExploreSpot>) =>
       qc.setQueryData<AdminExploreSpotsResponse>(SPOT_KEY, (old) =>
@@ -164,7 +166,11 @@ function Stations() {
           <EmptyState
             title="ยังไม่มีสถานีในระบบ"
             hint="สถานีถูกสร้างตอนตั้งระบบ ลองโหลดหน้านี้ใหม่ หากยังว่างอยู่ให้แจ้งผู้ดูแลระบบ"
-            action={<Button size="sm" onClick={() => list.refetch()}>ลองโหลดอีกครั้ง</Button>}
+            action={
+              <Button size="sm" onClick={() => list.refetch()}>
+                ลองโหลดอีกครั้ง
+              </Button>
+            }
           />
         ) : (
           <TableWrap label="สถานี" minWidth={860} maxHeight="none">
@@ -259,12 +265,7 @@ function Stations() {
       <ConfirmDialog
         open={askRotateAll}
         title="เปลี่ยนรหัส QR ทุกสถานีตอนนี้?"
-        body={
-          <>
-            ป้าย QR ที่ติดไว้แล้วของทุกสถานีจะสแกนไม่ได้ทันที ต้องพิมพ์ป้ายใหม่ไปติดแทนทุกโรงเรือน
-            ใช้เมื่อรหัสหลุดหรือมีคนถ่ายป้ายไปใช้นอกสวน
-          </>
-        }
+        body={<>ป้าย QR ที่ติดไว้แล้วของทุกสถานีจะสแกนไม่ได้ทันที ต้องพิมพ์ป้ายใหม่ไปติดแทนทุกโรงเรือน ใช้เมื่อรหัสหลุดหรือมีคนถ่ายป้ายไปใช้นอกสวน</>}
         confirmLabel="เปลี่ยนรหัสทุกสถานี"
         danger
         busy={rotateAll.isPending}

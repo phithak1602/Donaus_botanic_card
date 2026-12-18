@@ -117,6 +117,22 @@ describe('AdminPlayers', () => {
     expect(screen.getByText(/ให้ผู้เล่นใส่รหัสนี้ในช่อง PIN/)).toBeTruthy();
   });
 
+  it('drops the shown code and the old phone when the top bar searches another phone', async () => {
+    lookup = async () => found;
+    view();
+    fireEvent.click(await screen.findByRole('button', { name: 'ออกรหัสชั่วคราว' }));
+    await waitFor(() => expect(document.querySelector('dialog.admin-dialog[open]')).not.toBeNull());
+    const dialog = document.querySelector('dialog.admin-dialog[open]') as HTMLDialogElement;
+    const confirm = Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent === 'ออกรหัสชั่วคราว');
+    fireEvent.click(confirm as HTMLButtonElement);
+    expect(await screen.findByText('730591')).toBeTruthy();
+    const top = screen.getByRole('searchbox', { name: 'ค้นหาผู้เล่นด้วยเบอร์โทร' });
+    fireEvent.change(top, { target: { value: '0899998888' } });
+    fireEvent.submit(top.closest('form') as HTMLFormElement);
+    await waitFor(() => expect(screen.queryByText('730591')).toBeNull());
+    expect((screen.getByLabelText('เบอร์โทรผู้เล่น') as HTMLInputElement).value).toBe('0899998888');
+  });
+
   it('offers to clear the PIN when the phone has no players', async () => {
     lookup = async () => ({ phone_masked: '08x-xxx-9999', pin: 'set', locked_until: null, players: [] });
     view('0812349999');

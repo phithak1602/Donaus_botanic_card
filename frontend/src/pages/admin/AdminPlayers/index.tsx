@@ -42,9 +42,10 @@ const AGE_TH = { adult: 'ผู้ใหญ่', under15: 'อายุต่ำ
 const bodyText: CSSProperties = { margin: 0, fontSize: T.md, lineHeight: 1.6, color: C.label };
 
 export default function AdminPlayers() {
+  const [params] = useSearchParams();
   return (
     <AdminShell active="players" title="ผู้เล่นและ PIN" reviewCount={useReviewBadge()}>
-      <Players />
+      <Players key={params.get('phone') ?? ''} />
     </AdminShell>
   );
 }

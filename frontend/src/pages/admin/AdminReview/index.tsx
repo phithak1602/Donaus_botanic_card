@@ -12,7 +12,20 @@ import { AdminShell, ErrorLine, useSessionExpired } from '../_shared/AdminShell'
 import { ConfirmDialog } from '../_shared/Dialog';
 import { Toast, useToast } from '../_shared/Toast';
 import { C, GAME_TH, NUM, T, W, errorText, thaiDate } from '../_shared/ui';
-import { Button, EmptyState, Field, LoadError, PageHeader, SkeletonRows, TableWrap, Th, buttonStyle, cardStyle, inputStyle, tdStyle } from '../_shared/kit';
+import {
+  Button,
+  EmptyState,
+  Field,
+  LoadError,
+  PageHeader,
+  SkeletonRows,
+  TableWrap,
+  Th,
+  buttonStyle,
+  cardStyle,
+  inputStyle,
+  tdStyle,
+} from '../_shared/kit';
 
 type Tab = 'score' | 'name';
 
@@ -41,7 +54,7 @@ export default function AdminReview() {
   const counts = useAdminReviewCounts(!!me.data);
   const total = counts.data ? counts.data.plays + counts.data.names : undefined;
   return (
-    <AdminShell active="review" title="ตรวจสอบ" reviewCount={total}>
+    <AdminShell active="review" title="เรื่องที่ต้องตรวจ" reviewCount={total}>
       <Review />
     </AdminShell>
   );
@@ -262,22 +275,44 @@ function Review() {
 
   return (
     <>
-      <PageHeader title="ตรวจสอบ" />
+      <PageHeader title="เรื่องที่ต้องตรวจ" />
       <div role="tablist" aria-label="ประเภทงานตรวจ" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
         {(Object.keys(TAB) as Tab[]).map((k) => {
           const on = k === tab;
           const c = k === 'score' ? n?.plays : n?.names;
           return (
-            <button key={k} type="button" role="tab" aria-selected={on} onClick={() => pick(k)} style={buttonStyle(on ? 'primary' : 'secondary')}>
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => pick(k)}
+              style={buttonStyle(on ? 'primary' : 'secondary')}
+            >
               {TAB[k].label}{' '}
-              <span style={{ display: 'inline-block', minWidth: '3.5ch', textAlign: 'center', ...NUM }}>({c ?? '…'})</span>
+              <span style={{ display: 'inline-block', minWidth: '3.5ch', textAlign: 'center', ...NUM }}>
+                ({c ?? '…'})
+              </span>
             </button>
           );
         })}
       </div>
 
-      <section role="tabpanel" aria-label={TAB[tab].label} style={{ ...cardStyle, display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 34 }}>
+      <section
+        role="tabpanel"
+        aria-label={TAB[tab].label}
+        style={{ ...cardStyle, display: 'flex', flexDirection: 'column', gap: 14 }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+            minHeight: 34,
+          }}
+        >
           <p style={{ margin: 0, fontSize: T.sm, lineHeight: 1.6, color: C.muted }}>
             {history ? `ประวัติการตรวจ${tab === 'score' ? 'คะแนน' : 'ชื่อ'} ล่าสุดก่อน` : cur.hint}
           </p>
@@ -292,7 +327,9 @@ function Review() {
             </Button>
           ) : null}
         </div>
-        {list.isError ? <LoadError error={list.error} onRetry={() => list.refetch()} retrying={list.isFetching} /> : null}
+        {list.isError ? (
+          <LoadError error={list.error} onRetry={() => list.refetch()} retrying={list.isFetching} />
+        ) : null}
         {rows.length ? (
           <TableWrap label={TAB[tab].label} minWidth={760} maxHeight="none">
             {tab === 'score' ? (
@@ -314,7 +351,12 @@ function Review() {
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.key} title={r.title} aria-busy={busy === r.key || undefined} style={{ background: r.done && !history ? C.subtle : 'transparent' }}>
+                <tr
+                  key={r.key}
+                  title={r.title}
+                  aria-busy={busy === r.key || undefined}
+                  style={{ background: r.done && !history ? C.subtle : 'transparent' }}
+                >
                   <td style={{ ...tdStyle(), fontWeight: W.strong }}>{r.cells[0]}</td>
                   <td style={tdStyle()}>{r.cells[1]}</td>
                   <td style={tdStyle('right')}>{r.cells[2]}</td>
@@ -325,14 +367,22 @@ function Review() {
                       {r.done ? (
                         <span style={{ fontWeight: W.strong, fontSize: T.xs, lineHeight: 1.6, color: C.muted }}>
                           {r.done}
-                          {r.doneBy ? <span style={{ display: 'block', fontWeight: W.regular }}>{r.doneBy}</span> : null}
+                          {r.doneBy ? (
+                            <span style={{ display: 'block', fontWeight: W.regular }}>{r.doneBy}</span>
+                          ) : null}
                         </span>
                       ) : (
                         <div style={{ display: 'flex', gap: 6 }}>
                           <Button variant="primary" size="sm" busy={busy === r.key} onClick={r.onOk}>
                             {cur.ok}
                           </Button>
-                          <Button size="sm" disabled={busy === r.key} onClick={r.onNo} aria-haspopup="dialog" style={{ color: C.danger, borderColor: C.issue }}>
+                          <Button
+                            size="sm"
+                            disabled={busy === r.key}
+                            onClick={r.onNo}
+                            aria-haspopup="dialog"
+                            style={{ color: C.danger, borderColor: C.issue }}
+                          >
                             {cur.no}
                           </Button>
                         </div>
@@ -348,7 +398,14 @@ function Review() {
         ) : list.isError ? null : history ? (
           <EmptyState title="ยังไม่มีรายการที่ตรวจแล้ว" hint="รายการที่ตัดสินแล้วจะขึ้นที่นี่ พร้อมชื่อผู้ตรวจและเวลา" />
         ) : (
-          <EmptyState title="ไม่มีรายการค้าง" hint={tab === 'score' ? 'คะแนนที่ระบบพักไว้จะขึ้นที่นี่ให้ตรวจ ตอนนี้ยังไม่ต้องทำอะไร' : 'ชื่อที่ผู้เล่นรายงานจะขึ้นที่นี่ให้ตรวจ ตอนนี้ยังไม่ต้องทำอะไร'} />
+          <EmptyState
+            title="ไม่มีรายการค้าง"
+            hint={
+              tab === 'score'
+                ? 'คะแนนที่ระบบพักไว้จะขึ้นที่นี่ให้ตรวจ ตอนนี้ยังไม่ต้องทำอะไร'
+                : 'ชื่อที่ผู้เล่นรายงานจะขึ้นที่นี่ให้ตรวจ ตอนนี้ยังไม่ต้องทำอะไร'
+            }
+          />
         )}
         {pages > 1 ? <Pager page={pageNo} pages={pages} onPage={setPageNo} /> : null}
       </section>
@@ -377,10 +434,10 @@ function Review() {
         คำขอคืนเงินอยู่ที่{' '}
         {me.data?.role === 'admin' ? (
           <Link to="/admin/finance" style={{ color: C.green, fontWeight: W.strong }}>
-            การเงินและผู้เล่น
+            หน้าการเงิน
           </Link>
         ) : (
-          <span style={{ fontWeight: W.strong }}>การเงินและผู้เล่น (ผู้ดูแลระบบ)</span>
+          <span style={{ fontWeight: W.strong }}>หน้าการเงิน (ผู้ดูแลระบบ)</span>
         )}
       </p>
 
@@ -422,7 +479,13 @@ function ReservedError({ error }: { error: unknown }) {
 function NoteField({ note, onNote }: { note: string; onNote: (v: string) => void }) {
   return (
     <Field label="บันทึกของผู้ตรวจ (ไม่บังคับ)" style={{ marginTop: 10 }}>
-      <textarea value={note} maxLength={255} rows={2} onChange={(e) => onNote(e.target.value)} style={{ ...inputStyle, height: 'auto', padding: '8px 12px', resize: 'vertical' }} />
+      <textarea
+        value={note}
+        maxLength={255}
+        rows={2}
+        onChange={(e) => onNote(e.target.value)}
+        style={{ ...inputStyle, height: 'auto', padding: '8px 12px', resize: 'vertical' }}
+      />
     </Field>
   );
 }
@@ -467,7 +530,18 @@ function ReplaceBody({
 
 function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (p: number) => void }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8, fontSize: T.sm, lineHeight: 1.6, color: C.muted, ...NUM }}>
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'flex-end',
+        gap: 8,
+        fontSize: T.sm,
+        lineHeight: 1.6,
+        color: C.muted,
+        ...NUM,
+      }}
+    >
       <Button size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
         ‹ ก่อนหน้า
       </Button>

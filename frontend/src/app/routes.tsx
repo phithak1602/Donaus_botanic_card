@@ -44,7 +44,13 @@ const SCROLL_PAGES = new Set([
 ]);
 // camera pages size themselves: Safari draws a <video> inside a CSS-zoomed page off its box (owner, 2026-12-08:
 // the Scanner's camera did not line up with the frame)
-const SELF_SIZED_PAGES = new Set(['player/HowTo', 'player/GamePlay', 'player/ARPhoto', 'player/ExplorerAR', 'player/Scanner']);
+const SELF_SIZED_PAGES = new Set([
+  'player/HowTo',
+  'player/GamePlay',
+  'player/ARPhoto',
+  'player/ExplorerAR',
+  'player/Scanner',
+]);
 const fitMode = (p: string): FitMode => (SCROLL_PAGES.has(p) ? 'scroll' : SELF_SIZED_PAGES.has(p) ? 'none' : 'fit');
 const PIN_GATED = new Set(['player/MapScreen', 'player/Mode']);
 const phonePage = (p: string, props?: Record<string, unknown>) => {
@@ -80,6 +86,7 @@ const player: [string, string, Record<string, unknown>?][] = [
   ['/cards/:id/quiz', 'player/BonusQuiz'],
   ['/sign/:plantId', 'player/SignScan'],
   ['/run/complete', 'player/RunComplete'],
+  ['/run/review', 'player/RunReview'],
   ['/run/photo', 'player/ARPhoto'],
   ['/explore/:spotId', 'player/ExplorerAR'],
   ['/rewards', 'player/Rewards'],
@@ -122,11 +129,13 @@ const admin: [string, string][] = [
   ['/admin/pins', 'admin/AdminPlayers'],
   ['/admin/finance', 'admin/AdminFinance'],
   ['/admin/review', 'admin/AdminReview'],
+  ['/admin/feedback', 'admin/AdminFeedback'],
   ['/admin/settings', 'admin/AdminSettings'],
 ];
 
 // written inline (not LAB_ENABLED from env.ts) so the production build can drop the Lab chunks entirely
-const Lab = import.meta.env.DEV || import.meta.env.VITE_ENABLE_LAB === 'true' ? lazy(() => import('../lab/LabRoutes')) : null;
+const Lab =
+  import.meta.env.DEV || import.meta.env.VITE_ENABLE_LAB === 'true' ? lazy(() => import('../lab/LabRoutes')) : null;
 
 export function buildRoutes(): RouteObject[] {
   const r: RouteObject[] = [

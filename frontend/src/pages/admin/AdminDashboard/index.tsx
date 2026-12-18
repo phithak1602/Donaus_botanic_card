@@ -1,18 +1,28 @@
-// AdminDashboard (/admin) · design: handoff/design/screens/AdminDashboard.dc.html (docs/02, docs/08).
-// Today in numbers (players by kind, net sales, shop discounts, runs that passed all 10 stations), players at each
-// station now (density bar; busy / camera trouble / closed), what needs attention (camera trouble → force the
-// fallback game at that station, review queues, refunds to do, reported names) and the shops today.
-// Role staff: no money (sales card, refund card and CSV are left out; the server sends null for them).
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import type { AdminDashStation, AdminDashboard as Dash, StaffMe } from '@bcq/shared';
-import { csvUrl, useAdminDashboard, useReviewBadge } from '@/api/adminFinance';
+import type { AdminDashStation, AdminDashboard as Dash, AdminTodayStatus, StaffMe } from '@bcq/shared';
+import { csvUrl, useAdminDashboard, useReviewBadge, useTodayPlayers } from '@/api/adminFinance';
 import { usePatchStation, useStaffMe } from '@/api/walk';
-import { AdminShell, useSessionExpired } from '../_shared/AdminShell';
+import { AdminShell, ErrorLine, useSessionExpired } from '../_shared/AdminShell';
 import { Toast, useToast } from '../_shared/Toast';
-import { C, T, W, errorText } from '../_shared/ui';
-import { Button, Card, EmptyState, LoadError, PageHeader, Pill, SkeletonRows, StatTile, TableWrap, Th, buttonStyle, tdStyle, type PillTone } from '../_shared/kit';
+import { C, NUM, T, W, errorText } from '../_shared/ui';
+import {
+  Button,
+  Card,
+  EmptyState,
+  LoadError,
+  PageHeader,
+  Pill,
+  SkeletonRows,
+  TableWrap,
+  Th,
+  buttonStyle,
+  tdStyle,
+  type PillTone,
+} from '../_shared/kit';
 import { KIND_TH, bkkTime, fmt, money } from '../AdminFinance/format';
+import { Donut, HourlyChart } from './charts';
 
 export default function AdminDashboard() {
   const badge = useReviewBadge();
@@ -31,6 +41,14 @@ const STATUS: Record<AdminDashStation['status'], [string, PillTone]> = {
   closed: ['ปิดอยู่', 'danger'],
 };
 
+const OUTCOME: Record<AdminTodayStatus, [string, PillTone]> = {
+  completed: ['ครบแล้ว', 'ok'],
+  playing: ['กำลังเล่น', 'info'],
+  stopped: ['เลิกก่อนครบ', 'neutral'],
+};
+
+const STATIONS_PER_RUN = 10;
+
 function Dashboard() {
   const me = useStaffMe().data as StaffMe | undefined;
   const d = useAdminDashboard();
@@ -40,13 +58,21 @@ function Dashboard() {
   const [toast, showToast, clearToast] = useToast();
   const data = d.data;
   const isAdmin = me?.role === 'admin';
+  const stamp = data?.generated_at;
+  const seen = useRef<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (!stamp) return;
+    if (seen.current && seen.current !== stamp) void qc.invalidateQueries({ queryKey: ['admin', 'today-players'] });
+    seen.current = stamp;
+  }, [stamp, qc]);
 
   function forceFallback(id: number) {
     patch.mutate(
       { id, patch: { force_fallback: true } },
       {
         onSuccess: () => {
-          showToast('ok', `สถานี ${id} ใช้เกมสำรองกับทุกคนแล้ว ปิดได้ที่หน้าสถานีและ QR`);
+          showToast('ok', `สถานี ${id} ใช้เกมสำรองกับทุกคนแล้ว ปิดได้ที่หน้าสถานีและเกม`);
           void qc.invalidateQueries({ queryKey: ['admin', 'dashboard'] });
         },
         onError: (e) => showToast('err', `สถานี ${id}: ${errorText(e)}`),
@@ -54,17 +80,23 @@ function Dashboard() {
     );
   }
 
+  const first = me?.display_name.trim().split(/\s+/)[0];
   return (
     <>
       <PageHeader
         title="ภาพรวมวันนี้"
-        status={data ? `ข้อมูลวันนี้ อัปเดต ${bkkTime(data.generated_at)} น.` : undefined}
+        subtitle={first ? `สวัสดี ${first}` : undefined}
+        status={data ? `อัปเดต ${bkkTime(data.generated_at)} น.` : undefined}
       />
       {d.isError ? <LoadError error={d.error} onRetry={() => d.refetch()} retrying={d.isFetching} /> : null}
       {data ? (
         <>
-          <Kpis d={data} />
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-start' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'stretch' }}>
+            <Hero d={data} />
+            <Rounds d={data} />
+          </div>
+          <TodayPlayers />
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start' }}>
             <Stations d={data} />
             <Attention d={data} isAdmin={isAdmin} busy={patch.isPending} onForce={forceFallback} />
           </div>
@@ -78,44 +110,148 @@ function Dashboard() {
   );
 }
 
-function Kpis({ d }: { d: Dash }) {
-  const items: { label: string; value: string; sub: string }[] = [
-    {
-      label: 'ผู้เล่นวันนี้',
-      value: fmt(d.players.total),
-      sub: `คนเดียว ${fmt(d.players.solo)} ทีม ${fmt(d.players.team)} โรงเรียน ${fmt(d.players.school)}`,
-    },
-  ];
-  if (d.sales) items.push({ label: 'รายได้วันนี้', value: `${money(d.sales.net)} บาท`, sub: `คืนเงินแล้ว ${money(d.sales.refunded)} บาท` });
-  items.push(
-    { label: 'ส่วนลดที่ใช้ที่ร้าน', value: `${money(d.discounts.baht)} บาท`, sub: `${fmt(d.discounts.gp)} GP` },
-    {
-      label: 'เล่นครบ 10 สถานี',
-      value: d.completion.pct == null ? '–' : `${d.completion.pct}%`,
-      sub: d.completion.avg_minutes == null ? 'ยังไม่มีผู้เล่นที่ครบ' : `ใช้เวลาเฉลี่ย ${fmt(d.completion.avg_minutes)} นาที`,
-    },
-  );
+function Stat({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
-      {items.map((k) => (
-        <StatTile key={k.label} label={k.label} value={k.value} sub={k.sub} />
-      ))}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
+      <span style={{ fontSize: T.sm, color: C.muted, lineHeight: 1.6 }}>{label}</span>
+      <span
+        style={{ fontWeight: W.black, fontSize: T.xl, color: C.ink, lineHeight: 1.6, whiteSpace: 'nowrap', ...NUM }}
+      >
+        {value}
+      </span>
+      <span style={{ fontSize: T.xs, color: C.muted, lineHeight: 1.6 }}>{sub}</span>
     </div>
+  );
+}
+
+function Hero({ d }: { d: Dash }) {
+  const t = d.today;
+  const pct = t.started ? Math.round((t.completed / t.started) * 100) : null;
+  return (
+    <Card title="ผู้เล่นวันนี้" style={{ flex: '2 1 620px', gap: 20 }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
+        <span style={{ fontWeight: W.black, fontSize: 44, lineHeight: 1.6, color: C.ink, ...NUM }}>
+          {fmt(t.started)}
+        </span>
+        <span style={{ fontSize: T.lg, color: C.label, lineHeight: 1.6 }}>คน</span>
+        <Pill tone="info">{`กำลังเล่นอยู่ ${fmt(t.playing)} คน`}</Pill>
+      </div>
+      <HourlyChart data={d.hourly} />
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+          gap: 20,
+          paddingTop: 20,
+          borderTop: `1px solid ${C.rowLine}`,
+        }}
+      >
+        <Stat
+          label={`เล่นครบ ${STATIONS_PER_RUN} สถานี`}
+          value={`${fmt(t.completed)} คน`}
+          sub={pct == null ? 'ยังไม่มีผู้เริ่มเล่น' : `${pct}% ของผู้เริ่มเล่น`}
+        />
+        <Stat label="คะแนนรวมวันนี้" value={fmt(t.score_total)} sub="รวมทุกรอบวันนี้" />
+        <Stat
+          label="ความพึงพอใจ"
+          value={t.avg_stars == null ? '–' : `${t.avg_stars} จาก 5`}
+          sub={t.reviews ? `จาก ${fmt(t.reviews)} ความเห็น` : 'ยังไม่มีผู้ตอบแบบรีวิว'}
+        />
+        <Stat label="ส่วนลดที่ใช้ที่ร้าน" value={`${money(d.discounts.baht)} บาท`} sub={`${fmt(d.discounts.count)} ครั้ง`} />
+      </div>
+    </Card>
+  );
+}
+
+function Rounds({ d }: { d: Dash }) {
+  const t = d.today;
+  return (
+    <Card title="รอบเล่นวันนี้" subtitle="นับตามรอบที่เริ่มวันนี้" style={{ flex: '1 1 320px', gap: 20 }}>
+      <div style={{ flex: '1 1 auto', display: 'flex', alignItems: 'center' }}>
+        <Donut
+          centre={fmt(t.started)}
+          unit="รอบ"
+          parts={[
+            { label: `เล่นครบ ${STATIONS_PER_RUN} สถานี`, n: t.completed, color: C.chartDone },
+            { label: 'กำลังเล่น', n: t.playing, color: C.chartPlaying },
+            { label: 'เลิกก่อนครบ', n: t.stopped, color: C.chartStopped },
+          ]}
+        />
+      </div>
+    </Card>
+  );
+}
+
+function TodayPlayers() {
+  const q = useTodayPlayers();
+  useSessionExpired(q.error);
+  const rows = q.data?.pages.flatMap((p) => p.rows) ?? [];
+  return (
+    <Card title="ผู้เล่นวันนี้ทั้งหมด" subtitle="ใหม่สุดอยู่บน คะแนนคือคะแนนรอบ">
+      {q.isError && !rows.length ? (
+        <LoadError error={q.error} onRetry={() => q.refetch()} retrying={q.isFetching} />
+      ) : q.isPending ? (
+        <SkeletonRows rows={6} />
+      ) : rows.length === 0 ? (
+        <EmptyState title="ยังไม่มีผู้เล่นวันนี้" hint="รายชื่อจะขึ้นที่นี่เมื่อมีผู้เริ่มเล่นรอบแรกของวัน" />
+      ) : (
+        <>
+          <TableWrap label="ผู้เล่นวันนี้" minWidth={640} maxHeight="none">
+            <thead>
+              <tr>
+                <Th>ผู้เล่น</Th>
+                <Th>เริ่มเล่น</Th>
+                <Th align="right">สถานี</Th>
+                <Th align="right">คะแนน</Th>
+                <Th>สถานะ</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => {
+                const [label, tone] = OUTCOME[r.status];
+                return (
+                  <tr key={r.run_id}>
+                    <td style={tdStyle()}>
+                      <div style={{ fontWeight: W.strong, color: C.ink }}>{r.nickname}</div>
+                      {r.group_name ? <div style={{ fontSize: T.xs, color: C.muted }}>{r.group_name}</div> : null}
+                    </td>
+                    <td style={tdStyle()}>{bkkTime(r.started_at)} น.</td>
+                    <td style={tdStyle('right')}>{`${r.stations}/${STATIONS_PER_RUN}`}</td>
+                    <td style={{ ...tdStyle('right'), fontWeight: W.strong }}>{fmt(r.score)}</td>
+                    <td style={tdStyle()}>
+                      <Pill tone={tone}>{label}</Pill>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </TableWrap>
+          {q.isError ? <ErrorLine error={q.error} /> : null}
+          {q.hasNextPage ? (
+            <Button
+              busy={q.isFetchingNextPage}
+              onClick={() => void q.fetchNextPage()}
+              style={{ alignSelf: 'center', minWidth: 160 }}
+            >
+              แสดงเพิ่ม
+            </Button>
+          ) : null}
+        </>
+      )}
+    </Card>
   );
 }
 
 function DashboardSkeleton() {
   return (
-    <>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
-        {[0, 1, 2, 3].map((i) => (
-          <StatTile key={i} label="กำลังโหลด" value="" loading />
-        ))}
-      </div>
-      <Card title="สถานี: คนที่กำลังเล่นตอนนี้">
-        <SkeletonRows rows={10} />
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24 }}>
+      <Card title="ผู้เล่นวันนี้" style={{ flex: '2 1 620px' }}>
+        <SkeletonRows rows={8} height={28} />
       </Card>
-    </>
+      <Card title="รอบเล่นวันนี้" style={{ flex: '1 1 320px' }}>
+        <SkeletonRows rows={5} height={28} />
+      </Card>
+    </div>
   );
 }
 
@@ -154,7 +290,11 @@ function Stations({ d }: { d: Dash }) {
               title={`เช็กอินวันนี้ ${fmt(s.checkins_today)} ครั้ง เล่น ${fmt(s.plays_today)} ครั้ง (เกมสำรอง ${fmt(s.fallback_plays_today)})`}
             >
               <span style={{ width: 180, fontWeight: W.strong }}>
-                <span style={{ display: 'inline-block', width: 24, color: C.muted, fontVariantNumeric: 'tabular-nums' }}>{s.id}</span>
+                <span
+                  style={{ display: 'inline-block', width: 24, color: C.muted, fontVariantNumeric: 'tabular-nums' }}
+                >
+                  {s.id}
+                </span>
                 {s.name}
               </span>
               <span
@@ -165,7 +305,9 @@ function Stations({ d }: { d: Dash }) {
                 aria-valuenow={Math.min(s.now, max)}
                 style={{ flex: '1 1 160px', height: 10, borderRadius: 999, background: C.rowLine, overflow: 'hidden' }}
               >
-                <span style={{ display: 'block', height: '100%', width: `${w}%`, background: bar, borderRadius: 999 }} />
+                <span
+                  style={{ display: 'block', height: '100%', width: `${w}%`, background: bar, borderRadius: 999 }}
+                />
               </span>
               <span style={{ width: 64, textAlign: 'right', fontWeight: W.strong, fontVariantNumeric: 'tabular-nums' }}>
                 {fmt(s.now)} คน
@@ -181,7 +323,19 @@ function Stations({ d }: { d: Dash }) {
   );
 }
 
-function AlertCard({ title, sub, to, link, tone }: { title: string; sub: string; to: string; link: string; tone: PillTone }) {
+function AlertCard({
+  title,
+  sub,
+  to,
+  link,
+  tone,
+}: {
+  title: string;
+  sub: string;
+  to: string;
+  link: string;
+  tone: PillTone;
+}) {
   return (
     <Card style={{ padding: '14px 16px', gap: 0 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
@@ -200,11 +354,25 @@ function AlertCard({ title, sub, to, link, tone }: { title: string; sub: string;
   );
 }
 
-function Attention({ d, isAdmin, busy, onForce }: { d: Dash; isAdmin: boolean; busy: boolean; onForce: (id: number) => void }) {
+function Attention({
+  d,
+  isAdmin,
+  busy,
+  onForce,
+}: {
+  d: Dash;
+  isAdmin: boolean;
+  busy: boolean;
+  onForce: (id: number) => void;
+}) {
   const a = d.alerts;
-  const nothing = a.camera.length === 0 && a.review_plays === 0 && a.reported_names === 0 && !(isAdmin && a.refund_candidates);
+  const nothing =
+    a.camera.length === 0 && a.review_plays === 0 && a.reported_names === 0 && !(isAdmin && a.refund_candidates);
   return (
-    <section aria-labelledby="dash-attention" style={{ flex: '2 1 340px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <section
+      aria-labelledby="dash-attention"
+      style={{ flex: '2 1 340px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }}
+    >
       <h2 id="dash-attention" style={{ margin: 0, fontWeight: W.strong, fontSize: T.lg, lineHeight: 1.5 }}>
         ต้องดูแล
       </h2>
@@ -216,7 +384,13 @@ function Attention({ d, isAdmin, busy, onForce }: { d: Dash; isAdmin: boolean; b
           <div style={{ fontSize: T.sm, lineHeight: 1.6, maxWidth: 380 }}>
             ผู้เล่น 1 ใน {Math.max(1, Math.round(100 / Math.max(1, c.pct)))} สลับไปเกมสำรองเอง ควรเปิดเกมสำรองให้ทุกคนชั่วคราวไหม
           </div>
-          <Button variant="danger" size="sm" busy={busy} onClick={() => onForce(c.station_id)} style={{ alignSelf: 'flex-start' }}>
+          <Button
+            variant="danger"
+            size="sm"
+            busy={busy}
+            onClick={() => onForce(c.station_id)}
+            style={{ alignSelf: 'flex-start' }}
+          >
             ใช้เกมสำรองที่สถานี {c.station_id}
           </Button>
         </Card>

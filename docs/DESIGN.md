@@ -53,3 +53,18 @@ The owner chose to host the video on the game server (2026-12-15). If monthly tr
 | Reads | `liveConfig` keeps one cache slot per target (station), valid for the version's effective window [from, until) and for 60 seconds. A read at the current time hits the slot and adds no query. A read at a past time outside the window always misses: it runs 2 queries (the version, then `MIN(effective_at)` of the next one) and overwrites the slot, so the next normal play on that target misses too. Reads at a past time are explorer results (at max(start, received - 2 h)), check-ins with no `config_version_id`, and AdminReview of old plays. Play paths also add one primary-key lookup: `POST /plays` and the check-in brief each do one `versionById` read, never cached. |
 | Indexes | `uq_gcv_target_no` (station and version number, unique), `ix_gcv_live` (station and effective time, for the live and pending lookups), `ix_plays_gcv` (plays by version id). |
 | Polling | None added. The staff page loads on open and refetches after its own actions. |
+
+## Run reviews (`run_reviews`, migration 019) and today's numbers on the overview
+
+| Item | Value |
+|---|---|
+| Writes | One row per run at most, written by the player after the run ends (`POST /me/runs/:id/review`), in one transaction with its +20 GP ledger row (`gp_sources.review`). A second send gets 409 `ALREADY_REVIEWED` from the primary key. |
+| Growth | Assume 1,000 runs a day and 40% answering: about 400 rows a day. A row is about 60 bytes plus the comment (up to 500 characters; Thai is 3 bytes a character in utf8mb4, so at most 1.5 KB, about 150 bytes on average): about 60 KB a day. |
+| Retention | 180 days, then the `sweep-run-reviews` job deletes the row (cron `23 3 * * *`, one `DELETE ... WHERE created_at < ?` on `ix_reviews_created`). At the rate above the table stays under about 72,000 rows and 11 MB. DELETE /me also deletes the player's reviews. The GP ledger row stays (it is the money trail). |
+| Personal data | The player id and a free-text comment. Phone-like numbers in the comment are masked on write (`xxx-xxx-1234`). The staff list shows the nickname only, never the phone. |
+| `GET /admin/feedback?days=1\|7\|30` | Three grouped queries over runs of the chosen window (`ix_runs_date`): star counts, finished runs, top 5 favourite stations. No row list. |
+| `GET /admin/feedback/comments` | Keyset paged on `run_id` (`before`), `limit` at most 50, default 20, window at most 30 days. One query for the page, one for the three filter counts, one `IN (...)` query for stations played on the page's runs. |
+| `GET /admin/today-players` | Today's runs only, keyset paged on run id, `limit` at most 50, default 20. Two queries a page (rows, then stations played for those runs). No phone in the response. |
+| `GET /admin/dashboard` | Gains three queries: today's run totals by status, today's review count and average, starts per hour. All filter `play_date` with an equality on `ix_runs_date`. |
+| Player reads | `/run/complete` adds one `GET /me/runs/:id/review` to decide whether to show the review button. `/err/run-expired` adds `GET /me/runs` plus that one review read. Neither polls. |
+| Polling | No new timer. The overview keeps its 60 s poll (1,440 calls a day per open staff screen). The today's-players list refetches only when that poll returns a new `generated_at`, so in practice once a minute while the overview is open: 1,440 more calls a day per screen, 2 queries each. The feedback page loads on open and on range or filter change only. |

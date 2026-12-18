@@ -13,6 +13,8 @@ import {
   type AdminReportedName,
   type AdminSettingsHistoryRow,
   type AdminSettingsResponse,
+  type AdminTodayPlayer,
+  type AdminTodayStatus,
   type FinanceSummary,
   type OrderStatus,
   type PayMethod,
@@ -31,8 +33,50 @@ const at = (hhmm: string, day = TODAY) => {
 // ── dashboard ──
 
 const NAMES = ['พืชกินแมลง', 'ไม้ใบ', 'พื้นบ้าน', 'สมุนไพร', 'สับปะรดสี', 'บัว', 'ทนแล้ง', 'ป่าดิบชื้น', 'กล้วยไม้', 'ไม้น้ำและผีเสื้อ'];
-const GAMES = ['pitcher', 'leafseeker', 'cottoncatch', 'folkswipe', 'pipes', 'lotuspuzzle', 'rootmaze', 'rainforest_ar', 'pollinator', 'butterfly_ar'] as const;
+const GAMES = [
+  'pitcher',
+  'leafseeker',
+  'cottoncatch',
+  'folkswipe',
+  'pipes',
+  'lotuspuzzle',
+  'rootmaze',
+  'rainforest_ar',
+  'pollinator',
+  'butterfly_ar',
+] as const;
 const NOW = [12, 8, 21, 9, 6, 14, 31, 18, 11, 24];
+
+const TODAY_NAMES = [
+  'ฟ้าใส',
+  'ต้นกล้า',
+  'มะปราง',
+  'ใบเตย',
+  'ข้าวหอม',
+  'น้ำผึ้ง',
+  'ลูกพีช',
+  'กล้วยไม้',
+  'ภูผา',
+  'ดาวเรือง',
+  'ปลายฟ้า',
+  'ชมพู่',
+];
+const todayPlayers = (): AdminTodayPlayer[] =>
+  Array.from({ length: 46 }, (_, i) => {
+    const status: AdminTodayStatus = i % 5 === 3 ? 'stopped' : i < 10 ? 'playing' : 'completed';
+    const stations = status === 'completed' ? 10 : status === 'playing' ? 2 + (i % 7) : 1 + (i % 5);
+    return {
+      run_id: 500 - i,
+      nickname: TODAY_NAMES[i % TODAY_NAMES.length],
+      group_name: i % 4 === 1 ? `ทีม${['ใบไม้', 'ผีเสื้อ', 'กล้วยไม้'][i % 3]}` : null,
+      started_at: at(
+        `${String(14 - Math.floor(i / 9)).padStart(2, '0')}:${String((59 - i * 7 + 420) % 60).padStart(2, '0')}`,
+      ),
+      stations,
+      score: stations * 940 + (i % 9) * 35,
+      status,
+    };
+  });
 
 const dashboard = (): AdminDashboard => ({
   date: TODAY,
@@ -62,17 +106,65 @@ const dashboard = (): AdminDashboard => ({
   busy_players: 25,
   bar_max_players: 40,
   alerts: {
-    camera: stationForced[10] ? [] : [{ station_id: 10, name: 'ไม้น้ำและผีเสื้อ', plays_today: 60, fallback_plays_today: 12, pct: 20 }],
+    camera: stationForced[10]
+      ? []
+      : [{ station_id: 10, name: 'ไม้น้ำและผีเสื้อ', plays_today: 60, fallback_plays_today: 12, pct: 20 }],
     review_plays: 3,
     reported_names: 1,
     refund_candidates: 2,
     pending_orders: 3,
   },
+  today: {
+    started: 412,
+    playing: 96,
+    completed: 260,
+    stopped: 56,
+    score_total: 2_486_300,
+    reviews: 168,
+    avg_stars: 4.6,
+  },
+  hourly: [
+    { hour: 9, n: 20 },
+    { hour: 10, n: 96 },
+    { hour: 11, n: 88 },
+    { hour: 12, n: 45 },
+    { hour: 13, n: 52 },
+    { hour: 14, n: 64 },
+    { hour: 15, n: 35 },
+    { hour: 16, n: 12 },
+  ],
   shops: [
-    { id: 1, name: 'ร้านกาแฟเรือนกระจก', kind: 'drink', active: true, staff: 3, count: 23, discount_baht: 690, gp: 34_500 },
+    {
+      id: 1,
+      name: 'ร้านกาแฟเรือนกระจก',
+      kind: 'drink',
+      active: true,
+      staff: 3,
+      count: 23,
+      discount_baht: 690,
+      gp: 34_500,
+    },
     { id: 2, name: 'ร้านอาหารริมสวน', kind: 'food', active: true, staff: 4, count: 41, discount_baht: 1_820, gp: 91_000 },
-    { id: 3, name: 'ร้านของที่ระลึก', kind: 'souvenir', active: true, staff: 2, count: 37, discount_baht: 2_960, gp: 148_000 },
-    { id: 4, name: 'ร้านต้นไม้และเมล็ดพันธุ์', kind: 'plants', active: true, staff: 2, count: 29, discount_baht: 1_470, gp: 73_500 },
+    {
+      id: 3,
+      name: 'ร้านของที่ระลึก',
+      kind: 'souvenir',
+      active: true,
+      staff: 2,
+      count: 37,
+      discount_baht: 2_960,
+      gp: 148_000,
+    },
+    {
+      id: 4,
+      name: 'ร้านต้นไม้และเมล็ดพันธุ์',
+      kind: 'plants',
+      active: true,
+      staff: 2,
+      count: 29,
+      discount_baht: 1_470,
+      gp: 73_500,
+    },
   ],
 });
 /** forced fallback per station (PATCH /admin/stations/:id lives in fixtures/admin.ts; the dashboard sample has none) */
@@ -80,7 +172,17 @@ const stationForced: Record<number, boolean> = {};
 
 // ── finance ──
 
-type Seed = [time: string, buyer: string, kind: AdminOrderRow['kind'], age: AdminOrderRow['age_price'], seats: number, each: number, method: PayMethod, status: OrderStatus, group?: string];
+type Seed = [
+  time: string,
+  buyer: string,
+  kind: AdminOrderRow['kind'],
+  age: AdminOrderRow['age_price'],
+  seats: number,
+  each: number,
+  method: PayMethod,
+  status: OrderStatus,
+  group?: string,
+];
 const SEED: Seed[] = [
   ['14:41', 'ฟ้าใส', 'team', 'group', 6, 100, 'promptpay', 'paid', 'ทีมฟ้าใส'],
   ['14:38', 'นักสำรวจใบไม้', 'solo', 'adult', 1, 120, 'card', 'paid'],
@@ -114,18 +216,66 @@ const orders: AdminOrderDetail[] = SEED.map(([time, buyer, kind, age, seats, eac
     refundable_seats: status === 'paid' && kind !== 'solo' ? seats - members : 0,
     invoice_due: status === 'invoiced' ? '2026-12-11' : null,
     invoice_overdue: false,
-    invoice: method === 'invoice' ? { org: group, tax_id: '0994000123456', email: 'school@example.org', due_date: '2026-12-11' } : null,
+    invoice:
+      method === 'invoice'
+        ? { org: group, tax_id: '0994000123456', email: 'school@example.org', due_date: '2026-12-11' }
+        : null,
     gateway_ref: method === 'invoice' ? null : `ch_${id}`,
     group: kind === 'solo' ? null : { id: 80 + i, join_code: '4K7Q2M', seats, members, expires_at: at('16:30') },
-    runs: [{ id: 5000 + i, user_id: 200 + i, nickname: buyer, status: status === 'refunded' ? 'refunded' : 'active', is_buyer: true, stations_checked_in: i === 0 ? 3 : 0 }],
+    runs: [
+      {
+        id: 5000 + i,
+        user_id: 200 + i,
+        nickname: buyer,
+        status: status === 'refunded' ? 'refunded' : 'active',
+        is_buyer: true,
+        stations_checked_in: i === 0 ? 3 : 0,
+      },
+    ],
     refunds: [],
-    events: [{ type: status === 'invoiced' ? 'invoiced' : 'paid', provider: method === 'invoice' ? 'invoice' : 'mock', at: at(time) }],
+    events: [
+      {
+        type: status === 'invoiced' ? 'invoiced' : 'paid',
+        provider: method === 'invoice' ? 'invoice' : 'mock',
+        at: at(time),
+      },
+    ],
   };
 });
 
 const refunds: AdminRefundRow[] = [
-  { id: 2, order_id: 1042, order_code: orders[4].order_code, buyer_nickname: 'มะปราง', kind: 'full', seats: 1, amount: 120, reason: 'ยังไม่เช็กอิน ลูกค้าขอยกเลิก', outage: false, gp_reversed: 0, provider: 'mock', refund_ref: 'rf_1042', staff_name: 'สมหญิง ใจดี', created_at: at('14:05') },
-  { id: 1, order_id: 1001, order_code: 'BCQ-261204-8001', buyer_nickname: 'ใบเตย', kind: 'seats', seats: 1, amount: 100, reason: 'มาไม่ครบ 1 คน', outage: false, gp_reversed: 0, provider: 'mock', refund_ref: 'rf_1001', staff_name: 'สมหญิง ใจดี', created_at: at('11:20') },
+  {
+    id: 2,
+    order_id: 1042,
+    order_code: orders[4].order_code,
+    buyer_nickname: 'มะปราง',
+    kind: 'full',
+    seats: 1,
+    amount: 120,
+    reason: 'ยังไม่เช็กอิน ลูกค้าขอยกเลิก',
+    outage: false,
+    gp_reversed: 0,
+    provider: 'mock',
+    refund_ref: 'rf_1042',
+    staff_name: 'สมหญิง ใจดี',
+    created_at: at('14:05'),
+  },
+  {
+    id: 1,
+    order_id: 1001,
+    order_code: 'BCQ-261204-8001',
+    buyer_nickname: 'ใบเตย',
+    kind: 'seats',
+    seats: 1,
+    amount: 100,
+    reason: 'มาไม่ครบ 1 คน',
+    outage: false,
+    gp_reversed: 0,
+    provider: 'mock',
+    refund_ref: 'rf_1001',
+    staff_name: 'สมหญิง ใจดี',
+    created_at: at('11:20'),
+  },
 ];
 orders[4].refunds = [refunds[0]];
 
@@ -191,7 +341,9 @@ const strip = (p: AdminPlayerDetail) => {
   return r;
 };
 
-const reported: AdminReportedName[] = [{ kind: 'user', id: 13, name: 'ชื่อไม่สุภาพ', reports: 2, reason: 'คำไม่สุภาพ', first_at: at('13:10') }];
+const reported: AdminReportedName[] = [
+  { kind: 'user', id: 13, name: 'ชื่อไม่สุภาพ', reports: 2, reason: 'คำไม่สุภาพ', first_at: at('13:10') },
+];
 
 // ── settings ──
 
@@ -204,7 +356,15 @@ const values: Record<string, unknown> = structuredClone({
     { board: 'season', ranks: '1', gp: 2000, item: 'บัตรเข้าสวนครอบครัว', stock: 1 },
     { board: 'season', ranks: '2-10', gp: 800, item: 'การ์ดพิเศษฤดูกาล', stock: 9 },
   ],
-  admin: { busy_players: 25, bar_max_players: 40, camera_issue_pct: 20, camera_issue_min_plays: 5, gp_adjust_max: 5000, avg_step_min_plays: 20, avg_step_days: 30 },
+  admin: {
+    busy_players: 25,
+    bar_max_players: 40,
+    camera_issue_pct: 20,
+    camera_issue_min_plays: 5,
+    gp_adjust_max: 5000,
+    avg_step_min_plays: 20,
+    avg_step_days: 30,
+  },
   payment: { promptpay_qr_minutes: 10, card_pending_minutes: 30 },
   // migration 004 values (placeholders: the legal team / finance still have to supply them)
   legal_docs: {
@@ -213,30 +373,82 @@ const values: Record<string, unknown> = structuredClone({
       effective_date: '2026-12-01',
       placeholder: true,
       title: { th: 'ข้อตกลงการใช้งาน', en: 'Terms of use', zh: '使用条款' },
-      body: { th: '[ข้อความตัวอย่าง] รอข้อความจากฝ่ายกฎหมาย', en: '[Placeholder] Waiting for the text from the legal team', zh: '[占位文本] 等待法务部门提供文本' },
+      body: {
+        th: '[ข้อความตัวอย่าง] รอข้อความจากฝ่ายกฎหมาย',
+        en: '[Placeholder] Waiting for the text from the legal team',
+        zh: '[占位文本] 等待法务部门提供文本',
+      },
     },
     privacy: {
       version: '0.0-placeholder',
       effective_date: '2026-12-01',
       placeholder: true,
       title: { th: 'นโยบายความเป็นส่วนตัว (PDPA)', en: 'Privacy notice (PDPA)', zh: '隐私声明（PDPA）' },
-      body: { th: '[ข้อความตัวอย่าง] รอข้อความจากฝ่ายกฎหมาย', en: '[Placeholder] Waiting for the text from the legal team', zh: '[占位文本] 等待法务部门提供文本' },
+      body: {
+        th: '[ข้อความตัวอย่าง] รอข้อความจากฝ่ายกฎหมาย',
+        en: '[Placeholder] Waiting for the text from the legal team',
+        zh: '[占位文本] 等待法务部门提供文本',
+      },
     },
   },
-  receipt: { issuer_name: 'องค์การสวนพฤกษศาสตร์', issuer_address: '', issuer_tax_id: '', vat_registered: false, vat_rate_pct: 7, footer_note: '', placeholder: true },
+  receipt: {
+    issuer_name: 'องค์การสวนพฤกษศาสตร์',
+    issuer_address: '',
+    issuer_tax_id: '',
+    vat_registered: false,
+    vat_rate_pct: 7,
+    footer_note: '',
+    placeholder: true,
+  },
 });
-const PAGE = ['prices', 'languages', 'gp_rate', 'redeem', 'gp_sources', 'rank_prizes', 'atk_table', 'admin', 'payment', 'legal_docs', 'receipt'];
+const PAGE = [
+  'prices',
+  'languages',
+  'gp_rate',
+  'redeem',
+  'gp_sources',
+  'rank_prizes',
+  'atk_table',
+  'admin',
+  'payment',
+  'legal_docs',
+  'receipt',
+];
 const meta = () =>
   Object.keys(values)
     .sort()
-    .map((key) => ({ key, note: null, updated_at: at('09:00', '2026-12-01'), updated_by: 'สมหญิง ใจดี', editable: PAGE.includes(key) }));
+    .map((key) => ({
+      key,
+      note: null,
+      updated_at: at('09:00', '2026-12-01'),
+      updated_by: 'สมหญิง ใจดี',
+      editable: PAGE.includes(key),
+    }));
 const history: AdminSettingsHistoryRow[] = [
-  { id: 1, key: 'prices', old_value: { solo_adult: 100, solo_child: 80, team: 100, school: 60 }, new_value: { solo_adult: 120, solo_child: 80, team: 100, school: 60 }, updated_by: 'สมหญิง ใจดี', updated_at: at('09:00', '2026-12-01') },
+  {
+    id: 1,
+    key: 'prices',
+    old_value: { solo_adult: 100, solo_child: 80, team: 100, school: 60 },
+    new_value: { solo_adult: 120, solo_child: 80, team: 100, school: 60 },
+    updated_by: 'สมหญิง ใจดี',
+    updated_at: at('09:00', '2026-12-01'),
+  },
 ];
 const settingsResponse = (): AdminSettingsResponse => ({ values, meta: meta() });
 
 export const routes: FixtureRoute[] = [
   ['GET', '/admin/dashboard', () => dashboard()],
+  [
+    'GET',
+    '/admin/today-players',
+    (_p, _b, query) => {
+      const before = Number(query.get('before') ?? 0);
+      const limit = Number(query.get('limit') ?? 20);
+      const all = todayPlayers().filter((r) => !before || r.run_id < before);
+      const rows = all.slice(0, limit);
+      return { rows, next: all.length > limit ? rows[rows.length - 1].run_id : null };
+    },
+  ],
   ['GET', '/admin/finance/summary', () => summary()],
   [
     'GET',
@@ -282,7 +494,8 @@ export const routes: FixtureRoute[] = [
       } else {
         const n = Number(b.seats ?? 0);
         if (!o.refundable_seats) throw new ApiError('NO_UNUSED_SEATS', 409);
-        if (n < 1 || n > o.refundable_seats) throw new ApiError('SEATS_OUT_OF_RANGE', 409, undefined, { unused: o.refundable_seats });
+        if (n < 1 || n > o.refundable_seats)
+          throw new ApiError('SEATS_OUT_OF_RANGE', 409, undefined, { unused: o.refundable_seats });
         seats = n;
         amount = n * o.price_each;
         o.status = 'partially_refunded';
@@ -326,14 +539,23 @@ export const routes: FixtureRoute[] = [
     },
   ],
   ['GET', '/admin/refunds', () => ({ from: TODAY, to: TODAY, rows: refunds })],
-  ['GET', '/admin/refunds/candidates', () => [{ order: row(orders[3]), why: 'duplicate' }, { order: row(orders[1]), why: 'after_close' }]],
+  [
+    'GET',
+    '/admin/refunds/candidates',
+    () => [
+      { order: row(orders[3]), why: 'duplicate' },
+      { order: row(orders[1]), why: 'after_close' },
+    ],
+  ],
   [
     'GET',
     '/admin/players',
     (_p, _b, query) => {
       const text = (query.get('q') ?? '').trim();
       const tail = /^[0-9xX\s\-+]+$/.test(text) ? (text.split(/[xX]/).pop() ?? '').replace(/\D/g, '').slice(-4) : '';
-      const rows = players.filter((p) => (tail.length === 4 ? p.phone_masked.endsWith(tail) : p.nickname.includes(text))).map(strip);
+      const rows = players
+        .filter((p) => (tail.length === 4 ? p.phone_masked.endsWith(tail) : p.nickname.includes(text)))
+        .map(strip);
       return { q: text, rows };
     },
   ],
@@ -343,12 +565,20 @@ export const routes: FixtureRoute[] = [
     '/admin/players/:id/gp-adjust',
     (p, b: { delta: number; reason: string }) => {
       const pl = findPlayer(p.id);
-      if (!Number.isInteger(b?.delta) || !b.delta || !b.reason || b.reason.trim().length < 3) throw new ApiError('VALIDATION', 400);
+      if (!Number.isInteger(b?.delta) || !b.delta || !b.reason || b.reason.trim().length < 3)
+        throw new ApiError('VALIDATION', 400);
       if (Math.abs(b.delta) > 5000) throw new ApiError('GP_ADJUST_TOO_LARGE', 400, undefined, { max: 5000 });
       if (pl.gp + b.delta < 0) throw new ApiError('GP_NOT_ENOUGH', 409, undefined, { balance: pl.gp });
       pl.gp += b.delta;
       const id = 100 + pl.ledger.length;
-      pl.ledger.unshift({ id, delta: b.delta, reason: 'staff_adjust', note: b.reason.trim(), staff_name: 'สมหญิง ใจดี', created_at: new Date().toISOString() });
+      pl.ledger.unshift({
+        id,
+        delta: b.delta,
+        reason: 'staff_adjust',
+        note: b.reason.trim(),
+        staff_name: 'สมหญิง ใจดี',
+        created_at: new Date().toISOString(),
+      });
       return { player: strip(pl), ledger_id: id };
     },
   ],
@@ -361,7 +591,14 @@ export const routes: FixtureRoute[] = [
       for (const [k, v] of Object.entries(b?.changes ?? {})) {
         if (!(k in values)) throw new ApiError('SETTING_NOT_FOUND', 404);
         if (JSON.stringify(values[k]) === JSON.stringify(v)) continue;
-        history.unshift({ id: history.length + 1, key: k, old_value: values[k], new_value: v, updated_by: 'สมหญิง ใจดี', updated_at: new Date().toISOString() });
+        history.unshift({
+          id: history.length + 1,
+          key: k,
+          old_value: values[k],
+          new_value: v,
+          updated_by: 'สมหญิง ใจดี',
+          updated_at: new Date().toISOString(),
+        });
         values[k] = structuredClone(v);
       }
       return settingsResponse();

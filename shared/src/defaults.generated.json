@@ -93,7 +93,8 @@
   "set_bonus": 100,
   "perfect_bonus": 300,
   "duel_win": 10,
-  "duel_daily_cap": 30
+  "duel_daily_cap": 30,
+  "review": 20
  },
  "gp_rate": {
   "gp": 100,

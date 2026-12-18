@@ -7,17 +7,45 @@
 // approve / send back: admin only). ?tab=en|zh opens a language tab.
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
-import type { AdminCardContent, AdminCardPatch, AdminCardTemplate, AdminGameItem, Element, GameAssetNeed, GameId, Lang, StaffMe, Tier } from '@bcq/shared';
+import type {
+  AdminCardContent,
+  AdminCardPatch,
+  AdminCardTemplate,
+  AdminGameItem,
+  Element,
+  GameAssetNeed,
+  GameId,
+  Lang,
+  StaffMe,
+  Tier,
+} from '@bcq/shared';
 import { CONTENT_FIELDS, FRONT_FACT_MAX, STUDIO_ASSET_GAMES, countMissing, textLength } from '@bcq/shared';
 import { PlantCard } from '@/components/PlantCard';
 import { cardArt } from '@/assets/manifest';
-import { useCardImage, useCardTemplate, useMarkTranslation, usePatchCard, useRemoveCardImage, useReviewCard } from '@/api/adminCards';
+import {
+  useCardImage,
+  useCardTemplate,
+  useMarkTranslation,
+  usePatchCard,
+  useRemoveCardImage,
+  useReviewCard,
+} from '@/api/adminCards';
 import { useReviewBadge } from '@/api/adminFinance';
 import { AdminShell, ErrorLine, RequireStaff, useSessionExpired } from '../_shared/AdminShell';
 import { Toast, useToast } from '../_shared/Toast';
 import Choice from '../_shared/Choice';
 import { C, NUM, RADIUS, SANS, T, W } from '../_shared/ui';
-import { Button, Card, Field, PageHeader, Pill, Skeleton, SkeletonRows, inputStyle, labelTextStyle } from '../_shared/kit';
+import {
+  Button,
+  Card,
+  Field,
+  PageHeader,
+  Pill,
+  Skeleton,
+  SkeletonRows,
+  inputStyle,
+  labelTextStyle,
+} from '../_shared/kit';
 import {
   CATEGORY_TH,
   ELEMENT_BG,
@@ -41,7 +69,11 @@ const LANGS: Lang[] = ['th', 'en', 'zh'];
 const TIERS: Tier[] = ['seedling', 'common', 'rare', 'epic', 'legend'];
 
 const area: CSSProperties = { ...inputStyle, height: 84, minHeight: 84, padding: '10px 12px', resize: 'vertical' };
-const grid = (min: number, gap = 12): CSSProperties => ({ display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(${min}px, 1fr))`, gap });
+const grid = (min: number, gap = 12): CSSProperties => ({
+  display: 'grid',
+  gridTemplateColumns: `repeat(auto-fit, minmax(${min}px, 1fr))`,
+  gap,
+});
 const note: CSSProperties = { margin: 0, fontSize: T.sm, color: C.muted, lineHeight: 1.6 };
 const backLink: CSSProperties = { alignSelf: 'flex-start', fontSize: T.sm, lineHeight: 1.6, color: C.green };
 
@@ -171,7 +203,9 @@ function toPatch(d: Draft, t: AdminCardTemplate, initial: Draft): AdminCardPatch
       location_en: d.places.en.trim() || null,
       location_zh: d.places.zh.trim() || null,
     },
-    content: per((l) => Object.fromEntries(CONTENT_FIELDS.map((f) => [f, d.content[l][f].trim()])) as unknown as AdminCardContent),
+    content: per(
+      (l) => Object.fromEntries(CONTENT_FIELDS.map((f) => [f, d.content[l][f].trim()])) as unknown as AdminCardContent,
+    ),
     botanist_reviewer: d.botanist.trim() || null,
     translation_reviewer: d.trReviewer.trim() || null,
     review_note: d.note.trim() || null,
@@ -179,11 +213,18 @@ function toPatch(d: Draft, t: AdminCardTemplate, initial: Draft): AdminCardPatch
   if (JSON.stringify(d.quiz) !== JSON.stringify(initial.quiz)) p.quiz = quizOut(d);
   if (t.station) {
     p.station_facts = per((l) => d.facts[l].map((x) => x.trim()));
-    p.mascot_lines = per((l) => d.lines[l].split('\n').map((x) => x.trim()).filter(Boolean));
+    p.mascot_lines = per((l) =>
+      d.lines[l]
+        .split('\n')
+        .map((x) => x.trim())
+        .filter(Boolean),
+    );
   }
   const ga: NonNullable<AdminCardPatch['game_assets']> = {};
-  if (Object.keys(t.item_categories).length && JSON.stringify(d.items) !== JSON.stringify(initial.items)) ga.items = d.items.map((it) => ({ ...it, label: per((l) => it.label[l].trim()) }));
-  if (JSON.stringify(d.spots) !== JSON.stringify(initial.spots)) ga.slots = { spotdiff_spots: d.spots.length ? JSON.stringify(d.spots) : null };
+  if (Object.keys(t.item_categories).length && JSON.stringify(d.items) !== JSON.stringify(initial.items))
+    ga.items = d.items.map((it) => ({ ...it, label: per((l) => it.label[l].trim()) }));
+  if (JSON.stringify(d.spots) !== JSON.stringify(initial.spots))
+    ga.slots = { spotdiff_spots: d.spots.length ? JSON.stringify(d.spots) : null };
   if (ga.items || ga.slots) p.game_assets = ga;
   return p;
 }
@@ -219,7 +260,8 @@ function Form({ t, me }: { t: AdminCardTemplate; me: StaffMe }) {
   const missing = useMemo(() => missingOf(d, t), [d, t]);
   const busy = patch.isPending || review.isPending || mark.isPending;
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
-  const setLang = <K extends 'names' | 'places' | 'lines'>(k: K, l: Lang, v: string) => setD((x) => ({ ...x, [k]: { ...x[k], [l]: v } }));
+  const setLang = <K extends 'names' | 'places' | 'lines'>(k: K, l: Lang, v: string) =>
+    setD((x) => ({ ...x, [k]: { ...x[k], [l]: v } }));
 
   useEffect(() => {
     if (!dirty) return;
@@ -228,7 +270,11 @@ function Form({ t, me }: { t: AdminCardTemplate; me: StaffMe }) {
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
-  const frontTooLong = LANGS.find((l) => textLength(d.content[l].front_fact.trim()) > FRONT_FACT_MAX && d.content[l].front_fact !== initial.content[l].front_fact);
+  const frontTooLong = LANGS.find(
+    (l) =>
+      textLength(d.content[l].front_fact.trim()) > FRONT_FACT_MAX &&
+      d.content[l].front_fact !== initial.content[l].front_fact,
+  );
 
   /** PATCH the form; true when saved (or nothing to save) */
   async function save(quiet = false): Promise<boolean> {
@@ -247,7 +293,11 @@ function Form({ t, me }: { t: AdminCardTemplate; me: StaffMe }) {
       const fresh = fromTemplate(next);
       setInitial(fresh);
       setD(fresh);
-      if (!quiet) showToast('ok', t.review_status === 'approved' && next.review_status !== 'approved' ? 'บันทึกแล้ว การ์ดต้องอนุมัติใหม่' : 'บันทึกร่างแล้ว');
+      if (!quiet)
+        showToast(
+          'ok',
+          t.review_status === 'approved' && next.review_status !== 'approved' ? 'บันทึกแล้ว การ์ดต้องอนุมัติใหม่' : 'บันทึกร่างแล้ว',
+        );
       return true;
     } catch (e) {
       showToast('err', cardErrorText(e));
@@ -263,7 +313,15 @@ function Form({ t, me }: { t: AdminCardTemplate; me: StaffMe }) {
         a === 'submit'
           ? { id: t.id, action: 'submit' }
           : a === 'approve'
-            ? { id: t.id, action: 'approve', body: { botanist_reviewer: d.botanist.trim(), translation_reviewer: d.trReviewer.trim() || null, note: d.note.trim() || null } }
+            ? {
+                id: t.id,
+                action: 'approve',
+                body: {
+                  botanist_reviewer: d.botanist.trim(),
+                  translation_reviewer: d.trReviewer.trim() || null,
+                  note: d.note.trim() || null,
+                },
+              }
             : { id: t.id, action: 'return', note: d.note.trim() },
       );
       const fresh = fromTemplate(next);
@@ -295,7 +353,12 @@ function Form({ t, me }: { t: AdminCardTemplate; me: StaffMe }) {
               <Button busy={busy} disabled={locked} onClick={() => void save()}>
                 บันทึกร่าง
               </Button>
-              <Button variant="primary" busy={busy} disabled={locked || t.review_status === 'approved'} onClick={() => void act('submit')}>
+              <Button
+                variant="primary"
+                busy={busy}
+                disabled={locked || t.review_status === 'approved'}
+                onClick={() => void act('submit')}
+              >
                 ส่งให้ผู้ตรวจ
               </Button>
             </>
@@ -306,7 +369,10 @@ function Form({ t, me }: { t: AdminCardTemplate; me: StaffMe }) {
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-start' }}>
         <div style={{ flex: '3 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 20 }}>
-          <fieldset disabled={locked} style={{ border: 0, padding: 0, margin: 0, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 20 }}>
+          <fieldset
+            disabled={locked}
+            style={{ border: 0, padding: 0, margin: 0, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 20 }}
+          >
             <Card title="ข้อมูลที่ใช้ร่วมทุกภาษา">
               <div style={grid(220)}>
                 <Field label="ชื่อวิทยาศาสตร์">
@@ -316,7 +382,12 @@ function Form({ t, me }: { t: AdminCardTemplate; me: StaffMe }) {
                   <input value={d.family} onChange={(e) => set('family', e.target.value)} style={inputStyle} />
                 </Field>
                 <Field label="สถานภาพ IUCN / CITES">
-                  <input value={d.status} placeholder="เช่น EN CITES II" onChange={(e) => set('status', e.target.value)} style={inputStyle} />
+                  <input
+                    value={d.status}
+                    placeholder="เช่น EN CITES II"
+                    onChange={(e) => set('status', e.target.value)}
+                    style={inputStyle}
+                  />
                 </Field>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
                   <span style={labelTextStyle}>ธาตุ</span>
@@ -328,7 +399,9 @@ function Form({ t, me }: { t: AdminCardTemplate; me: StaffMe }) {
                           key={k}
                           aria-pressed={on}
                           onClick={() => set('element', on ? '' : k)}
-                          style={on ? { background: ELEMENT_BG[k], borderColor: 'transparent', color: C.white } : undefined}
+                          style={
+                            on ? { background: ELEMENT_BG[k], borderColor: 'transparent', color: C.white } : undefined
+                          }
                         >
                           {ELEMENT_TH[k]}
                         </Button>
@@ -373,7 +446,8 @@ function Form({ t, me }: { t: AdminCardTemplate; me: StaffMe }) {
             >
               <LangPanel d={d} t={t} tab={tab} setD={setD} setLang={setLang} initial={initial} />
               <p style={note}>
-                ช่องที่ยังไม่แปล ผู้เล่นจะเห็นภาษาสำรองแทน (ตั้งได้ในตั้งค่าเกม) ข้อความหน้าการ์ดยาวไม่เกิน {FRONT_FACT_MAX} ตัวอักษรทุกภาษา
+                ช่องที่ยังไม่แปล ผู้เล่นจะเห็นภาษาสำรองแทน (ตั้งได้ในหน้าตั้งค่าระบบ) ข้อความหน้าการ์ดยาวไม่เกิน {FRONT_FACT_MAX}{' '}
+                ตัวอักษรทุกภาษา
               </p>
               <div style={{ minHeight: 34, display: 'flex', alignItems: 'center' }}>
                 {canMark ? (
@@ -383,7 +457,14 @@ function Form({ t, me }: { t: AdminCardTemplate; me: StaffMe }) {
                     busy={busy}
                     onClick={() =>
                       mark.mutate(
-                        { id: t.id, body: { lang: tab, checked: t.translation[tab] !== 'checked', reviewer: d.trReviewer.trim() || null } },
+                        {
+                          id: t.id,
+                          body: {
+                            lang: tab,
+                            checked: t.translation[tab] !== 'checked',
+                            reviewer: d.trReviewer.trim() || null,
+                          },
+                        },
                         {
                           onSuccess: () => showToast('ok', 'บันทึกสถานะคำแปลแล้ว'),
                           onError: (e) => showToast('err', cardErrorText(e)),
@@ -392,7 +473,9 @@ function Form({ t, me }: { t: AdminCardTemplate; me: StaffMe }) {
                     }
                     style={{ padding: 0, textDecoration: 'underline' }}
                   >
-                    {t.translation[tab] === 'checked' ? `ยกเลิก "ตรวจคำแปล${LANG_TAB[tab].label}แล้ว"` : `ตรวจคำแปล${LANG_TAB[tab].label}แล้ว (ใส่ชื่อผู้ตรวจคำแปลด้านขวา)`}
+                    {t.translation[tab] === 'checked'
+                      ? `ยกเลิก "ตรวจคำแปล${LANG_TAB[tab].label}แล้ว"`
+                      : `ตรวจคำแปล${LANG_TAB[tab].label}แล้ว (ใส่ชื่อผู้ตรวจคำแปลด้านขวา)`}
                   </Button>
                 ) : null}
               </div>
@@ -405,15 +488,40 @@ function Form({ t, me }: { t: AdminCardTemplate; me: StaffMe }) {
         <aside style={{ flex: '1 1 300px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 20 }}>
           <Preview t={t} d={d} tab={tab} />
           <Card title="การตรวจ">
-            <datalist id="reviewers">{[t.review.botanist_reviewer, t.review.translation_reviewer].filter(Boolean).map((n) => <option key={n} value={n!} />)}</datalist>
+            <datalist id="reviewers">
+              {[t.review.botanist_reviewer, t.review.translation_reviewer].filter(Boolean).map((n) => (
+                <option key={n} value={n!} />
+              ))}
+            </datalist>
             <Field label="ผู้ตรวจทางพฤกษศาสตร์">
-              <input value={d.botanist} list="reviewers" placeholder="เลือกผู้ตรวจ" disabled={locked} onChange={(e) => set('botanist', e.target.value)} style={inputStyle} />
+              <input
+                value={d.botanist}
+                list="reviewers"
+                placeholder="เลือกผู้ตรวจ"
+                disabled={locked}
+                onChange={(e) => set('botanist', e.target.value)}
+                style={inputStyle}
+              />
             </Field>
             <Field label="ผู้ตรวจคำแปล EN / 中文">
-              <input value={d.trReviewer} list="reviewers" placeholder="เลือกผู้ตรวจ" disabled={locked} onChange={(e) => set('trReviewer', e.target.value)} style={inputStyle} />
+              <input
+                value={d.trReviewer}
+                list="reviewers"
+                placeholder="เลือกผู้ตรวจ"
+                disabled={locked}
+                onChange={(e) => set('trReviewer', e.target.value)}
+                style={inputStyle}
+              />
             </Field>
             <Field label="ความเห็น">
-              <textarea rows={2} value={d.note} placeholder="ยังไม่มี" disabled={locked} onChange={(e) => set('note', e.target.value)} style={area} />
+              <textarea
+                rows={2}
+                value={d.note}
+                placeholder="ยังไม่มี"
+                disabled={locked}
+                onChange={(e) => set('note', e.target.value)}
+                style={area}
+              />
             </Field>
             <div style={{ display: 'flex', gap: 8 }}>
               <Button
@@ -464,7 +572,8 @@ function LangPanel({
   initial: Draft;
 }) {
   const miss = tab === 'th' ? 'ยังไม่ได้กรอก' : 'ยังไม่ได้แปล';
-  const setC = (f: keyof AdminCardContent, v: string) => setD((x) => ({ ...x, content: { ...x.content, [tab]: { ...x.content[tab], [f]: v } } }));
+  const setC = (f: keyof AdminCardContent, v: string) =>
+    setD((x) => ({ ...x, content: { ...x.content, [tab]: { ...x.content[tab], [f]: v } } }));
   const setQ = (i: number | 'q', v: string) =>
     setD((x) => {
       const qz = structuredClone(x.quiz);
@@ -472,39 +581,90 @@ function LangPanel({
       else for (const l of LANGS) qz[l].choices[i] = l === tab ? v : (qz[l].choices[i] ?? '');
       return { ...x, quiz: qz };
     });
-  const setF = (i: number, v: string) => setD((x) => ({ ...x, facts: { ...x.facts, [tab]: x.facts[tab].map((f, j) => (j === i ? v : f)) } }));
+  const setF = (i: number, v: string) =>
+    setD((x) => ({ ...x, facts: { ...x.facts, [tab]: x.facts[tab].map((f, j) => (j === i ? v : f)) } }));
   const front = d.content[tab].front_fact;
   const frontLen = textLength(front.trim());
   const tooLong = frontLen > FRONT_FACT_MAX && front !== initial.content[tab].front_fact;
   const mascot = MASCOT_TH[t.host_mascot ?? 'pruk'];
   return (
-    <div role="tabpanel" id="lang-panel" aria-labelledby={`tab-${tab}`} lang={LANG_TAB[tab].tag} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <div
+      role="tabpanel"
+      id="lang-panel"
+      aria-labelledby={`tab-${tab}`}
+      lang={LANG_TAB[tab].tag}
+      style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
+    >
       <div style={grid(220)}>
         <Field label="ชื่อพืช">
-          <input value={d.names[tab]} placeholder={miss} onChange={(e) => setLang('names', tab, e.target.value)} style={inputStyle} />
+          <input
+            value={d.names[tab]}
+            placeholder={miss}
+            onChange={(e) => setLang('names', tab, e.target.value)}
+            style={inputStyle}
+          />
         </Field>
         <Field label="จุดที่พบในสวน">
-          <input value={d.places[tab]} placeholder={miss} onChange={(e) => setLang('places', tab, e.target.value)} style={inputStyle} />
+          <input
+            value={d.places[tab]}
+            placeholder={miss}
+            onChange={(e) => setLang('places', tab, e.target.value)}
+            style={inputStyle}
+          />
         </Field>
       </div>
-      <Field label="หน้าการ์ด (1–2 บรรทัด)" reserveError error={tooLong ? `${frontLen}/${FRONT_FACT_MAX} ตัวอักษร ยาวเกิน` : undefined}>
-        <textarea rows={2} value={front} placeholder={miss} aria-invalid={tooLong || undefined} onChange={(e) => setC('front_fact', e.target.value)} style={{ ...area, borderColor: tooLong ? C.danger : C.field }} />
+      <Field
+        label="หน้าการ์ด (1–2 บรรทัด)"
+        reserveError
+        error={tooLong ? `${frontLen}/${FRONT_FACT_MAX} ตัวอักษร ยาวเกิน` : undefined}
+      >
+        <textarea
+          rows={2}
+          value={front}
+          placeholder={miss}
+          aria-invalid={tooLong || undefined}
+          onChange={(e) => setC('front_fact', e.target.value)}
+          style={{ ...area, borderColor: tooLong ? C.danger : C.field }}
+        />
       </Field>
       <div style={grid(220)}>
         <Field label="ลักษณะ">
-          <textarea rows={2} value={d.content[tab].traits} placeholder={miss} onChange={(e) => setC('traits', e.target.value)} style={area} />
+          <textarea
+            rows={2}
+            value={d.content[tab].traits}
+            placeholder={miss}
+            onChange={(e) => setC('traits', e.target.value)}
+            style={area}
+          />
         </Field>
         <Field label="ความสำคัญ">
-          <textarea rows={2} value={d.content[tab].significance} placeholder={miss} onChange={(e) => setC('significance', e.target.value)} style={area} />
+          <textarea
+            rows={2}
+            value={d.content[tab].significance}
+            placeholder={miss}
+            onChange={(e) => setC('significance', e.target.value)}
+            style={area}
+          />
         </Field>
         <Field label="รู้หรือไม่?">
-          <textarea rows={2} value={d.content[tab].did_you_know} placeholder={miss} onChange={(e) => setC('did_you_know', e.target.value)} style={area} />
+          <textarea
+            rows={2}
+            value={d.content[tab].did_you_know}
+            placeholder={miss}
+            onChange={(e) => setC('did_you_know', e.target.value)}
+            style={area}
+          />
         </Field>
       </div>
       {t.kind !== 'secret' ? (
         <>
           <Field label="คำถามโบนัส">
-            <input value={d.quiz[tab].q} placeholder={miss} onChange={(e) => setQ('q', e.target.value)} style={inputStyle} />
+            <input
+              value={d.quiz[tab].q}
+              placeholder={miss}
+              onChange={(e) => setQ('q', e.target.value)}
+              style={inputStyle}
+            />
           </Field>
           <div style={grid(200, 8)}>
             {d.quiz[tab].choices.map((c, i) => (
@@ -520,12 +680,23 @@ function LangPanel({
           <div style={grid(220)}>
             {[0, 1, 2].map((i) => (
               <Field key={i} label={`ข้อเท็จจริงหน้าสถานี ${i + 1}`}>
-                <input value={d.facts[tab][i]} placeholder={miss} onChange={(e) => setF(i, e.target.value)} style={inputStyle} />
+                <input
+                  value={d.facts[tab][i]}
+                  placeholder={miss}
+                  onChange={(e) => setF(i, e.target.value)}
+                  style={inputStyle}
+                />
               </Field>
             ))}
           </div>
           <Field label={`บทพูด${mascot}ตอนแนะนำ`}>
-            <textarea rows={2} value={d.lines[tab]} placeholder={miss} onChange={(e) => setLang('lines', tab, e.target.value)} style={area} />
+            <textarea
+              rows={2}
+              value={d.lines[tab]}
+              placeholder={miss}
+              onChange={(e) => setLang('lines', tab, e.target.value)}
+              style={area}
+            />
           </Field>
         </>
       ) : null}
@@ -539,17 +710,54 @@ function Preview({ t, d, tab }: { t: AdminCardTemplate; d: Draft; tab: Lang }) {
   const [tier, setTier] = useState<Tier>('rare');
   const [side, setSide] = useState<'front' | 'back'>('front');
   const ready = useLocaleReady(tab);
-  const props = previewProps(t, { names: d.names, places: d.places, content: d.content, sci: d.sci, status: parseStatus(d.status), element: d.element || null }, tab, tier);
-  const small: CSSProperties = { ...inputStyle, height: 34, fontSize: T.xs, padding: '0 10px', borderRadius: RADIUS.sm, width: 'auto' };
+  const props = previewProps(
+    t,
+    {
+      names: d.names,
+      places: d.places,
+      content: d.content,
+      sci: d.sci,
+      status: parseStatus(d.status),
+      element: d.element || null,
+    },
+    tab,
+    tier,
+  );
+  const small: CSSProperties = {
+    ...inputStyle,
+    height: 34,
+    fontSize: T.xs,
+    padding: '0 10px',
+    borderRadius: RADIUS.sm,
+    width: 'auto',
+  };
   return (
     <Card title={`ตัวอย่างการ์ด ${LANG_TAB[tab].label}`}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
-        <div style={{ width: 240, height: 336 }}>{ready ? <PlantCard {...props} side={side} width={240} /> : <Skeleton width={240} height={336} radius={RADIUS.md} />}</div>
+        <div style={{ width: 240, height: 336 }}>
+          {ready ? (
+            <PlantCard {...props} side={side} width={240} />
+          ) : (
+            <Skeleton width={240} height={336} radius={RADIUS.md} />
+          )}
+        </div>
         <span style={{ display: 'flex', gap: 6 }}>
           {t.kind !== 'heritage' && t.kind !== 'knowledge' && t.kind !== 'secret' ? (
-            <Choice<Tier> label="ระดับของตัวอย่าง" title="ATK ตัวอย่าง ของจริงมาจากผลเกม" value={tier} onChange={setTier} style={small} options={TIERS.map((x) => ({ value: x, label: TIER_TH[x] }))} />
+            <Choice<Tier>
+              label="ระดับของตัวอย่าง"
+              title="ATK ตัวอย่าง ของจริงมาจากผลเกม"
+              value={tier}
+              onChange={setTier}
+              style={small}
+              options={TIERS.map((x) => ({ value: x, label: TIER_TH[x] }))}
+            />
           ) : null}
-          <Button size="sm" aria-pressed={side === 'back'} onClick={() => setSide((s) => (s === 'front' ? 'back' : 'front'))} style={{ minWidth: 104 }}>
+          <Button
+            size="sm"
+            aria-pressed={side === 'back'}
+            onClick={() => setSide((s) => (s === 'front' ? 'back' : 'front'))}
+            style={{ minWidth: 104 }}
+          >
             {side === 'front' ? 'ดูหลังการ์ด' : 'ดูหน้าการ์ด'}
           </Button>
         </span>
@@ -593,11 +801,31 @@ const info: CSSProperties = {
   boxSizing: 'border-box',
 };
 const tile: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 };
-const tilePick: CSSProperties = { display: 'block', width: '100%', padding: 0, border: 0, borderRadius: RADIUS.md, overflow: 'hidden', cursor: 'pointer' };
+const tilePick: CSSProperties = {
+  display: 'block',
+  width: '100%',
+  padding: 0,
+  border: 0,
+  borderRadius: RADIUS.md,
+  overflow: 'hidden',
+  cursor: 'pointer',
+};
 const caption: CSSProperties = { fontSize: T.sm, lineHeight: 1.6 };
 
 /** Hidden file input + the element that opens it. */
-function FilePick({ label, disabled, onFile, children, style }: { label: string; disabled?: boolean; onFile: (f: File) => void; children: ReactNode; style: CSSProperties }) {
+function FilePick({
+  label,
+  disabled,
+  onFile,
+  children,
+  style,
+}: {
+  label: string;
+  disabled?: boolean;
+  onFile: (f: File) => void;
+  children: ReactNode;
+  style: CSSProperties;
+}) {
   const ref = useRef<HTMLInputElement>(null);
   return (
     <>
@@ -642,7 +870,10 @@ function Pictures({
     if (!/^image\/(png|jpeg|webp)$/.test(f.type)) return toast('err', 'ใช้ไฟล์ JPEG, PNG หรือ WebP');
     up.mutate(
       { id: t.id, slot, file: f },
-      { onSuccess: (r) => (done ? done(r.url) : toast('ok', 'อัปโหลดภาพแล้ว')), onError: (e) => toast('err', cardErrorText(e)) },
+      {
+        onSuccess: (r) => (done ? done(r.url) : toast('ok', 'อัปโหลดภาพแล้ว')),
+        onError: (e) => toast('err', cardErrorText(e)),
+      },
     );
   }
 
@@ -655,7 +886,12 @@ function Pictures({
       <div style={grid(200)}>
         {t.art_url ? (
           <div style={tile}>
-            <FilePick label="เปลี่ยนภาพวาดการ์ด" disabled={locked || busy} onFile={(f) => upload('art', f)} style={{ ...tilePick, background: 'none' }}>
+            <FilePick
+              label="เปลี่ยนภาพวาดการ์ด"
+              disabled={locked || busy}
+              onFile={(f) => upload('art', f)}
+              style={{ ...tilePick, background: 'none' }}
+            >
               <img
                 src={cardArt(t.art_url)}
                 alt={`ภาพวาดการ์ด${t.plant.name_th}`}
@@ -665,7 +901,12 @@ function Pictures({
             </FilePick>
             <div style={caption}>
               ภาพวาดการ์ด
-              {size ? (size[0] === 1024 && size[1] === 1024 ? ' 1024×1024 ขนาดถูกต้อง' : ` ${size[0]}×${size[1]} (ควรเป็น 1024×1024)`) : ''} ห้ามมีตัวอักษรในภาพ
+              {size
+                ? size[0] === 1024 && size[1] === 1024
+                  ? ' 1024×1024 ขนาดถูกต้อง'
+                  : ` ${size[0]}×${size[1]} (ควรเป็น 1024×1024)`
+                : ''}{' '}
+              ห้ามมีตัวอักษรในภาพ
             </div>
           </div>
         ) : (
@@ -675,24 +916,68 @@ function Pictures({
         )}
         {needs.map((n) =>
           n.kind === 'points' ? (
-            <SpotPicker key={n.key} t={t} spots={d.spots} onChange={(spots) => setD((x) => ({ ...x, spots }))} disabled={locked} />
+            <SpotPicker
+              key={n.key}
+              t={t}
+              spots={d.spots}
+              onChange={(spots) => setD((x) => ({ ...x, spots }))}
+              disabled={locked}
+            />
           ) : (
-            <SlotCell key={n.slots[0]} n={n} t={t} where={where(n.game)} busy={busy} locked={locked} onFile={(f) => upload(n.slots[0], f)} onRemove={(slot) => rm.mutate({ id: t.id, slot }, { onError: (e) => toast('err', cardErrorText(e)) })} />
+            <SlotCell
+              key={n.slots[0]}
+              n={n}
+              t={t}
+              where={where(n.game)}
+              busy={busy}
+              locked={locked}
+              onFile={(f) => upload(n.slots[0], f)}
+              onRemove={(slot) => rm.mutate({ id: t.id, slot }, { onError: (e) => toast('err', cardErrorText(e)) })}
+            />
           ),
         )}
         {studio.map((g) => (
           <div key={g} style={info}>
             {STUDIO_LABEL[g]}
-            <span style={sub}>{t.station && g === t.station.game ? `เกมสถานี ${t.station.id} ทีมกราฟิกทำในตัวเกม` : `${gameName(g)} ทีมกราฟิกทำในตัวเกม`}</span>
+            <span style={sub}>
+              {t.station && g === t.station.game
+                ? `เกมสถานี ${t.station.id} ทีมกราฟิกทำในตัวเกม`
+                : `${gameName(g)} ทีมกราฟิกทำในตัวเกม`}
+            </span>
           </div>
         ))}
       </div>
-      {cats.length ? <ItemsEditor items={d.items} cats={cats} locked={locked} busy={busy} setItems={(items) => setD((x) => ({ ...x, items }))} upload={(f, done) => upload('item', f, done)} /> : null}
+      {cats.length ? (
+        <ItemsEditor
+          items={d.items}
+          cats={cats}
+          locked={locked}
+          busy={busy}
+          setItems={(items) => setD((x) => ({ ...x, items }))}
+          upload={(f, done) => upload('item', f, done)}
+        />
+      ) : null}
     </Card>
   );
 }
 
-function SlotCell({ n, t, where, busy, locked, onFile, onRemove }: { n: GameAssetNeed; t: AdminCardTemplate; where: string; busy: boolean; locked: boolean; onFile: (f: File) => void; onRemove: (slot: string) => void }) {
+function SlotCell({
+  n,
+  t,
+  where,
+  busy,
+  locked,
+  onFile,
+  onRemove,
+}: {
+  n: GameAssetNeed;
+  t: AdminCardTemplate;
+  where: string;
+  busy: boolean;
+  locked: boolean;
+  onFile: (f: File) => void;
+  onRemove: (slot: string) => void;
+}) {
   const [label, hint] = needLabel(n);
   const slot = n.slots.find((s) => t.game_assets.slots[s]);
   if (!slot)
@@ -707,12 +992,27 @@ function SlotCell({ n, t, where, busy, locked, onFile, onRemove }: { n: GameAsse
     );
   return (
     <div style={tile}>
-      <FilePick label={`เปลี่ยน${label}`} disabled={locked || busy} onFile={onFile} style={{ ...tilePick, background: C.bg }}>
-        <img src={t.game_assets.slots[slot]} alt={label} style={{ width: '100%', height: 140, objectFit: 'contain', display: 'block' }} />
+      <FilePick
+        label={`เปลี่ยน${label}`}
+        disabled={locked || busy}
+        onFile={onFile}
+        style={{ ...tilePick, background: C.bg }}
+      >
+        <img
+          src={t.game_assets.slots[slot]}
+          alt={label}
+          style={{ width: '100%', height: 140, objectFit: 'contain', display: 'block' }}
+        />
       </FilePick>
       <div style={{ ...caption, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
         <span>{label} อัปโหลดแล้ว</span>
-        <Button variant="ghost" size="sm" disabled={locked || busy} onClick={() => onRemove(slot)} style={{ color: C.danger, padding: '0 4px' }}>
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={locked || busy}
+          onClick={() => onRemove(slot)}
+          style={{ color: C.danger, padding: '0 4px' }}
+        >
           ลบ
         </Button>
       </div>
@@ -721,7 +1021,17 @@ function SlotCell({ n, t, where, busy, locked, onFile, onRemove }: { n: GameAsse
 }
 
 /** fb_spotdiff: tap the edited picture to mark a difference, tap a mark to remove it (saved with บันทึกร่าง). */
-function SpotPicker({ t, spots, onChange, disabled }: { t: AdminCardTemplate; spots: { x: number; y: number }[]; onChange: (s: { x: number; y: number }[]) => void; disabled: boolean }) {
+function SpotPicker({
+  t,
+  spots,
+  onChange,
+  disabled,
+}: {
+  t: AdminCardTemplate;
+  spots: { x: number; y: number }[];
+  onChange: (s: { x: number; y: number }[]) => void;
+  disabled: boolean;
+}) {
   const src = t.game_assets.slots.spotdiff_edited ?? t.game_assets.slots.spotdiff_original;
   if (!src)
     return (
@@ -738,7 +1048,13 @@ function SpotPicker({ t, spots, onChange, disabled }: { t: AdminCardTemplate; sp
         onClick={(e) => {
           if (disabled || spots.length >= 12) return;
           const r = e.currentTarget.getBoundingClientRect();
-          onChange([...spots, { x: Math.round(((e.clientX - r.left) / r.width) * 1000) / 1000, y: Math.round(((e.clientY - r.top) / r.height) * 1000) / 1000 }]);
+          onChange([
+            ...spots,
+            {
+              x: Math.round(((e.clientX - r.left) / r.width) * 1000) / 1000,
+              y: Math.round(((e.clientY - r.top) / r.height) * 1000) / 1000,
+            },
+          ]);
         }}
         style={{ position: 'relative', cursor: 'crosshair', borderRadius: RADIUS.md, overflow: 'hidden' }}
       >
@@ -753,7 +1069,22 @@ function SpotPicker({ t, spots, onChange, disabled }: { t: AdminCardTemplate; sp
               e.stopPropagation();
               onChange(spots.filter((_, j) => j !== i));
             }}
-            style={{ position: 'absolute', left: `${p.x * 100}%`, top: `${p.y * 100}%`, transform: 'translate(-50%, -50%)', width: 26, height: 26, borderRadius: '50%', border: `3px solid ${C.issue}`, background: 'rgba(255,255,255,0.5)', padding: 0, fontSize: T.xs, fontWeight: W.strong, lineHeight: 1, ...NUM }}
+            style={{
+              position: 'absolute',
+              left: `${p.x * 100}%`,
+              top: `${p.y * 100}%`,
+              transform: 'translate(-50%, -50%)',
+              width: 26,
+              height: 26,
+              borderRadius: '50%',
+              border: `3px solid ${C.issue}`,
+              background: 'rgba(255,255,255,0.5)',
+              padding: 0,
+              fontSize: T.xs,
+              fontWeight: W.strong,
+              lineHeight: 1,
+              ...NUM,
+            }}
           >
             {i + 1}
           </button>
@@ -781,20 +1112,39 @@ function ItemsEditor({
   upload: (f: File, done: (url: string) => void) => void;
 }) {
   const first = cats[0][1][0];
-  const upd = (i: number, p: Partial<AdminGameItem>) => setItems(items.map((it, j) => (j === i ? { ...it, ...p } : it)));
+  const upd = (i: number, p: Partial<AdminGameItem>) =>
+    setItems(items.map((it, j) => (j === i ? { ...it, ...p } : it)));
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, borderTop: `1px solid ${C.rowLine}`, paddingTop: 14 }}>
-      <h3 style={{ margin: 0, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6 }}>รายการในเกม ({cats.map(([g]) => gameName(g)).join(', ')})</h3>
-      <p style={{ ...note, fontSize: T.xs }}>แต่ละเกมใช้เฉพาะรายการในหมวดของตัวเอง ไม่มีภาพ = ใช้ภาพวาดการ์ด บันทึกด้วยปุ่ม &quot;บันทึกร่าง&quot;</p>
+    <div
+      style={{ display: 'flex', flexDirection: 'column', gap: 10, borderTop: `1px solid ${C.rowLine}`, paddingTop: 14 }}
+    >
+      <h3 style={{ margin: 0, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6 }}>
+        รายการในเกม ({cats.map(([g]) => gameName(g)).join(', ')})
+      </h3>
+      <p style={{ ...note, fontSize: T.xs }}>
+        แต่ละเกมใช้เฉพาะรายการในหมวดของตัวเอง ไม่มีภาพ = ใช้ภาพวาดการ์ด บันทึกด้วยปุ่ม &quot;บันทึกร่าง&quot;
+      </p>
       {items.map((it, i) => (
-        <div key={it.id} style={{ display: 'grid', gridTemplateColumns: '64px repeat(3, minmax(0, 1fr)) 150px auto', gap: 8, alignItems: 'end' }}>
+        <div
+          key={it.id}
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '64px repeat(3, minmax(0, 1fr)) 150px auto',
+            gap: 8,
+            alignItems: 'end',
+          }}
+        >
           <FilePick
             label={`ภาพของ ${it.label.th || `รายการ ${i + 1}`}`}
             disabled={locked || busy}
             onFile={(f) => upload(f, (url) => upd(i, { image: url }))}
             style={{ ...dashed, width: 64, height: 64, padding: 0, overflow: 'hidden', fontSize: T.xs, gap: 0 }}
           >
-            {it.image ? <img src={it.image} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : '+ ภาพ'}
+            {it.image ? (
+              <img src={it.image} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            ) : (
+              '+ ภาพ'
+            )}
           </FilePick>
           {LANGS.map((l) => (
             <Field key={l} label={`ชื่อ ${LANG_TAB[l].label}`}>
@@ -813,17 +1163,29 @@ function ItemsEditor({
               value={it.category}
               disabled={locked}
               onChange={(c) => upd(i, { category: c })}
-              options={cats.flatMap(([g, list]) => list.map((c) => ({ value: c, label: CATEGORY_TH[c] ?? c, group: gameName(g) })))}
+              options={cats.flatMap(([g, list]) =>
+                list.map((c) => ({ value: c, label: CATEGORY_TH[c] ?? c, group: gameName(g) })),
+              )}
             />
           </Field>
-          <Button disabled={locked} onClick={() => setItems(items.filter((_, j) => j !== i))} style={{ borderColor: C.danger, color: C.danger }} aria-label={`ลบรายการ ${it.label.th}`}>
+          <Button
+            disabled={locked}
+            onClick={() => setItems(items.filter((_, j) => j !== i))}
+            style={{ borderColor: C.danger, color: C.danger }}
+            aria-label={`ลบรายการ ${it.label.th}`}
+          >
             ลบ
           </Button>
         </div>
       ))}
       <Button
         disabled={locked || items.length >= 30}
-        onClick={() => setItems([...items, { id: `item-${Date.now().toString(36)}`, label: { th: '', en: '', zh: '' }, image: null, category: first }])}
+        onClick={() =>
+          setItems([
+            ...items,
+            { id: `item-${Date.now().toString(36)}`, label: { th: '', en: '', zh: '' }, image: null, category: first },
+          ])
+        }
         style={{ alignSelf: 'flex-start' }}
       >
         + เพิ่มรายการ

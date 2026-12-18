@@ -53,7 +53,7 @@ import { NumField, WarnSlot, cellBox, check, checkRow, formGrid, h3, note, numBo
 export default function AdminSettings() {
   const badge = useReviewBadge();
   return (
-    <AdminShell active="settings" role="admin" title="ตั้งค่าเกม" reviewCount={badge}>
+    <AdminShell active="settings" role="admin" title="ตั้งค่าระบบ" reviewCount={badge}>
       <SettingsPage />
     </AdminShell>
   );
@@ -143,7 +143,7 @@ function SettingsPage() {
   if (!values) {
     return (
       <>
-        <PageHeader title="ตั้งค่าเกม" subtitle={SUBTITLE} />
+        <PageHeader title="ตั้งค่าระบบ" subtitle={SUBTITLE} />
         {q.isError ? (
           <LoadError error={q.error} onRetry={() => void q.refetch()} retrying={q.isFetching} />
         ) : (
@@ -222,7 +222,7 @@ function SettingsPage() {
   return (
     <>
       <PageHeader
-        title="ตั้งค่าเกม"
+        title="ตั้งค่าระบบ"
         subtitle={SUBTITLE}
         actions={
           <>
@@ -724,6 +724,7 @@ function GpSourcesTable({ gp, onChange }: { gp: GpSources; onChange: (g: GpSourc
     ['set_bonus', `สะสมครบ ${SPECIES} ชนิด (การ์ดลับ)`, fmt(gp.set_bonus)],
     ['perfect_bonus', 'ได้ขั้น 10 ครบทุกสถานี', fmt(gp.perfect_bonus)],
     ['duel_win', 'ชนะการดวล (ไม่นับบอท)', capNum('duel_daily_cap', '/ วัน')],
+    ['review', 'ตอบแบบรีวิวหลังเล่นจบ', '1 ครั้ง / รอบ'],
   ];
   return (
     <TableWrap label="ที่มาของ GP" minWidth={360} maxHeight="none">

@@ -42,9 +42,10 @@ const AGE_TH = { adult: 'ผู้ใหญ่', under15: 'อายุต่ำ
 const bodyText: CSSProperties = { margin: 0, fontSize: T.md, lineHeight: 1.6, color: C.label };
 
 export default function AdminPlayers() {
+  const [params] = useSearchParams();
   return (
-    <AdminShell active="players" title="PIN ผู้เล่น" reviewCount={useReviewBadge()}>
-      <Players />
+    <AdminShell active="players" title="ผู้เล่นและ PIN" reviewCount={useReviewBadge()}>
+      <Players key={params.get('phone') ?? ''} />
     </AdminShell>
   );
 }
@@ -102,7 +103,7 @@ function Players() {
 
   return (
     <>
-      <PageHeader title="PIN ผู้เล่น" subtitle="ค้นหาด้วยเบอร์โทร แล้วออกรหัสชั่วคราวให้ผู้เล่นที่ลืม PIN" />
+      <PageHeader title="ผู้เล่นและ PIN" subtitle="ค้นหาด้วยเบอร์โทร แล้วออกรหัสชั่วคราวให้ผู้เล่นที่ลืม PIN" />
 
       <Card title="ค้นหาผู้เล่น">
         <form onSubmit={submit} style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end' }}>

@@ -43,7 +43,7 @@ import { PlayerPanel } from './PlayerPanel';
 export default function AdminFinance() {
   const badge = useReviewBadge();
   return (
-    <AdminShell active="finance" role="admin" title="การเงินและผู้เล่น" reviewCount={badge}>
+    <AdminShell active="finance" role="admin" title="การเงิน" reviewCount={badge}>
       <Finance />
     </AdminShell>
   );
@@ -74,7 +74,15 @@ function rangeOf(p: Period): Partial<FinanceRange> {
   return { from: `${today.slice(0, 8)}01`, to: today };
 }
 
-const linkBtn: CSSProperties = { border: 0, padding: 0, background: 'none', font: 'inherit', color: 'inherit', textAlign: 'left', cursor: 'pointer' };
+const linkBtn: CSSProperties = {
+  border: 0,
+  padding: 0,
+  background: 'none',
+  font: 'inherit',
+  color: 'inherit',
+  textAlign: 'left',
+  cursor: 'pointer',
+};
 const listRow: CSSProperties = {
   display: 'flex',
   alignItems: 'center',
@@ -143,7 +151,8 @@ function Finance() {
           'รอชำระ',
           `${fmt(s.awaiting.count)} รายการ`,
           s.awaiting.count
-            ? s.awaiting.methods.map((m) => METHOD_TH[m]).join(', ') + (s.awaiting.overdue_invoices ? ` เกินกำหนด ${s.awaiting.overdue_invoices}` : '')
+            ? s.awaiting.methods.map((m) => METHOD_TH[m]).join(', ') +
+              (s.awaiting.overdue_invoices ? ` เกินกำหนด ${s.awaiting.overdue_invoices}` : '')
             : 'ไม่มี',
         ],
       ]
@@ -152,7 +161,7 @@ function Finance() {
   return (
     <>
       <PageHeader
-        title="การเงินและผู้เล่น"
+        title="การเงิน"
         actions={
           <>
             <Choice
@@ -162,14 +171,21 @@ function Finance() {
               style={{ width: 160, fontSize: T.sm }}
               options={(Object.keys(PERIOD_LABEL) as Period[]).map((p) => ({ value: p, label: PERIOD_LABEL[p][0] }))}
             />
-            <a href={csvUrl(csvType, range)} download style={buttonStyle('secondary')} title={tab === 'refunds' ? 'ส่งออกรายการคืนเงินของช่วงนี้' : 'ส่งออกคำสั่งซื้อของช่วงนี้'}>
+            <a
+              href={csvUrl(csvType, range)}
+              download
+              style={buttonStyle('secondary')}
+              title={tab === 'refunds' ? 'ส่งออกรายการคืนเงินของช่วงนี้' : 'ส่งออกคำสั่งซื้อของช่วงนี้'}
+            >
               ส่งออก CSV
             </a>
           </>
         }
       />
 
-      {summary.isError ? <LoadError error={summary.error} onRetry={() => summary.refetch()} retrying={summary.isFetching} /> : null}
+      {summary.isError ? (
+        <LoadError error={summary.error} onRetry={() => summary.refetch()} retrying={summary.isFetching} />
+      ) : null}
       {s || summary.isPending ? (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
           {s
@@ -179,8 +195,15 @@ function Finance() {
       ) : null}
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-start' }}>
-        <section aria-label="รายการ" style={{ ...cardStyle, flex: '3 1 560px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div role="tablist" aria-label="มุมมอง" style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+        <section
+          aria-label="รายการ"
+          style={{ ...cardStyle, flex: '3 1 560px', display: 'flex', flexDirection: 'column', gap: 14 }}
+        >
+          <div
+            role="tablist"
+            aria-label="มุมมอง"
+            style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}
+          >
             {(
               [
                 ['orders', 'คำสั่งซื้อ'],
@@ -188,32 +211,52 @@ function Finance() {
                 ['names', 'ชื่อในอันดับ'],
               ] as [Tab, string][]
             ).map(([k, label]) => (
-              <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} style={buttonStyle(tab === k ? 'primary' : 'secondary')}>
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                aria-selected={tab === k}
+                onClick={() => setTab(k)}
+                style={buttonStyle(tab === k ? 'primary' : 'secondary')}
+              >
                 {label}
               </button>
             ))}
             {tab === 'orders' ? (
-              <div style={{ display: 'flex', gap: 8, marginLeft: 'auto' }}>
+              <div
+                style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginLeft: 'auto', flex: '0 1 auto', minWidth: 0 }}
+              >
                 <input
                   type="search"
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   placeholder="ชื่อ / เบอร์ / เลขคำสั่งซื้อ"
                   aria-label="ค้นหาคำสั่งซื้อ"
-                  style={{ ...inputStyle, width: 220 }}
+                  style={{ ...inputStyle, flex: '1 1 180px', width: 220, minWidth: 0 }}
                 />
                 <Choice
                   label="สถานะคำสั่งซื้อ"
                   value={status}
                   onChange={setStatus}
                   style={{ width: 150, fontSize: T.sm }}
-                  options={(Object.keys(FILTER_LABEL) as OrderFilter[]).map((f) => ({ value: f, label: FILTER_LABEL[f] }))}
+                  options={(Object.keys(FILTER_LABEL) as OrderFilter[]).map((f) => ({
+                    value: f,
+                    label: FILTER_LABEL[f],
+                  }))}
                 />
               </div>
             ) : null}
           </div>
           {tab === 'orders' ? (
-            <Orders range={range} status={status} q={q} page={page} onPage={(p) => setFilters({ page: p > 1 ? String(p) : null })} onOpen={setOpenId} onRefund={setRefundFor} />
+            <Orders
+              range={range}
+              status={status}
+              q={q}
+              page={page}
+              onPage={(p) => setFilters({ page: p > 1 ? String(p) : null })}
+              onOpen={setOpenId}
+              onRefund={setRefundFor}
+            />
           ) : tab === 'refunds' ? (
             <Refunds range={range} onOpen={setOpenId} onRefund={setRefundFor} />
           ) : (
@@ -251,7 +294,15 @@ function StatusPill({ o }: { o: AdminOrderRow }) {
   );
 }
 
-function OrderTable({ rows, onOpen, onRefund }: { rows: AdminOrderRow[]; onOpen: (id: number) => void; onRefund: (o: AdminOrderRow) => void }) {
+function OrderTable({
+  rows,
+  onOpen,
+  onRefund,
+}: {
+  rows: AdminOrderRow[];
+  onOpen: (id: number) => void;
+  onRefund: (o: AdminOrderRow) => void;
+}) {
   return (
     <TableWrap label="คำสั่งซื้อ" minWidth={680}>
       <thead>
@@ -272,7 +323,12 @@ function OrderTable({ rows, onOpen, onRefund }: { rows: AdminOrderRow[]; onOpen:
           <tr key={o.id}>
             <td style={{ ...tdStyle(), whiteSpace: 'nowrap' }}>{bkkDateTime(o.created_at)}</td>
             <td style={tdStyle()}>
-              <button type="button" onClick={() => onOpen(o.id)} aria-label={`ดูคำสั่งซื้อ ${o.order_code} ของ ${buyerName(o)}`} style={{ ...linkBtn, fontWeight: W.strong, color: C.green }}>
+              <button
+                type="button"
+                onClick={() => onOpen(o.id)}
+                aria-label={`ดูคำสั่งซื้อ ${o.order_code} ของ ${buyerName(o)}`}
+                style={{ ...linkBtn, fontWeight: W.strong, color: C.green }}
+              >
                 {buyerName(o)}
               </button>
             </td>
@@ -345,7 +401,17 @@ function Orders({
         />
       )}
       {pages > 1 ? (
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'flex-end', fontSize: T.sm, lineHeight: 1.6, ...NUM }}>
+        <div
+          style={{
+            display: 'flex',
+            gap: 8,
+            alignItems: 'center',
+            justifyContent: 'flex-end',
+            fontSize: T.sm,
+            lineHeight: 1.6,
+            ...NUM,
+          }}
+        >
           <Button size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
             ‹ ก่อนหน้า
           </Button>
@@ -363,7 +429,15 @@ function Orders({
 
 const WHY_TH = { duplicate: 'จ่ายซ้ำ (มีอีกรอบในวันเดียวกัน)', after_close: 'จ่ายหลังสวนปิด' } as const;
 
-function Refunds({ range, onOpen, onRefund }: { range: Partial<FinanceRange>; onOpen: (id: number) => void; onRefund: (o: AdminOrderRow) => void }) {
+function Refunds({
+  range,
+  onOpen,
+  onRefund,
+}: {
+  range: Partial<FinanceRange>;
+  onOpen: (id: number) => void;
+  onRefund: (o: AdminOrderRow) => void;
+}) {
   const todo = useRefundCandidates();
   const done = useAdminRefunds(range);
   useSessionExpired(todo.error ?? done.error);
@@ -373,13 +447,16 @@ function Refunds({ range, onOpen, onRefund }: { range: Partial<FinanceRange>; on
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <h2 style={h3Style}>รอคืนเงิน</h2>
         <p style={noteStyle}>รอบที่จ่ายแล้วแต่ใช้ไม่ได้และยังไม่มีใครเช็กอิน คืนเต็มจำนวนได้ ที่นั่งกลุ่มที่ไม่ได้ใช้คืนได้จากปุ่มคืนเงินของคำสั่งซื้อ</p>
-        {todo.isError ? <LoadError error={todo.error} onRetry={() => todo.refetch()} retrying={todo.isFetching} /> : null}
+        {todo.isError ? (
+          <LoadError error={todo.error} onRetry={() => todo.refetch()} retrying={todo.isFetching} />
+        ) : null}
         {todo.data?.length ? (
           <div style={{ display: 'flex', flexDirection: 'column', borderTop: `1px solid ${C.rowLine}` }}>
             {todo.data.map((c) => (
               <div key={c.order.id} style={listRow}>
                 <button type="button" onClick={() => onOpen(c.order.id)} style={linkBtn}>
-                  <b style={{ fontWeight: W.strong }}>{buyerName(c.order)}</b> {orderKind(c.order)} <span style={NUM}>{money(c.order.amount)} บาท</span>{' '}
+                  <b style={{ fontWeight: W.strong }}>{buyerName(c.order)}</b> {orderKind(c.order)}{' '}
+                  <span style={NUM}>{money(c.order.amount)} บาท</span>{' '}
                   <span style={{ color: C.danger }}>{WHY_TH[c.why]}</span>
                 </button>
                 <Button size="sm" onClick={() => onRefund(c.order)}>
@@ -396,7 +473,9 @@ function Refunds({ range, onOpen, onRefund }: { range: Partial<FinanceRange>; on
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
         <h2 style={h3Style}>คืนเงินแล้ว</h2>
-        {done.isError ? <LoadError error={done.error} onRetry={() => done.refetch()} retrying={done.isFetching} /> : null}
+        {done.isError ? (
+          <LoadError error={done.error} onRetry={() => done.refetch()} retrying={done.isFetching} />
+        ) : null}
         {doneRows.length ? (
           <TableWrap label="คืนเงินแล้ว" minWidth={680}>
             <thead>
@@ -424,7 +503,9 @@ function Refunds({ range, onOpen, onRefund }: { range: Partial<FinanceRange>; on
                   </td>
                   <td style={{ ...tdStyle('right'), whiteSpace: 'nowrap' }}>
                     <span style={{ fontWeight: W.strong }}>{money(f.amount)} บาท</span>
-                    {f.gp_reversed ? <span style={{ display: 'block', color: C.muted, fontSize: T.xs }}>{fmt(f.gp_reversed)} GP</span> : null}
+                    {f.gp_reversed ? (
+                      <span style={{ display: 'block', color: C.muted, fontSize: T.xs }}>{fmt(f.gp_reversed)} GP</span>
+                    ) : null}
                   </td>
                   <td style={{ ...tdStyle(), maxWidth: 220 }}>{f.reason}</td>
                   <td style={tdStyle()}>{f.staff_name}</td>
@@ -452,13 +533,16 @@ function Names() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <p style={noteStyle}>ชื่อที่ถูกรายงานซ่อนจากกระดานคะแนนทันทีระหว่างรอตรวจ ตัดสินใช้ได้/เปลี่ยนเป็นชื่อสุ่มที่หน้าตรวจสอบ</p>
-      {names.isError ? <LoadError error={names.error} onRetry={() => names.refetch()} retrying={names.isFetching} /> : null}
+      {names.isError ? (
+        <LoadError error={names.error} onRetry={() => names.refetch()} retrying={names.isFetching} />
+      ) : null}
       {list.length ? (
         <div style={{ display: 'flex', flexDirection: 'column', borderTop: `1px solid ${C.rowLine}` }}>
           {list.map((n) => (
             <div key={`${n.kind}${n.id}`} style={listRow}>
               <span>
-                <b style={{ fontWeight: W.strong }}>{n.name}</b> {reportLine(n)} รายงาน <span style={NUM}>{fmt(n.reports)}</span> ครั้ง
+                <b style={{ fontWeight: W.strong }}>{n.name}</b> {reportLine(n)} รายงาน{' '}
+                <span style={NUM}>{fmt(n.reports)}</span> ครั้ง
               </span>
               <Link to="/admin/review" style={buttonStyle('secondary', 'sm')}>
                 ตรวจ
@@ -480,11 +564,16 @@ function ReportedAside() {
   const list = names.data ?? [];
   return (
     <Card title="ชื่อที่ถูกรายงาน" style={{ gap: 8 }}>
-      {names.isError ? <LoadError error={names.error} onRetry={() => names.refetch()} retrying={names.isFetching} /> : null}
+      {names.isError ? (
+        <LoadError error={names.error} onRetry={() => names.refetch()} retrying={names.isFetching} />
+      ) : null}
       {list.length ? (
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           {list.slice(0, 5).map((n, i) => (
-            <div key={`${n.kind}${n.id}`} style={{ ...listRow, borderBottom: i === Math.min(list.length, 5) - 1 ? 'none' : listRow.borderBottom }}>
+            <div
+              key={`${n.kind}${n.id}`}
+              style={{ ...listRow, borderBottom: i === Math.min(list.length, 5) - 1 ? 'none' : listRow.borderBottom }}
+            >
               <span title={n.name} style={{ minWidth: 0 }}>
                 {reportLine(n)}
               </span>

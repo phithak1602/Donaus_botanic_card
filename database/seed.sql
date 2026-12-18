@@ -13,7 +13,7 @@ INSERT INTO settings (setting_key, setting_value, note) VALUES
   ('group_sizes', '{"team":{"min":2,"max":6},"school":{"min":10,"max":null}}', 'placeholder'),
   ('atk_table', '{"steps":["0-4","5","6","7","8","9","10"],"easy":[300,500,700,900,1100,1300,1500],"medium":[400,750,1000,1250,1500,1750,2000],"hard":[500,1000,1300,1600,1900,2200,2500]}', 'GDD v0.3 section 3'),
   ('step_to_tier', '{"seedling":[0,4],"common":[5,6],"rare":[7,8],"epic":[9,9],"legend":[10,10]}', NULL),
-  ('gp_sources', '{"checkin":20,"play_divisor":10,"explore_divisor":20,"explore_cap":100,"quiz":20,"scan":5,"complete_bonus":200,"set_bonus":100,"perfect_bonus":300,"duel_win":10,"duel_daily_cap":30}', 'GDD v0.2 section 5'),
+  ('gp_sources', '{"checkin":20,"play_divisor":10,"explore_divisor":20,"explore_cap":100,"quiz":20,"scan":5,"complete_bonus":200,"set_bonus":100,"perfect_bonus":300,"duel_win":10,"duel_daily_cap":30,"review":20}', 'GDD v0.2 section 5'),
   ('gp_rate', '{"gp":100,"baht":2}', 'placeholder: 100 GP = 2 THB'),
   ('redeem', '{"min_gp":500,"step_gp":100,"max_bill_pct":50,"token_minutes":5}', 'placeholder'),
   ('gp_expiry', '{"rule":"season_end"}', 'proposal'),
@@ -204,4 +204,4 @@ UPDATE card_templates t JOIN plants p ON p.id = t.plant_id
  WHERE p.scientific IN ('Nepenthes mirabilis', 'Equisetum diffusum', 'Gossypium herbaceum', 'Naringi crenulata',
                         'Bromeliaceae (species to be chosen)', 'Nymphaea ''Queen Sirikit''');
 
-INSERT INTO schema_version (version) VALUES ('1.0.1'), ('1.0.2'), ('1.0.3'), ('1.0.4'), ('1.0.5'), ('1.0.6'), ('1.0.7'), ('1.0.8'), ('1.0.9'), ('1.0.10'), ('1.0.11'), ('1.0.12'), ('1.0.13'), ('1.0.14'), ('1.0.15'), ('1.0.16'), ('1.0.17');
+INSERT INTO schema_version (version) VALUES ('1.0.1'), ('1.0.2'), ('1.0.3'), ('1.0.4'), ('1.0.5'), ('1.0.6'), ('1.0.7'), ('1.0.8'), ('1.0.9'), ('1.0.10'), ('1.0.11'), ('1.0.12'), ('1.0.13'), ('1.0.14'), ('1.0.15'), ('1.0.16'), ('1.0.17'), ('1.0.18');

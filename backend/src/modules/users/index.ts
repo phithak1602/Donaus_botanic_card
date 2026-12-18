@@ -58,7 +58,9 @@ usersRouter.post(
       // lock this phone's players so two registrations cannot pass the limit together
       const rows = await q(conn, 'SELECT id FROM users WHERE phone = ? AND deleted_at IS NULL FOR UPDATE', [phone]);
       if (rows.length >= s.max_players_per_phone)
-        throw conflict('PHONE_PLAYER_LIMIT', `This phone already has ${s.max_players_per_phone} players`, { max: s.max_players_per_phone });
+        throw conflict('PHONE_PLAYER_LIMIT', `This phone already has ${s.max_players_per_phone} players`, {
+          max: s.max_players_per_phone,
+        });
       const r = await exec(
         conn,
         `INSERT INTO users (nickname, phone, age_group, guardian_consent_at, consent_at, locale, created_at)
@@ -134,8 +136,13 @@ usersRouter.delete(
         [DELETED_NICKNAME, now(), u.id],
       );
       await exec(conn, 'UPDATE leaderboard_entries SET display_name = ? WHERE user_id = ?', [DELETED_NICKNAME, u.id]);
+      await exec(conn, 'DELETE FROM run_reviews WHERE user_id = ?', [u.id]);
       // OTP rows hold the phone and IP; keep them only while other players still use this phone
-      const others = await one<{ n: number }>(conn, 'SELECT COUNT(*) AS n FROM users WHERE phone = ? AND deleted_at IS NULL', [u.phone]);
+      const others = await one<{ n: number }>(
+        conn,
+        'SELECT COUNT(*) AS n FROM users WHERE phone = ? AND deleted_at IS NULL',
+        [u.phone],
+      );
       if (!Number(others?.n ?? 0)) {
         await exec(conn, 'DELETE FROM otp_codes WHERE phone = ?', [u.phone]);
         await deletePinRow(conn, u.phone);

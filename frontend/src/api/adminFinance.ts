@@ -1,6 +1,6 @@
 // AdminDashboard / AdminFinance / AdminSettings hooks (contract: shared/src/api-admin-finance.ts) + the "printed"
 // call of AdminQRPrint (the qr_print audit row is written when a sheet is printed, not when the codes are viewed).
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   AdminCsvType,
   AdminDashboard,
@@ -20,6 +20,7 @@ import type {
   AdminSettingsHistory,
   AdminSettingsResponse,
   AdminSettingsUpdate,
+  AdminTodayPlayers,
   FinanceRange,
   FinanceSummary,
   OrderFilter,
@@ -53,12 +54,24 @@ export const useReviewBadge = () => {
   return q.data ? q.data.plays + q.data.names : undefined;
 };
 
+export const useTodayPlayers = () =>
+  useInfiniteQuery({
+    queryKey: ['admin', 'today-players'],
+    queryFn: ({ pageParam }) =>
+      api.get<AdminTodayPlayers>(`/admin/today-players${qs({ limit: 20, before: pageParam })}`),
+    initialPageParam: undefined as number | undefined,
+    getNextPageParam: (last) => last.next ?? undefined,
+  });
+
 // ── finance ──
 
 const FIN = ['admin', 'finance'] as const;
 
 export const useFinanceSummary = (r: Partial<FinanceRange>) =>
-  useQuery({ queryKey: [...FIN, 'summary', r.from, r.to], queryFn: () => api.get<FinanceSummary>(`/admin/finance/summary${qs({ ...r })}`) });
+  useQuery({
+    queryKey: [...FIN, 'summary', r.from, r.to],
+    queryFn: () => api.get<FinanceSummary>(`/admin/finance/summary${qs({ ...r })}`),
+  });
 
 export const useAdminOrders = (p: Partial<FinanceRange> & { status?: OrderFilter; q?: string; page?: number }) =>
   useQuery({
@@ -68,16 +81,31 @@ export const useAdminOrders = (p: Partial<FinanceRange> & { status?: OrderFilter
   });
 
 export const useAdminOrder = (id: number | null) =>
-  useQuery({ queryKey: [...FIN, 'order', id], queryFn: () => api.get<AdminOrderDetail>(`/admin/orders/${id}`), enabled: id != null });
+  useQuery({
+    queryKey: [...FIN, 'order', id],
+    queryFn: () => api.get<AdminOrderDetail>(`/admin/orders/${id}`),
+    enabled: id != null,
+  });
 
 export const useAdminRefunds = (r: Partial<FinanceRange>, enabled = true) =>
-  useQuery({ queryKey: [...FIN, 'refunds', r.from, r.to], queryFn: () => api.get<AdminRefundsPage>(`/admin/refunds${qs({ ...r })}`), enabled });
+  useQuery({
+    queryKey: [...FIN, 'refunds', r.from, r.to],
+    queryFn: () => api.get<AdminRefundsPage>(`/admin/refunds${qs({ ...r })}`),
+    enabled,
+  });
 
 export const useRefundCandidates = (enabled = true) =>
-  useQuery({ queryKey: [...FIN, 'candidates'], queryFn: () => api.get<AdminRefundCandidate[]>('/admin/refunds/candidates'), enabled });
+  useQuery({
+    queryKey: [...FIN, 'candidates'],
+    queryFn: () => api.get<AdminRefundCandidate[]>('/admin/refunds/candidates'),
+    enabled,
+  });
 
 export const useReportedNames = () =>
-  useQuery({ queryKey: ['admin', 'names', 'reported'], queryFn: () => api.get<AdminReportedName[]>('/admin/names/reported') });
+  useQuery({
+    queryKey: ['admin', 'names', 'reported'],
+    queryFn: () => api.get<AdminReportedName[]>('/admin/names/reported'),
+  });
 
 function useFinanceDone() {
   const qc = useQueryClient();
@@ -100,12 +128,14 @@ export function useRefund() {
 export function useInvoicePaid() {
   const done = useFinanceDone();
   return useMutation({
-    mutationFn: ({ id, body }: { id: number; body: AdminInvoicePaidRequest }) => api.post<AdminOrderDetail>(`/admin/orders/${id}/invoice-paid`, body),
+    mutationFn: ({ id, body }: { id: number; body: AdminInvoicePaidRequest }) =>
+      api.post<AdminOrderDetail>(`/admin/orders/${id}/invoice-paid`, body),
     onSuccess: done,
   });
 }
 
-export const csvUrl = (type: AdminCsvType, r: Partial<FinanceRange>) => apiUrl(`/admin/export/${type}.csv${qs({ ...r })}`);
+export const csvUrl = (type: AdminCsvType, r: Partial<FinanceRange>) =>
+  apiUrl(`/admin/export/${type}.csv${qs({ ...r })}`);
 
 // ── players ──
 
@@ -118,12 +148,17 @@ export const usePlayerSearch = (q: string) =>
   });
 
 export const useAdminPlayer = (id: number | null) =>
-  useQuery({ queryKey: ['admin', 'player', id], queryFn: () => api.get<AdminPlayerDetail>(`/admin/players/${id}`), enabled: id != null });
+  useQuery({
+    queryKey: ['admin', 'player', id],
+    queryFn: () => api.get<AdminPlayerDetail>(`/admin/players/${id}`),
+    enabled: id != null,
+  });
 
 export function useGpAdjust() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, body }: { id: number; body: AdminGpAdjustRequest }) => api.post<AdminGpAdjustResult>(`/admin/players/${id}/gp-adjust`, body),
+    mutationFn: ({ id, body }: { id: number; body: AdminGpAdjustRequest }) =>
+      api.post<AdminGpAdjustResult>(`/admin/players/${id}/gp-adjust`, body),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['admin', 'player'] }),
   });
 }
@@ -132,7 +167,8 @@ export function useGpAdjust() {
 
 const SET = ['admin', 'settings'] as const;
 
-export const useAdminSettings = () => useQuery({ queryKey: SET, queryFn: () => api.get<AdminSettingsResponse>('/admin/settings') });
+export const useAdminSettings = () =>
+  useQuery({ queryKey: SET, queryFn: () => api.get<AdminSettingsResponse>('/admin/settings') });
 
 export const useSettingsHistory = (page = 1, key?: string) =>
   useQuery({
@@ -156,4 +192,5 @@ export function useSaveSettings() {
 // ── AdminQRPrint ──
 
 /** POST /admin/stations/qr-print/printed: audit row "qr_print" when the sheet is printed. */
-export const useQrPrinted = () => useMutation({ mutationFn: () => api.post<{ ok: true }>('/admin/stations/qr-print/printed', {}) });
+export const useQrPrinted = () =>
+  useMutation({ mutationFn: () => api.post<{ ok: true }>('/admin/stations/qr-print/printed', {}) });

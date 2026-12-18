@@ -17,7 +17,8 @@ export type LedgerReasonCode =
   | 'redeem'
   | 'refund_redeem'
   | 'staff_adjust'
-  | 'expire';
+  | 'expire'
+  | 'review';
 
 export interface LedgerItem {
   id: number;

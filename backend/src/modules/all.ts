@@ -24,9 +24,23 @@ import { duelRouter } from './duel';
 import { adminReviewRouter } from './admin-review';
 import { adminCardsRouter } from './admin-cards';
 import { adminFinanceRouter } from './admin-finance';
+import { reviewsRouter } from './reviews';
 
 // List every API module router here.
-export const routers: Router[] = [authRouter, usersRouter, ordersRouter, paymentsRouter, groupsRouter, runsRouter, stationsRouter, checkinsRouter, signsRouter, adminRouter, playsRouter, cardsRouter];
+export const routers: Router[] = [
+  authRouter,
+  usersRouter,
+  ordersRouter,
+  paymentsRouter,
+  groupsRouter,
+  runsRouter,
+  stationsRouter,
+  checkinsRouter,
+  signsRouter,
+  adminRouter,
+  playsRouter,
+  cardsRouter,
+];
 
 // phase 5a: GP history, rewards, redemptions, shop app
 routers.push(ledgerRouter, rewardsRouter, redemptionsRouter, shopRouter);
@@ -40,3 +54,4 @@ routers.push(duelRouter); // phase 5: duel deck/history REST + Socket.IO /duel
 routers.push(adminReviewRouter); // phase 6: AdminReview (flagged plays, reported names)
 routers.push(adminCardsRouter); // phase 6: AdminCards / AdminCardEdit (seasons, plants per station, card templates)
 routers.push(adminFinanceRouter); // phase 6: AdminDashboard / AdminFinance / AdminSettings (+ expire-orders job)
+routers.push(reviewsRouter);

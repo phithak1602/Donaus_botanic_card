@@ -15,6 +15,7 @@ const PLAYER_TABLES = [
   'decks',
   'redemptions',
   'gp_ledger',
+  'run_reviews',
   'sign_scans',
   'quiz_answers',
   'user_cards',

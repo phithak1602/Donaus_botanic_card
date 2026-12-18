@@ -136,6 +136,7 @@ usersRouter.delete(
         [DELETED_NICKNAME, now(), u.id],
       );
       await exec(conn, 'UPDATE leaderboard_entries SET display_name = ? WHERE user_id = ?', [DELETED_NICKNAME, u.id]);
+      await exec(conn, 'DELETE FROM run_reviews WHERE user_id = ?', [u.id]);
       // OTP rows hold the phone and IP; keep them only while other players still use this phone
       const others = await one<{ n: number }>(
         conn,

@@ -455,7 +455,7 @@ CREATE TABLE gp_ledger (
   user_id     BIGINT UNSIGNED NOT NULL,
   delta       INT NOT NULL,
   reason      ENUM('checkin','play','explore','quiz','scan','complete_bonus','set_bonus','perfect_bonus',
-                   'duel','redeem','refund_redeem','staff_adjust','expire') NOT NULL,
+                   'duel','redeem','refund_redeem','staff_adjust','expire','review') NOT NULL,
   ref_type    VARCHAR(30) NULL,
   ref_id      BIGINT UNSIGNED NULL,
   season_id   BIGINT UNSIGNED NULL COMMENT 'season the points belong to (expiry)',
@@ -466,6 +466,21 @@ CREATE TABLE gp_ledger (
   KEY ix_ledger_reason (reason, created_at),
   CONSTRAINT fk_ledger_user FOREIGN KEY (user_id) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='never UPDATE or DELETE; balance = SUM(delta)';
+
+-- migration 019: the review after a run (one per run, 180 days, job sweep-run-reviews)
+CREATE TABLE run_reviews (
+  run_id          BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+  user_id         BIGINT UNSIGNED NOT NULL,
+  stars           TINYINT UNSIGNED NOT NULL,
+  fav_station_id  TINYINT UNSIGNED NULL,
+  comment         VARCHAR(500) NULL COMMENT 'phone-like numbers masked on write',
+  created_at      DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  KEY ix_reviews_created (created_at),
+  KEY ix_reviews_user (user_id),
+  CONSTRAINT fk_review_run  FOREIGN KEY (run_id)  REFERENCES runs(id),
+  CONSTRAINT fk_review_user FOREIGN KEY (user_id) REFERENCES users(id),
+  CONSTRAINT ck_review_stars CHECK (stars BETWEEN 1 AND 5)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE shops (
   id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,

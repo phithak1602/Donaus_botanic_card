@@ -28,3 +28,4 @@ export * from './api-admin-finance';
 export * from './api-admin-cards';
 export * from './rules/gameConfig';
 export * from './api-game-config';
+export * from './api-reviews';

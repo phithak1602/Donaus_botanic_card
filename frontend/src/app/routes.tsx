@@ -86,6 +86,7 @@ const player: [string, string, Record<string, unknown>?][] = [
   ['/cards/:id/quiz', 'player/BonusQuiz'],
   ['/sign/:plantId', 'player/SignScan'],
   ['/run/complete', 'player/RunComplete'],
+  ['/run/review', 'player/RunReview'],
   ['/run/photo', 'player/ARPhoto'],
   ['/explore/:spotId', 'player/ExplorerAR'],
   ['/rewards', 'player/Rewards'],

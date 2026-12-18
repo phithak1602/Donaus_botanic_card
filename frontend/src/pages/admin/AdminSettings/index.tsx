@@ -724,6 +724,7 @@ function GpSourcesTable({ gp, onChange }: { gp: GpSources; onChange: (g: GpSourc
     ['set_bonus', `สะสมครบ ${SPECIES} ชนิด (การ์ดลับ)`, fmt(gp.set_bonus)],
     ['perfect_bonus', 'ได้ขั้น 10 ครบทุกสถานี', fmt(gp.perfect_bonus)],
     ['duel_win', 'ชนะการดวล (ไม่นับบอท)', capNum('duel_daily_cap', '/ วัน')],
+    ['review', 'ตอบแบบรีวิวหลังเล่นจบ', '1 ครั้ง / รอบ'],
   ];
   return (
     <TableWrap label="ที่มาของ GP" minWidth={360} maxHeight="none">

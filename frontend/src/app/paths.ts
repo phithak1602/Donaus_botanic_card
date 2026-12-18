@@ -32,6 +32,7 @@ export const R = {
   BonusQuiz: '/cards',
   SignScan: '/sign',
   RunComplete: '/run/complete',
+  RunReview: '/run/review',
   ARPhoto: '/run/photo',
   ExplorerAlert: '/map',
   ExplorerAR: '/explore',

@@ -34,6 +34,7 @@ import {
   secondaryButton,
 } from '@/theme/themeA';
 import { STARS } from '../Profile/format';
+import ReviewInvite from '../RunReview/ReviewInvite';
 
 const INK = forest;
 
@@ -450,6 +451,7 @@ function RunCompleteView({ s, queryRun }: { s: RunSummary; queryRun: number | nu
       ) : null}
 
       <div style={{ position: 'relative', marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <ReviewInvite runId={s.run.id} />
         <Link
           to={photoTo}
           state={photoState}

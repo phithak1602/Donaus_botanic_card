@@ -5,6 +5,7 @@ import { useParams, useNavigate, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { StatusScreen, type StatusScreenProps } from '@/components/StatusScreen';
 import { usePublicSettings } from '@/api/settings';
+import { LastRunReviewInvite } from '../RunReview/ReviewInvite';
 
 type Kind =
   | 'qr'
@@ -79,6 +80,7 @@ export default function Status({ kind: kindProp }: { kind?: Kind }) {
       primaryHref: '/start/mode',
       secondary: t('common_see_cards'),
       secondaryHref: '/cards',
+      children: <LastRunReviewInvite />,
     },
     offline: {
       heading: t('erroffline_no_internet'),

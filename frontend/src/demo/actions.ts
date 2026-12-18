@@ -35,7 +35,7 @@ const SECTIONS: Record<DemoPage, (c: DemoCtx) => DemoSection[]> = {
         actions: Array.from({ length: 10 }, (_, i) => ({
           label: String(i + 1),
           short: true,
-          run: () => a.submit(`BCQ:S:${i + 1}`),
+          run: () => a.submit(`BCQ:S:${i + 1}:demo`),
         })),
       },
       {

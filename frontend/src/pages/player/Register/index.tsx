@@ -28,7 +28,23 @@ import { errorKey } from '@/pages/player/Login/signin';
 import { MainButton, PageHeader, StepBar, errorTextStyle, purchaseErrorKey } from '@/components/PurchaseUi';
 import { DESIGN_SAMPLE } from './designSample';
 import { ExistingAccounts } from './ExistingAccounts';
-import { buttonGreen, cream, forest, forestGround, goldButton, goldDeep, goldRim, goldRimInner, inputField, inputFocusOutline, lime, lineOnCream, mutedOnCream, saleRed, withAlpha } from '@/theme/themeA';
+import {
+  buttonGreen,
+  cream,
+  forest,
+  forestGround,
+  goldButton,
+  goldDeep,
+  goldRim,
+  goldRimInner,
+  inputField,
+  inputFocusOutline,
+  lime,
+  lineOnCream,
+  mutedOnCream,
+  saleRed,
+  withAlpha,
+} from '@/theme/themeA';
 
 const INK = forest;
 const PANEL_R = 28;
@@ -137,9 +153,10 @@ export default function Register() {
   const [parentOk, setParentOk] = useState(!!sample);
   const [termsOk, setTermsOk] = useState(!!sample);
   const [pdpaOk, setPdpaOk] = useState(!!sample);
-  const [error, setError] = useState<{ key: string; field?: 'nickname' | 'group' | 'phone' | 'pin' | 'pinAgain' | 'age' } | null>(
-    null,
-  );
+  const [error, setError] = useState<{
+    key: string;
+    field?: 'nickname' | 'group' | 'phone' | 'pin' | 'pinAgain' | 'age';
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const created = useRef(false);
   const [existing, setExisting] = useState<{ players: PlayerChoice[]; canAdd: boolean; fromSubmit: boolean } | null>(
@@ -657,7 +674,11 @@ export default function Register() {
             </span>
           </label>
         </div>
-        <p id={errId} role="alert" style={{ ...errorTextStyle, lineHeight: 1.6, minHeight: '6.4em', paddingRight: 100 }}>
+        <p
+          id={errId}
+          role="alert"
+          style={{ ...errorTextStyle, lineHeight: 1.6, minHeight: '6.4em', paddingRight: 100 }}
+        >
           {error ? t(error.key) : ''}
           {phoneTaken ? (
             <>

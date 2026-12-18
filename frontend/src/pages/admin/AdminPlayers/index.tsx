@@ -1,24 +1,42 @@
-import { useState, type CSSProperties, type FormEvent } from "react";
-import { useSearchParams } from "react-router";
-import { isApiError } from "@/api/client";
-import type { AdminPinResetResponse, AdminPlayerLookup } from "@bcq/shared";
-import { useAdminPinReset, useAdminPlayerLookup } from "@/api/adminPlayers";
-import { useReviewBadge } from "@/api/adminFinance";
-import { AdminShell, ErrorLine, useSessionExpired } from "../_shared/AdminShell";
-import { ConfirmDialog } from "../_shared/Dialog";
-import { Toast, useToast } from "../_shared/Toast";
-import { C, T, W, thaiDate } from "../_shared/ui";
-import { Button, Card, EmptyState, Field, PageHeader, Pill, Skeleton, TableWrap, Th, inputStyle, tdStyle } from "../_shared/kit";
+import { useState, type CSSProperties, type FormEvent } from 'react';
+import { useSearchParams } from 'react-router';
+import { isApiError } from '@/api/client';
+import type { AdminPinResetResponse, AdminPlayerLookup } from '@bcq/shared';
+import { useAdminPinReset, useAdminPlayerLookup } from '@/api/adminPlayers';
+import { useReviewBadge } from '@/api/adminFinance';
+import { AdminShell, ErrorLine, useSessionExpired } from '../_shared/AdminShell';
+import { ConfirmDialog } from '../_shared/Dialog';
+import { Toast, useToast } from '../_shared/Toast';
+import { C, T, W, thaiDate } from '../_shared/ui';
+import {
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  PageHeader,
+  Pill,
+  Skeleton,
+  TableWrap,
+  Th,
+  inputStyle,
+  tdStyle,
+} from '../_shared/kit';
 
 const BANGKOK_OFFSET_MS = 7 * 60 * 60 * 1000;
 
-const timeFormat = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const timeFormat = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Bangkok',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
 
 const clock = (iso: string): string => timeFormat.format(new Date(iso));
 
-const bangkokDate = (iso: string): string => thaiDate(new Date(new Date(iso).getTime() + BANGKOK_OFFSET_MS).toISOString().slice(0, 10));
+const bangkokDate = (iso: string): string =>
+  thaiDate(new Date(new Date(iso).getTime() + BANGKOK_OFFSET_MS).toISOString().slice(0, 10));
 
-const AGE_TH = { adult: "ผู้ใหญ่", under15: "อายุต่ำกว่า 15 ปี" } as const;
+const AGE_TH = { adult: 'ผู้ใหญ่', under15: 'อายุต่ำกว่า 15 ปี' } as const;
 
 const bodyText: CSSProperties = { margin: 0, fontSize: T.md, lineHeight: 1.6, color: C.label };
 
@@ -31,20 +49,20 @@ export default function AdminPlayers() {
 }
 
 function searchErrorText(error: unknown): string {
-  if (isApiError(error, "PHONE_INVALID")) return "เบอร์โทรไม่ถูกต้อง ใส่เบอร์มือถือ 10 หลัก";
-  return "ค้นหาไม่สำเร็จ ลองอีกครั้ง";
+  if (isApiError(error, 'PHONE_INVALID')) return 'เบอร์โทรไม่ถูกต้อง ใส่เบอร์มือถือ 10 หลัก';
+  return 'ค้นหาไม่สำเร็จ ลองอีกครั้ง';
 }
 
-function pinStatus(r: AdminPlayerLookup): { text: string; tone: "ok" | "neutral" | "warn" } {
-  if (r.pin === "locked" && r.locked_until) return { text: `ล็อกถึง ${clock(r.locked_until)} น.`, tone: "warn" };
-  if (r.pin === "none") return { text: "ยังไม่มี PIN", tone: "neutral" };
-  return { text: "มี PIN", tone: "ok" };
+function pinStatus(r: AdminPlayerLookup): { text: string; tone: 'ok' | 'neutral' | 'warn' } {
+  if (r.pin === 'locked' && r.locked_until) return { text: `ล็อกถึง ${clock(r.locked_until)} น.`, tone: 'warn' };
+  if (r.pin === 'none') return { text: 'ยังไม่มี PIN', tone: 'neutral' };
+  return { text: 'มี PIN', tone: 'ok' };
 }
 
 function Players() {
   const [params, setParams] = useSearchParams();
-  const phone = params.get("phone");
-  const [draft, setDraft] = useState(phone ?? "");
+  const phone = params.get('phone');
+  const [draft, setDraft] = useState(phone ?? '');
   const [asking, setAsking] = useState(false);
   const [issued, setIssued] = useState<AdminPinResetResponse | null>(null);
   const [toast, showToast, clearToast] = useToast();
@@ -53,10 +71,10 @@ function Players() {
   useSessionExpired(lookup.error);
 
   const data = lookup.data;
-  const notFound = isApiError(lookup.error, "NOT_FOUND");
-  const invalid = isApiError(lookup.error, "PHONE_INVALID");
+  const notFound = isApiError(lookup.error, 'NOT_FOUND');
+  const invalid = isApiError(lookup.error, 'PHONE_INVALID');
   const hasPlayers = (data?.players.length ?? 0) > 0;
-  const actionLabel = hasPlayers ? "ออกรหัสชั่วคราว" : "ล้าง PIN";
+  const actionLabel = hasPlayers ? 'ออกรหัสชั่วคราว' : 'ล้าง PIN';
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -73,7 +91,7 @@ function Players() {
         setAsking(false);
         if (r.cleared) {
           setIssued(null);
-          showToast("ok", "ล้าง PIN แล้ว");
+          showToast('ok', 'ล้าง PIN แล้ว');
         } else {
           setIssued(r);
         }
@@ -86,8 +104,8 @@ function Players() {
       <PageHeader title="PIN ผู้เล่น" subtitle="ค้นหาด้วยเบอร์โทร แล้วออกรหัสชั่วคราวให้ผู้เล่นที่ลืม PIN" />
 
       <Card title="ค้นหาผู้เล่น">
-        <form onSubmit={submit} style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-end" }}>
-          <Field label="เบอร์โทรผู้เล่น" style={{ flex: "1 1 260px", maxWidth: 360 }}>
+        <form onSubmit={submit} style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end' }}>
+          <Field label="เบอร์โทรผู้เล่น" style={{ flex: '1 1 260px', maxWidth: 360 }}>
             <input
               name="phone"
               type="tel"
@@ -102,7 +120,10 @@ function Players() {
             ค้นหา
           </Button>
         </form>
-        <div role={invalid ? "alert" : undefined} style={{ minHeight: 23, fontSize: T.sm, fontWeight: W.strong, color: C.danger, lineHeight: 1.6 }}>
+        <div
+          role={invalid ? 'alert' : undefined}
+          style={{ minHeight: 23, fontSize: T.sm, fontWeight: W.strong, color: C.danger, lineHeight: 1.6 }}
+        >
           {invalid ? searchErrorText(lookup.error) : null}
         </div>
       </Card>
@@ -113,7 +134,7 @@ function Players() {
         </Card>
       ) : lookup.isPending ? (
         <Card>
-          <div role="status" aria-label="กำลังค้นหาผู้เล่น" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div role="status" aria-label="กำลังค้นหาผู้เล่น" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <Skeleton width="40%" height={26} />
             <Skeleton height={24} />
             <Skeleton height={24} />
@@ -127,8 +148,10 @@ function Players() {
         </Card>
       ) : lookup.isError && !invalid ? (
         <Card>
-          <div role="alert" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
-            <span style={{ fontSize: T.sm, fontWeight: W.strong, color: C.danger, lineHeight: 1.6 }}>{searchErrorText(lookup.error)}</span>
+          <div role="alert" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+            <span style={{ fontSize: T.sm, fontWeight: W.strong, color: C.danger, lineHeight: 1.6 }}>
+              {searchErrorText(lookup.error)}
+            </span>
             <Button size="sm" busy={lookup.isFetching} onClick={() => void lookup.refetch()}>
               ลองอีกครั้ง
             </Button>
@@ -155,7 +178,7 @@ function Players() {
                     <td style={tdStyle()}>{p.nickname}</td>
                     <td style={tdStyle()}>{AGE_TH[p.age_group]}</td>
                     <td style={tdStyle()}>{bangkokDate(p.created_at)}</td>
-                    <td style={tdStyle("right")}>{p.cards}</td>
+                    <td style={tdStyle('right')}>{p.cards}</td>
                   </tr>
                 ))}
               </tbody>
@@ -182,7 +205,14 @@ function Players() {
         <Card title="รหัสชั่วคราว">
           <div
             aria-live="polite"
-            style={{ fontSize: 48, fontWeight: W.black, lineHeight: 1.6, color: C.ink, fontVariantNumeric: "tabular-nums", letterSpacing: 0 }}
+            style={{
+              fontSize: 48,
+              fontWeight: W.black,
+              lineHeight: 1.6,
+              color: C.ink,
+              fontVariantNumeric: 'tabular-nums',
+              letterSpacing: 0,
+            }}
           >
             {issued.temp_code}
           </div>

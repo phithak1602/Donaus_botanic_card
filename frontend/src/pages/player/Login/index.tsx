@@ -18,12 +18,29 @@ import { isApiError } from '@/api/client';
 import { pinVerify } from '@/api/onboarding';
 import { becomePlayer } from '@/api/session';
 import { errorKey, goAfterSignIn, PICK_KEY } from './signin';
-import { cream, creamA, errorTone, forest, forestGround, gold, goldA, goldPill, inputField, inputFocusOutlineOnForest, primaryButton } from '@/theme/themeA';
+import {
+  cream,
+  creamA,
+  errorTone,
+  forest,
+  forestGround,
+  gold,
+  goldA,
+  goldPill,
+  inputField,
+  inputFocusOutlineOnForest,
+  primaryButton,
+} from '@/theme/themeA';
 
 const FONT = "Prompt, 'Noto Sans SC', sans-serif";
 const digitsOf = (s: string) => s.replace(/\D/g, '');
 const bangkokTime = (iso: string) =>
-  new Date(iso).toLocaleTimeString('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', hour12: false });
+  new Date(iso).toLocaleTimeString('en-GB', {
+    timeZone: 'Asia/Bangkok',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
 
 export default function Login() {
   const { t } = useTranslation();
@@ -222,7 +239,10 @@ export default function Login() {
             invalid={!!error}
             describedBy="login-pin-help"
           />
-          <p id="login-pin-help" style={{ margin: 0, fontWeight: 700, fontSize: 16, lineHeight: 1.6, color: creamA(0.85) }}>
+          <p
+            id="login-pin-help"
+            style={{ margin: 0, fontWeight: 700, fontSize: 16, lineHeight: 1.6, color: creamA(0.85) }}
+          >
             {t('pin_temp_hint')}
           </p>
         </div>
@@ -265,12 +285,32 @@ export default function Login() {
           {t('login_signin')}
         </button>
       </form>
-      <p style={{ position: 'relative', margin: 0, textAlign: 'center', fontWeight: 800, fontSize: 16, lineHeight: 1.6, color: gold }}>
+      <p
+        style={{
+          position: 'relative',
+          margin: 0,
+          textAlign: 'center',
+          fontWeight: 800,
+          fontSize: 16,
+          lineHeight: 1.6,
+          color: gold,
+        }}
+      >
         {t('pin_forgot')}
       </p>
       <Link
         to={R.Mode}
-        style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 48, textAlign: 'center', fontWeight: 900, fontSize: 18, color: gold }}
+        style={{
+          position: 'relative',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          minHeight: 48,
+          textAlign: 'center',
+          fontWeight: 900,
+          fontSize: 18,
+          color: gold,
+        }}
       >
         {t('login_no_account_start_new')}
       </Link>

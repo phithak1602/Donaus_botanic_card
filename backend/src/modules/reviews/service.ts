@@ -9,9 +9,11 @@ export function maskPhones(text: string): string {
   return text.replace(PHONE, (m) => `xxx-xxx-${m.replace(/\D/g, '').slice(-4)}`);
 }
 
+export const COMMENT_MAX = 500;
+
 export function cleanComment(text: string | null | undefined): string | null {
   const t = (text ?? '').trim();
-  return t ? maskPhones(t) : null;
+  return t ? Array.from(maskPhones(t)).slice(0, COMMENT_MAX).join('') : null;
 }
 
 export interface ReviewRun {

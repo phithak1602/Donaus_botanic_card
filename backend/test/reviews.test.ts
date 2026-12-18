@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
 import { closePool, getPool, one, q } from '../src/db';
-import { maskPhones } from '../src/modules/reviews/service';
+import { cleanComment, maskPhones } from '../src/modules/reviews/service';
 import { insertPlay, ledgerSum, paidSolo, resetClock, resetPlayerData, setBangkokTime } from './helpers';
 
 const app = createApp();
@@ -33,6 +33,20 @@ describe('maskPhones', () => {
 
   it('keeps short numbers such as station numbers and times', () => {
     expect(maskPhones('สถานี 6 กับ 7 ตอน 12:30 รอ 15 นาที')).toBe('สถานี 6 กับ 7 ตอน 12:30 รอ 15 นาที');
+  });
+});
+
+describe('cleanComment', () => {
+  it('never grows past 500 characters after masking a phone number', () => {
+    const out = cleanComment(`${'ก'.repeat(490)}0812345678`) ?? '';
+    expect(Array.from(out)).toHaveLength(500);
+    expect(out).not.toMatch(/0812/);
+  });
+
+  it('counts emoji as one character each, as the database column does', () => {
+    const out = cleanComment(`${'🌿'.repeat(245)}0812345678`) ?? '';
+    expect(Array.from(out)).toHaveLength(257);
+    expect(Array.from(cleanComment(`${'🌿'.repeat(495)}0812345678`) ?? '')).toHaveLength(500);
   });
 });
 
@@ -161,6 +175,19 @@ describe('POST /me/runs/:id/review', () => {
       q2.runId,
     ]);
     expect(row2?.comment).toBeNull();
+  });
+
+  it('accepts a 500-character comment that grows when its phone number is masked', async () => {
+    const p = await finishedRun();
+    await p.agent
+      .post(`/api/me/runs/${p.runId}/review`)
+      .send({ ...body, comment: `${'ก'.repeat(490)}0812345678` })
+      .expect(200);
+    const row = await one<{ comment: string }>(getPool(), 'SELECT comment FROM run_reviews WHERE run_id = ?', [
+      p.runId,
+    ]);
+    expect(Array.from(row?.comment ?? '')).toHaveLength(500);
+    expect(row?.comment).not.toMatch(/0812/);
   });
 
   it('a run already paid for is not paid again after its review row was swept', async () => {

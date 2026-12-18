@@ -1436,6 +1436,8 @@
  "runreview_send": "提交评价",
  "runreview_skip": "暂时跳过",
  "runreview_error": "提交失败，请再试一次",
+ "runreview_error_closed": "本轮已无法评价",
+ "runreview_error_fav": "请重新选择最喜欢的游戏",
  "runreview_thanks": "感谢你的评价",
  "runreview_thanks_sub": "团队会阅读每一条评价，让游戏更好玩",
  "runreview_balance": "当前 GP {{gp}}",

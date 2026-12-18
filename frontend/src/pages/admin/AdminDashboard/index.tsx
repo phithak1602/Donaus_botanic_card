@@ -11,7 +11,21 @@ import { usePatchStation, useStaffMe } from '@/api/walk';
 import { AdminShell, useSessionExpired } from '../_shared/AdminShell';
 import { Toast, useToast } from '../_shared/Toast';
 import { C, T, W, errorText } from '../_shared/ui';
-import { Button, Card, EmptyState, LoadError, PageHeader, Pill, SkeletonRows, StatTile, TableWrap, Th, buttonStyle, tdStyle, type PillTone } from '../_shared/kit';
+import {
+  Button,
+  Card,
+  EmptyState,
+  LoadError,
+  PageHeader,
+  Pill,
+  SkeletonRows,
+  StatTile,
+  TableWrap,
+  Th,
+  buttonStyle,
+  tdStyle,
+  type PillTone,
+} from '../_shared/kit';
 import { KIND_TH, bkkTime, fmt, money } from '../AdminFinance/format';
 
 export default function AdminDashboard() {
@@ -56,10 +70,7 @@ function Dashboard() {
 
   return (
     <>
-      <PageHeader
-        title="ภาพรวมวันนี้"
-        status={data ? `ข้อมูลวันนี้ อัปเดต ${bkkTime(data.generated_at)} น.` : undefined}
-      />
+      <PageHeader title="ภาพรวมวันนี้" status={data ? `ข้อมูลวันนี้ อัปเดต ${bkkTime(data.generated_at)} น.` : undefined} />
       {d.isError ? <LoadError error={d.error} onRetry={() => d.refetch()} retrying={d.isFetching} /> : null}
       {data ? (
         <>
@@ -86,7 +97,12 @@ function Kpis({ d }: { d: Dash }) {
       sub: `คนเดียว ${fmt(d.players.solo)} ทีม ${fmt(d.players.team)} โรงเรียน ${fmt(d.players.school)}`,
     },
   ];
-  if (d.sales) items.push({ label: 'รายได้วันนี้', value: `${money(d.sales.net)} บาท`, sub: `คืนเงินแล้ว ${money(d.sales.refunded)} บาท` });
+  if (d.sales)
+    items.push({
+      label: 'รายได้วันนี้',
+      value: `${money(d.sales.net)} บาท`,
+      sub: `คืนเงินแล้ว ${money(d.sales.refunded)} บาท`,
+    });
   items.push(
     { label: 'ส่วนลดที่ใช้ที่ร้าน', value: `${money(d.discounts.baht)} บาท`, sub: `${fmt(d.discounts.gp)} GP` },
     {
@@ -154,7 +170,11 @@ function Stations({ d }: { d: Dash }) {
               title={`เช็กอินวันนี้ ${fmt(s.checkins_today)} ครั้ง เล่น ${fmt(s.plays_today)} ครั้ง (เกมสำรอง ${fmt(s.fallback_plays_today)})`}
             >
               <span style={{ width: 180, fontWeight: W.strong }}>
-                <span style={{ display: 'inline-block', width: 24, color: C.muted, fontVariantNumeric: 'tabular-nums' }}>{s.id}</span>
+                <span
+                  style={{ display: 'inline-block', width: 24, color: C.muted, fontVariantNumeric: 'tabular-nums' }}
+                >
+                  {s.id}
+                </span>
                 {s.name}
               </span>
               <span
@@ -165,7 +185,9 @@ function Stations({ d }: { d: Dash }) {
                 aria-valuenow={Math.min(s.now, max)}
                 style={{ flex: '1 1 160px', height: 10, borderRadius: 999, background: C.rowLine, overflow: 'hidden' }}
               >
-                <span style={{ display: 'block', height: '100%', width: `${w}%`, background: bar, borderRadius: 999 }} />
+                <span
+                  style={{ display: 'block', height: '100%', width: `${w}%`, background: bar, borderRadius: 999 }}
+                />
               </span>
               <span style={{ width: 64, textAlign: 'right', fontWeight: W.strong, fontVariantNumeric: 'tabular-nums' }}>
                 {fmt(s.now)} คน
@@ -181,7 +203,19 @@ function Stations({ d }: { d: Dash }) {
   );
 }
 
-function AlertCard({ title, sub, to, link, tone }: { title: string; sub: string; to: string; link: string; tone: PillTone }) {
+function AlertCard({
+  title,
+  sub,
+  to,
+  link,
+  tone,
+}: {
+  title: string;
+  sub: string;
+  to: string;
+  link: string;
+  tone: PillTone;
+}) {
   return (
     <Card style={{ padding: '14px 16px', gap: 0 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
@@ -200,11 +234,25 @@ function AlertCard({ title, sub, to, link, tone }: { title: string; sub: string;
   );
 }
 
-function Attention({ d, isAdmin, busy, onForce }: { d: Dash; isAdmin: boolean; busy: boolean; onForce: (id: number) => void }) {
+function Attention({
+  d,
+  isAdmin,
+  busy,
+  onForce,
+}: {
+  d: Dash;
+  isAdmin: boolean;
+  busy: boolean;
+  onForce: (id: number) => void;
+}) {
   const a = d.alerts;
-  const nothing = a.camera.length === 0 && a.review_plays === 0 && a.reported_names === 0 && !(isAdmin && a.refund_candidates);
+  const nothing =
+    a.camera.length === 0 && a.review_plays === 0 && a.reported_names === 0 && !(isAdmin && a.refund_candidates);
   return (
-    <section aria-labelledby="dash-attention" style={{ flex: '2 1 340px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
+    <section
+      aria-labelledby="dash-attention"
+      style={{ flex: '2 1 340px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }}
+    >
       <h2 id="dash-attention" style={{ margin: 0, fontWeight: W.strong, fontSize: T.lg, lineHeight: 1.5 }}>
         ต้องดูแล
       </h2>
@@ -216,7 +264,13 @@ function Attention({ d, isAdmin, busy, onForce }: { d: Dash; isAdmin: boolean; b
           <div style={{ fontSize: T.sm, lineHeight: 1.6, maxWidth: 380 }}>
             ผู้เล่น 1 ใน {Math.max(1, Math.round(100 / Math.max(1, c.pct)))} สลับไปเกมสำรองเอง ควรเปิดเกมสำรองให้ทุกคนชั่วคราวไหม
           </div>
-          <Button variant="danger" size="sm" busy={busy} onClick={() => onForce(c.station_id)} style={{ alignSelf: 'flex-start' }}>
+          <Button
+            variant="danger"
+            size="sm"
+            busy={busy}
+            onClick={() => onForce(c.station_id)}
+            style={{ alignSelf: 'flex-start' }}
+          >
             ใช้เกมสำรองที่สถานี {c.station_id}
           </Button>
         </Card>

@@ -1,7 +1,7 @@
-import type { CSSProperties, ReactNode } from "react";
-import { C, RADIUS, T, W } from "../ui";
+import type { CSSProperties, ReactNode } from 'react';
+import { C, RADIUS, T, W } from '../ui';
 
-export type PillTone = "ok" | "warn" | "danger" | "info" | "neutral";
+export type PillTone = 'ok' | 'warn' | 'danger' | 'info' | 'neutral';
 
 const TONE: Record<PillTone, CSSProperties> = {
   ok: { background: C.okBg, color: C.okFg },
@@ -18,21 +18,21 @@ export interface PillProps {
   children: ReactNode;
 }
 
-export function Pill({ tone = "neutral", title, style, children }: PillProps) {
+export function Pill({ tone = 'neutral', title, style, children }: PillProps) {
   return (
     <span
       title={title}
       style={{
         ...TONE[tone],
-        display: "inline-flex",
-        alignItems: "center",
+        display: 'inline-flex',
+        alignItems: 'center',
         height: 24,
-        padding: "0 12px",
+        padding: '0 12px',
         borderRadius: RADIUS.pill,
         fontSize: T.sm,
         fontWeight: W.strong,
         lineHeight: 1.6,
-        whiteSpace: "nowrap",
+        whiteSpace: 'nowrap',
         ...style,
       }}
     >

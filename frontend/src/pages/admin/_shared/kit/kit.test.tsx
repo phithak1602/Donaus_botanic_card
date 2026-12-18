@@ -1,6 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { Button, Card, EmptyState, Field, LoadError, PageHeader, Pill, StatTile, TableWrap, Th } from './index';
+import {
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  LoadError,
+  PageHeader,
+  Pill,
+  Segmented,
+  StatTile,
+  TableWrap,
+  Th,
+} from './index';
 
 afterEach(cleanup);
 
@@ -101,5 +113,24 @@ describe('Pill and table', () => {
     );
     expect(screen.getByRole('columnheader', { name: 'ร้าน' }).getAttribute('scope')).toBe('col');
     expect(screen.getByRole('table', { name: 'ร้าน' })).toBeTruthy();
+  });
+});
+
+describe('Segmented', () => {
+  it('reserves the count width before the counts arrive so the buttons do not grow', () => {
+    const opts = (n?: number) => [
+      { value: 'all', label: 'ทั้งหมด', count: n },
+      { value: 'low', label: 'ต่ำ', count: n },
+    ];
+    const { rerender, container } = render(
+      <Segmented label="ตัวกรอง" counted value="all" options={opts()} onChange={() => undefined} />,
+    );
+    const before = container.querySelectorAll('[data-count]');
+    expect(before).toHaveLength(2);
+    expect((before[0] as HTMLElement).style.minWidth).toBe('4ch');
+    rerender(<Segmented label="ตัวกรอง" counted value="all" options={opts(120)} onChange={() => undefined} />);
+    const after = container.querySelectorAll('[data-count]');
+    expect(after[0].textContent).toBe('120');
+    expect((after[0] as HTMLElement).style.minWidth).toBe('4ch');
   });
 });

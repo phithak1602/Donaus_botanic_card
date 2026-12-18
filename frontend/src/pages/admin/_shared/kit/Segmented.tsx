@@ -12,9 +12,17 @@ export interface SegmentedProps<V extends string> {
   options: SegmentedOption<V>[];
   onChange: (value: V) => void;
   surface?: 'card' | 'page';
+  counted?: boolean;
 }
 
-export function Segmented<V extends string>({ label, value, options, onChange, surface = 'card' }: SegmentedProps<V>) {
+export function Segmented<V extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  surface = 'card',
+  counted = false,
+}: SegmentedProps<V>) {
   const page = surface === 'page';
   return (
     <div
@@ -56,12 +64,23 @@ export function Segmented<V extends string>({ label, value, options, onChange, s
             }}
           >
             {o.label}
-            {o.count == null ? null : (
+            {counted ? (
               <>
                 {' '}
-                <span style={{ color: on ? C.green : C.muted, ...NUM }}>{o.count.toLocaleString('en-US')}</span>
+                <span
+                  data-count=""
+                  style={{
+                    display: 'inline-block',
+                    minWidth: '4ch',
+                    textAlign: 'left',
+                    color: on ? C.green : C.muted,
+                    ...NUM,
+                  }}
+                >
+                  {o.count == null ? '' : o.count.toLocaleString('en-US')}
+                </span>
               </>
-            )}
+            ) : null}
           </button>
         );
       })}

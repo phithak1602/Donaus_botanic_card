@@ -238,6 +238,7 @@ function Comments({
       actions={
         <Segmented
           label="ตัวกรองความเห็น"
+          counted
           value={filter}
           options={FILTERS.map((f) => ({ ...f, count: counts?.[f.value] }))}
           onChange={onFilter}

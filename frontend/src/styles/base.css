@@ -252,6 +252,8 @@ html.sun-mode {
 .admin-login a {
   color: #047857;
 }
+html:has(.admin-root),
+body:has(.admin-root) { background: #f1f5f9; }
 .admin-menu { border-right: 1px solid #e2e8f0; }
 .admin-menu-item:hover { background: #f1f5f9; color: #0f172a; }
 .admin-side-btn { cursor: pointer; }

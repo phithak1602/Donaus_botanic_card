@@ -1,6 +1,6 @@
 // AdminDashboard / AdminFinance / AdminSettings hooks (contract: shared/src/api-admin-finance.ts) + the "printed"
 // call of AdminQRPrint (the qr_print audit row is written when a sheet is printed, not when the codes are viewed).
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   AdminCsvType,
   AdminDashboard,
@@ -20,6 +20,7 @@ import type {
   AdminSettingsHistory,
   AdminSettingsResponse,
   AdminSettingsUpdate,
+  AdminTodayPlayers,
   FinanceRange,
   FinanceSummary,
   OrderFilter,
@@ -52,6 +53,15 @@ export const useReviewBadge = () => {
   });
   return q.data ? q.data.plays + q.data.names : undefined;
 };
+
+export const useTodayPlayers = () =>
+  useInfiniteQuery({
+    queryKey: ['admin', 'today-players'],
+    queryFn: ({ pageParam }) =>
+      api.get<AdminTodayPlayers>(`/admin/today-players${qs({ limit: 20, before: pageParam })}`),
+    initialPageParam: undefined as number | undefined,
+    getNextPageParam: (last) => last.next ?? undefined,
+  });
 
 // ── finance ──
 

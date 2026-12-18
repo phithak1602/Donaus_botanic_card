@@ -43,6 +43,12 @@ export const C = {
   infoBg: '#EFF6FF',
   infoFg: '#1D4ED8',
   focus: '#10B981',
+  chartLine: '#059669',
+  chartFill: '#10B981',
+  chartDone: '#047857',
+  chartPlaying: '#2563EB',
+  chartStopped: '#64748B',
+  tooltipBg: '#0F172A',
 } as const;
 
 export const T = { xs: 14, sm: 14, md: 16, lg: 18, xl: 24, num: 30 } as const;

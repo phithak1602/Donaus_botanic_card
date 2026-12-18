@@ -92,12 +92,17 @@ const sideBtn: CSSProperties = {
   transition: 'background-color 150ms, color 150ms',
 };
 
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return '';
-  const first = Array.from(parts[0])[0] ?? '';
-  const second = parts.length > 1 ? (Array.from(parts[1])[0] ?? '') : (Array.from(parts[0])[1] ?? '');
-  return first + second;
+const LEADING_VOWELS = new Set(['เ', 'แ', 'โ', 'ใ', 'ไ']);
+
+export function initials(name: string): string {
+  const firstLetter = (w: string) => Array.from(w).find((ch) => !LEADING_VOWELS.has(ch)) ?? '';
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return '';
+  if (words.length > 1) return firstLetter(words[0]) + firstLetter(words[1]);
+  return Array.from(words[0])
+    .filter((ch) => !LEADING_VOWELS.has(ch))
+    .slice(0, 2)
+    .join('');
 }
 
 function Badge({ n, label }: { n: number; label: string }) {

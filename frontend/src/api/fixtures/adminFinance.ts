@@ -13,6 +13,8 @@ import {
   type AdminReportedName,
   type AdminSettingsHistoryRow,
   type AdminSettingsResponse,
+  type AdminTodayPlayer,
+  type AdminTodayStatus,
   type FinanceSummary,
   type OrderStatus,
   type PayMethod,
@@ -44,6 +46,37 @@ const GAMES = [
   'butterfly_ar',
 ] as const;
 const NOW = [12, 8, 21, 9, 6, 14, 31, 18, 11, 24];
+
+const TODAY_NAMES = [
+  'ฟ้าใส',
+  'ต้นกล้า',
+  'มะปราง',
+  'ใบเตย',
+  'ข้าวหอม',
+  'น้ำผึ้ง',
+  'ลูกพีช',
+  'กล้วยไม้',
+  'ภูผา',
+  'ดาวเรือง',
+  'ปลายฟ้า',
+  'ชมพู่',
+];
+const todayPlayers = (): AdminTodayPlayer[] =>
+  Array.from({ length: 46 }, (_, i) => {
+    const status: AdminTodayStatus = i % 5 === 3 ? 'stopped' : i < 10 ? 'playing' : 'completed';
+    const stations = status === 'completed' ? 10 : status === 'playing' ? 2 + (i % 7) : 1 + (i % 5);
+    return {
+      run_id: 500 - i,
+      nickname: TODAY_NAMES[i % TODAY_NAMES.length],
+      group_name: i % 4 === 1 ? `ทีม${['ใบไม้', 'ผีเสื้อ', 'กล้วยไม้'][i % 3]}` : null,
+      started_at: at(
+        `${String(14 - Math.floor(i / 9)).padStart(2, '0')}:${String((59 - i * 7 + 420) % 60).padStart(2, '0')}`,
+      ),
+      stations,
+      score: stations * 940 + (i % 9) * 35,
+      status,
+    };
+  });
 
 const dashboard = (): AdminDashboard => ({
   date: TODAY,
@@ -81,6 +114,25 @@ const dashboard = (): AdminDashboard => ({
     refund_candidates: 2,
     pending_orders: 3,
   },
+  today: {
+    started: 412,
+    playing: 96,
+    completed: 260,
+    stopped: 56,
+    score_total: 2_486_300,
+    reviews: 168,
+    avg_stars: 4.6,
+  },
+  hourly: [
+    { hour: 9, n: 20 },
+    { hour: 10, n: 96 },
+    { hour: 11, n: 88 },
+    { hour: 12, n: 45 },
+    { hour: 13, n: 52 },
+    { hour: 14, n: 64 },
+    { hour: 15, n: 35 },
+    { hour: 16, n: 12 },
+  ],
   shops: [
     {
       id: 1,
@@ -386,6 +438,17 @@ const settingsResponse = (): AdminSettingsResponse => ({ values, meta: meta() })
 
 export const routes: FixtureRoute[] = [
   ['GET', '/admin/dashboard', () => dashboard()],
+  [
+    'GET',
+    '/admin/today-players',
+    (_p, _b, query) => {
+      const before = Number(query.get('before') ?? 0);
+      const limit = Number(query.get('limit') ?? 20);
+      const all = todayPlayers().filter((r) => !before || r.run_id < before);
+      const rows = all.slice(0, limit);
+      return { rows, next: all.length > limit ? rows[rows.length - 1].run_id : null };
+    },
+  ],
   ['GET', '/admin/finance/summary', () => summary()],
   [
     'GET',

@@ -17,7 +17,7 @@ vi.mock('@/api/client', async (importOriginal) => {
   };
 });
 
-const { AdminShell } = await import('./AdminShell');
+const { AdminShell, initials } = await import('./AdminShell');
 const { markTourSeen } = await import('@/components/GuideTour');
 const { adminTourKey } = await import('./AdminTour');
 
@@ -77,5 +77,13 @@ describe('AdminShell', () => {
     view();
     const bell = await screen.findByRole('link', { name: 'เรื่องที่ต้องตรวจ 3 รายการ' });
     expect(bell.getAttribute('href')).toBe('/admin/review');
+  });
+});
+
+describe('initials', () => {
+  it('takes the first consonant of each Thai word, skipping a leading vowel', () => {
+    expect(initials('สมหญิง ใจดี')).toBe('สจ');
+    expect(initials('ไพลิน')).toBe('พล');
+    expect(initials('Gong')).toBe('Go');
   });
 });

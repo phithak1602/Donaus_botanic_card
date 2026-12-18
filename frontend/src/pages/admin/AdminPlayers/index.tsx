@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router';
 import { isApiError } from '@/api/client';
+import { phoneDigits } from '@/app/phoneInput';
 import type { AdminPinResetResponse, AdminPlayerLookup } from '@bcq/shared';
 import { useAdminPinReset, useAdminPlayerLookup } from '@/api/adminPlayers';
 import { useReviewBadge } from '@/api/adminFinance';
@@ -112,7 +113,7 @@ function Players() {
               inputMode="tel"
               autoComplete="off"
               value={draft}
-              onChange={(e) => setDraft(e.target.value)}
+              onChange={(e) => setDraft(phoneDigits(e.target.value))}
               style={inputStyle}
             />
           </Field>

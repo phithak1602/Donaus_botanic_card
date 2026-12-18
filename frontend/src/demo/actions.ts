@@ -32,7 +32,11 @@ const SECTIONS: Record<DemoPage, (c: DemoCtx) => DemoSection[]> = {
     return [
       {
         title: 'เดโม: สแกน QR สถานี (ไม่ต้องใช้กล้อง)',
-        actions: Array.from({ length: 10 }, (_, i) => ({ label: String(i + 1), short: true, run: () => a.submit(`BCQ:S:${i + 1}`) })),
+        actions: Array.from({ length: 10 }, (_, i) => ({
+          label: String(i + 1),
+          short: true,
+          run: () => a.submit(`BCQ:S:${i + 1}`),
+        })),
       },
       {
         title: 'ต้นแบบ: จำลองผลสแกน',
@@ -49,7 +53,11 @@ const SECTIONS: Record<DemoPage, (c: DemoCtx) => DemoSection[]> = {
       },
       {
         title: 'ต้นแบบ: ข้ามไปวิธีเล่นของสถานี',
-        actions: Array.from({ length: 10 }, (_, i) => ({ label: String(i + 1), short: true, run: () => nav(P.intro(i + 1)) })),
+        actions: Array.from({ length: 10 }, (_, i) => ({
+          label: String(i + 1),
+          short: true,
+          run: () => nav(P.intro(i + 1)),
+        })),
       },
     ];
   },
@@ -100,7 +108,12 @@ const SECTIONS: Record<DemoPage, (c: DemoCtx) => DemoSection[]> = {
   },
 
   payment: ({ nav, api }) => {
-    const a = api as { orderId?: number; kind: OrderKind; setMethod(m: PayMethod): void; setInvoice(v: InvoiceInfo): void };
+    const a = api as {
+      orderId?: number;
+      kind: OrderKind;
+      setMethod(m: PayMethod): void;
+      setInvoice(v: InvoiceInfo): void;
+    };
     const finish = (status: OrderView['status'], to: string) => () => {
       if (a.orderId) setFixtureOrderStatus(a.orderId, status);
       nav(a.orderId ? `${to}?order=${a.orderId}` : to, { replace: true });
@@ -127,7 +140,9 @@ const SECTIONS: Record<DemoPage, (c: DemoCtx) => DemoSection[]> = {
 
   join: ({ nav }) => [{ title: 'เดโม', actions: [{ label: 'ต้นแบบ: ถ้ารหัสใช้ไม่ได้ ▶', run: () => nav(R.ErrGroupCode) }] }],
 
-  result: ({ nav }) => [{ title: 'เดโม', actions: [{ label: 'ต้นแบบ: ถ้าเป็นสถานีสุดท้าย ▶', run: () => nav(R.RunComplete) }] }],
+  result: ({ nav }) => [
+    { title: 'เดโม', actions: [{ label: 'ต้นแบบ: ถ้าเป็นสถานีสุดท้าย ▶', run: () => nav(R.RunComplete) }] },
+  ],
 
   fallback: ({ nav }) => [
     {
@@ -142,7 +157,10 @@ const SECTIONS: Record<DemoPage, (c: DemoCtx) => DemoSection[]> = {
       {
         title: 'เดโม: เกม',
         actions: [
-          { label: 'จบเกม (ส่งผล) ▶', run: () => a.finish({ rawScore: 80, durationMs: 45_000, finishedLevels: 3, livesLeft: 2 }) },
+          {
+            label: 'จบเกม (ส่งผล) ▶',
+            run: () => a.finish({ rawScore: 80, durationMs: 45_000, finishedLevels: 3, livesLeft: 2 }),
+          },
           ...(a.toFallback ? [{ label: 'ไม่มีกล้อง/เซนเซอร์ ▶ เกมสำรอง', run: a.toFallback }] : []),
           { label: 'ต้นแบบ: ถ้าเดินระหว่างเล่น ▶', run: () => setDemoValue('play.walking', true) },
           { label: 'หยุดเดินแล้ว', run: () => setDemoValue('play.walking', false) },
@@ -160,13 +178,18 @@ const SECTIONS: Record<DemoPage, (c: DemoCtx) => DemoSection[]> = {
         nav(`${P.duelResult(a.matchId)}?state=${state}`, { replace: true });
       },
     });
-    return [{ title: 'เดโม: ดวล', actions: [end('ต้นแบบ: จบ ชนะ', 'win'), end('จบ แพ้', 'lose'), end('จบ เสมอ', 'draw')] }];
+    return [
+      { title: 'เดโม: ดวล', actions: [end('ต้นแบบ: จบ ชนะ', 'win'), end('จบ แพ้', 'lose'), end('จบ เสมอ', 'draw')] },
+    ];
   },
 
   map: () => [
     {
       title: 'เดโม: GPS',
-      actions: [1, 2, 3].map((id) => ({ label: `เดินถึงจุดสำรวจ E${id}`, run: () => setDemoValue('explorer.near', { id, at: Date.now() }) })),
+      actions: [1, 2, 3].map((id) => ({
+        label: `เดินถึงจุดสำรวจ E${id}`,
+        run: () => setDemoValue('explorer.near', { id, at: Date.now() }),
+      })),
     },
   ],
 
@@ -196,7 +219,12 @@ const SECTIONS: Record<DemoPage, (c: DemoCtx) => DemoSection[]> = {
 
   shopLogin: ({ api }) => {
     const a = api as { login(code: string, username: string, password: string): void };
-    return [{ title: 'เดโม', actions: [{ label: 'เข้าเป็นพนักงานร้าน (ไม่ต้องใช้รหัสผ่าน)', run: () => a.login('SHOP-03', 'mali', 'demo') }] }];
+    return [
+      {
+        title: 'เดโม',
+        actions: [{ label: 'เข้าเป็นพนักงานร้าน (ไม่ต้องใช้รหัสผ่าน)', run: () => a.login('SHOP-03', 'mali', 'demo') }],
+      },
+    ];
   },
 
   shopScan: ({ api }) => {

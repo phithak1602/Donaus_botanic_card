@@ -75,7 +75,7 @@ describe('play zone (greenhouse complex + margin)', () => {
     expect(validPlayZone(ZONE)).toEqual(ZONE);
   });
 
-  it('the seed zone is the greenhouse map area with a 50 m margin, switched on', () => {
-    expect(validPlayZone(DEFAULT_SETTINGS.play_zone)).toEqual(ZONE);
+  it('the seed zone is the greenhouse map area with a 30 m margin, switched on', () => {
+    expect(validPlayZone(DEFAULT_SETTINGS.play_zone)).toEqual({ ...ZONE, margin_m: 30 });
   });
 });

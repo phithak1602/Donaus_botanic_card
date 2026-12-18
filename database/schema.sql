@@ -6,6 +6,7 @@
 -- 015 / 1.0.14 adds 'free' to orders.method (folded in below); its settings rows are in seed.sql.
 -- 016 / 1.0.15 adds phone_pins (folded in below): sign-in with phone + PIN replaces SMS OTP.
 -- 017 / 1.0.16 adds game_config_versions, game_config_drafts and config_version_id on checkins/plays (folded in below).
+-- 018 / 1.0.17 changes data only: play_zone.margin_m 50 → 30, in seed.sql.
 -- A database already in use is never re-imported: it gets database/migrations/ (tools/apply-migrations.sh).
 -- All DATETIME values are stored in UTC. The app converts to Asia/Bangkok for display and "today" rules.
 -- Text the player sees in several languages is stored in *_th / *_en / *_zh columns, or as JSON {"th": "", "en": "", "zh": ""}.

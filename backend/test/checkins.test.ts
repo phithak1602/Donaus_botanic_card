@@ -634,7 +634,7 @@ describe('play zone at station check-in (settings.play_zone, migration 015)', ()
       west: 98.8611,
       north: 18.888385,
       east: 98.86285,
-      margin_m: 50,
+      margin_m: 30,
     });
   });
 });

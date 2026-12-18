@@ -13,7 +13,26 @@ import { R } from '@/app/paths';
 import { currentLang, fmtNum, LANG_TAG } from '@/i18n';
 import { useFixtures } from '@/api/client';
 import { useRunPageId, useRunSummary, type RunPageState } from '@/api/run';
-import { buttonGreen, cream, creamA, forest, forestGround, gold, goldButton, goldDeep, goldPill, goldRim, goldRimInner, goldA, leaf, lime, mutedOnCream, primaryButton, purple, secondaryButton } from '@/theme/themeA';
+import {
+  buttonGreen,
+  cream,
+  creamA,
+  forest,
+  forestGround,
+  gold,
+  goldButton,
+  goldDeep,
+  goldPill,
+  goldRim,
+  goldRimInner,
+  goldA,
+  leaf,
+  lime,
+  mutedOnCream,
+  primaryButton,
+  purple,
+  secondaryButton,
+} from '@/theme/themeA';
 import { STARS } from '../Profile/format';
 
 const INK = forest;
@@ -94,10 +113,24 @@ export default function RunComplete() {
             <p role="alert" style={{ margin: 0, fontWeight: 800, fontSize: 20, textAlign: 'center' }}>
               {t('statusscreen_something_went_wrong')}
             </p>
-            <button type="button" onClick={() => summary.refetch()} style={{ ...smallBtn(secondaryButton), padding: '0 24px' }}>
+            <button
+              type="button"
+              onClick={() => summary.refetch()}
+              style={{ ...smallBtn(secondaryButton), padding: '0 24px' }}
+            >
               {t('common_try_again')}
             </button>
-            <Link to={R.MapScreen} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 48, fontWeight: 800, fontSize: 17, color: gold }}>
+            <Link
+              to={R.MapScreen}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                minHeight: 48,
+                fontWeight: 800,
+                fontSize: 17,
+                color: gold,
+              }}
+            >
               {t('common_back_to_map')}
             </Link>
           </>
@@ -285,7 +318,9 @@ function RunCompleteView({ s, queryRun }: { s: RunSummary; queryRun: number | nu
         </h1>
       </div>
 
-      <div style={{ position: 'relative', height: 150, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
+      <div
+        style={{ position: 'relative', height: 150, display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
+      >
         {MASCOTS.map((m) => (
           <img
             key={m.alt}
@@ -316,7 +351,9 @@ function RunCompleteView({ s, queryRun }: { s: RunSummary; queryRun: number | nu
         >
           <div style={{ flex: 1 }}>
             <div style={{ fontWeight: 700, fontSize: 15, color: mutedOnCream }}>{t('runcomplete_run_score')}</div>
-            <div style={{ fontWeight: 800, fontSize: 40, lineHeight: 1.2, fontVariantNumeric: 'tabular-nums' }}>{fmtNum(s.run_score, lang)}</div>
+            <div style={{ fontWeight: 800, fontSize: 40, lineHeight: 1.2, fontVariantNumeric: 'tabular-nums' }}>
+              {fmtNum(s.run_score, lang)}
+            </div>
           </div>
           {s.rank_today != null ? (
             <div
@@ -367,16 +404,14 @@ function RunCompleteView({ s, queryRun }: { s: RunSummary; queryRun: number | nu
           padding: 10,
         }}
       >
-        <img
-          src={IMG.coin}
-          alt=""
-          aria-hidden="true"
-          style={{ width: 40, height: 40, objectFit: 'contain' }}
-        />
+        <img src={IMG.coin} alt="" aria-hidden="true" style={{ width: 40, height: 40, objectFit: 'contain' }} />
         <span aria-hidden="true" style={{ fontWeight: 800, fontSize: 30, fontVariantNumeric: 'tabular-nums' }}>
           {t('runcomplete_gp_n', { gp: fmtNum(s.gp_balance, lang) })}
         </span>
-        <span aria-hidden="true" style={{ fontWeight: 800, fontSize: 18, color: buttonGreen, fontVariantNumeric: 'tabular-nums' }}>
+        <span
+          aria-hidden="true"
+          style={{ fontWeight: 800, fontSize: 18, color: buttonGreen, fontVariantNumeric: 'tabular-nums' }}
+        >
           {t('runcomplete_baht_eq', { baht: fmtNum(s.discount_baht, lang) })}
         </span>
       </div>

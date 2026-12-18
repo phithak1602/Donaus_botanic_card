@@ -162,6 +162,33 @@ describe('POST /me/runs/:id/review', () => {
     ]);
     expect(row2?.comment).toBeNull();
   });
+
+  it('a run already paid for is not paid again after its review row was swept', async () => {
+    const p = await finishedRun();
+    await p.agent.post(`/api/me/runs/${p.runId}/review`).send(body).expect(200);
+    const paid = await ledgerSum(p.me.id);
+    await getPool().query('DELETE FROM run_reviews WHERE run_id = ?', [p.runId]);
+    expect((await p.agent.get(`/api/me/runs/${p.runId}/review`)).body).toMatchObject({
+      can_review: false,
+      reviewed: true,
+    });
+    const again = await p.agent.post(`/api/me/runs/${p.runId}/review`).send(body).expect(409);
+    expect(again.body.error.code).toBe('ALREADY_REVIEWED');
+    expect(await ledgerSum(p.me.id)).toBe(paid);
+  });
+
+  it('a run that played no station cannot be reviewed and pays nothing', async () => {
+    const p = await paidSolo(app);
+    await getPool().query("UPDATE runs SET status = 'expired' WHERE id = ?", [p.runId]);
+    const before = await ledgerSum(p.me.id);
+    expect((await p.agent.get(`/api/me/runs/${p.runId}/review`)).body).toMatchObject({ can_review: false });
+    const r = await p.agent
+      .post(`/api/me/runs/${p.runId}/review`)
+      .send({ stars: 4, fav_station_id: null, comment: null })
+      .expect(409);
+    expect(r.body.error.code).toBe('RUN_NOT_PLAYED');
+    expect(await ledgerSum(p.me.id)).toBe(before);
+  });
 });
 
 describe('DELETE /me', () => {

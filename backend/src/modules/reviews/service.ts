@@ -44,12 +44,23 @@ export async function playedStations(db: Db | PoolConnection, runId: number): Pr
   return rows.map((r) => ({ id: Number(r.id), game: r.game as GameId }));
 }
 
+export async function reviewPaid(db: Db | PoolConnection, run: ReviewRun): Promise<boolean> {
+  const row = await one<{ id: number }>(
+    db,
+    "SELECT id FROM gp_ledger WHERE user_id = ? AND reason = 'review' AND ref_type = 'run' AND ref_id = ? LIMIT 1",
+    [run.user_id, run.id],
+  );
+  return !!row;
+}
+
 export async function reviewState(db: Db, run: ReviewRun, gp: number): Promise<RunReviewState> {
   const done = await one<{ run_id: number }>(db, 'SELECT run_id FROM run_reviews WHERE run_id = ?', [run.id]);
+  const reviewed = !!done || (await reviewPaid(db, run));
+  const stations = await playedStations(db, run.id);
   return {
-    can_review: !done && runEnded(run),
-    reviewed: !!done,
+    can_review: !reviewed && runEnded(run) && stations.length > 0,
+    reviewed,
     gp,
-    stations: await playedStations(db, run.id),
+    stations,
   };
 }

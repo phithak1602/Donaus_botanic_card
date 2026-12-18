@@ -10,7 +10,7 @@ import { now } from '../../lib/time';
 import { settings } from '../../settings';
 import { expireRuns } from '../runs/service';
 import { sessionUser } from '../users/service';
-import { cleanComment, playedStations, reviewRun, reviewState, runEnded } from './service';
+import { cleanComment, playedStations, reviewPaid, reviewRun, reviewState, runEnded } from './service';
 import { adminFeedbackRouter } from './admin';
 
 export const reviewsRouter = Router();
@@ -57,10 +57,11 @@ reviewsRouter.post(
     await tx(async (conn) => {
       const run = await reviewRun(conn, userId, id);
       if (!runEnded(run)) throw conflict('RUN_NOT_ENDED');
-      if (body.fav_station_id != null) {
-        const played = await playedStations(conn, run.id);
-        if (!played.some((s) => s.id === body.fav_station_id)) throw bad('FAV_STATION_NOT_PLAYED');
-      }
+      if (await reviewPaid(conn, run)) throw conflict('ALREADY_REVIEWED');
+      const played = await playedStations(conn, run.id);
+      if (!played.length) throw conflict('RUN_NOT_PLAYED');
+      if (body.fav_station_id != null && !played.some((s) => s.id === body.fav_station_id))
+        throw bad('FAV_STATION_NOT_PLAYED');
       try {
         await exec(
           conn,

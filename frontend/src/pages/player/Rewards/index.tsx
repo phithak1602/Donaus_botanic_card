@@ -494,7 +494,15 @@ export default function Rewards() {
                   }}
                 >
                   {w.image ? (
-                    <img src={w.image} alt="" style={{ width: 40, height: 40, objectFit: 'contain' }} />
+                    <img
+                      src={w.image}
+                      alt=""
+                      style={
+                        w.kind === 'wallpaper'
+                          ? { width: '100%', height: '100%', objectFit: 'cover' }
+                          : { width: 40, height: 40, objectFit: 'contain' }
+                      }
+                    />
                   ) : (
                     <svg
                       width="28"

@@ -1,0 +1,11 @@
+.settings-text::placeholder {
+  color: #64748b;
+  opacity: 1;
+}
+.settings-quiet:not(:focus, [aria-invalid='true']) {
+  border-color: transparent !important;
+  background: transparent !important;
+}
+.settings-quiet:hover:not(:focus) {
+  background: #f1f5f9 !important;
+}

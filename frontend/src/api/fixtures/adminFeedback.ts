@@ -1,10 +1,4 @@
-import type {
-  AdminFeedbackComment,
-  AdminFeedbackComments,
-  AdminFeedbackSummary,
-  FeedbackFilter,
-  GameId,
-} from '@bcq/shared';
+import type { AdminFeedbackComment, AdminFeedbackComments, AdminFeedbackSummary, GameId } from '@bcq/shared';
 import { zonedDate } from '@bcq/shared';
 import type { FixtureRoute } from './index';
 
@@ -38,7 +32,6 @@ const comments = (): AdminFeedbackComment[] => {
       nickname: NAMES[i % NAMES.length],
       stars: STARS[i % STARS.length],
       fav_game: fav,
-      stations: i % 5 === 4 ? 7 : 10,
       comment: TEXTS[i % TEXTS.length],
       created_at: new Date(nowMs - i * 5_400_000).toISOString(),
     };
@@ -46,20 +39,22 @@ const comments = (): AdminFeedbackComment[] => {
 };
 
 const DAY_MS = 86_400_000;
-const inDays = (days: number) => comments().filter((c) => Date.now() - Date.parse(c.created_at) < days * DAY_MS);
+const PER_PAGE = 10;
+const dayOf = (iso: string) => zonedDate(new Date(iso), ZONE);
 
-const cursorOf = (r: AdminFeedbackComment) => `${Date.parse(r.created_at)}_${r.run_id}`;
-
-const pick = (rows: AdminFeedbackComment[], f: FeedbackFilter) =>
-  f === 'text' ? rows.filter((r) => r.comment) : f === 'low' ? rows.filter((r) => r.stars <= 2) : rows;
+function asked(query: URLSearchParams) {
+  const to = query.get('to') ?? zonedDate(new Date(), ZONE);
+  const from = query.get('from') ?? zonedDate(new Date(Date.now() - 6 * DAY_MS), ZONE);
+  const rows = comments().filter((c) => dayOf(c.created_at) >= from && dayOf(c.created_at) <= to);
+  return { from, to, rows };
+}
 
 export const routes: FixtureRoute[] = [
   [
     'GET',
     '/admin/feedback',
     (_p, _b, query): AdminFeedbackSummary => {
-      const days = Number(query.get('days') ?? 7);
-      const rows = inDays(days);
+      const { from, to, rows } = asked(query);
       const stars = [1, 2, 3, 4, 5].map((k) => rows.filter((r) => r.stars === k).length);
       const sum = rows.reduce((a, r) => a + r.stars, 0);
       const fav = STATIONS.map(([id, game]) => ({
@@ -68,12 +63,13 @@ export const routes: FixtureRoute[] = [
         n: rows.filter((r) => r.fav_game === game).length,
       }))
         .filter((f) => f.n)
-        .sort((a, b) => b.n - a.n);
+        .sort((a, b) => b.n - a.n)
+        .slice(0, 3);
       return {
-        from: zonedDate(new Date(Date.now() - (days - 1) * DAY_MS), ZONE),
-        to: zonedDate(new Date(), ZONE),
+        from,
+        to,
         reviews: rows.length,
-        finished_runs: Math.round(rows.length * 2.4),
+        finished_runs: Math.round(rows.length * 1.25),
         avg_stars: rows.length ? Math.round((sum / rows.length) * 10) / 10 : null,
         stars,
         fav,
@@ -84,16 +80,18 @@ export const routes: FixtureRoute[] = [
     'GET',
     '/admin/feedback/comments',
     (_p, _b, query): AdminFeedbackComments => {
-      const base = inDays(Number(query.get('days') ?? 7));
-      const filter = (query.get('filter') ?? 'all') as FeedbackFilter;
-      const before = Number((query.get('before') ?? '').split('_')[1] ?? 0);
-      const limit = Number(query.get('limit') ?? 20);
-      const all = pick(base, filter).filter((r) => !before || r.run_id < before);
-      const rows = all.slice(0, limit);
+      const stars = Number(query.get('stars') ?? 0);
+      const rows = asked(query).rows.filter(
+        (r) => (!stars || r.stars === stars) && (query.get('text') !== '1' || r.comment),
+      );
+      if (query.get('sort') === 'low') rows.sort((a, b) => a.stars - b.stars);
+      const pages = Math.max(1, Math.ceil(rows.length / PER_PAGE));
+      const page = Math.min(pages, Number(query.get('page') ?? 1));
       return {
-        rows,
-        counts: { all: base.length, text: pick(base, 'text').length, low: pick(base, 'low').length },
-        next: all.length > limit ? cursorOf(rows[rows.length - 1]) : null,
+        rows: rows.slice((page - 1) * PER_PAGE, page * PER_PAGE),
+        total: rows.length,
+        page,
+        per_page: PER_PAGE,
       };
     },
   ],

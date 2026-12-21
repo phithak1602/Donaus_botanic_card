@@ -1,0 +1,3 @@
+.feedback-chip:hover:not([aria-pressed='true']) {
+  background: #f8fafc !important;
+}

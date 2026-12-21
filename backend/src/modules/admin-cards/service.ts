@@ -14,12 +14,21 @@ import type {
   Lang,
   MascotId,
   PlantChange,
-  ReviewStatus,
+  SeasonMissingCard,
   SeasonStatus,
   TranslatedLang,
   TranslationState,
 } from '@bcq/shared';
-import { GAME_ASSET_NEEDS, GAME_ITEM_CATEGORIES, LANGS, STATION_FACTS, countMissing, zonedDate, zonedTimeToUtc } from '@bcq/shared';
+import {
+  GAME_ASSET_NEEDS,
+  GAME_ITEM_CATEGORIES,
+  LANGS,
+  STATION_FACTS,
+  cardMissing,
+  missingByLang,
+  zonedDate,
+  zonedTimeToUtc,
+} from '@bcq/shared';
 import { json, one, q, type Db } from '../../db';
 import { conflict, notFound } from '../../lib/errors';
 import { now } from '../../lib/time';
@@ -41,12 +50,7 @@ export interface TemplateDbRow {
   quiz: unknown;
   host_mascot: MascotId | null;
   mascot_lines: unknown;
-  review_status: ReviewStatus;
-  botanist_reviewer: string | null;
-  review_note: string | null;
   translation_reviewer: string | null;
-  approved_at: Date | null;
-  approved_by: number | null;
   translation_status: unknown;
   updated_at: Date;
   // joined
@@ -104,7 +108,12 @@ export function contentOf(v: unknown): Record<Lang, AdminCardContent> {
   const out = {} as Record<Lang, AdminCardContent>;
   for (const l of LANGS) {
     const c = raw && typeof raw === 'object' ? raw[l] : null;
-    out[l] = { front_fact: str(c?.front_fact), traits: str(c?.traits), significance: str(c?.significance), did_you_know: str(c?.did_you_know) };
+    out[l] = {
+      front_fact: str(c?.front_fact),
+      traits: str(c?.traits),
+      significance: str(c?.significance),
+      did_you_know: str(c?.did_you_know),
+    };
   }
   return out;
 }
@@ -123,7 +132,12 @@ export function linesOf(v: unknown, n: number | null): Record<Lang, string[]> {
 export function quizOf(v: unknown): AdminQuiz | null {
   const raw = json<any>(v, null);
   if (!raw || typeof raw !== 'object' || !raw.th || typeof raw.th.q !== 'string') return null;
-  const lang = (l: Lang) => ({ q: str(raw[l]?.q), choices: Array.isArray(raw[l]?.choices) ? (raw[l].choices as unknown[]).map((c) => (c == null ? '' : String(c))) : [] });
+  const lang = (l: Lang) => ({
+    q: str(raw[l]?.q),
+    choices: Array.isArray(raw[l]?.choices)
+      ? (raw[l].choices as unknown[]).map((c) => (c == null ? '' : String(c)))
+      : [],
+  });
   const answer = Number(raw.answer);
   return { th: lang('th'), en: lang('en'), zh: lang('zh'), answer: Number.isInteger(answer) ? answer : 0 };
 }
@@ -141,7 +155,12 @@ export function assetsOf(v: unknown): { slots: Record<string, string>; items: Ad
         const label = { th: '', en: '', zh: '' } as Record<Lang, string>;
         if (typeof lb === 'string') label.th = lb;
         else if (lb && typeof lb === 'object') for (const l of LANGS) label[l] = str(lb[l]);
-        items.push({ id: String(it.id ?? items.length), label, image: typeof it.image === 'string' && it.image ? it.image : null, category: str(it.category) });
+        items.push({
+          id: String(it.id ?? items.length),
+          label,
+          image: typeof it.image === 'string' && it.image ? it.image : null,
+          category: str(it.category),
+        });
       }
   }
   return { slots, items };
@@ -151,7 +170,8 @@ export function assetsOf(v: unknown): { slots: Record<string, string>; items: Ad
 export function storedTranslation(v: unknown): Partial<Record<TranslatedLang, TranslationState>> {
   const raw = json<any>(v, null);
   const out: Partial<Record<TranslatedLang, TranslationState>> = {};
-  if (raw && typeof raw === 'object') for (const l of ['en', 'zh'] as const) if (['pending', 'done', 'checked'].includes(raw[l])) out[l] = raw[l];
+  if (raw && typeof raw === 'object')
+    for (const l of ['en', 'zh'] as const) if (['pending', 'done', 'checked'].includes(raw[l])) out[l] = raw[l];
   return out;
 }
 
@@ -166,7 +186,14 @@ export function cardGames(t: Pick<TemplateDbRow, 'station_id' | 'kind' | 's_game
 
 /** Every game that may read the card (main + every allowed fallback): what the server accepts in game_assets. */
 export function allowedGames(t: Pick<TemplateDbRow, 'station_id' | 'kind' | 's_game' | 's_fallback'>): GameId[] {
-  if (t.station_id != null && t.s_game) return [...new Set([t.s_game, ...(fallbackOptions(Number(t.station_id)) as GameId[]), ...(t.s_fallback ? [t.s_fallback] : [])])];
+  if (t.station_id != null && t.s_game)
+    return [
+      ...new Set([
+        t.s_game,
+        ...(fallbackOptions(Number(t.station_id)) as GameId[]),
+        ...(t.s_fallback ? [t.s_fallback] : []),
+      ]),
+    ];
   return cardGames(t);
 }
 
@@ -197,9 +224,24 @@ export function assetProgress(games: GameId[], slots: Record<string, string>) {
 
 // ── completeness ────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Empty fields per language (shared countMissing: name, place, 4 texts, quiz, station facts + mascot line). */
-export function missingOf(t: TemplateDbRow): Record<Lang, number> {
-  return countMissing({
+type CardTexts = Pick<
+  TemplateDbRow,
+  | 'kind'
+  | 'station_id'
+  | 'content'
+  | 'station_facts'
+  | 'quiz'
+  | 'mascot_lines'
+  | 'p_name_th'
+  | 'p_name_en'
+  | 'p_name_zh'
+  | 'p_location_th'
+  | 'p_location_en'
+  | 'p_location_zh'
+>;
+
+export function missingOf(t: CardTexts): string[] {
+  return cardMissing({
     kind: t.kind,
     station: t.station_id != null,
     names: { th: t.p_name_th, en: t.p_name_en, zh: t.p_name_zh },
@@ -211,9 +253,13 @@ export function missingOf(t: TemplateDbRow): Record<Lang, number> {
   });
 }
 
-export function translationOf(t: TemplateDbRow, missing = missingOf(t)): Record<TranslatedLang, TranslationState> {
+export function translationOf(
+  t: TemplateDbRow,
+  missing = missingByLang(missingOf(t)),
+): Record<TranslatedLang, TranslationState> {
   const stored = storedTranslation(t.translation_status);
-  const st = (l: TranslatedLang): TranslationState => (missing[l] > 0 ? 'pending' : stored[l] === 'checked' ? 'checked' : 'done');
+  const st = (l: TranslatedLang): TranslationState =>
+    missing[l] > 0 ? 'pending' : stored[l] === 'checked' ? 'checked' : 'done';
   return { en: st('en'), zh: st('zh') };
 }
 
@@ -230,10 +276,7 @@ export function toSummary(t: TemplateDbRow): AdminCardSummary {
     kind: t.kind,
     card_no: t.card_no,
     art_url: t.art_url,
-    review_status: t.review_status,
-    approved_at: iso(t.approved_at),
-    botanist_reviewer: t.botanist_reviewer,
-    translation: translationOf(t, missing),
+    translation: translationOf(t, missingByLang(missing)),
     missing,
     assets: assetProgress(cardGames(t), slots),
     updated_at: iso(t.updated_at)!,
@@ -242,7 +285,6 @@ export function toSummary(t: TemplateDbRow): AdminCardSummary {
 
 export async function toTemplate(db: Db, t: TemplateDbRow): Promise<AdminCardTemplate> {
   const plant = await one<AdminPlant>(db, 'SELECT * FROM plants WHERE id = ?', [t.plant_id]);
-  const approver = t.approved_by ? await one<{ display_name: string }>(db, 'SELECT display_name FROM staff_users WHERE id = ?', [t.approved_by]) : null;
   const games = cardGames(t);
   const sid = t.station_id == null ? null : Number(t.station_id);
   return {
@@ -251,7 +293,14 @@ export async function toTemplate(db: Db, t: TemplateDbRow): Promise<AdminCardTem
     plant: toPlant(plant!),
     station:
       sid != null && t.s_game
-        ? { id: sid, house_name_th: t.s_house_th ?? '', game: t.s_game, fallback_game: t.s_fallback!, fallback_options: fallbackOptions(sid) as GameId[], plant_change: t.s_plant_change! }
+        ? {
+            id: sid,
+            house_name_th: t.s_house_th ?? '',
+            game: t.s_game,
+            fallback_game: t.s_fallback!,
+            fallback_options: fallbackOptions(sid) as GameId[],
+            plant_change: t.s_plant_change!,
+          }
         : null,
     content: contentOf(t.content),
     station_facts: linesOf(t.station_facts, STATION_FACTS),
@@ -262,14 +311,7 @@ export async function toTemplate(db: Db, t: TemplateDbRow): Promise<AdminCardTem
     games,
     needs: needsOf(games),
     item_categories: categoriesOf(allowedGames(t)),
-    review: {
-      status: t.review_status,
-      botanist_reviewer: t.botanist_reviewer,
-      translation_reviewer: t.translation_reviewer,
-      note: t.review_note,
-      approved_at: iso(t.approved_at),
-      approved_by: approver?.display_name ?? null,
-    },
+    translation_reviewer: t.translation_reviewer,
     locked: { structure: t.season_status !== 'draft', content: t.season_status === 'ended' },
   };
 }
@@ -322,58 +364,124 @@ export async function requireSeason(db: Db, id: number, lock = false): Promise<S
 /** 409 when the season of a change is over (everything read-only) or, for structure changes, no longer a draft. */
 export function guardSeason(status: SeasonStatus, what: 'content' | 'structure') {
   if (status === 'ended') throw conflict('SEASON_ENDED', 'The season has ended: its cards are read-only');
-  if (what === 'structure' && status !== 'draft') throw conflict('SEASON_LIVE', 'Plants and card numbers are fixed once the season is live');
+  if (what === 'structure' && status !== 'draft')
+    throw conflict('SEASON_LIVE', 'Plants and card numbers are fixed once the season is live');
 }
 
-export async function seasonViews(db: Db, at: Date, onlyId?: number): Promise<AdminSeason[]> {
-  const seasons = await q<SeasonDbRow>(db, `SELECT * FROM seasons${onlyId ? ' WHERE id = ?' : ''} ORDER BY starts_at DESC, id DESC`, onlyId ? [onlyId] : []);
+const TEXT_COLUMNS = `t.station_id, t.kind, t.content, t.station_facts, t.quiz, t.mascot_lines,
+                p.name_th AS p_name_th, p.name_en AS p_name_en, p.name_zh AS p_name_zh,
+                p.location_th AS p_location_th, p.location_en AS p_location_en, p.location_zh AS p_location_zh`;
+
+export async function completeCardIds(db: Db, ids: number[]): Promise<Set<number>> {
+  if (!ids.length) return new Set();
+  const rows = await q<CardTexts & { id: number }>(
+    db,
+    `SELECT t.id, ${TEXT_COLUMNS} FROM card_templates t JOIN plants p ON p.id = t.plant_id WHERE t.id IN (?)`,
+    [ids],
+  );
+  return new Set(rows.filter((r) => !missingOf(r).length).map((r) => Number(r.id)));
+}
+
+interface SeasonCardRow extends CardTexts {
+  id: number;
+  season_id: number;
+  plant_id: number;
+  card_no: string;
+}
+
+const SEASONS_MAX = 100;
+
+export async function seasonStates(
+  db: Db,
+  at: Date,
+  onlyId?: number,
+): Promise<{ season: AdminSeason; incomplete: SeasonMissingCard[] }[]> {
+  const seasons = await q<SeasonDbRow>(
+    db,
+    `SELECT * FROM seasons${onlyId ? ' WHERE id = ?' : ''} ORDER BY starts_at DESC, id DESC LIMIT ${SEASONS_MAX}`,
+    onlyId ? [onlyId] : [],
+  );
   if (!seasons.length) return [];
-  const ids = seasons.map((s) => Number(s.id));
-  const cards = await q<{ season_id: number; total: number; approved: number }>(
+  const totals = await q<{ season_id: number; total: number }>(
     db,
-    `SELECT season_id, COUNT(*) AS total, SUM(review_status = 'approved' AND approved_at IS NOT NULL) AS approved
-       FROM card_templates WHERE season_id IN (?) GROUP BY season_id`,
-    [ids],
+    'SELECT season_id, COUNT(*) AS total FROM card_templates WHERE season_id IN (?) GROUP BY season_id',
+    [seasons.map((s) => Number(s.id))],
   );
-  const st = await q<{ season_id: number; total: number; approved: number; no_card: number }>(
-    db,
-    `SELECT ss.season_id, COUNT(*) AS total,
-            SUM(t.review_status = 'approved' AND t.approved_at IS NOT NULL) AS approved, SUM(t.id IS NULL) AS no_card
-       FROM season_stations ss
-       LEFT JOIN card_templates t ON t.id = COALESCE(ss.card_template_id,
-            (SELECT t2.id FROM card_templates t2 WHERE t2.season_id = ss.season_id AND t2.plant_id = ss.plant_id AND t2.station_id = ss.station_id LIMIT 1))
-      WHERE ss.season_id IN (?) GROUP BY ss.season_id`,
-    [ids],
-  );
-  const nStations = Number((await one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM stations'))?.n ?? 10);
-  const cBy = new Map(cards.map((c) => [Number(c.season_id), c]));
-  const sBy = new Map(st.map((c) => [Number(c.season_id), c]));
+  const open = seasons.filter((s) => s.status !== 'ended').map((s) => Number(s.id));
+  const cards = open.length
+    ? await q<SeasonCardRow>(
+        db,
+        `SELECT t.id, t.season_id, t.plant_id, t.card_no, ${TEXT_COLUMNS}
+           FROM card_templates t JOIN plants p ON p.id = t.plant_id
+          WHERE t.season_id IN (?) ORDER BY t.station_id IS NULL, t.station_id, t.card_no, t.id`,
+        [open],
+      )
+    : [];
+  const placed = open.length
+    ? await q<{ season_id: number; station_id: number; plant_id: number; card_template_id: number | null }>(
+        db,
+        'SELECT season_id, station_id, plant_id, card_template_id FROM season_stations WHERE season_id IN (?)',
+        [open],
+      )
+    : [];
+  const stations = (await q<{ id: number }>(db, 'SELECT id FROM stations ORDER BY id')).map((s) => Number(s.id));
+
   return seasons.map((s) => {
-    const c = cBy.get(Number(s.id));
-    const x = sBy.get(Number(s.id));
-    const cardsTotal = Number(c?.total ?? 0);
-    const cardsOk = Number(c?.approved ?? 0);
-    const stOk = Number(x?.approved ?? 0);
+    const id = Number(s.id);
+    const ended = s.status === 'ended';
+    const total = Number(totals.find((t) => Number(t.season_id) === id)?.total ?? 0);
+    const own = cards.filter((c) => Number(c.season_id) === id);
+    const incomplete = own
+      .map((c) => ({
+        id: Number(c.id),
+        card_no: c.card_no,
+        plant_name_th: c.p_name_th,
+        station_id: c.station_id == null ? null : Number(c.station_id),
+        missing: missingOf(c),
+      }))
+      .filter((c) => c.missing.length > 0);
+    const hasCard = (station: number) => {
+      const at = placed.find((p) => Number(p.season_id) === id && Number(p.station_id) === station);
+      return Boolean(at && stationCard(own, at));
+    };
+    const empty = ended ? [] : stations.filter((n) => !hasCard(n));
     const blockers: string[] = [];
-    if (Number(x?.total ?? 0) < nStations || Number(x?.no_card ?? 0) > 0) blockers.push('STATION_WITHOUT_PLANT');
-    if (cardsTotal === 0 || cardsOk < cardsTotal) blockers.push('NOT_APPROVED');
+    if (empty.length) blockers.push('STATION_WITHOUT_PLANT');
+    if (total === 0 || incomplete.length) blockers.push('CARDS_INCOMPLETE');
     if (new Date(s.ends_at).getTime() <= at.getTime()) blockers.push('ENDED_IN_PAST');
     return {
-      id: Number(s.id),
-      name_th: s.name_th,
-      name_en: s.name_en,
-      name_zh: s.name_zh,
-      start_date: zonedDate(new Date(s.starts_at), TZ),
-      end_date: zonedDate(new Date(s.ends_at), TZ),
-      starts_at: iso(s.starts_at)!,
-      ends_at: iso(s.ends_at)!,
-      status: s.status,
-      created_at: iso(s.created_at)!,
-      stations: { total: nStations, approved: stOk },
-      cards: { total: cardsTotal, approved: cardsOk },
-      blockers: s.status === 'draft' ? blockers : [],
+      season: {
+        id,
+        name_th: s.name_th,
+        name_en: s.name_en,
+        name_zh: s.name_zh,
+        start_date: zonedDate(new Date(s.starts_at), TZ),
+        end_date: zonedDate(new Date(s.ends_at), TZ),
+        starts_at: iso(s.starts_at)!,
+        ends_at: iso(s.ends_at)!,
+        status: s.status,
+        created_at: iso(s.created_at)!,
+        stations: { total: stations.length, without_card: empty },
+        cards: { total, complete: ended ? null : total - incomplete.length },
+        blockers: s.status === 'draft' ? blockers : [],
+      },
+      incomplete,
     };
   });
+}
+
+export const seasonViews = async (db: Db, at: Date, onlyId?: number): Promise<AdminSeason[]> =>
+  (await seasonStates(db, at, onlyId)).map((x) => x.season);
+
+export function stationCard<T extends { id: number; plant_id: number; station_id: number | null }>(
+  cards: T[],
+  at: { station_id: number; plant_id: number; card_template_id: number | null },
+): T | undefined {
+  return cards.find((c) =>
+    at.card_template_id != null
+      ? Number(c.id) === Number(at.card_template_id)
+      : Number(c.plant_id) === Number(at.plant_id) && Number(c.station_id) === Number(at.station_id),
+  );
 }
 
 /** Default season of the back office lists: the newest one. */

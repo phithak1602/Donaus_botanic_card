@@ -42,7 +42,7 @@ export interface AdminConfigStat {
 export interface AdminGameConfigCard {
   template_id: number;
   plant_name_th: string;
-  review_status: string;
+  complete: boolean;
 }
 
 export interface AdminGameConfigDetail {

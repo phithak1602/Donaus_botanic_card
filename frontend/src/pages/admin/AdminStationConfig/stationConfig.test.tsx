@@ -93,7 +93,7 @@ function detailOf(patch: Partial<AdminGameConfigDetail> = {}): AdminGameConfigDe
     specs: {},
     fallback_options: ['fb_quiz', 'fb_spotdiff'],
     stats: { 2: {} },
-    card: { template_id: 101, plant_name_th: 'ต้นกาบหอยแครง', review_status: 'approved' },
+    card: { template_id: 101, plant_name_th: 'ต้นกาบหอยแครง', complete: true },
     ...patch,
   };
 }

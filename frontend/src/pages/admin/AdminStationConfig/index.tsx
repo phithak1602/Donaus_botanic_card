@@ -39,7 +39,7 @@ import {
   tdStyle,
   cellKey,
 } from '../_shared/kit';
-import { REVIEW_PILL } from '../AdminCards/cardUi';
+import { statusPill } from '../AdminCards/cardUi';
 import { WarnSlot } from '../AdminSettings/fields';
 import { fmt } from '../AdminFinance/format';
 import { StationDialog } from '../AdminStations/StationDialog';
@@ -557,7 +557,7 @@ function StatsCard({ detail }: { detail: AdminGameConfigDetail }) {
 
 function PlantCard({ detail }: { detail: AdminGameConfigDetail }) {
   const c = detail.card;
-  const pill = c ? Object.entries(REVIEW_PILL).find(([k]) => k === c.review_status)?.[1] : undefined;
+  const pill = c ? statusPill(c.complete) : undefined;
   return (
     <Card title="การ์ดและพืช" subtitle="การ์ดของด่านนี้ในฤดูกาลล่าสุด ข้อความ รูป และคำถามแก้ที่หน้าแก้การ์ด">
       {c ? (

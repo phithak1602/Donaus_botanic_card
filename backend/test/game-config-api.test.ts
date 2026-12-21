@@ -147,7 +147,7 @@ describe('game config admin api', () => {
     expect(first.specs[first.live.config.game]?.length).toBeGreaterThan(0);
     expect(first.fallback_options.length).toBeGreaterThan(0);
     expect(first.stats[1]).toEqual({});
-    expect(first.card).not.toBeNull();
+    expect(first.card).toMatchObject({ complete: false });
     await saveAndPublish(admin, 'station-2', 70, 'midnight');
     const saved = await admin
       .put('/api/admin/game-config/station-2/draft')

@@ -14,6 +14,7 @@ import { log } from '../../lib/log';
 import { now } from '../../lib/time';
 import { reloadSettings } from '../../settings';
 import { isTester, staffSession } from '../admin/staff';
+import { excerpts, onlyFields } from './history';
 import { ADMIN_DEFAULTS, PAYMENT_DEFAULTS, iso } from './service';
 
 export const settingsRouter = Router();
@@ -417,6 +418,10 @@ settingsRouter.put(
   }),
 );
 
+const NO_ALERT_CHANGED = `(h.setting_key = 'admin' AND ${STAFF_ALERT_FIELDS.map(
+  (k) => `JSON_EXTRACT(h.old_value, '$.${k}') <=> JSON_EXTRACT(h.new_value, '$.${k}')`,
+).join(' AND ')})`;
+
 const historyQuery = z.object({
   key: z.string().min(1).max(80).optional(),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
@@ -431,8 +436,13 @@ settingsRouter.get(
     const db = getPool();
     const tester = isTester(req);
     if (!tester && hq.key && !STAFF_KEYS.includes(hq.key)) throw forbidden('ADMIN_ONLY');
-    const where = hq.key ? 'h.setting_key = ?' : tester ? '1 = 1' : 'h.setting_key IN (?)';
-    const params = hq.key ? [hq.key] : tester ? [] : [STAFF_KEYS];
+    const keys = hq.key ? [hq.key] : tester ? null : STAFF_KEYS;
+    const where = [keys ? 'h.setting_key IN (?)' : '1 = 1', ...(tester ? [] : [`NOT ${NO_ALERT_CHANGED}`])].join(
+      ' AND ',
+    );
+    const params = keys ? [keys] : [];
+    const shown = (key: string, value: unknown) =>
+      !tester && key === 'admin' ? onlyFields(json(value, null), STAFF_ALERT_FIELDS) : json(value, null);
     const rows = await q<{
       id: number;
       setting_key: string;
@@ -450,14 +460,17 @@ settingsRouter.get(
     );
     const total = await one<{ n: number }>(db, `SELECT COUNT(*) AS n FROM settings_history h WHERE ${where}`, params);
     const out: AdminSettingsHistory = {
-      rows: rows.map((r) => ({
-        id: Number(r.id),
-        key: r.setting_key,
-        old_value: json(r.old_value, null),
-        new_value: json(r.new_value, null),
-        updated_by: r.staff ?? (r.updated_by == null ? null : `#${r.updated_by}`),
-        updated_at: iso(r.updated_at)!,
-      })),
+      rows: rows.map((r) => {
+        const [old_value, new_value] = excerpts(shown(r.setting_key, r.old_value), shown(r.setting_key, r.new_value));
+        return {
+          id: Number(r.id),
+          key: r.setting_key,
+          old_value,
+          new_value,
+          updated_by: r.staff ?? null,
+          updated_at: iso(r.updated_at)!,
+        };
+      }),
       page: hq.page,
       per_page: hq.per_page,
       total: Number(total?.n ?? 0),

@@ -23,8 +23,7 @@ export interface RunReviewResult {
   balance: number;
 }
 
-export type FeedbackDays = 1 | 7 | 30;
-export type FeedbackFilter = 'all' | 'text' | 'low';
+export type FeedbackSort = 'new' | 'low';
 
 export interface AdminFeedbackSummary {
   from: string;
@@ -41,13 +40,13 @@ export interface AdminFeedbackComment {
   nickname: string;
   stars: number;
   fav_game: GameId | null;
-  stations: number;
   comment: string | null;
   created_at: string;
 }
 
 export interface AdminFeedbackComments {
   rows: AdminFeedbackComment[];
-  counts: { all: number; text: number; low: number };
-  next: string | null;
+  total: number;
+  page: number;
+  per_page: number;
 }

@@ -19,7 +19,7 @@ export function screenBox(el: Element) {
 export function viewSize() {
   const scale = pageScale();
   return {
-    width: document.documentElement.clientWidth || window.innerWidth / scale,
+    width: (document.documentElement.getBoundingClientRect().width || window.innerWidth) / scale,
     height: window.innerHeight / scale,
   };
 }

@@ -32,7 +32,8 @@ describe('page scale', () => {
     expect(pageScale()).toBeCloseTo(0.9, 6);
     const box = screenBox(el);
     expect([box.left, box.top, box.width, box.height, box.bottom].map(Math.round)).toEqual([1000, 500, 100, 40, 540]);
-    expect(Math.round(viewSize().height)).toBe(1000);
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1440);
+    expect([viewSize().width, viewSize().height].map(Math.round)).toEqual([1600, 1000]);
     vi.unstubAllGlobals();
   });
 });

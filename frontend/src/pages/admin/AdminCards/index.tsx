@@ -49,6 +49,8 @@ import {
   labelTextStyle,
   tableStyle,
   tdStyle,
+  cellKey,
+  tabStyle,
 } from '../_shared/kit';
 import {
   CHANGE_LABEL,
@@ -71,7 +73,7 @@ import {
 import { CreateSeasonDialog, ManageSeasonDialog, PlantDialog } from './SeasonDialogs';
 
 const muted: CSSProperties = { margin: 0, fontSize: T.sm, color: C.muted, lineHeight: 1.6 };
-const plantLink: CSSProperties = { color: C.ink, textDecoration: 'underline' };
+const plantLink: CSSProperties = { color: C.ink, fontWeight: W.strong, textDecoration: 'underline' };
 
 export default function AdminCards() {
   return (
@@ -108,18 +110,19 @@ function Cards({ me }: { me: StaffMe }) {
       <PageHeader
         title="การ์ดและฤดูกาล"
         actions={
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }} role="group" aria-label="ฤดูกาล">
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20 }} role="group" aria-label="ฤดูกาล">
             {list.map((s) => {
               const on = s.id === season?.id;
               return (
-                <Button
+                <button
                   key={s.id}
-                  variant={on ? 'primary' : 'secondary'}
+                  type="button"
                   aria-pressed={on}
                   onClick={() => (setSeasonId(s.id), setSelected(null))}
+                  style={tabStyle(on)}
                 >
                   {seasonButtonLabel(s)}
-                </Button>
+                </button>
               );
             })}
             <Button onClick={() => setCreating(true)}>+ สร้างฤดูกาล</Button>
@@ -299,7 +302,7 @@ function StationRow({ r, on, onSelect }: { r: AdminSeasonStation; on: boolean; o
   const st = t ? REVIEW_LABEL[t.review_status] : null;
   return (
     <tr onClick={onSelect} aria-selected={on} style={{ background: on ? C.okBg : C.card, cursor: 'pointer' }}>
-      <td style={{ ...tdStyle(), fontWeight: W.strong }}>
+      <td style={cellKey()}>
         <button
           type="button"
           onClick={onSelect}
@@ -401,7 +404,7 @@ function OtherCards({ seasonId, total }: { seasonId: number; total: number }) {
           <tbody>
             {list.data.map((t) => (
               <tr key={t.id}>
-                <td style={{ ...tdStyle(), fontWeight: W.strong, width: 70 }}>{t.card_no}</td>
+                <td style={{ ...cellKey(), width: 70 }}>{t.card_no}</td>
                 <td style={tdStyle()}>
                   <Link to={`/admin/cards/${t.id}`} style={plantLink}>
                     {t.plant_name_th}

@@ -2,6 +2,7 @@
 // Staff account (staff_users, role admin/staff): username + password → POST /admin/auth/login → ?next= (an /admin
 // path only) or /admin. The design's "รหัสยืนยัน 6 หลักจากแอป" field is not built: the server has no 2FA yet
 // (DECISIONS.md), and a field that is not checked would look like protection that is not there.
+import '@fontsource/sarabun/400.css';
 import '@fontsource/sarabun/700.css';
 import '@fontsource/sarabun/800.css';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -71,7 +72,7 @@ export default function AdminLogin() {
         minHeight: '100dvh',
         background: C.bg,
         fontFamily: SANS,
-        fontWeight: W.strong,
+        fontWeight: W.regular,
         color: C.label,
         display: 'flex',
         alignItems: 'center',

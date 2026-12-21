@@ -40,6 +40,7 @@ import {
   Th,
   buttonStyle,
   tdStyle,
+  cellKey,
 } from '../_shared/kit';
 import { REVIEW_PILL } from '../AdminCards/cardUi';
 import { WarnSlot } from '../AdminSettings/fields';
@@ -335,7 +336,7 @@ function ConfigSummary({ config, detail }: { config: GameConfig; detail: AdminGa
               <tbody>
                 {specs.map((spec) => (
                   <tr key={spec.key}>
-                    <td style={{ ...tdStyle(), fontWeight: W.strong }}>{spec.label}</td>
+                    <td style={cellKey()}>{spec.label}</td>
                     {MODES.map((m) => (
                       <td key={m} style={tdStyle()}>
                         {valueText(spec, block?.[m]?.[spec.key])}
@@ -344,7 +345,7 @@ function ConfigSummary({ config, detail }: { config: GameConfig; detail: AdminGa
                   </tr>
                 ))}
                 <tr>
-                  <td style={{ ...tdStyle(), fontWeight: W.strong }}>การให้ขั้น</td>
+                  <td style={cellKey()}>การให้ขั้น</td>
                   {rule?.type === 'thresholds' ? (
                     MODES.map((m) => (
                       <td key={m} style={{ ...tdStyle(), fontSize: T.xs }}>
@@ -562,7 +563,7 @@ function StatsCard({ detail }: { detail: AdminGameConfigDetail }) {
           <tbody>
             {MODES.map((m) => (
               <tr key={m}>
-                <td style={{ ...tdStyle(), fontWeight: W.strong }}>{MODE_TH[m]}</td>
+                <td style={cellKey()}>{MODE_TH[m]}</td>
                 <td style={tdStyle('right')}>{cell(liveStats[m]?.plays ?? 0)}</td>
                 <td style={tdStyle('right')}>{cell(liveStats[m]?.avg_step, 1)}</td>
                 {prevStats ? (

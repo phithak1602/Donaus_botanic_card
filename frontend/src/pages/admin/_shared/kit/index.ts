@@ -10,6 +10,7 @@ export { Pill } from './Pill';
 export type { PillTone } from './Pill';
 export { EmptyState, LoadError, Skeleton, SkeletonRows } from './States';
 export { StatTile } from './StatTile';
-export { TableWrap, Th, tableStyle, tdStyle } from './Table';
+export { TableWrap, Th, cellKey, tableStyle, tdStyle } from './Table';
 export { Segmented } from './Segmented';
+export { tabStyle } from './tabs';
 export type { SegmentedOption, SegmentedProps } from './Segmented';

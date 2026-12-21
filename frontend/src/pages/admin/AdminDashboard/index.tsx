@@ -20,6 +20,7 @@ import {
   buttonStyle,
   tdStyle,
   type PillTone,
+  cellKey,
 } from '../_shared/kit';
 import { KIND_TH, bkkTime, fmt, money } from '../AdminFinance/format';
 import { Donut, HourlyChart } from './charts';
@@ -220,7 +221,7 @@ function TodayPlayers() {
                     </td>
                     <td style={tdStyle()}>{bkkTime(r.started_at)} น.</td>
                     <td style={tdStyle('right')}>{`${r.stations}/${STATIONS_PER_RUN}`}</td>
-                    <td style={{ ...tdStyle('right'), fontWeight: W.strong }}>{fmt(r.score)}</td>
+                    <td style={cellKey('right')}>{fmt(r.score)}</td>
                     <td style={tdStyle()}>
                       <Pill tone={tone}>{label}</Pill>
                     </td>
@@ -286,7 +287,7 @@ function Stations({ d }: { d: Dash }) {
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 24 }}>
                 <span style={{ width: 20, flex: 'none', color: C.muted, ...NUM }}>{s.id}</span>
-                <span style={{ flex: '1 1 auto', minWidth: 0, fontWeight: W.strong }}>{s.name}</span>
+                <span style={{ flex: '1 1 auto', minWidth: 0 }}>{s.name}</span>
                 {s.status === 'ok' ? null : (
                   <Pill tone={tone} style={{ flex: 'none', padding: '0 8px' }}>
                     {label}
@@ -333,7 +334,7 @@ function Matter({ title, sub, first, children }: { title: string; sub?: string; 
       }}
     >
       <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        <span style={{ fontWeight: W.strong, fontSize: T.sm, color: C.ink }}>{title}</span>
+        <span style={{ fontWeight: W.strong, fontSize: T.md, color: C.ink }}>{title}</span>
         {sub ? <span style={{ fontSize: T.xs, color: C.muted }}>{sub}</span> : null}
       </span>
       <span style={{ flex: 'none' }}>{children}</span>
@@ -460,7 +461,7 @@ function Shops({ d, isAdmin }: { d: Dash; isAdmin: boolean }) {
           <tbody>
             {d.shops.map((r) => (
               <tr key={r.id} style={{ color: r.active ? undefined : C.muted }}>
-                <td style={{ ...tdStyle(), fontWeight: W.strong }}>
+                <td style={cellKey()}>
                   {r.name}
                   {r.active ? null : (
                     <Pill tone="neutral" style={{ marginLeft: 8 }}>
@@ -471,7 +472,7 @@ function Shops({ d, isAdmin }: { d: Dash; isAdmin: boolean }) {
                 <td style={tdStyle()}>{KIND_TH[r.kind]}</td>
                 <td style={tdStyle()}>{fmt(r.staff)} คน</td>
                 <td style={tdStyle('right')}>{fmt(r.count)}</td>
-                <td style={{ ...tdStyle('right'), fontWeight: W.strong }}>{money(r.discount_baht)} บาท</td>
+                <td style={cellKey('right')}>{money(r.discount_baht)} บาท</td>
               </tr>
             ))}
           </tbody>

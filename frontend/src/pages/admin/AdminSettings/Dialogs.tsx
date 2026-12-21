@@ -5,7 +5,7 @@ import type { RankPrize } from '@bcq/shared';
 import { useCreateReward } from '@/api/adminShops';
 import { Dialog, DialogActions } from '../_shared/Dialog';
 import Choice from '../_shared/Choice';
-import { T, errorText } from '../_shared/ui';
+import { errorText } from '../_shared/ui';
 import { Button, Field, inputStyle } from '../_shared/kit';
 import { NumField, WarnSlot, note } from './fields';
 
@@ -56,7 +56,6 @@ export function PrizeDialog({
           label="กระดาน"
           value={p.board}
           onChange={(board) => setP({ ...p, board })}
-          style={{ fontSize: T.sm }}
           options={Object.entries(BOARD_TH).map(([k, t]) => ({ value: k, label: t }))}
         />
       </Field>

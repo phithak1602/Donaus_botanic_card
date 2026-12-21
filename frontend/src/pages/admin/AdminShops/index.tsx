@@ -40,6 +40,7 @@ import {
   h2Style,
   inputStyle,
   tdStyle,
+  cellKey,
 } from '../_shared/kit';
 import {
   ErrorSlot,
@@ -317,17 +318,22 @@ function ShopRow({
           onClick={onSelect}
           aria-current={selected || undefined}
           aria-controls="shop-panel"
-          style={{ ...linkBtn, fontWeight: W.strong, color: selected ? C.green : 'inherit', minHeight: 32 }}
+          style={{
+            ...linkBtn,
+            fontWeight: W.strong,
+            color: selected ? C.green : s.active ? C.ink : C.muted,
+            minHeight: 32,
+          }}
         >
           {s.name_th}
         </button>
       </td>
-      <td style={tdStyle()}>{KIND_TH[s.kind]}</td>
+      <td style={{ ...tdStyle(), whiteSpace: 'nowrap' }}>{KIND_TH[s.kind]}</td>
       <td style={tdStyle('right')}>{count(staff)}</td>
       <td style={tdStyle('right')} title={`วันนี้ ${count(s.today.count)} รายการ ${baht(s.today.discount_baht)}`}>
         {count(s.month.count)}
       </td>
-      <td style={{ ...tdStyle('right'), fontWeight: W.strong, whiteSpace: 'nowrap' }}>{baht(s.month.discount_baht)}</td>
+      <td style={{ ...cellKey('right'), whiteSpace: 'nowrap' }}>{baht(s.month.discount_baht)}</td>
       <td style={tdStyle()}>
         <button
           type="button"
@@ -436,7 +442,6 @@ function ShopPanel({
           disabled={busy}
           onChange={(k) => void onPatch({ kind: k }, `${s.name_th}: ประเภท ${KIND_TH[k]}`)}
           options={KIND_OPTIONS.map(([k, t]) => ({ value: k, label: t }))}
-          style={{ fontSize: T.sm }}
         />
       </Field>
       <Field label="รหัสร้าน (ใช้ตอนเข้าสู่ระบบ)">

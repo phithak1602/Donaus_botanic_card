@@ -45,6 +45,7 @@ export function NumField({
     v == null ? (nullable ? nullText : '') : Number.isFinite(v) ? prefix + fmt(v) : '';
   const [text, setText] = useState(() => shown(value));
   const [seen, setSeen] = useState(value);
+  const [touched, setTouched] = useState(false);
   if (!Object.is(seen, value)) {
     setSeen(value);
     if (!Object.is(parse(text), value)) setText(shown(value));
@@ -54,7 +55,7 @@ export function NumField({
     if (nullable && (s === '' || s === '∞' || s === nullText)) return null;
     return s === '' ? NaN : Number(s);
   }
-  const bad = !nullable && !Number.isFinite(parse(text) as number);
+  const bad = touched && !nullable && !Number.isFinite(parse(text) as number);
   return (
     <input
       inputMode="decimal"
@@ -68,6 +69,7 @@ export function NumField({
         onChange(n);
       }}
       onBlur={() => {
+        setTouched(true);
         const n = parse(text);
         if (n === null || Number.isFinite(n)) setText(shown(n));
       }}

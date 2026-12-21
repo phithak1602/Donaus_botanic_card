@@ -152,11 +152,11 @@ function Confirm({ v, loadedAt }: { v: ShopRedemptionView; loadedAt: number }) {
           gap: 4,
         }}
       >
-        <div style={{ fontSize: 13, lineHeight: '18px', color: C.label }}>
+        <div style={{ fontSize: 14, lineHeight: 1.6, color: C.label }}>
           QR ถูกต้อง ใช้ได้อีก <span aria-live="off">{mss(left)}</span>
         </div>
         <div style={{ fontFamily: HEAD, fontWeight: 600, fontSize: 18, lineHeight: '31px' }}>{v.nickname}</div>
-        <div style={{ fontSize: 14, lineHeight: '22px' }}>
+        <div style={{ fontSize: 16, lineHeight: 1.6 }}>
           {isItem
             ? `แลก ${v.reward?.name.th ?? 'ของรางวัล'} ใช้ ${num(v.gp)} GP`
             : `ใช้ ${num(v.gp)} GP ลดได้สูงสุด ${money(maxBaht)} บาท`}
@@ -165,7 +165,7 @@ function Confirm({ v, loadedAt }: { v: ShopRedemptionView; loadedAt: number }) {
 
       {isItem ? null : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <label htmlFor="bill" style={{ fontFamily: HEAD, fontWeight: 600, fontSize: 15, lineHeight: '24px' }}>
+          <label htmlFor="bill" style={{ fontFamily: HEAD, fontWeight: 600, fontSize: 16, lineHeight: '24px' }}>
             ยอดบิลก่อนลด (บาท)
           </label>
           <input
@@ -205,7 +205,7 @@ function Confirm({ v, loadedAt }: { v: ShopRedemptionView; loadedAt: number }) {
           display: 'flex',
           flexDirection: 'column',
           gap: 8,
-          fontSize: 15,
+          fontSize: 16,
         }}
       >
         {isItem ? (
@@ -259,12 +259,12 @@ function Confirm({ v, loadedAt }: { v: ShopRedemptionView; loadedAt: number }) {
             </div>
           </>
         )}
-        <div style={{ fontSize: 13, lineHeight: '17px', color: tooSmall ? C.danger : C.muted }}>{note}</div>
+        <div style={{ fontSize: 14, lineHeight: 1.6, color: tooSmall ? C.danger : C.muted }}>{note}</div>
       </div>
 
       <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
         {err ? (
-          <div role="alert" style={{ color: C.danger, fontSize: 15, fontWeight: 600, textAlign: 'center' }}>
+          <div role="alert" style={{ color: C.danger, fontSize: 16, fontWeight: 600, textAlign: 'center' }}>
             {err}
           </div>
         ) : null}
@@ -294,7 +294,7 @@ function Confirm({ v, loadedAt }: { v: ShopRedemptionView; loadedAt: number }) {
             color: C.danger,
             fontFamily: HEAD,
             fontWeight: 600,
-            fontSize: 15,
+            fontSize: 16,
           }}
         >
           {isItem ? 'ยกเลิก ลูกค้าไม่แลกของ' : 'ยกเลิก ลูกค้าไม่ใช้ส่วนลด'}
@@ -351,7 +351,7 @@ function Done({ r }: { r: ShopConfirmResponse }) {
           </svg>
         </span>
         <span style={{ fontFamily: HEAD, fontWeight: 600, fontSize: 20 }}>หัก GP สำเร็จ</span>
-        <span style={{ fontSize: 15 }}>
+        <span style={{ fontSize: 16 }}>
           {r.nickname} หัก {num(r.gp_used)} GP{r.gp_returned > 0 ? ` คืนลูกค้า ${num(r.gp_returned)} GP` : ''}
         </span>
       </div>
@@ -363,7 +363,7 @@ function Done({ r }: { r: ShopConfirmResponse }) {
           display: 'flex',
           flexDirection: 'column',
           gap: 8,
-          fontSize: 15,
+          fontSize: 16,
         }}
       >
         {isItem ? (

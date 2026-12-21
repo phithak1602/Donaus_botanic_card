@@ -88,7 +88,7 @@ export function ShopError({ kind }: { kind: ShopErrorKind }) {
         </span>
         <span style={{ fontFamily: HEAD, fontWeight: 600, fontSize: 20 }}>{title}</span>
         {/* max width: the design font is wider and wraps the expired message before "ใหม่"; keep its 2 lines */}
-        <span style={{ fontSize: 15, lineHeight: '25px', maxWidth: 290 }}>{detail}</span>
+        <span style={{ fontSize: 16, lineHeight: '25px', maxWidth: 290 }}>{detail}</span>
       </div>
       <div
         style={{
@@ -98,12 +98,12 @@ export function ShopError({ kind }: { kind: ShopErrorKind }) {
           display: 'flex',
           flexDirection: 'column',
           gap: 8,
-          fontSize: 14,
+          fontSize: 16,
         }}
       >
-        <span style={{ fontFamily: HEAD, fontWeight: 600, fontSize: 15, lineHeight: '26px' }}>กรณีอื่นที่อาจเจอ</span>
+        <span style={{ fontFamily: HEAD, fontWeight: 600, fontSize: 16, lineHeight: '26px' }}>กรณีอื่นที่อาจเจอ</span>
         {others.map((o) => (
-          <span key={o} style={{ lineHeight: '22px' }}>
+          <span key={o} style={{ lineHeight: 1.6 }}>
             • {o}
           </span>
         ))}

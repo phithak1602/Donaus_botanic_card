@@ -21,10 +21,11 @@ import {
   SkeletonRows,
   TableWrap,
   Th,
-  buttonStyle,
   cardStyle,
   inputStyle,
   tdStyle,
+  cellKey,
+  tabStyle,
 } from '../_shared/kit';
 
 type Tab = 'score' | 'name';
@@ -276,19 +277,12 @@ function Review() {
   return (
     <>
       <PageHeader title="เรื่องที่ต้องตรวจ" />
-      <div role="tablist" aria-label="ประเภทงานตรวจ" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+      <div role="tablist" aria-label="ประเภทงานตรวจ" style={{ display: 'flex', flexWrap: 'wrap', gap: 20 }}>
         {(Object.keys(TAB) as Tab[]).map((k) => {
           const on = k === tab;
           const c = k === 'score' ? n?.plays : n?.names;
           return (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={on}
-              onClick={() => pick(k)}
-              style={buttonStyle(on ? 'primary' : 'secondary')}
-            >
+            <button key={k} type="button" role="tab" aria-selected={on} onClick={() => pick(k)} style={tabStyle(on)}>
               {TAB[k].label}{' '}
               <span style={{ display: 'inline-block', minWidth: '3.5ch', textAlign: 'center', ...NUM }}>
                 ({c ?? '…'})
@@ -357,10 +351,10 @@ function Review() {
                   aria-busy={busy === r.key || undefined}
                   style={{ background: r.done && !history ? C.subtle : 'transparent' }}
                 >
-                  <td style={{ ...tdStyle(), fontWeight: W.strong }}>{r.cells[0]}</td>
+                  <td style={cellKey()}>{r.cells[0]}</td>
                   <td style={tdStyle()}>{r.cells[1]}</td>
                   <td style={tdStyle('right')}>{r.cells[2]}</td>
-                  <td style={{ ...tdStyle(), color: C.danger }}>{r.cells[3]}</td>
+                  <td style={{ ...tdStyle(), color: C.danger, fontWeight: W.strong }}>{r.cells[3]}</td>
                   <td style={{ ...tdStyle(), whiteSpace: 'nowrap' }}>{r.cells[4]}</td>
                   <td style={tdStyle()}>
                     <div style={{ minHeight: 42, display: 'flex', alignItems: 'center' }}>

@@ -105,7 +105,6 @@ export function NewShopDialog({
             value={kind}
             onChange={setKind}
             options={KIND_OPTIONS.map(([k, t]) => ({ value: k, label: t }))}
-            style={{ fontSize: T.sm }}
           />
         </Field>
         <Field label="รหัสร้าน (ใช้ตอนเข้าสู่ระบบ)" hint="เว้นว่าง = ระบบตั้งให้เป็น SHOP-เลขร้าน">
@@ -297,7 +296,6 @@ export function StaffDialog({
             value={role}
             onChange={setRole}
             options={(Object.keys(ROLE_TH) as ShopStaffRole[]).map((r) => ({ value: r, label: ROLE_TH[r] }))}
-            style={{ fontSize: T.sm }}
           />
         </Field>
         {staff ? (

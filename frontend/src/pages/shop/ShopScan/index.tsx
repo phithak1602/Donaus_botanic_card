@@ -52,7 +52,7 @@ function ShopScan({ me }: { me: ShopMe }) {
     <div style={pageStyle}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 12.5, lineHeight: '20px', color: C.muted }}>สำหรับพนักงานร้าน</div>
+          <div style={{ fontSize: 14, lineHeight: 1.6, color: C.muted }}>สำหรับพนักงานร้าน</div>
           <h1 style={{ margin: 0, fontFamily: HEAD, fontWeight: 600, fontSize: 20, lineHeight: '32px' }}>
             {me.shop.name.th ?? ''}
           </h1>
@@ -65,7 +65,7 @@ function ShopScan({ me }: { me: ShopMe }) {
             background: C.okBg,
             display: 'inline-flex',
             alignItems: 'center',
-            fontSize: 13,
+            fontSize: 14,
             whiteSpace: 'nowrap',
             flexShrink: 0,
           }}
@@ -100,7 +100,7 @@ function ShopScan({ me }: { me: ShopMe }) {
             left: 0,
             right: 0,
             textAlign: 'center',
-            fontSize: 13,
+            fontSize: 14,
             color: C.camCaption,
           }}
         >
@@ -118,7 +118,7 @@ function ShopScan({ me }: { me: ShopMe }) {
             left: 12,
             right: 12,
             textAlign: 'center',
-            fontSize: 15,
+            fontSize: 16,
             color: C.cream,
           }}
         >
@@ -145,7 +145,7 @@ function ShopScan({ me }: { me: ShopMe }) {
             border: `1.5px solid ${C.field}`,
             background: '#FFFFFF',
             fontFamily: SANS,
-            fontSize: 15,
+            fontSize: 16,
             color: C.ink,
           }}
         />
@@ -164,7 +164,7 @@ function ShopScan({ me }: { me: ShopMe }) {
             color: C.cream,
             fontFamily: HEAD,
             fontWeight: 600,
-            fontSize: 15,
+            fontSize: 16,
             flexShrink: 0,
           }}
         >
@@ -172,7 +172,7 @@ function ShopScan({ me }: { me: ShopMe }) {
         </button>
       </form>
       {error ? (
-        <div role="alert" style={{ marginTop: -6, color: C.danger, fontSize: 15, fontWeight: 600 }}>
+        <div role="alert" style={{ marginTop: -6, color: C.danger, fontSize: 16, fontWeight: 600 }}>
           {error}
         </div>
       ) : null}
@@ -186,7 +186,7 @@ function ShopScan({ me }: { me: ShopMe }) {
           justifyContent: 'space-between',
           alignItems: 'center',
           fontFamily: HEAD,
-          fontSize: 14,
+          fontSize: 16,
         }}
       >
         <Link to="/shop/history" style={{ position: 'relative' }}>
@@ -209,7 +209,7 @@ function ShopScan({ me }: { me: ShopMe }) {
             background: 'none',
             color: C.danger,
             fontFamily: HEAD,
-            fontSize: 14,
+            fontSize: 16,
           }}
         >
           ออกจากระบบ
@@ -225,8 +225,8 @@ const rowStyle = {
   display: 'flex',
   justifyContent: 'space-between',
   gap: 8,
-  fontSize: 13.5,
-  lineHeight: '22px',
+  fontSize: 14,
+  lineHeight: 1.6,
 } as const;
 
 function rowRight(r: ShopHistoryRow) {
@@ -253,7 +253,7 @@ function Today() {
         gap: 8,
         fontFamily: HEAD,
         fontWeight: 600,
-        fontSize: 15,
+        fontSize: 16,
         lineHeight: '24px',
       }}
     >

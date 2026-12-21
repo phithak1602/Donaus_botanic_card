@@ -3,8 +3,19 @@
 // A field is saved when it loses focus or on Enter; an invalid number stays in the field, marked, and is not sent.
 import { useState, type CSSProperties } from 'react';
 import type { AdminExploreSpot, AdminStationPatch, AdminStationRow } from '@bcq/shared';
-import { C, W, isLens } from '../_shared/ui';
-import { Card, EmptyState, LoadError, Pill, SkeletonRows, TableWrap, Th, inputStyle, tdStyle } from '../_shared/kit';
+import { C, isLens } from '../_shared/ui';
+import {
+  Card,
+  EmptyState,
+  LoadError,
+  Pill,
+  SkeletonRows,
+  TableWrap,
+  Th,
+  inputStyle,
+  tdStyle,
+  cellKey,
+} from '../_shared/kit';
 import { spotName, type SpotPatch } from './ExploreSpots';
 
 type Axis = 'lat' | 'lng';
@@ -216,7 +227,7 @@ export function GeoSection({
           <tbody>
             {places.map((r) => (
               <tr key={r.key}>
-                <td style={{ ...tdStyle(), fontWeight: W.strong }}>{r.name}</td>
+                <td style={cellKey()}>{r.name}</td>
                 <td style={tdStyle()}>{r.kind}</td>
                 {(['lat', 'lng'] as const).map((axis) => (
                   <td key={axis} style={tdStyle()}>

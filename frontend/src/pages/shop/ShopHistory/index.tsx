@@ -65,7 +65,7 @@ function ShopHistory() {
               border: `1.5px solid ${C.field}`,
               background: '#FFFFFF',
               fontFamily: HEAD,
-              fontSize: 13.5,
+              fontSize: 14,
               color: C.ink,
             }}
           >
@@ -102,30 +102,30 @@ function ShopHistory() {
       {/* line heights reproduce the design's box sizes (its screenshot used other font metrics) */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
         <div style={{ background: C.okBg, borderRadius: 14, padding: 12 }}>
-          <div style={{ fontSize: 13, lineHeight: '20px', color: C.label }}>รายการ</div>
+          <div style={{ fontSize: 14, lineHeight: 1.6, color: C.label }}>รายการ</div>
           <div style={{ fontFamily: HEAD, fontWeight: 600, fontSize: 24, lineHeight: '39px' }}>
             {h.data ? num(h.data.totals.count) : '–'}
           </div>
         </div>
         <div style={{ background: C.cream, borderRadius: 14, padding: 12 }}>
-          <div style={{ fontSize: 13, lineHeight: '20px', color: C.label }}>ส่วนลดรวม</div>
+          <div style={{ fontSize: 14, lineHeight: 1.6, color: C.label }}>ส่วนลดรวม</div>
           <div style={{ fontFamily: HEAD, fontWeight: 600, fontSize: 24, lineHeight: '39px' }}>
-            {h.data ? `${money(h.data.totals.discount_baht)} ฿` : '–'}
+            {h.data ? `${money(h.data.totals.discount_baht)} บาท` : '–'}
           </div>
         </div>
       </div>
 
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
         {h.isPending ? (
-          <div role="status" style={{ padding: '10px 2px', fontSize: 15, color: C.muted }}>
+          <div role="status" style={{ padding: '10px 2px', fontSize: 16, color: C.muted }}>
             กำลังโหลด…
           </div>
         ) : h.isError ? (
-          <div role="alert" style={{ padding: '10px 2px', fontSize: 15, color: C.danger, fontWeight: 600 }}>
+          <div role="alert" style={{ padding: '10px 2px', fontSize: 16, color: C.danger, fontWeight: 600 }}>
             {errorText(h.error)}
           </div>
         ) : h.data.rows.length === 0 ? (
-          <div style={{ padding: '10px 2px', fontSize: 15, color: C.muted }}>ยังไม่มีรายการในวันนี้</div>
+          <div style={{ padding: '10px 2px', fontSize: 16, color: C.muted }}>ยังไม่มีรายการในวันนี้</div>
         ) : (
           h.data.rows.map((r) => <Row key={r.code + r.redeemed_at} r={r} />)
         )}
@@ -146,7 +146,7 @@ function ShopHistory() {
           background: '#FFFFFF',
           fontFamily: HEAD,
           fontWeight: 600,
-          fontSize: 15,
+          fontSize: 16,
           color: C.ink,
         }}
       >
@@ -169,19 +169,19 @@ function Row({ r }: { r: ShopHistoryRow }) {
         gap: 10,
         padding: '10px 2px',
         borderBottom: `1px solid ${C.rowLine}`,
-        fontSize: 14,
+        fontSize: 16,
         flexShrink: 0,
       }}
     >
       <span style={{ width: 46, flexShrink: 0, color: C.muted }}>{bkkTime(r.redeemed_at)}</span>
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontFamily: HEAD, fontWeight: 600, fontSize: 14.5, lineHeight: '24px' }}>
+        <span style={{ display: 'block', fontFamily: HEAD, fontWeight: 600, fontSize: 16, lineHeight: '24px' }}>
           {r.nickname}
         </span>
-        <span style={{ display: 'block', fontSize: 12.5, lineHeight: '19px', color: C.muted }}>{sub}</span>
+        <span style={{ display: 'block', fontSize: 14, lineHeight: 1.6, color: C.muted }}>{sub}</span>
       </span>
       <span style={{ fontFamily: HEAD, fontWeight: 600, color: C.green, flexShrink: 0 }}>
-        {r.kind === 'discount' ? `−${money(r.discount_baht ?? 0)} ฿` : 'ของรางวัล'}
+        {r.kind === 'discount' ? `−${money(r.discount_baht ?? 0)} บาท` : 'ของรางวัล'}
       </span>
     </div>
   );

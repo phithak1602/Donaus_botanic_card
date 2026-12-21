@@ -35,6 +35,7 @@ import {
   cardStyle,
   inputStyle,
   tdStyle,
+  tabStyle,
 } from '../_shared/kit';
 import { METHOD_TH, STATUS_PILL, bkkDate, bkkDateTime, buyerName, fmt, money, orderKind } from './format';
 import { OrderDialog, RefundDialog } from './OrderDialogs';
@@ -168,7 +169,7 @@ function Finance() {
               label="ช่วงเวลา"
               value={period}
               onChange={setPeriod}
-              style={{ width: 160, fontSize: T.sm }}
+              style={{ width: 160 }}
               options={(Object.keys(PERIOD_LABEL) as Period[]).map((p) => ({ value: p, label: PERIOD_LABEL[p][0] }))}
             />
             <a
@@ -202,7 +203,7 @@ function Finance() {
           <div
             role="tablist"
             aria-label="มุมมอง"
-            style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}
+            style={{ display: 'flex', gap: 20, alignItems: 'center', flexWrap: 'wrap' }}
           >
             {(
               [
@@ -217,7 +218,7 @@ function Finance() {
                 role="tab"
                 aria-selected={tab === k}
                 onClick={() => setTab(k)}
-                style={buttonStyle(tab === k ? 'primary' : 'secondary')}
+                style={tabStyle(tab === k)}
               >
                 {label}
               </button>
@@ -238,7 +239,7 @@ function Finance() {
                   label="สถานะคำสั่งซื้อ"
                   value={status}
                   onChange={setStatus}
-                  style={{ width: 150, fontSize: T.sm }}
+                  style={{ width: 150 }}
                   options={(Object.keys(FILTER_LABEL) as OrderFilter[]).map((f) => ({
                     value: f,
                     label: FILTER_LABEL[f],
@@ -309,7 +310,6 @@ function OrderTable({
         <tr>
           <Th>วันที่ เวลา</Th>
           <Th>ผู้ซื้อ</Th>
-          <Th>ประเภท</Th>
           <Th align="right">ยอด</Th>
           <Th>ช่องทาง</Th>
           <Th>สถานะ</Th>
@@ -331,8 +331,10 @@ function OrderTable({
               >
                 {buyerName(o)}
               </button>
+              <span style={{ display: 'block', color: C.muted, fontSize: T.sm, whiteSpace: 'nowrap' }}>
+                {orderKind(o)}
+              </span>
             </td>
-            <td style={tdStyle()}>{orderKind(o)}</td>
             <td style={{ ...tdStyle('right'), whiteSpace: 'nowrap' }}>
               <span style={{ fontWeight: W.strong }}>{money(o.amount)} บาท</span>
               {o.refunded_amount > 0 && o.status === 'partially_refunded' ? (

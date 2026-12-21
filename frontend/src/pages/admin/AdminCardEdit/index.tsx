@@ -45,6 +45,7 @@ import {
   SkeletonRows,
   inputStyle,
   labelTextStyle,
+  tabStyle,
 } from '../_shared/kit';
 import {
   CATEGORY_TH,
@@ -415,22 +416,22 @@ function Form({ t, me }: { t: AdminCardTemplate; me: StaffMe }) {
             <Card
               title="เนื้อหาตามภาษา"
               actions={
-                <div role="tablist" aria-label="ภาษาเนื้อหา" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <div role="tablist" aria-label="ภาษาเนื้อหา" style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>
                   {LANGS.map((l) => {
                     const on = tab === l;
                     const n = missing[l];
                     const checked = l !== 'th' && t.translation[l] === 'checked' && n === 0;
                     return (
-                      <Button
+                      <button
                         key={l}
-                        variant={on ? 'primary' : 'secondary'}
+                        type="button"
                         role="tab"
                         id={`tab-${l}`}
                         aria-selected={on}
                         aria-controls="lang-panel"
                         lang={LANG_TAB[l].tag}
                         onClick={() => setTab(l)}
-                        style={{ gap: 8 }}
+                        style={tabStyle(on)}
                       >
                         {LANG_TAB[l].label}
                         <span lang="th">
@@ -438,7 +439,7 @@ function Form({ t, me }: { t: AdminCardTemplate; me: StaffMe }) {
                             {n ? `ขาด ${n} ช่อง` : checked ? 'ตรวจแล้ว' : 'ครบ'}
                           </Pill>
                         </span>
-                      </Button>
+                      </button>
                     );
                   })}
                 </div>

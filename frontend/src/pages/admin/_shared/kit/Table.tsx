@@ -5,7 +5,7 @@ export const tableStyle: CSSProperties = {
   width: '100%',
   borderCollapse: 'separate',
   borderSpacing: 0,
-  fontSize: T.sm,
+  fontSize: T.md,
   lineHeight: 1.6,
   fontVariantNumeric: 'tabular-nums',
 };
@@ -18,6 +18,10 @@ export function tdStyle(align: 'left' | 'right' | 'center' = 'left'): CSSPropert
     verticalAlign: 'middle',
     color: C.label,
   };
+}
+
+export function cellKey(align: 'left' | 'right' | 'center' = 'left'): CSSProperties {
+  return { ...tdStyle(align), fontWeight: W.strong, color: C.ink };
 }
 
 export interface TableWrapProps {
@@ -61,7 +65,7 @@ export function Th({ align = 'left', style, children, ...rest }: ThProps) {
         borderBottom: `1px solid ${C.line}`,
         textAlign: align,
         fontSize: T.sm,
-        fontWeight: W.strong,
+        fontWeight: W.regular,
         color: C.muted,
         lineHeight: 1.6,
         whiteSpace: 'nowrap',

@@ -5,8 +5,8 @@
 // ticked until the legal team's text is pasted in (the server refuses to untick it while the placeholder text is there).
 import { useState, type CSSProperties } from 'react';
 import type { Lang, LegalDocId, LegalDocSetting, LegalDocsSetting, ReceiptSetting } from '@bcq/shared';
-import { C, RADIUS } from '../_shared/ui';
-import { Card, Field, buttonStyle, inputStyle } from '../_shared/kit';
+import { C } from '../_shared/ui';
+import { Card, Field, inputStyle, tabStyle } from '../_shared/kit';
 import { NumField, WarnSlot, check, checkRow, h3, note } from './fields';
 
 const DOC_TH: Record<LegalDocId, string> = { terms: 'ข้อตกลงการใช้งาน', privacy: 'นโยบายความเป็นส่วนตัว (PDPA)' };
@@ -16,11 +16,6 @@ const LANGS: Lang[] = ['th', 'en', 'zh'];
 const PLACEHOLDER = /^\s*\[(ข้อความตัวอย่าง|Placeholder|占位文本)\]/;
 
 const area: CSSProperties = { ...inputStyle, height: 'auto', padding: '8px 12px', resize: 'vertical' };
-const tab = (on: boolean): CSSProperties => ({
-  ...buttonStyle(on ? 'primary' : 'secondary', 'sm'),
-  borderRadius: RADIUS.pill,
-});
-
 export function LegalReceiptSection({
   legal,
   receipt,
@@ -81,7 +76,7 @@ function LegalEditor({ legal, onChange }: { legal: LegalDocsSetting; onChange: (
             role="tab"
             aria-selected={doc === k}
             onClick={() => setDoc(k)}
-            style={tab(doc === k)}
+            style={tabStyle(doc === k)}
           >
             {DOC_TH[k]}
             {legal[k].placeholder !== false ? ' ตัวอย่าง' : ''}
@@ -132,7 +127,7 @@ function LegalEditor({ legal, onChange }: { legal: LegalDocsSetting; onChange: (
             role="tab"
             aria-selected={lang === l}
             onClick={() => setLang(l)}
-            style={tab(lang === l)}
+            style={tabStyle(lang === l)}
           >
             {l === 'zh' ? <span lang="zh-Hans">{LANG_TAB[l]}</span> : LANG_TAB[l]}
           </button>

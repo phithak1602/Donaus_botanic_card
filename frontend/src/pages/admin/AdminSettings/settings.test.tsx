@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -16,6 +16,7 @@ vi.mock('@/api/client', async (importOriginal) => {
 });
 
 const { default: AdminSettings } = await import('./index');
+const { NumField } = await import('./fields');
 const { markTourSeen } = await import('@/components/GuideTour');
 const { adminTourKey } = await import('../_shared/AdminTour');
 
@@ -35,5 +36,15 @@ describe('settings page header', () => {
     const subtitle = await screen.findByText(/^แก้แล้วกดเผยแพร่/);
     expect(subtitle.textContent).toBe('แก้แล้วกดเผยแพร่ มีผลทันที ผลเล่นและแต้มที่ได้ไปแล้วไม่เปลี่ยน');
     expect(subtitle.textContent).not.toContain('ซื้อ');
+  });
+});
+
+describe('number field', () => {
+  it('stays neutral until the person leaves it, then marks an empty required value', () => {
+    render(<NumField label="GP" value={NaN} onChange={() => undefined} />);
+    const input = screen.getByLabelText('GP');
+    expect(input.getAttribute('aria-invalid')).toBeNull();
+    fireEvent.blur(input);
+    expect(input.getAttribute('aria-invalid')).toBe('true');
   });
 });

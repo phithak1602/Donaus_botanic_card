@@ -43,6 +43,7 @@ import {
   Th,
   inputStyle,
   tdStyle,
+  cellKey,
 } from '../_shared/kit';
 import { fmt, money } from '../AdminFinance/format';
 import { BOARD_TH, PrizeDialog, RewardDialog, type Prize } from './Dialogs';
@@ -362,7 +363,7 @@ function SettingsPage() {
                   );
                 return (
                   <tr key={i}>
-                    <td style={{ ...tdStyle(), fontWeight: W.strong }}>{BOARD_TH[p.board] ?? p.board}</td>
+                    <td style={cellKey()}>{BOARD_TH[p.board] ?? p.board}</td>
                     <td style={tdStyle()}>อันดับ {p.ranks.replace('-', '–')}</td>
                     <td style={{ ...tdStyle(), padding: '6px 12px' }}>
                       <NumField
@@ -604,7 +605,6 @@ function LanguagesCard({ lang, onChange }: { lang: Languages; onChange: (l: Lang
           onChange={(v) =>
             onChange(v === 'auto' ? { ...lang, auto_detect: true } : { ...lang, auto_detect: false, default: v })
           }
-          style={{ fontSize: T.sm }}
           options={[
             { value: 'auto', label: 'ตามภาษาเครื่อง' },
             ...lang.enabled.map((l) => ({ value: l, label: LANG_TH[l] })),
@@ -616,7 +616,6 @@ function LanguagesCard({ lang, onChange }: { lang: Languages; onChange: (l: Lang
           label="ภาษาสำรองเมื่อยังไม่แปล"
           value={lang.fallback}
           onChange={(fallback) => onChange({ ...lang, fallback })}
-          style={{ fontSize: T.sm }}
           options={(['en', 'th', 'zh'] as Lang[])
             .filter((l) => lang.enabled.includes(l))
             .map((l) => ({ value: l, label: LANG_TH[l] }))}
@@ -777,7 +776,7 @@ function AtkEditor({ atk, edit, onChange }: { atk: AtkTable; edit: boolean; onCh
         <tbody>
           {MODES.map((m) => (
             <tr key={m}>
-              <td style={{ ...tdStyle(), fontWeight: W.strong }}>{MODE_TH[m]}</td>
+              <td style={cellKey()}>{MODE_TH[m]}</td>
               {atk[m].map((x, i) => (
                 <td
                   key={i}

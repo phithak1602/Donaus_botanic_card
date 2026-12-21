@@ -20,6 +20,7 @@ import {
   TableWrap,
   Th,
   inputStyle,
+  cellKey,
   tdStyle,
 } from '../_shared/kit';
 
@@ -177,7 +178,7 @@ function Players() {
               <tbody>
                 {data.players.map((p) => (
                   <tr key={`${p.nickname}-${p.created_at}`}>
-                    <td style={tdStyle()}>{p.nickname}</td>
+                    <td style={cellKey()}>{p.nickname}</td>
                     <td style={tdStyle()}>{AGE_TH[p.age_group]}</td>
                     <td style={tdStyle()}>{bangkokDate(p.created_at)}</td>
                     <td style={tdStyle('right')}>{p.cards}</td>

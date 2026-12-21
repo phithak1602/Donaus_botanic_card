@@ -202,7 +202,6 @@ function GpAdjust({
             label="เพิ่มหรือลด"
             value={sign === -1 ? '-1' : '1'}
             onChange={(v) => setSign(v === '-1' ? -1 : 1)}
-            style={{ fontSize: T.sm }}
             options={[
               { value: '1', label: '+ เพิ่ม' },
               { value: '-1', label: '− ลด' },

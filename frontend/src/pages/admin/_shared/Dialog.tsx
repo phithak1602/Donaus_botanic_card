@@ -44,13 +44,14 @@ export function Dialog({
         background: C.card,
         color: C.ink,
         fontFamily: SANS,
+        fontWeight: W.regular,
         boxShadow: POP_SHADOW,
       }}
     >
       <style>{BACKDROP_CSS}</style>
       {open ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <h2 id={labelledBy} style={{ margin: 0, fontWeight: W.strong, fontSize: T.lg, lineHeight: 1.6 }}>
+          <h2 id={labelledBy} style={{ margin: 0, fontWeight: W.black, fontSize: T.lg, lineHeight: 1.6 }}>
             {title}
           </h2>
           {children}

@@ -51,8 +51,8 @@ export const C = {
   tooltipBg: '#0F172A',
 } as const;
 
-export const T = { xs: 14, sm: 14, md: 16, lg: 18, xl: 24, num: 30 } as const;
-export const W = { regular: 700, strong: 700, black: 800 } as const;
+export const T = { xs: 14, sm: 14, md: 16, lg: 20, xl: 28, num: 32 } as const;
+export const W = { regular: 400, strong: 700, black: 800 } as const;
 export const RADIUS = { sm: 8, md: 12, lg: 24, pill: 999 } as const;
 export const POP_SHADOW = '0 10px 15px -3px rgba(15, 23, 42, 0.1), 0 4px 6px -4px rgba(15, 23, 42, 0.1)';
 export const CARD_SHADOW = '0 1px 2px 0 rgba(15, 23, 42, 0.04)';
@@ -70,7 +70,7 @@ export const field: CSSProperties = {
   border: `1px solid ${C.field}`,
   background: '#FFFFFF',
   fontSize: 16,
-  fontWeight: 700,
+  fontWeight: W.regular,
   color: C.ink,
   boxSizing: 'border-box',
   width: '100%',

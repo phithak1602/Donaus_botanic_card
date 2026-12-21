@@ -1,3 +1,4 @@
+import '@fontsource/sarabun/400.css';
 import '@fontsource/sarabun/700.css';
 import '@fontsource/sarabun/800.css';
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
@@ -68,7 +69,7 @@ const item: CSSProperties = {
   whiteSpace: 'nowrap',
   borderRadius: RADIUS.md,
   color: C.menuText,
-  fontWeight: W.strong,
+  fontWeight: W.regular,
   fontSize: T.md,
   textDecoration: 'none',
   transition: 'background-color 150ms, color 150ms',
@@ -86,7 +87,7 @@ const sideBtn: CSSProperties = {
   border: 'none',
   background: 'transparent',
   color: C.menuText,
-  fontWeight: W.strong,
+  fontWeight: W.regular,
   fontSize: T.md,
   lineHeight: 1.6,
   textAlign: 'left',
@@ -118,6 +119,7 @@ function Badge({ n, label }: { n: number; label: string }) {
         background: C.danger,
         color: C.white,
         fontSize: T.sm,
+        fontWeight: W.strong,
         lineHeight: 1.6,
         textAlign: 'center',
         fontVariantNumeric: 'tabular-nums',
@@ -311,7 +313,7 @@ function Blank({ children }: { children?: ReactNode }) {
         minHeight: '100dvh',
         background: C.bg,
         fontFamily: SANS,
-        fontWeight: W.strong,
+        fontWeight: W.regular,
         color: C.label,
         display: 'flex',
         alignItems: 'center',
@@ -382,7 +384,7 @@ export function AdminShell({
       {(me) => (
         <div
           className="admin-root"
-          style={{ background: C.bg, fontFamily: SANS, fontWeight: W.strong, color: C.label }}
+          style={{ background: C.bg, fontFamily: SANS, fontWeight: W.regular, color: C.label }}
         >
           <Menu me={me} active={active} reviewCount={reviewCount} onTour={() => setTour(true)} />
           <main className="admin-main">

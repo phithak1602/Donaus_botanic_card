@@ -410,7 +410,7 @@ export default function ConfigForm({
         value={current}
         disabled={busy}
         options={options}
-        style={{ width: 150, height: 40, fontSize: T.sm }}
+        style={{ width: 150, height: 40 }}
         onChange={(x) => {
           touch(fieldPath(g, mode, spec.key));
           if (spec.kind === 'bool') return setParam(g, mode, spec.key, x === 'true');

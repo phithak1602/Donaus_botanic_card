@@ -30,7 +30,7 @@ export function Pill({ tone = 'neutral', title, style, children }: PillProps) {
         padding: '0 12px',
         borderRadius: RADIUS.pill,
         fontSize: T.sm,
-        fontWeight: W.strong,
+        fontWeight: tone === 'neutral' ? W.regular : W.strong,
         lineHeight: 1.6,
         whiteSpace: 'nowrap',
         ...style,

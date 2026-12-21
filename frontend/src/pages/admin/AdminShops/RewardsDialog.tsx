@@ -311,7 +311,6 @@ function RewardForm({
             { value: '', label: 'อัตโนมัติจากชื่อ' },
             ...REWARD_KINDS.map((k) => ({ value: k, label: REWARD_KIND_TH[k] })),
           ]}
-          style={{ fontSize: T.sm }}
         />
       </Field>
       <label style={checkRow}>

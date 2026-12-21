@@ -21,7 +21,7 @@ const label: CSSProperties = {
   gap: 6,
   fontFamily: HEAD,
   fontWeight: 500,
-  fontSize: 13.5,
+  fontSize: 14,
   // line heights reproduce the design's box sizes (its screenshot used other font metrics)
   lineHeight: '21.5px',
   color: C.label,
@@ -33,7 +33,7 @@ const field: CSSProperties = {
   borderRadius: 10,
   border: `1.5px solid ${C.field}`,
   background: '#FFFFFF',
-  fontSize: 15,
+  fontSize: 16,
   color: C.ink,
   boxSizing: 'border-box',
   width: '100%',
@@ -104,7 +104,7 @@ export default function ShopLogin() {
         <h1 style={{ margin: 0, fontFamily: HEAD, fontWeight: 600, fontSize: 22, lineHeight: '37px' }}>
           เข้าสู่ระบบร้านค้า
         </h1>
-        <span style={{ fontSize: 14, lineHeight: '20px', color: C.muted }}>สำหรับพนักงานร้านที่ร่วมรายการ</span>
+        <span style={{ fontSize: 16, lineHeight: 1.6, color: C.muted }}>สำหรับพนักงานร้านที่ร่วมรายการ</span>
       </div>
       <label style={label}>
         รหัสร้าน
@@ -143,14 +143,14 @@ export default function ShopLogin() {
         />
       </label>
       {error ? (
-        <div role="alert" style={{ color: C.danger, fontSize: 15, fontWeight: 600, textAlign: 'center' }}>
+        <div role="alert" style={{ color: C.danger, fontSize: 16, fontWeight: 600, textAlign: 'center' }}>
           {error}
         </div>
       ) : null}
       <button type="submit" disabled={busy} style={{ ...btnGreen, marginTop: 6, opacity: busy ? 0.7 : 1 }}>
         {login.isPending ? 'กำลังเข้าสู่ระบบ…' : 'เข้าสู่ระบบ'}
       </button>
-      <p style={{ margin: 0, textAlign: 'center', fontSize: 13.5, lineHeight: '24px', color: C.muted }}>
+      <p style={{ margin: 0, textAlign: 'center', fontSize: 14, lineHeight: '24px', color: C.muted }}>
         ลืมรหัส ติดต่อเจ้าหน้าที่สวน
       </p>
       <DemoSlot page="shopLogin" api={{ login: signIn }} />

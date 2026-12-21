@@ -37,6 +37,9 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'redemptions' AND INDEX_NAME = 'ix_redeem_status') THEN
     ALTER TABLE redemptions ADD KEY ix_redeem_status (status, redeemed_at);
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'audit_log' AND INDEX_NAME = 'ix_audit_action') THEN
+    ALTER TABLE audit_log ADD KEY ix_audit_action (action);
+  END IF;
 END //
 DELIMITER ;
 CALL bcq_mig_023();

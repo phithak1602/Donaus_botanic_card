@@ -75,7 +75,7 @@ export function ColumnChart({ label, items, format = plain, height = 160 }: Colu
   };
 
   return (
-    <div style={{ minWidth: 0 }}>
+    <div style={{ position: 'relative', minWidth: 0 }}>
       <div
         ref={box}
         role="group"
@@ -177,16 +177,18 @@ export function ColumnChart({ label, items, format = plain, height = 160 }: Colu
           ) : null}
         </div>
       </div>
-      <table aria-label={label} className="sr-only">
-        <tbody>
-          {items.map((it) => (
-            <tr key={it.key}>
-              <th scope="row">{it.label}</th>
-              <td>{format(it.value)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="sr-only">
+        <table aria-label={label}>
+          <tbody>
+            {items.map((it) => (
+              <tr key={it.key}>
+                <th scope="row">{it.label}</th>
+                <td>{format(it.value)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

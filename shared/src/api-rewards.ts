@@ -67,6 +67,15 @@ export interface RewardItemView {
   image: string | null;
   /** icon of the tile chosen in the back office; null/absent = pick it from the name */
   kind?: RewardKind | null;
+  owned: boolean;
+}
+
+export interface OwnedWallpaper {
+  id: number;
+  reward_id: number;
+  name: I18nText;
+  image: string | null;
+  redeemed_at: string;
 }
 
 /** Icon families of reward tiles (rewards.kind). */
@@ -115,6 +124,7 @@ export interface RewardsResponse {
   pending: RedemptionHistoryItem[];
   /** latest finished redemptions (redeemed), newest first, at most 10 */
   recent: RedemptionHistoryItem[];
+  wallpapers: OwnedWallpaper[];
 }
 
 /** GET /shops (public) */
@@ -151,6 +161,16 @@ export interface CreateRedemptionResponse {
  * Errors: REDEEM_MIN · REDEEM_STEP · GP_NOT_ENOUGH (balance − reserved too low) · REWARD_NOT_FOUND ·
  * REWARD_OUT_OF_STOCK · RATE_LIMITED · VALIDATION
  */
+
+export interface WallpaperRedemptionRequest {
+  reward_id: number;
+  cost_gp?: number;
+}
+
+export interface WallpaperRedemptionResponse extends OwnedWallpaper {
+  gp: number;
+  gp_balance: number;
+}
 
 export type RedemptionStatusCode = 'issued' | 'redeemed' | 'expired' | 'cancelled';
 
@@ -311,7 +331,6 @@ export interface ShopHistoryResponse {
 
 /**
  * Roles: admin and staff both manage shops and shop staff accounts (staff only lose finance + settings, 08).
- * Reward items (GP prices, stock) are game settings: GET for both, changes admin only (403 ADMIN_ONLY).
  * Every change is written to audit_log (passwords never). Errors: VALIDATION · SHOP_NOT_FOUND · SHOP_CODE_TAKEN ·
  * SHOP_STAFF_NOT_FOUND · LOGIN_TAKEN · REWARD_NOT_FOUND · IMAGE_INVALID · TOO_LARGE
  */
@@ -330,15 +349,6 @@ export interface AdminShopStaff {
   created_at: string;
 }
 
-/** Redemptions confirmed by the shop in a period (Bangkok calendar). */
-export interface ShopRedeemStats {
-  /** confirmed QRs (discount + item) */
-  count: number;
-  discount_baht: number;
-  gp_used: number;
-  items: number;
-}
-
 export interface AdminShopRow {
   id: number;
   /** shop code for ShopLogin (upper case) */
@@ -354,18 +364,19 @@ export interface AdminShopRow {
   active: boolean;
   /** every account of the shop, active first */
   staff: AdminShopStaff[];
-  /** the month of AdminShopsResponse.month */
-  month: ShopRedeemStats;
-  /** today (Bangkok) */
-  today: ShopRedeemStats;
   created_at: string;
 }
 
-/** GET /admin/shops?month=YYYY-MM (Bangkok month, default this month) */
 export interface AdminShopsResponse {
-  month: string;
-  today: string;
   shops: AdminShopRow[];
+}
+
+export interface AdminShopsStats {
+  from: string;
+  to: string;
+  discount: { total_baht: number; count: number; days: { date: string; baht: number; count: number }[] };
+  shops: { id: number; count: number; discount_baht: number }[];
+  rewards: { total: number; items: { id: number; name_th: string; count: number }[] };
 }
 
 /** POST /admin/shops → 201 AdminShopRow. code omitted = 'SHOP-' + 2-digit id. */
@@ -386,7 +397,7 @@ export interface AdminShopCreate {
 export type AdminShopPatch = Partial<AdminShopCreate>;
 
 /**
- * GET /admin/shops/report.csv?month=YYYY-MM — one row per shop (UTF-8 BOM, Thai headers):
+ * GET /admin/shops/report.csv?from=&to= — one row per shop (UTF-8 BOM, Thai headers):
  * code, name, kind, active, accounts, redemptions, discount baht, GP used, items.
  */
 
@@ -428,13 +439,14 @@ export interface AdminRewardRow {
   stock: number | null;
   kind: RewardKind | null;
   image: string | null;
+  has_file: boolean;
   active: boolean;
   sort_order: number;
   /** confirmed redemptions of this item, all time */
   redeemed: number;
 }
 
-/** GET /admin/rewards → AdminRewardRow[] (inactive too) · POST /admin/rewards (admin) → 201 AdminRewardRow */
+/** GET /admin/rewards → AdminRewardRow[] (inactive too) · POST /admin/rewards → 201 AdminRewardRow */
 export interface AdminRewardCreate {
   name_th: string;
   name_en?: string | null;
@@ -447,10 +459,10 @@ export interface AdminRewardCreate {
   sort_order?: number;
 }
 
-/** PATCH /admin/rewards/:id (admin) → AdminRewardRow */
+/** PATCH /admin/rewards/:id → AdminRewardRow */
 export type AdminRewardPatch = Partial<AdminRewardCreate>;
 
 /**
- * POST /admin/rewards/:id/image (admin, multipart/form-data, field "image": JPEG/PNG/WebP ≤ 5 MB) → AdminRewardRow
+ * POST /admin/rewards/:id/image (multipart/form-data, field "image": JPEG/PNG/WebP ≤ 5 MB) → AdminRewardRow
  * (stored as a 512 px WebP when the server has sharp). DELETE /admin/rewards/:id/image → AdminRewardRow.
  */

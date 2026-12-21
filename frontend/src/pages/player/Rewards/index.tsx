@@ -4,13 +4,13 @@
 // and ShopList. A QR made earlier and still valid shows as a link back to it.
 // Owner, 2026-12-08: "too big, fills the page": a smaller layout than the design (balance strip, stepper,
 // prize tiles with their names), the two parts under small headings, so the page breathes above the tab bar.
-import { useCallback, useState, type CSSProperties } from 'react';
+import { useCallback, useRef, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { playSound } from '@/games/_shared/sound';
-import { gpToBaht, type RewardItemView, type RewardKind } from '@bcq/shared';
+import { gpToBaht, type OwnedWallpaper, type RewardItemView, type RewardKind } from '@bcq/shared';
 import { isApiError } from '@/api/client';
-import { useCreateRedemption, useRewards } from '@/api/rewards';
+import { useCreateRedemption, useRedeemWallpaper, useRewards } from '@/api/rewards';
 import { IMG } from '@/assets/manifest';
 import { P, R } from '@/app/paths';
 import { GameImage } from '@/components/GameImage';
@@ -21,7 +21,9 @@ import { LANG_TAG, currentLang, fmtNum } from '@/i18n';
 import { routeForError } from '../Station/errors';
 import { defaultGp, discountBounds, loc, snapGp } from './format';
 import { PAGE_HEADER_ROW, PAGE_TITLE } from '@/components/PageHeader';
+import { MyWallpapers } from './MyWallpapers';
 import { RewardSheet } from './RewardSheet';
+import { WallpaperDone, WallpaperSheet } from './WallpaperSheet';
 import {
   buttonGreen,
   cream,
@@ -80,6 +82,7 @@ const ERR_KEYS = [
   'GP_NOT_ENOUGH',
   'REWARD_NOT_FOUND',
   'REWARD_OUT_OF_STOCK',
+  'REWARD_CHANGED',
   'RATE_LIMITED',
   'OFFLINE',
 ];
@@ -119,6 +122,9 @@ export default function Rewards() {
   const nav = useNavigate();
   const q = useRewards();
   const create = useCreateRedemption();
+  const take = useRedeemWallpaper();
+  const taking = useRef(false);
+  const [won, setWon] = useState<OwnedWallpaper | null>(null);
   const [pick, setPick] = useState<number | null>(null);
   const [err, setErr] = useState<string | null>(null);
   /** reward whose details are open (bottom sheet) */
@@ -126,6 +132,7 @@ export default function Rewards() {
   const data = q.data;
   const closeSheet = useCallback(() => {
     setOpenId(null);
+    setWon(null);
     setErr(null);
   }, []);
 
@@ -137,6 +144,17 @@ export default function Rewards() {
   const can = gp > 0;
   const baht = data ? gpToBaht(gp, data.rate) : 0;
 
+  const showError = (e: unknown) => {
+    const route = routeForError(e);
+    if (route && route !== R.ErrOffline && route !== R.ErrNotFound) {
+      nav(route);
+      return null;
+    }
+    const code = isApiError(e) && ERR_KEYS.includes(e.code) ? e.code : 'generic';
+    setErr(t(`rewards_err_${code}`, { min: fmtNum(bounds.min), step: fmtNum(bounds.step) }));
+    return code;
+  };
+
   const redeem = (body: Parameters<typeof create.mutate>[0]) => {
     if (create.isPending) return;
     setErr(null);
@@ -146,16 +164,32 @@ export default function Rewards() {
         nav(P.redeem(r.token));
       },
       onError: (e) => {
-        const route = routeForError(e);
-        if (route && route !== R.ErrOffline && route !== R.ErrNotFound) return nav(route);
-        const code = isApiError(e) && ERR_KEYS.includes(e.code) ? e.code : 'generic';
-        setErr(t(`rewards_err_${code}`, { min: fmtNum(bounds.min), step: fmtNum(bounds.step) }));
-        if (code !== 'OFFLINE') q.refetch();
+        if (showError(e) !== 'OFFLINE') q.refetch();
       },
     });
   };
 
+  const redeemWallpaper = (item: RewardItemView) => {
+    if (taking.current) return;
+    taking.current = true;
+    setErr(null);
+    take.mutate(
+      { reward_id: item.id, cost_gp: item.cost_gp },
+      {
+        onSuccess: (r) => {
+          playSound('coin');
+          setWon(r);
+        },
+        onError: showError,
+        onSettled: () => {
+          taking.current = false;
+        },
+      },
+    );
+  };
+
   const pending = data?.pending[0];
+  const items = (data?.items ?? []).filter((w) => !w.owned);
   const open = openId == null ? null : (data?.items.find((w) => w.id === openId) ?? null);
 
   return (
@@ -413,9 +447,9 @@ export default function Rewards() {
           ) : null}
         </div>
 
-        {data?.items.length ? <h2 style={heading}>{t('rewards_items_title')}</h2> : null}
+        {items.length ? <h2 style={heading}>{t('rewards_items_title')}</h2> : null}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {(data?.items ?? []).map((w, i) => {
+          {items.map((w, i) => {
             const look = lookOf(w);
             const name = loc(w.name, lang);
             const cost = fmtNum(w.cost_gp);
@@ -460,7 +494,15 @@ export default function Rewards() {
                   }}
                 >
                   {w.image ? (
-                    <img src={w.image} alt="" style={{ width: 40, height: 40, objectFit: 'contain' }} />
+                    <img
+                      src={w.image}
+                      alt=""
+                      style={
+                        w.kind === 'wallpaper'
+                          ? { width: '100%', height: '100%', objectFit: 'cover' }
+                          : { width: 40, height: 40, objectFit: 'contain' }
+                      }
+                    />
                   ) : (
                     <svg
                       width="28"
@@ -540,10 +582,23 @@ export default function Rewards() {
             );
           })}
         </div>
+        {data?.wallpapers.length ? <MyWallpapers wallpapers={data.wallpapers} /> : null}
       </div>
       <div style={{ flex: 1, minHeight: 34 }} />
       <TabBar active="rewards" />
-      {open && data ? (
+      {won ? <WallpaperDone wallpaper={won} onClose={closeSheet} /> : null}
+      {open && data && !won && open.kind === 'wallpaper' ? (
+        <WallpaperSheet
+          item={open}
+          name={loc(open.name, lang)}
+          available={data.available}
+          busy={take.isPending}
+          error={err}
+          onConfirm={() => redeemWallpaper(open)}
+          onClose={closeSheet}
+        />
+      ) : null}
+      {open && data && open.kind !== 'wallpaper' ? (
         <RewardSheet
           item={open}
           name={loc(open.name, lang)}

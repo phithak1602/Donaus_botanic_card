@@ -2,7 +2,14 @@
 // RedeemQR learns that the shop confirmed through Socket.IO (namespace /redemptions, cookie bcq_player); while the
 // socket is not connected it polls GET /redemptions/:token every 2 s.
 import { useEffect, useState } from 'react';
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 import {
   REDEMPTION_EVENT,
   REDEMPTION_NAMESPACE,
@@ -13,6 +20,8 @@ import {
   type RedemptionStatus,
   type RewardsResponse,
   type ShopView,
+  type WallpaperRedemptionRequest,
+  type WallpaperRedemptionResponse,
 } from '@bcq/shared';
 import { runtimeConfig } from '@/app/config';
 import { currentLang } from '@/i18n';
@@ -22,9 +31,11 @@ export type LedgerFilter = 'all' | 'in' | 'out';
 
 const redemptionKey = (token: string) => ['redemption', token] as const;
 
-export const useRewards = () => useQuery({ queryKey: ['rewards'], queryFn: () => api.get<RewardsResponse>('/rewards') });
+export const useRewards = () =>
+  useQuery({ queryKey: ['rewards'], queryFn: () => api.get<RewardsResponse>('/rewards') });
 
-export const useShops = () => useQuery({ queryKey: ['shops'], queryFn: () => api.get<ShopView[]>('/shops'), staleTime: 60_000 });
+export const useShops = () =>
+  useQuery({ queryKey: ['shops'], queryFn: () => api.get<ShopView[]>('/shops'), staleTime: 60_000 });
 
 export const useGpLedger = (filter: LedgerFilter, limit = 30) =>
   useInfiniteQuery({
@@ -32,7 +43,9 @@ export const useGpLedger = (filter: LedgerFilter, limit = 30) =>
     queryKey: ['gp-ledger', filter, currentLang()],
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
-      api.get<LedgerPage>(`/me/gp-ledger?filter=${filter}&limit=${limit}${pageParam ? `&cursor=${encodeURIComponent(pageParam)}` : ''}`),
+      api.get<LedgerPage>(
+        `/me/gp-ledger?filter=${filter}&limit=${limit}${pageParam ? `&cursor=${encodeURIComponent(pageParam)}` : ''}`,
+      ),
     getNextPageParam: (last) => last.next_cursor,
     // keep the previous tab's rows (and the balance header) on screen while the new filter loads
     placeholderData: keepPreviousData,
@@ -71,6 +84,17 @@ export function useCreateRedemption() {
   });
 }
 
+export function useRedeemWallpaper() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: WallpaperRedemptionRequest) =>
+      api.post<WallpaperRedemptionResponse>('/redemptions/wallpaper', body),
+    onSettled: () => gpChanged(qc),
+  });
+}
+
+export const wallpaperFile = (redemptionId: number) => api.blob(`/redemptions/${redemptionId}/file`);
+
 export function useCancelRedemption(token: string) {
   const qc = useQueryClient();
   return useMutation({
@@ -100,7 +124,10 @@ export function useRedemption(token: string | undefined) {
       .then(({ io }) => {
         if (stopped) return;
         const cfg = runtimeConfig();
-        socket = io(cfg.socketUrl.replace(/\/$/, '') + REDEMPTION_NAMESPACE, { path: cfg.socketPath, withCredentials: true });
+        socket = io(cfg.socketUrl.replace(/\/$/, '') + REDEMPTION_NAMESPACE, {
+          path: cfg.socketPath,
+          withCredentials: true,
+        });
         socket.on('connect', () => {
           setLive(true);
           socket?.emit(REDEMPTION_WATCH, { token }, (v: RedemptionStatus | { error: string }) => {

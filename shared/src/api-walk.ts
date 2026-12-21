@@ -1,5 +1,6 @@
 // REST contract, phase 2 (map, scan, check-in, station brief, plant signs, admin stations). docs/07-api.md.
 // Texts that staff edit come in all 3 languages (I18nText); the page picks the current language.
+import type { StationIntro } from './station-content';
 import type { CardView, GameId, I18nText, MascotId, Mode, DifficultyParams, PlantContent } from './types';
 
 export type StationState = 'locked' | 'ready' | 'passed' | 'perfect';
@@ -8,6 +9,7 @@ export type StationState = 'locked' | 'ready' | 'passed' | 'perfect';
 export interface StationView {
   id: number;
   name: I18nText;
+  title?: I18nText;
   lat: number | null;
   lng: number | null;
   active: boolean;
@@ -78,6 +80,7 @@ export interface StationBrief {
   /** plant content handed to the game through props */
   plant: Record<'th' | 'en' | 'zh', PlantContent>;
   progress: RunStationProgress;
+  intro: StationIntro | null;
 }
 
 /** GET /signs/:plantId — SignScan after a plant sign QR (BCQ:P:<plantId>). */
@@ -116,6 +119,7 @@ export interface AdminStationRow extends StationView {
   fallback_options?: GameId[];
   /** (added) players holding an unexpired check-in token here ("คนอยู่ตอนนี้") */
   active_now?: number;
+  camera_pct?: number | null;
 }
 export interface AdminStationPatch {
   active?: boolean;
@@ -140,7 +144,7 @@ export interface AdminExploreSpot {
   effective_radius_m: number;
   active: boolean;
   /** the plant's explorer card in the season on the map; null = players do not see the spot */
-  card: { template_id: number; card_no: string; review_status: 'draft' | 'review' | 'approved' | 'returned'; art: string | null } | null;
+  card: { template_id: number; card_no: string; complete: boolean; art: string | null } | null;
   /** explorer plays at this spot today (Bangkok) and distinct players */
   plays_today: number;
   players_today: number;

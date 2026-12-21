@@ -275,3 +275,31 @@ export async function pinnedFallback(stationId: number, wanted: number, mode: Mo
   }
   throw new Error(`no raw result gives step ${wanted} in ${game}`);
 }
+
+export async function completeCards(seasonId: number) {
+  const words = { front_fact: 'x', traits: 'x', significance: 'x', did_you_know: 'x' };
+  const quiz = { q: 'x?', choices: ['a', 'b'] };
+  const all = <T>(v: T) => ({ th: v, en: v, zh: v });
+  await getPool().query(
+    `UPDATE plants p JOIN card_templates t ON t.plant_id = p.id
+        SET p.name_en = COALESCE(p.name_en, 'x'), p.name_zh = COALESCE(p.name_zh, 'x'),
+            p.location_th = COALESCE(p.location_th, 'x'), p.location_en = COALESCE(p.location_en, 'x'),
+            p.location_zh = COALESCE(p.location_zh, 'x')
+      WHERE t.season_id = ?`,
+    [seasonId],
+  );
+  await getPool().query(
+    `UPDATE card_templates
+        SET content = JSON_MERGE_PATCH(?, COALESCE(content, '{}')), quiz = ?,
+            station_facts = JSON_MERGE_PATCH(?, COALESCE(station_facts, '{}')),
+            mascot_lines = JSON_MERGE_PATCH(?, COALESCE(mascot_lines, '{}'))
+      WHERE season_id = ?`,
+    [
+      JSON.stringify(all(words)),
+      JSON.stringify({ ...all(quiz), answer: 0 }),
+      JSON.stringify(all(['1', '2', '3'])),
+      JSON.stringify(all(['x'])),
+      seasonId,
+    ],
+  );
+}

@@ -12,11 +12,12 @@ import { REWARD_KINDS } from '@bcq/shared';
 import { config } from '../../config';
 import { exec, getPool, one, q, tx, type Db } from '../../db';
 import { audit } from '../../lib/audit';
-import { ah, bad, notFound } from '../../lib/errors';
+import { ah, AppError, bad, conflict, notFound } from '../../lib/errors';
 import { idParam, parse } from '../../lib/http';
 import { log } from '../../lib/log';
 import { now } from '../../lib/time';
 import { staffSession } from '../admin/staff';
+import { removeWallpaper, saveWallpaper, wallpaperInUse } from '../redemptions/wallpaperFiles';
 import { loadSharp } from '../share/render';
 
 export const adminRewardsRouter = Router();
@@ -30,13 +31,18 @@ interface RewardDbRow {
   stock: number | null;
   kind: RewardKind | null;
   image_url: string | null;
+  file_url: string | null;
   active: number;
   sort_order: number;
-  redeemed: number;
+  redeemed: number | null;
 }
 
-const COLS = `w.id, w.name_th, w.name_en, w.name_zh, w.cost_gp, w.stock, w.kind, w.image_url, w.active, w.sort_order,
-  (SELECT COUNT(*) FROM redemptions r WHERE r.reward_id = w.id AND r.status = 'redeemed') AS redeemed`;
+const rewardSql = (where: string) => `SELECT w.id, w.name_th, w.name_en, w.name_zh, w.cost_gp, w.stock, w.kind,
+    w.image_url, w.file_url, w.active, w.sort_order, d.n AS redeemed
+  FROM rewards w
+  LEFT JOIN (SELECT reward_id, COUNT(*) AS n FROM redemptions
+              WHERE status = 'redeemed' AND reward_id IS NOT NULL GROUP BY reward_id) d ON d.reward_id = w.id
+  WHERE w.deleted_at IS NULL ${where}`;
 
 const toRow = (r: RewardDbRow): AdminRewardRow => ({
   id: Number(r.id),
@@ -47,13 +53,14 @@ const toRow = (r: RewardDbRow): AdminRewardRow => ({
   stock: r.stock == null ? null : Number(r.stock),
   kind: r.kind ?? null,
   image: r.image_url ?? null,
+  has_file: r.file_url != null,
   active: !!Number(r.active),
   sort_order: Number(r.sort_order),
   redeemed: Number(r.redeemed ?? 0),
 });
 
 async function rewardRow(db: Db, id: number): Promise<AdminRewardRow> {
-  const r = await one<RewardDbRow>(db, `SELECT ${COLS} FROM rewards w WHERE w.id = ?`, [id]);
+  const r = await one<RewardDbRow>(db, rewardSql('AND w.id = ?'), [id]);
   if (!r) throw notFound('REWARD_NOT_FOUND');
   return toRow(r);
 }
@@ -62,10 +69,7 @@ adminRewardsRouter.get(
   '/admin/rewards',
   ...staffSession(),
   ah(async (_req, res) => {
-    const rows = await q<RewardDbRow>(
-      getPool(),
-      `SELECT ${COLS} FROM rewards w ORDER BY w.active DESC, w.sort_order, w.id`,
-    );
+    const rows = await q<RewardDbRow>(getPool(), rewardSql('ORDER BY w.sort_order, w.id LIMIT 200'));
     res.set('Cache-Control', 'no-store');
     res.json(rows.map(toRow));
   }),
@@ -112,6 +116,8 @@ adminRewardsRouter.post(
   ...staffSession(),
   ah(async (req, res) => {
     const b = parse(createBody, req.body);
+    const active = b.active ?? b.kind !== 'wallpaper';
+    if (active && b.kind === 'wallpaper') throw conflict('REWARD_FILE_MISSING');
     const id = await tx(async (conn) => {
       const order =
         b.sort_order ??
@@ -127,7 +133,7 @@ adminRewardsRouter.post(
           b.cost_gp,
           b.stock ?? null,
           b.kind ?? null,
-          b.active === false ? 0 : 1,
+          active ? 1 : 0,
           order,
           now(),
         ],
@@ -138,7 +144,7 @@ adminRewardsRouter.post(
         actorId: req.staff!.sub,
         action: 'reward_create',
         target: `reward:${newId}`,
-        payload: { ...b, sort_order: order },
+        payload: { ...b, active, sort_order: order },
       });
       return newId;
     });
@@ -155,10 +161,15 @@ adminRewardsRouter.patch(
     await tx(async (conn) => {
       const before = await one<Record<string, unknown>>(
         conn,
-        `SELECT id, ${PATCH_COLS.join(', ')} FROM rewards WHERE id = ? FOR UPDATE`,
+        `SELECT id, file_url, ${PATCH_COLS.join(', ')} FROM rewards WHERE id = ? AND deleted_at IS NULL FOR UPDATE`,
         [id],
       );
       if (!before) throw notFound('REWARD_NOT_FOUND');
+      const kind = 'kind' in b ? b.kind : before.kind;
+      const active = b.active ?? !!Number(before.active);
+      const switchedOn = b.active === true || kind !== before.kind;
+      if (active && switchedOn && kind === 'wallpaper' && before.file_url == null)
+        throw conflict('REWARD_FILE_MISSING');
       const keys = PATCH_COLS.filter((k) => k in b);
       const vals = keys.map((k) => {
         const v = b[k];
@@ -196,17 +207,20 @@ adminRewardsRouter.patch(
 // ── picture ───────────────────────────────────────────────────────────────────────────────────
 
 const MAX_BYTES = 5 * 1024 * 1024;
-const multerSingle = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_BYTES, files: 1, fields: 0 },
-}).single('image');
-/** multer with its errors as API errors: too big → 413 TOO_LARGE (error middleware), anything else → 400 IMAGE_INVALID */
-const upload: RequestHandler = (req, res, next) =>
-  multerSingle(req, res, (err?: unknown) => {
-    if (!err) return next();
-    if ((err as { code?: string }).code === 'LIMIT_FILE_SIZE') return next(err);
-    next(err instanceof multer.MulterError ? bad('IMAGE_INVALID', err.message) : err);
-  });
+const MAX_PIXELS = 30_000_000;
+
+function uploadOf(field: string): RequestHandler {
+  const single = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: MAX_BYTES, files: 1, fields: 0 },
+  }).single(field);
+  return (req, res, next) =>
+    single(req, res, (err?: unknown) => {
+      if (!err) return next();
+      if ((err as { code?: string }).code === 'LIMIT_FILE_SIZE') return next(err);
+      next(err instanceof multer.MulterError ? bad('IMAGE_INVALID', err.message) : err);
+    });
+}
 
 /** File type from the first bytes (the browser's mimetype is not trusted). */
 function sniff(buf: Buffer): 'jpg' | 'png' | 'webp' | null {
@@ -219,68 +233,102 @@ function sniff(buf: Buffer): 'jpg' | 'png' | 'webp' | null {
 }
 
 const SUBDIR = 'rewards';
+const publicPrefix = () => `${config().UPLOAD_PUBLIC_URL.replace(/\/$/, '')}/${SUBDIR}/`;
 
 /** Remove an earlier picture of ours (only files in UPLOAD_DIR/rewards/, never anything else). */
 async function removeOld(url: string | null) {
-  if (!url) return;
-  const c = config();
-  const prefix = `${c.UPLOAD_PUBLIC_URL.replace(/\/$/, '')}/${SUBDIR}/`;
-  if (!url.startsWith(prefix)) return;
-  const name = basename(url.slice(prefix.length));
+  if (!url?.startsWith(publicPrefix())) return;
+  const name = basename(url.slice(publicPrefix().length));
   if (!/^r\d+-[a-z0-9]+\.(webp|png|jpg)$/.test(name)) return;
   try {
-    await unlink(join(resolve(c.UPLOAD_DIR), SUBDIR, name));
+    await unlink(join(resolve(config().UPLOAD_DIR), SUBDIR, name));
   } catch (err) {
     log.warn({ err, url }, 'old reward picture not removed');
   }
 }
 
+type SharpModule = NonNullable<Awaited<ReturnType<typeof loadSharp>>>;
+
+async function measure(sharp: SharpModule, data: Buffer): Promise<{ width: number; height: number }> {
+  const meta = await sharp(data, { limitInputPixels: false })
+    .metadata()
+    .catch(() => null);
+  if (!meta?.width || !meta.height) throw bad('IMAGE_INVALID', 'The picture could not be read');
+  if (meta.width * meta.height > MAX_PIXELS) throw bad('IMAGE_TOO_DETAILED', undefined, { max_pixels: MAX_PIXELS });
+  const lying = (meta.orientation ?? 1) >= 5;
+  return lying ? { width: meta.height, height: meta.width } : { width: meta.width, height: meta.height };
+}
+
+const tileOf = (sharp: SharpModule, data: Buffer) =>
+  sharp(data, { limitInputPixels: MAX_PIXELS })
+    .rotate()
+    .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
+    .webp({ quality: 82 })
+    .toBuffer()
+    .catch(() => {
+      throw bad('IMAGE_INVALID', 'The picture could not be read');
+    });
+
+async function saveTile(id: number, data: Buffer, ext: string): Promise<string> {
+  const dir = join(resolve(config().UPLOAD_DIR), SUBDIR);
+  await mkdir(dir, { recursive: true });
+  const name = `r${id}-${randomBytes(6).toString('hex')}.${ext}`;
+  await writeFile(join(dir, name), data);
+  return `${publicPrefix()}${name}`;
+}
+
+interface RewardFiles {
+  name_th: string;
+  kind: RewardKind | null;
+  image_url: string | null;
+  file_url: string | null;
+}
+
+async function rewardFiles(db: Db, id: number, lock = false): Promise<RewardFiles> {
+  const r = await one<RewardFiles>(
+    db,
+    `SELECT name_th, kind, image_url, file_url FROM rewards WHERE id = ? AND deleted_at IS NULL${lock ? ' FOR UPDATE' : ''}`,
+    [id],
+  );
+  if (!r) throw notFound('REWARD_NOT_FOUND');
+  return r;
+}
+
 adminRewardsRouter.post(
   '/admin/rewards/:id/image',
   ...staffSession(),
-  upload,
+  uploadOf('image'),
   ah(async (req, res) => {
     const { id } = parse(idParam, req.params);
     const file = req.file;
     if (!file?.buffer?.length) throw bad('IMAGE_INVALID', 'Send the picture as multipart field "image"');
     const type = sniff(file.buffer);
     if (!type) throw bad('IMAGE_INVALID', 'JPEG, PNG or WebP only');
-    const before = await one<{ image_url: string | null }>(getPool(), 'SELECT image_url FROM rewards WHERE id = ?', [
-      id,
-    ]);
-    if (!before) throw notFound('REWARD_NOT_FOUND');
+    await rewardFiles(getPool(), id);
 
     let data: Buffer = file.buffer;
     let ext: string = type;
     const sharp = await loadSharp();
     if (sharp) {
-      try {
-        data = await sharp(file.buffer)
-          .rotate()
-          .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
-          .webp({ quality: 82 })
-          .toBuffer();
-        ext = 'webp';
-      } catch {
-        throw bad('IMAGE_INVALID', 'The picture could not be read');
-      }
+      await measure(sharp, file.buffer);
+      data = await tileOf(sharp, file.buffer);
+      ext = 'webp';
     }
-    const c = config();
-    const dir = join(resolve(c.UPLOAD_DIR), SUBDIR);
-    await mkdir(dir, { recursive: true });
-    const name = `r${id}-${randomBytes(6).toString('hex')}.${ext}`;
-    await writeFile(join(dir, name), data);
-    const url = `${c.UPLOAD_PUBLIC_URL.replace(/\/$/, '')}/${SUBDIR}/${name}`;
-
-    await tx(async (conn) => {
+    const url = await saveTile(id, data, ext);
+    const before = await tx(async (conn) => {
+      const was = await rewardFiles(conn, id, true);
       await exec(conn, 'UPDATE rewards SET image_url = ?, updated_at = ? WHERE id = ?', [url, now(), id]);
       await audit(conn, {
         actorType: 'staff',
         actorId: req.staff!.sub,
         action: 'reward_image',
         target: `reward:${id}`,
-        payload: { before: before.image_url, after: url, bytes: data.length },
+        payload: { before: was.image_url, after: url, bytes: data.length },
       });
+      return was;
+    }).catch(async (err) => {
+      await removeOld(url);
+      throw err;
     });
     await removeOld(before.image_url);
     res.json(await rewardRow(getPool(), id));
@@ -292,21 +340,101 @@ adminRewardsRouter.delete(
   ...staffSession(),
   ah(async (req, res) => {
     const { id } = parse(idParam, req.params);
-    const before = await one<{ image_url: string | null }>(getPool(), 'SELECT image_url FROM rewards WHERE id = ?', [
-      id,
-    ]);
-    if (!before) throw notFound('REWARD_NOT_FOUND');
-    await tx(async (conn) => {
+    const before = await tx(async (conn) => {
+      const was = await rewardFiles(conn, id, true);
       await exec(conn, 'UPDATE rewards SET image_url = NULL, updated_at = ? WHERE id = ?', [now(), id]);
       await audit(conn, {
         actorType: 'staff',
         actorId: req.staff!.sub,
         action: 'reward_image',
         target: `reward:${id}`,
-        payload: { before: before.image_url, after: null },
+        payload: { before: was.image_url, after: null },
       });
+      return was;
     });
     await removeOld(before.image_url);
     res.json(await rewardRow(getPool(), id));
+  }),
+);
+
+adminRewardsRouter.post(
+  '/admin/rewards/:id/file',
+  ...staffSession(),
+  uploadOf('file'),
+  ah(async (req, res) => {
+    const { id } = parse(idParam, req.params);
+    const upload = req.file?.buffer;
+    const type = upload?.length ? sniff(upload) : null;
+    if (!upload || (type !== 'png' && type !== 'jpg'))
+      throw bad('IMAGE_INVALID', 'Send a PNG or JPEG as multipart field "file"');
+    await rewardFiles(getPool(), id);
+    const sharp = await loadSharp();
+    if (!sharp) throw new AppError('IMAGE_SERVICE_UNAVAILABLE', 503);
+    const { width, height } = await measure(sharp, upload);
+    if (height <= width) throw bad('IMAGE_NOT_PORTRAIT', undefined, { width, height });
+
+    const upright = sharp(upload, { limitInputPixels: MAX_PIXELS }).rotate();
+    const clean = await (type === 'png' ? upright.png() : upright.jpeg({ quality: 95, chromaSubsampling: '4:4:4' }))
+      .toBuffer()
+      .catch(() => {
+        throw bad('IMAGE_INVALID', 'The picture could not be read');
+      });
+    const tile = await tileOf(sharp, clean);
+
+    let url: string | null = null;
+    let name: string | null = null;
+    let before: RewardFiles;
+    try {
+      url = await saveTile(id, tile, 'webp');
+      name = await saveWallpaper(id, clean, type);
+      before = await tx(async (conn) => {
+        const was = await rewardFiles(conn, id, true);
+        await exec(
+          conn,
+          "UPDATE rewards SET file_url = ?, image_url = ?, kind = 'wallpaper', updated_at = ? WHERE id = ?",
+          [name, url, now(), id],
+        );
+        await audit(conn, {
+          actorType: 'staff',
+          actorId: req.staff!.sub,
+          action: 'reward_file',
+          target: `reward:${id}`,
+          payload: { replaced: was.file_url != null, kind_before: was.kind, type, width, height, bytes: clean.length },
+        });
+        return was;
+      });
+    } catch (err) {
+      await Promise.all([removeOld(url), removeWallpaper(name)]);
+      throw err;
+    }
+    await removeOld(before.image_url);
+    if (before.file_url && !(await wallpaperInUse(getPool(), id, before.file_url)))
+      await removeWallpaper(before.file_url);
+    res.json(await rewardRow(getPool(), id));
+  }),
+);
+
+adminRewardsRouter.delete(
+  '/admin/rewards/:id',
+  ...staffSession(),
+  ah(async (req, res) => {
+    const { id } = parse(idParam, req.params);
+    const gone = await tx(async (conn) => {
+      const was = await rewardFiles(conn, id, true);
+      const keep = was.file_url != null && (await wallpaperInUse(conn, id, was.file_url));
+      const at = now();
+      await exec(conn, 'UPDATE rewards SET active = 0, deleted_at = ?, updated_at = ? WHERE id = ?', [at, at, id]);
+      if (!keep) await exec(conn, 'UPDATE rewards SET image_url = NULL, file_url = NULL WHERE id = ?', [id]);
+      await audit(conn, {
+        actorType: 'staff',
+        actorId: req.staff!.sub,
+        action: 'reward_delete',
+        target: `reward:${id}`,
+        payload: { name_th: was.name_th, kind: was.kind, file_kept: keep },
+      });
+      return keep ? null : was;
+    });
+    if (gone) await Promise.all([removeOld(gone.image_url), removeWallpaper(gone.file_url)]);
+    res.json({ ok: true });
   }),
 );

@@ -412,6 +412,7 @@ describe('ColumnChart', () => {
     const table = screen.getByRole('table', { name: 'ผู้เล่นแต่ละวัน' });
     expect(within(table).getAllByRole('row')).toHaveLength(3);
     expect(table.textContent).toContain('9 คน');
+    expect(screen.getByRole('table', { name: 'ผู้เล่นแต่ละวัน' }).parentElement?.className).toBe('sr-only');
   });
 
   it('tells the value of a column on focus and with the arrow keys', () => {

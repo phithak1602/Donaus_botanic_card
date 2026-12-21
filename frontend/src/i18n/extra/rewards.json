@@ -33,8 +33,48 @@
     "Too many tries. Wait a moment and try again",
     "操作过于频繁，请稍后再试"
   ],
-  "rewards_err_OFFLINE": ["ไม่มีอินเทอร์เน็ต ต่อเน็ตแล้วลองใหม่", "No internet. Connect and try again", "没有网络，请联网后重试"],
+  "rewards_err_OFFLINE": [
+    "ไม่มีอินเทอร์เน็ต ต่อเน็ตแล้วลองใหม่",
+    "No internet. Connect and try again",
+    "没有网络，请联网后重试"
+  ],
   "rewards_err_generic": ["แลกไม่สำเร็จ ลองใหม่อีกครั้ง", "Could not redeem. Please try again", "兑换失败，请重试"],
+  "rewards_err_REWARD_CHANGED": [
+    "แต้มที่ใช้แลกเปลี่ยนไปแล้ว ดูตัวเลขใหม่ก่อนกดยืนยัน",
+    "The price has changed. Check the new number before you confirm",
+    "所需积分已更改，请先查看新数字再确认"
+  ],
+  "rewards_wallpaper_points": ["แต้มที่ใช้ได้", "Points you can use", "可用积分"],
+  "rewards_wallpaper_how": [
+    "แลกแล้วบันทึกรูปลงเครื่องได้ทันที ไม่ต้องไปที่ร้าน แต้มถูกหักเมื่อกดยืนยัน",
+    "Save the picture to your phone right away, no shop needed. Your GP is taken when you confirm",
+    "兑换后可立即保存图片，无需前往商店。点击确认时扣除积分"
+  ],
+  "rewards_wallpaper_done": ["แลกสำเร็จ", "Redeemed", "兑换成功"],
+  "rewards_wallpaper_again": [
+    "โหลดซ้ำได้ที่หน้าของรางวัล ไม่หักแต้มอีก",
+    "You can save it again from the rewards page at no cost",
+    "可在奖励页面再次下载，不再扣分"
+  ],
+  "rewards_wallpaper_again_here": [
+    "โหลดซ้ำได้ ไม่หักแต้มอีก",
+    "Save them again whenever you like, at no cost",
+    "可再次下载，不再扣分"
+  ],
+  "rewards_wallpaper_save": ["บันทึกรูปลงเครื่อง", "Save the picture", "保存图片"],
+  "rewards_wallpaper_save_short": ["บันทึกรูป", "Save", "保存"],
+  "rewards_wallpaper_saved": [
+    "บันทึกแล้ว ดูรูปได้ในแกลเลอรีหรือโฟลเดอร์ดาวน์โหลด",
+    "Saved. Look in your gallery or downloads folder",
+    "已保存，可在相册或下载文件夹中查看"
+  ],
+  "rewards_wallpaper_failed": [
+    "โหลดรูปไม่สำเร็จ ลองใหม่อีกครั้ง",
+    "Could not load the picture. Please try again",
+    "图片下载失败，请重试"
+  ],
+  "rewards_wallpaper_back": ["กลับไปหน้าของรางวัล", "Back to rewards", "返回奖励"],
+  "rewards_wallpaper_mine": ["วอลเปเปอร์ของฉัน", "My wallpapers", "我的壁纸"],
   "shoplist_gp_aria": ["GP ที่ใช้ได้ {{gp}}", "{{gp}} GP available", "可用 {{gp}} GP"],
   "shoplist_minus_gp": ["−{{gp}} GP", "−{{gp}} GP", "−{{gp}} GP"],
   "shoplist_no_history": ["ยังไม่มีประวัติการแลก", "No redemptions yet", "暂无兑换记录"],
@@ -48,15 +88,27 @@
   "redeemqr_item_qr": ["QR ของรางวัล", "Reward QR", "奖品二维码"],
   "redeemqr_code": ["รหัส {{code}}", "Code {{code}}", "代码 {{code}}"],
   "redeemqr_expired_title": ["QR หมดอายุแล้ว", "QR expired", "二维码已过期"],
-  "redeemqr_expired_sub": ["ยังไม่ได้หัก GP สร้าง QR ใหม่ได้เลย", "No GP was used. Make a new QR", "未扣除 GP，可重新生成二维码"],
+  "redeemqr_expired_sub": [
+    "ยังไม่ได้หัก GP สร้าง QR ใหม่ได้เลย",
+    "No GP was used. Make a new QR",
+    "未扣除 GP，可重新生成二维码"
+  ],
   "redeemqr_cancelled_title": ["ยกเลิก QR แล้ว", "QR cancelled", "二维码已取消"],
   "redeemqr_new_qr": ["สร้าง QR ใหม่", "Make a new QR", "重新生成二维码"],
   "redeemqr_not_found": ["ไม่พบ QR นี้", "QR not found", "找不到此二维码"],
   "redeemqr_success_title": ["แลกสำเร็จ!", "Redeemed!", "兑换成功！"],
   "redeemqr_success_discount": ["ได้ส่วนลด {{baht}} ฿", "You saved ฿{{baht}}", "已优惠 ฿{{baht}}"],
-  "redeemqr_success_discount_at": ["ได้ส่วนลด {{baht}} ฿ ที่{{shop}}", "You saved ฿{{baht}} at {{shop}}", "在{{shop}}已优惠 ฿{{baht}}"],
+  "redeemqr_success_discount_at": [
+    "ได้ส่วนลด {{baht}} ฿ ที่{{shop}}",
+    "You saved ฿{{baht}} at {{shop}}",
+    "在{{shop}}已优惠 ฿{{baht}}"
+  ],
   "redeemqr_success_item": ["ได้รับ {{name}}", "You got: {{name}}", "已领取：{{name}}"],
-  "redeemqr_gp_used_left": ["ใช้ {{used}} GP · เหลือ {{left}} GP", "Used {{used}} GP · {{left}} GP left", "已用 {{used}} GP · 剩余 {{left}} GP"],
+  "redeemqr_gp_used_left": [
+    "ใช้ {{used}} GP · เหลือ {{left}} GP",
+    "Used {{used}} GP · {{left}} GP left",
+    "已用 {{used}} GP · 剩余 {{left}} GP"
+  ],
   "redeemqr_back_rewards": ["กลับหน้ารางวัล", "Back to rewards", "返回奖励"],
   "gphistory_expiry_d": ["ใช้ได้ถึง {{date}} (สิ้นฤดูกาล)", "Use by {{date}} (season end)", "有效期至{{date}}（赛季结束）"],
   "gphistory_label": ["{{what}} · {{detail}}", "{{what}} · {{detail}}", "{{what}} · {{detail}}"],

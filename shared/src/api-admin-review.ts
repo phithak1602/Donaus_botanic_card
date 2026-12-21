@@ -4,8 +4,6 @@
 // Staff session (bcq_staff); both roles (admin + staff) may review. Every decision is audited with the reviewer.
 import type { AgeGroup, Mode, Tier } from './types';
 
-export type ReviewListStatus = 'pending' | 'done';
-
 /** Pending items per queue (badge of the "ตรวจสอบ" menu item = plays + names). */
 export interface AdminReviewCounts {
   plays: number;
@@ -73,13 +71,10 @@ export interface AdminReviewPlay {
   /** Bangkok date + time of the play (YYYY-MM-DD, HH:mm) */
   created_date: string;
   created_time: string;
-  /** done items: who decided and when (ISO), and the note */
-  reviewed: { by: string | null; at: string; note: string | null } | null;
 }
 
-/** GET /admin/review/plays?status=pending|done&page=1&per_page=50 (pending: oldest first; done: newest decision first) */
+/** GET /admin/review/plays?page=1&per_page=20 (waiting for a decision, oldest first) */
 export interface AdminReviewPlaysResponse {
-  status: ReviewListStatus;
   items: AdminReviewPlay[];
   paging: ReviewPaging;
   counts: AdminReviewCounts;
@@ -143,20 +138,10 @@ export interface AdminReviewName {
   last_report_at: string;
   last_report_date: string;
   last_report_time: string;
-  /** done items */
-  reviewed: {
-    decision: 'keep' | 'replace';
-    by: string | null;
-    at: string;
-    /** the name before a replace */
-    old_name: string | null;
-    note: string | null;
-  } | null;
 }
 
-/** GET /admin/review/names?status=pending|done&page=1&per_page=50 */
+/** GET /admin/review/names?page=1&per_page=20 (waiting for a decision, oldest first) */
 export interface AdminReviewNamesResponse {
-  status: ReviewListStatus;
   items: AdminReviewName[];
   paging: ReviewPaging;
   counts: AdminReviewCounts;
@@ -165,6 +150,7 @@ export interface AdminReviewNamesResponse {
 /** POST /admin/review/names/:kind/:id  (kind = user | group) */
 export interface AdminReviewNameDecision {
   decision: 'keep' | 'replace';
+  name?: string;
   note?: string | null;
 }
 
@@ -184,8 +170,41 @@ export interface AdminReviewNameResult {
  * keep    → nickname_status / name_status 'ok', pending reports 'kept' (the name shows on the boards again).
  * replace → a random safe name (settings.nickname_words {adj[], noun[]} when present, else the built-in word list of
  *           shared randomNickname; teams "ทีม…", schools "กลุ่ม…"), status 'replaced', pending reports 'replaced'.
- * Errors: NO_SESSION (401) · NAME_NOT_FOUND (404) · NOTHING_PENDING (409) · VALIDATION (400)
+ *           `name` must be one GET /admin/review/names/suggest can return for that kind (left out = the server picks).
+ *           A player (never a team or school) is told once in the game: Me.rename_notice.
+ * Errors: NO_SESSION (401) · NAME_NOT_FOUND (404) · NOTHING_PENDING (409) · NAME_NOT_SUGGESTED (400) · VALIDATION (400)
  */
+
+export type ReviewSuggestKind = 'user' | 'team' | 'school';
+
+export interface AdminReviewSuggestion {
+  name: string;
+}
+
+export interface AdminReviewSummary {
+  waiting: number;
+  oldest: { kind: 'play' | ReviewNameKind; name: string; at: string } | null;
+  done_today: number;
+}
+
+export interface AdminReviewDoneItem {
+  id: number;
+  kind: 'play' | ReviewNameKind;
+  decision: 'ok' | 'void' | 'keep' | 'replace';
+  name: string;
+  old_name: string | null;
+  station_id: number | null;
+  flags: string[];
+  reasons: string[];
+  note: string | null;
+  by: string | null;
+  at: string;
+}
+
+export interface AdminReviewDoneResponse {
+  items: AdminReviewDoneItem[];
+  paging: ReviewPaging;
+}
 
 /** GET /admin/review/counts (menu badge) */
 export type AdminReviewCountsResponse = AdminReviewCounts;

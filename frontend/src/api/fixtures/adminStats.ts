@@ -1,0 +1,55 @@
+import type { AdminStats, AdminStatsStation, GameId } from '@bcq/shared';
+import type { FixtureRoute } from './index';
+
+const STATIONS: [name: string, game: GameId, players: number, now: number, step: number, fallback: number][] = [
+  ['พืชกินแมลง', 'pitcher', 24, 0, 7.8, 0],
+  ['ไม้ใบ', 'leafseeker', 23, 1, 7.5, 0],
+  ['พฤกษศาสตร์พื้นบ้าน', 'cottoncatch', 22, 0, 7.8, 0],
+  ['พืชสมุนไพร', 'folkswipe', 21, 1, 7.8, 0],
+  ['วงศ์สับปะรด', 'pipes', 20, 0, 8, 0],
+  ['บัว', 'lotuspuzzle', 20, 0, 8.1, 0],
+  ['พืชทนแล้ง', 'rootmaze', 19, 1, 8.1, 0],
+  ['ป่าดิบชื้น', 'rainforest_ar', 18, 0, 8.1, 50],
+  ['กล้วยไม้', 'pollinator', 17, 0, 4.2, 0],
+  ['พรรณไม้น้ำและผีเสื้อ', 'butterfly_ar', 16, 1, 8.1, 0],
+];
+const PLAYERS = [2, 2, 2, 2, 3, 4, 9];
+const DAY_MS = 86_400_000;
+
+const stats = (from: string, to: string): AdminStats => {
+  const first = Date.parse(`${from}T00:00:00Z`);
+  const n = Math.round((Date.parse(`${to}T00:00:00Z`) - first) / DAY_MS) + 1;
+  const days = Array.from({ length: n }, (_, i) => ({
+    date: new Date(first + i * DAY_MS).toISOString().slice(0, 10),
+    players: PLAYERS[i % PLAYERS.length],
+  }));
+  return {
+    from,
+    to,
+    generated_at: new Date().toISOString(),
+    season_start: '2026-12-01',
+    played_days: days.map((d) => d.date),
+    days,
+    hours: [
+      { hour: 8, runs: 3 },
+      { hour: 9, runs: 9 },
+      { hour: 10, runs: 12 },
+    ],
+    stations: STATIONS.map(([name, game, players, now, avg_step, fallback_pct], i): AdminStatsStation => ({
+      id: i + 1,
+      name,
+      game,
+      players,
+      now,
+      avg_step,
+      plays: players,
+      fallback_pct,
+      busy: false,
+      camera: fallback_pct >= 20,
+    })),
+  };
+};
+
+export const routes: FixtureRoute[] = [
+  ['GET', '/admin/stats', (_p, _b, query) => stats(query.get('from') ?? '2026-12-15', query.get('to') ?? '2026-12-21')],
+];

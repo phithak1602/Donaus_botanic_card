@@ -39,13 +39,13 @@ function setup() {
 }
 
 describe('admin game config hooks', () => {
-  it('publish invalidates list and detail', async () => {
+  it('publish refreshes the page of the station and the station table, which names the spare game', async () => {
     const { spy, wrapper } = setup();
     const { result } = renderHook(() => usePublish(), { wrapper });
     result.current.mutate({ target: 'station-3', body: { base_version_no: 2, revision: 3, effective: 'midnight' } });
     await waitFor(() => expect(spy).toHaveBeenCalled());
     const keys = spy.mock.calls.map((c) => c[0]?.queryKey);
-    expect(keys).toContainEqual([...ADMIN_GAME_CONFIG_KEY]);
+    expect(keys).toContainEqual(['admin', 'stations']);
     expect(keys).toContainEqual([...ADMIN_GAME_CONFIG_KEY, 'station-3']);
     expect(calls.at(-1)).toMatchObject({
       method: 'POST',

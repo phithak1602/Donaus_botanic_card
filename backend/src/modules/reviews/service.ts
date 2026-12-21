@@ -1,7 +1,8 @@
 import type { PoolConnection } from 'mysql2/promise';
 import type { GameId, RunReviewState, RunReviewStation } from '@bcq/shared';
-import { one, q, type Db } from '../../db';
+import { json, one, q, type Db } from '../../db';
 import { notFound } from '../../lib/errors';
+import { textsOf } from '../stations/intro';
 
 const PHONE = /(?<!\d)\d(?:[ -]?\d){8,9}(?!\d)/g;
 
@@ -37,13 +38,17 @@ export async function reviewRun(db: Db | PoolConnection, userId: number, runId: 
 export const runEnded = (r: ReviewRun) => r.status === 'expired' || r.status === 'completed' || r.completed_at != null;
 
 export async function playedStations(db: Db | PoolConnection, runId: number): Promise<RunReviewStation[]> {
-  const rows = await q<{ id: number; game: string }>(
+  const rows = await q<{ id: number; game: string; title: unknown }>(
     db,
-    `SELECT DISTINCT s.id, s.game_type AS game FROM plays p JOIN stations s ON s.id = p.station_id
-      WHERE p.run_id = ? ORDER BY s.id`,
+    `SELECT s.id, s.game_type AS game, JSON_EXTRACT(si.content, '$.title') AS title
+       FROM stations s LEFT JOIN station_intro si ON si.station_id = s.id
+      WHERE s.id IN (SELECT station_id FROM plays WHERE run_id = ? AND station_id IS NOT NULL) ORDER BY s.id`,
     [runId],
   );
-  return rows.map((r) => ({ id: Number(r.id), game: r.game as GameId }));
+  return rows.map((r) => {
+    const title = textsOf(json<unknown>(r.title, null));
+    return { id: Number(r.id), game: r.game as GameId, ...(title && Object.keys(title).length ? { title } : null) };
+  });
 }
 
 export async function reviewPaid(db: Db | PoolConnection, run: ReviewRun): Promise<boolean> {

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -37,11 +37,7 @@ describe('reward names', () => {
     expect(boxesOf(tile!)).toEqual(['วอลเปเปอร์/', 'สติกเกอร์การ์ด', '(ดิจิทัล)']);
 
     fireEvent.click(tile!);
-    const heading = await waitFor(() => {
-      const h = document.getElementById('reward-sheet-name');
-      if (!h) throw new Error('sheet not open');
-      return h;
-    });
+    const heading = within(await screen.findByRole('dialog')).getByRole('heading');
     expect(heading.textContent).toBe(NAME);
     expect(boxesOf(heading)).toEqual(['วอลเปเปอร์/', 'สติกเกอร์การ์ด', '(ดิจิทัล)']);
   });

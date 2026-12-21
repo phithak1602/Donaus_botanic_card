@@ -55,6 +55,20 @@ export interface AdminPinResetResponse {
   cleared: boolean;
 }
 
+export interface AdminTempPinResult {
+  temp_code: string;
+  expires_at: string;
+}
+
+export interface AdminPlayersDeleteRequest {
+  ids: number[];
+  reason: string;
+}
+export interface AdminPlayersDeleteResult {
+  ok: true;
+  deleted: number;
+}
+
 export interface SelectPlayerRequest {
   player_id: number;
 }
@@ -85,6 +99,7 @@ export interface Me {
   gp_balance: number;
   /** false = account from the SMS OTP days: the web asks for a PIN before the next run */
   has_pin: boolean;
+  rename_notice: boolean;
 }
 /** needs cookie bcq_pending (after OTP) */
 export interface CreateUserRequest {

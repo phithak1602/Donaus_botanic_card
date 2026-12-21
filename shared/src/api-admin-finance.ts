@@ -3,86 +3,43 @@
 // Staff session (bcq_staff). Dashboard, players, settings: admin + staff (staff: no money, own settings keys). Finance: admin only
 // (403 ADMIN_ONLY for staff). Money in THB, dates YYYY-MM-DD = Bangkok calendar days, times ISO UTC.
 // Phone numbers never leave the server unmasked (09 PDPA): "08x-xxx-4521".
-import type { AgeGroup, GameId, Mode, OrderKind } from './types';
+import type { AgeGroup, Mode, OrderKind } from './types';
 import type { OrderStatus, PayMethod } from './api';
 
 // ── dashboard ──────────────────────────────────────────────────────────────────────────────
 
-export type DashStationStatus = 'ok' | 'busy' | 'camera' | 'forced' | 'closed';
-
-export interface AdminDashStation {
-  id: number;
-  /** house name (Thai) */
+export interface AdminCrowdAlert {
+  station_id: number;
   name: string;
-  game: GameId;
-  active: boolean;
-  closed_reason: string | null;
-  force_fallback: boolean;
-  /** players holding an unexpired check-in token here */
   now: number;
-  /** check-ins today */
-  checkins_today: number;
-  /** plays today / of them on the fallback game */
-  plays_today: number;
-  fallback_plays_today: number;
-  status: DashStationStatus;
 }
 
 export interface AdminCameraAlert {
   station_id: number;
   name: string;
-  plays_today: number;
-  fallback_plays_today: number;
   /** fallback share of today's plays, 0–100 */
   pct: number;
-}
-
-export interface AdminDashShop {
-  id: number;
-  name: string;
-  kind: 'drink' | 'food' | 'souvenir' | 'plants' | 'other';
-  active: boolean;
-  /** active shop staff accounts */
-  staff: number;
-  /** redemptions confirmed today */
-  count: number;
-  discount_baht: number;
-  gp: number;
 }
 
 /** GET /admin/dashboard */
 export interface AdminDashboard {
   date: string;
   generated_at: string;
-  players: { total: number; solo: number; team: number; school: number };
-  /** null for role staff (no finance) */
-  sales: { amount: number; refunded: number; net: number; orders: number; seats: number } | null;
-  discounts: { baht: number; gp: number; count: number };
-  /** runs bought today that passed all stations; avg = first check-in → 10th station (minutes) */
-  completion: { runs: number; completed: number; pct: number | null; avg_minutes: number | null };
-  stations: AdminDashStation[];
-  /** settings.admin: busy threshold and the full width of the density bar */
+  today: AdminDashToday;
+  discounts: { baht: number; count: number };
   busy_players: number;
-  bar_max_players: number;
   alerts: {
+    crowded: AdminCrowdAlert[];
     camera: AdminCameraAlert[];
     review_plays: number;
     reported_names: number;
-    /** null for role staff */
-    refund_candidates: number | null;
-    pending_orders: number | null;
   };
-  shops: AdminDashShop[];
-  today: AdminDashToday;
-  hourly: { hour: number; n: number }[];
 }
 
 export interface AdminDashToday {
-  started: number;
+  players: number;
   playing: number;
   completed: number;
-  stopped: number;
-  score_total: number;
   reviews: number;
   avg_stars: number | null;
 }
@@ -250,10 +207,30 @@ export interface AdminPlayerRow {
   gp: number;
 }
 
-/** GET /admin/players?q= · q = phone (full or last ≥4 digits) or part of a nickname; at most 20 */
-export interface AdminPlayerSearch {
+export type AdminPlayersScope = 'today' | 'all';
+
+export interface AdminPlayerListRow extends AdminPlayerRow {
+  last_play_at: string | null;
+  phone_players: number;
+}
+
+export interface AdminPlayersPage {
+  scope: AdminPlayersScope;
   q: string;
-  rows: AdminPlayerRow[];
+  page: number;
+  per_page: number;
+  total: number;
+  gp_adjust_max: number;
+  rows: AdminPlayerListRow[];
+}
+
+export interface AdminPlayersSummary {
+  total: number;
+  new_today: number;
+  new_yesterday: number;
+  under15: number;
+  gp_unused: number;
+  temp_codes: number;
 }
 
 export interface AdminLedgerLine {

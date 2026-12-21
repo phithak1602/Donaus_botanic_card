@@ -1,0 +1,24 @@
+.shops-table {
+  container-type: inline-size;
+}
+.shops-facts {
+  display: none;
+}
+@container (max-width: 700px) {
+  .shops-table table {
+    min-width: 0 !important;
+  }
+  .shops-table .shops-wide {
+    display: none;
+  }
+  .shops-table .shops-facts {
+    display: block;
+  }
+  .shops-table th:first-child {
+    width: auto !important;
+  }
+  .shops-table .shops-end {
+    width: 1px !important;
+    white-space: nowrap;
+  }
+}

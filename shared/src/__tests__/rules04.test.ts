@@ -41,6 +41,8 @@ import {
   serialSlot,
   plausibilityFlags,
   checkNickname,
+  isRandomNickname,
+  randomNickname,
   maxAtkByMode,
   computeStep,
 } from '../index';
@@ -504,6 +506,14 @@ describe('04 §10 anti-cheat', () => {
     expect(checkNickname('นักสำรวจใบไม้')).toEqual({ ok: true, value: 'นักสำรวจใบไม้' });
     expect(checkNickname('f u c k')).toMatchObject({ ok: false, code: 'NICKNAME_BAD' });
     expect(checkNickname('   ')).toMatchObject({ ok: false });
+  });
+  it('only a name the random word list can make counts as a random name', () => {
+    for (const r of [0, 0.31, 0.62, 0.999]) expect(isRandomNickname(randomNickname(() => r))).toBe(true);
+    for (const name of ['นักสำรวจใบไม้9', 'นักสำรวจใบไม้142', 'นักสำรวจ42', 'ใบไม้42', 'นักสำรวจใบไม้42 ', 'มะลิ42', ''])
+      expect(isRandomNickname(name)).toBe(false);
+    const words = { adj: ['นักเดิน'], noun: ['ป่า'] };
+    expect(isRandomNickname('นักเดินป่า10', words)).toBe(true);
+    expect(isRandomNickname('นักเดินป่า10')).toBe(false);
   });
 });
 

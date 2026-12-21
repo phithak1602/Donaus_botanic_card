@@ -12,6 +12,7 @@ import { closePool, getPool, json, one, q } from '../src/db';
 import { now } from '../src/lib/time';
 import { reloadSettings } from '../src/settings';
 import {
+  completeCards,
   paidSolo,
   resetClock,
   resetPlayerData,
@@ -118,7 +119,7 @@ describe('explorer spots (AdminStations ◇ rows)', () => {
       radius_m: 25,
       effective_radius_m: Math.max(25, r.min_radius_m),
       active: true,
-      card: { card_no: 'E1/03' },
+      card: { card_no: 'E1/03', complete: false },
       plays_today: 0,
       players_today: 0,
       players_now: 0,
@@ -217,7 +218,7 @@ describe('explorer spots (AdminStations ◇ rows)', () => {
     const r = await staff.patch(`/api/admin/explore-spots/${e1.id}`).send({ plant_id: 6 }).expect(200);
     expect(r.body).toMatchObject({
       plant: { id: 6, name_th: 'กุหลาบพุกาม' },
-      card: { template_id: Number(ins.insertId), card_no: 'E4/04' },
+      card: { template_id: Number(ins.insertId), card_no: 'E4/04', complete: false },
     });
     const opts = (await staff.get('/api/admin/explore-spots').expect(200)).body.plant_options;
     expect(opts.find((o: any) => o.id === 3).spot_id).toBeNull(); // หญ้าต้น is free now
@@ -391,10 +392,8 @@ describe('acceptance (b): a new GP rate applies to the next redemption; an earli
 
 describe('acceptance (a): a new plant at a "staff" station reaches the game with no code change', () => {
   it('new season (copy) → station 8 / 4 get new plants, pictures and items → publish → the brief of a new run uses them', async () => {
-    // the season in use is live (the seed season is a draft: approve its cards and publish it first)
-    await getPool().query(
-      "UPDATE card_templates SET review_status = 'approved', approved_at = UTC_TIMESTAMP(3) WHERE season_id = 1",
-    );
+    // the season in use is live (the seed season is a draft: complete its cards and publish it first)
+    await completeCards(1);
     await admin.patch('/api/admin/seasons/1').send({ status: 'live' }).expect(200);
     // a player who bought before: season 1, the seed plants
     const early = await paidSolo(app);
@@ -457,13 +456,9 @@ describe('acceptance (a): a new plant at a "staff" station reaches the game with
     // until the season is published, players keep the old plant
     expect((await (await paidSolo(app)).agent.get('/api/stations/8/brief').expect(200)).body.plant.th.plantId).toBe(12);
 
-    // approval is its own flow (tested in admin-cards): mark this season's cards approved, then publish (admin)
-    await getPool().query(
-      "UPDATE card_templates SET review_status = 'approved', approved_at = UTC_TIMESTAMP(3) WHERE season_id = ?",
-      [sid],
-    );
+    await completeCards(sid);
     expect(
-      (await admin.patch(`/api/admin/seasons/${sid}`).send({ status: 'live', end_live: true }).expect(200)).body.status,
+      (await staff.patch(`/api/admin/seasons/${sid}`).send({ status: 'live', end_live: true }).expect(200)).body.status,
     ).toBe('live');
 
     // a run bought now plays the new plants: name, art, game pictures, game items — all from the back office
@@ -488,7 +483,8 @@ describe('acceptance (a): a new plant at a "staff" station reaches the game with
 
     const a = await auditRows('season_station_plant');
     expect(a.map((r) => r.target)).toEqual([`season:${sid}:station:8`, `season:${sid}:station:4`]);
-    expect((await auditRows('season_publish')).at(-1)).toMatchObject({ actor_id: adminId, target: `season:${sid}` });
+    const staffId = Number((await staff.get('/api/admin/me').expect(200)).body.id);
+    expect((await auditRows('season_publish')).at(-1)).toMatchObject({ actor_id: staffId, target: `season:${sid}` });
   });
 });
 

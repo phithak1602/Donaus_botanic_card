@@ -9,7 +9,11 @@ import type {
   RedemptionHistoryItem,
   RedemptionStatus,
   RedemptionStatusCode,
+  RewardKind,
   Settings,
+  WallpaperRedemptionRequest,
+  WallpaperRedemptionResponse,
+  OwnedWallpaper,
 } from '@bcq/shared';
 import { bahtToGp, checkDiscountRequest, discountAllowedForBill, gpToBaht } from '@bcq/shared';
 import { exec, json, one, q, type Db } from '../../db';
@@ -55,7 +59,12 @@ export const SHORT_CODE_LEN = 8;
 export function redeemToken(): string {
   let head = '';
   for (let i = 0; i < SHORT_CODE_LEN; i++) head += CROCKFORD[randomInt(32)];
-  return head + randomBytes(27).toString('base64url').slice(0, 43 - SHORT_CODE_LEN);
+  return (
+    head +
+    randomBytes(27)
+      .toString('base64url')
+      .slice(0, 43 - SHORT_CODE_LEN)
+  );
 }
 
 export const shortCodeOf = (token: string) => token.slice(0, SHORT_CODE_LEN).toUpperCase();
@@ -97,7 +106,11 @@ const SELECT_JOINED = `SELECT r.*, w.name_th AS reward_th, w.name_en AS reward_e
   s.name_th AS shop_th, s.name_en AS shop_en, s.name_zh AS shop_zh
   FROM redemptions r LEFT JOIN rewards w ON w.id = r.reward_id LEFT JOIN shops s ON s.id = r.shop_id`;
 
-export function i18n(th: string | null | undefined, en: string | null | undefined, zh: string | null | undefined): I18nText {
+export function i18n(
+  th: string | null | undefined,
+  en: string | null | undefined,
+  zh: string | null | undefined,
+): I18nText {
   const out: I18nText = {};
   if (th) out.th = th;
   if (en) out.en = en;
@@ -133,7 +146,8 @@ export function statusView(r: RedemptionRow, at: Date): RedemptionStatus {
     status: st,
     kind: r.kind,
     gp: Number(r.gp_used),
-    baht: r.kind === 'discount' ? (st === 'redeemed' ? Number(r.discount_baht) : gpToBaht(Number(r.gp_used), rate)) : null,
+    baht:
+      r.kind === 'discount' ? (st === 'redeemed' ? Number(r.discount_baht) : gpToBaht(Number(r.gp_used), rate)) : null,
     reward: r.reward_id ? { id: Number(r.reward_id), name: i18n(r.reward_th, r.reward_en, r.reward_zh) } : null,
     expires_at: iso(r.expires_at)!,
     redeemed_at: iso(r.redeemed_at),
@@ -194,22 +208,44 @@ export async function reservedGp(db: Db, userId: number, at: Date): Promise<numb
 }
 
 export async function pendingFor(db: Db, userId: number, at: Date): Promise<RedemptionRow[]> {
-  return q<RedemptionRow>(db, `${SELECT_JOINED} WHERE r.user_id = ? AND r.status = 'issued' AND r.expires_at > ? ORDER BY r.id DESC`, [userId, at]);
+  return q<RedemptionRow>(
+    db,
+    `${SELECT_JOINED} WHERE r.user_id = ? AND r.status = 'issued' AND r.expires_at > ? ORDER BY r.id DESC`,
+    [userId, at],
+  );
 }
 
 export async function recentFor(db: Db, userId: number, limit = 10): Promise<RedemptionRow[]> {
-  return q<RedemptionRow>(db, `${SELECT_JOINED} WHERE r.user_id = ? AND r.status = 'redeemed' ORDER BY r.redeemed_at DESC, r.id DESC LIMIT ?`, [
-    userId,
-    limit,
-  ]);
+  return q<RedemptionRow>(
+    db,
+    `${SELECT_JOINED} WHERE r.user_id = ? AND r.status = 'redeemed' ORDER BY r.redeemed_at DESC, r.id DESC LIMIT ?`,
+    [userId, limit],
+  );
 }
 
 // ── create (player) ─────────────────────────────────────────────────────────────────────────
 
+function snapshot(s: Settings, gp: number): RateSnapshot {
+  const rules = redeemSettings(s);
+  return {
+    ...gpRate(s),
+    min_gp: rules.min_gp,
+    step_gp: rules.step_gp,
+    max_bill_pct: rules.max_bill_pct,
+    gp_requested: gp,
+  };
+}
+
 export type CreateInput = { kind: 'discount'; gp: number } | { kind: 'item'; reward_id: number };
 
 /** Reserve GP for a new QR (nothing is deducted). Runs inside the caller's transaction. */
-export async function createRedemption(conn: PoolConnection, userId: number, input: CreateInput, s: Settings, at: Date) {
+export async function createRedemption(
+  conn: PoolConnection,
+  userId: number,
+  input: CreateInput,
+  s: Settings,
+  at: Date,
+) {
   const rules = redeemSettings(s);
   const rate = gpRate(s);
   // the user row lock serialises this with other QRs and with a shop confirm for the same player
@@ -220,23 +256,30 @@ export async function createRedemption(conn: PoolConnection, userId: number, inp
   let rewardId: number | null = null;
   if (input.kind === 'discount') {
     const chk = checkDiscountRequest(input.gp, available, rules);
-    if (!chk.ok) throw chk.code === 'GP_NOT_ENOUGH' ? conflict(chk.code, undefined, { available }) : bad(chk.code, undefined, rules);
+    if (!chk.ok)
+      throw chk.code === 'GP_NOT_ENOUGH'
+        ? conflict(chk.code, undefined, { available })
+        : bad(chk.code, undefined, rules);
     if (gpToBaht(input.gp, rate) < 1) throw bad('REDEEM_MIN', undefined, rules);
     gp = input.gp;
   } else {
-    const w = await one<{ id: number; cost_gp: number; stock: number | null; active: number }>(
-      conn,
-      'SELECT id, cost_gp, stock, active FROM rewards WHERE id = ?',
-      [input.reward_id],
-    );
-    if (!w || !Number(w.active)) throw notFound('REWARD_NOT_FOUND');
+    const w = await one<{
+      id: number;
+      cost_gp: number;
+      stock: number | null;
+      active: number;
+      kind: RewardKind | null;
+    }>(conn, 'SELECT id, cost_gp, stock, active, kind FROM rewards WHERE id = ? AND deleted_at IS NULL', [
+      input.reward_id,
+    ]);
+    if (!w || !Number(w.active) || w.kind === 'wallpaper') throw notFound('REWARD_NOT_FOUND');
     if (w.stock != null && Number(w.stock) <= 0) throw conflict('REWARD_OUT_OF_STOCK');
     gp = Number(w.cost_gp);
     if (gp > available) throw conflict('GP_NOT_ENOUGH', undefined, { available });
     rewardId = Number(w.id);
   }
 
-  const snap: RateSnapshot = { ...rate, min_gp: rules.min_gp, step_gp: rules.step_gp, max_bill_pct: rules.max_bill_pct, gp_requested: gp };
+  const snap = snapshot(s, gp);
   const expires = addMinutes(at, rules.token_minutes);
   // a token clash is practically impossible; retry once on the unique key anyway
   for (let attempt = 0; ; attempt++) {
@@ -253,6 +296,100 @@ export async function createRedemption(conn: PoolConnection, userId: number, inp
       if (e?.code !== 'ER_DUP_ENTRY' || attempt >= 2) throw e;
     }
   }
+}
+
+const OWNED_WALLPAPERS = `SELECT r.id, r.reward_id, r.redeemed_at, r.gp_used, r.file_url, w.name_th, w.name_en, w.name_zh,
+  IF(w.file_url = r.file_url, w.image_url, NULL) AS image
+  FROM redemptions r JOIN rewards w ON w.id = r.reward_id
+  WHERE r.user_id = ? AND r.status = 'redeemed' AND r.file_url IS NOT NULL`;
+
+interface WallpaperRow {
+  id: number;
+  reward_id: number;
+  redeemed_at: Date;
+  gp_used: number;
+  file_url: string;
+  name_th: string;
+  name_en: string | null;
+  name_zh: string | null;
+  image: string | null;
+}
+
+const ownedView = (r: WallpaperRow): OwnedWallpaper => ({
+  id: Number(r.id),
+  reward_id: Number(r.reward_id),
+  name: i18n(r.name_th, r.name_en, r.name_zh),
+  image: r.image ?? null,
+  redeemed_at: iso(r.redeemed_at)!,
+});
+
+export async function wallpapersOf(db: Db, userId: number, limit = 100): Promise<OwnedWallpaper[]> {
+  const rows = await q<WallpaperRow>(db, `${OWNED_WALLPAPERS} ORDER BY r.id DESC LIMIT ?`, [userId, limit]);
+  return rows.map(ownedView);
+}
+
+export async function ownedWallpaperFile(db: Db, userId: number, id: number): Promise<string> {
+  const r = await one<WallpaperRow>(db, `${OWNED_WALLPAPERS} AND r.id = ?`, [userId, id]);
+  if (!r) throw notFound('REDEEM_NOT_FOUND');
+  return r.file_url;
+}
+
+export async function redeemWallpaper(
+  conn: PoolConnection,
+  userId: number,
+  input: WallpaperRedemptionRequest,
+  s: Settings,
+  at: Date,
+): Promise<{ created: boolean; view: WallpaperRedemptionResponse }> {
+  const w = await one<{
+    id: number;
+    cost_gp: number;
+    stock: number | null;
+    active: number;
+    kind: RewardKind | null;
+    file_url: string | null;
+  }>(
+    conn,
+    'SELECT id, cost_gp, stock, active, kind, file_url FROM rewards WHERE id = ? AND deleted_at IS NULL FOR UPDATE',
+    [input.reward_id],
+  );
+  if (!w || !w.file_url) throw notFound('REWARD_NOT_FOUND');
+  await lockUser(conn, userId);
+
+  const same = await one<WallpaperRow>(conn, `${OWNED_WALLPAPERS} AND r.reward_id = ? AND r.file_url = ? LIMIT 1`, [
+    userId,
+    w.id,
+    w.file_url,
+  ]);
+  const bal = await balance(conn, userId);
+  if (same) return { created: false, view: { ...ownedView(same), gp: Number(same.gp_used), gp_balance: bal } };
+
+  if (!Number(w.active) || w.kind !== 'wallpaper') throw notFound('REWARD_NOT_FOUND');
+  const gp = Number(w.cost_gp);
+  if (input.cost_gp !== undefined && input.cost_gp !== gp) throw conflict('REWARD_CHANGED', undefined, { cost_gp: gp });
+  if (w.stock != null && Number(w.stock) <= 0) throw conflict('REWARD_OUT_OF_STOCK');
+  const available = bal - (await reservedGp(conn, userId, at));
+  if (gp > available) throw conflict('GP_NOT_ENOUGH', undefined, { available });
+
+  const r = await exec(
+    conn,
+    `INSERT INTO redemptions
+       (user_id, kind, reward_id, file_url, gp_used, rate_at_redeem, token, expires_at, status, redeemed_at, created_at)
+     VALUES (?, 'item', ?, ?, ?, ?, ?, ?, 'redeemed', ?, ?)`,
+    [userId, w.id, w.file_url, gp, JSON.stringify(snapshot(s, gp)), redeemToken(), at, at, at],
+  );
+  const id = Number(r.insertId);
+  if (w.stock != null) await exec(conn, 'UPDATE rewards SET stock = stock - 1 WHERE id = ?', [w.id]);
+  await addGp(conn, { userId, delta: -gp, reason: 'redeem', refType: 'redemption', refId: id });
+  await audit(conn, {
+    actorType: 'player',
+    actorId: userId,
+    action: 'redeem_wallpaper',
+    target: `redemption:${id}`,
+    payload: { reward_id: Number(w.id), gp_used: gp },
+  });
+  const made = (await one<WallpaperRow>(conn, `${OWNED_WALLPAPERS} AND r.id = ?`, [userId, id]))!;
+  return { created: true, view: { ...ownedView(made), gp, gp_balance: bal - gp } };
 }
 
 // ── cancel (player) ─────────────────────────────────────────────────────────────────────────
@@ -294,7 +431,12 @@ export interface ConfirmResult {
  * One transaction (04 §8): lock the QR → check it → (discount: check the bill / item: take one from stock)
  * → ledger −GP → mark redeemed with shop, staff and bill. The rate is the one fixed on the QR (rate_at_redeem).
  */
-export async function confirmRedemption(conn: PoolConnection, token: string, input: ConfirmInput, at: Date): Promise<ConfirmResult> {
+export async function confirmRedemption(
+  conn: PoolConnection,
+  token: string,
+  input: ConfirmInput,
+  at: Date,
+): Promise<ConfirmResult> {
   const r = await one<RedemptionRow>(conn, 'SELECT * FROM redemptions WHERE token = ? FOR UPDATE', [token]);
   if (!r) throw notFound('REDEEM_NOT_FOUND');
   assertUsable(r, at);
@@ -312,15 +454,23 @@ export async function confirmRedemption(conn: PoolConnection, token: string, inp
     const baht = input.discountBaht ?? maxBaht;
     if (baht > maxBaht) throw bad('REDEEM_BAHT_TOO_HIGH', undefined, { max_baht: maxBaht });
     if (!discountAllowedForBill(baht, bill, rate.max_bill_pct)) {
-      throw bad('REDEEM_OVER_BILL', undefined, { max_baht: Math.min(maxBaht, Math.floor((bill * rate.max_bill_pct) / 100)), max_percent_of_bill: rate.max_bill_pct });
+      throw bad('REDEEM_OVER_BILL', undefined, {
+        max_baht: Math.min(maxBaht, Math.floor((bill * rate.max_bill_pct) / 100)),
+        max_percent_of_bill: rate.max_bill_pct,
+      });
     }
     gpUsed = bahtToGp(baht, rate);
     // a smaller discount than the QR still has to meet the minimum exchange (04 §8: แลกขั้นต่ำ 500 GP)
-    if (gpUsed < rate.min_gp) throw bad('REDEEM_MIN', undefined, { min_gp: rate.min_gp, min_baht: gpToBaht(rate.min_gp, rate) });
+    if (gpUsed < rate.min_gp)
+      throw bad('REDEEM_MIN', undefined, { min_gp: rate.min_gp, min_baht: gpToBaht(rate.min_gp, rate) });
     discountBaht = baht;
   } else {
     gpUsed = reserved;
-    const upd = await exec(conn, 'UPDATE rewards SET stock = stock - 1 WHERE id = ? AND active = 1 AND (stock IS NULL OR stock > 0)', [r.reward_id]);
+    const upd = await exec(
+      conn,
+      'UPDATE rewards SET stock = stock - 1 WHERE id = ? AND active = 1 AND (stock IS NULL OR stock > 0)',
+      [r.reward_id],
+    );
     if (upd.affectedRows !== 1) throw conflict('REWARD_OUT_OF_STOCK');
   }
 
@@ -340,7 +490,14 @@ export async function confirmRedemption(conn: PoolConnection, token: string, inp
     actorId: input.staffId,
     action: 'redeem_confirm',
     target: `redemption:${r.id}`,
-    payload: { shop_id: input.shopId, kind: r.kind, gp_used: gpUsed, discount_baht: discountBaht, bill_amount: bill, reward_id: r.reward_id },
+    payload: {
+      shop_id: input.shopId,
+      kind: r.kind,
+      gp_used: gpUsed,
+      discount_baht: discountBaht,
+      bill_amount: bill,
+      reward_id: r.reward_id,
+    },
   });
   return { id: Number(r.id), userId, gpUsed, gpReserved: reserved, discountBaht, billAmount: bill };
 }
@@ -355,6 +512,10 @@ export async function expireDue(db: Db, at: Date): Promise<{ id: number; user_id
     [at],
   );
   if (!due.length) return [];
-  await exec(db, `UPDATE redemptions SET status = 'expired' WHERE status = 'issued' AND id IN (${due.map(() => '?').join(',')})`, due.map((d) => d.id));
+  await exec(
+    db,
+    `UPDATE redemptions SET status = 'expired' WHERE status = 'issued' AND id IN (${due.map(() => '?').join(',')})`,
+    due.map((d) => d.id),
+  );
   return due;
 }

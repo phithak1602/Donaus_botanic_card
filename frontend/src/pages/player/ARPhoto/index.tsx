@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { IMG } from '@/assets/manifest';
 import { R } from '@/app/paths';
 import { VISUAL_MODE } from '@/app/env';
+import { saveFile } from '@/app/saveFile';
 import { currentLang, LANG_TAG } from '@/i18n';
 import { useRunPageId, useRunSummary, type RunPageState } from '@/api/run';
 import {
@@ -36,7 +37,19 @@ import {
   type StickerPose,
 } from './sticker';
 import { backButtonStyle } from '@/components/PageHeader';
-import { cream, forest, forestA, gold, goldDeep, goldPill, goldRim, goldRimInner, mutedOnCream, primaryButton, secondaryButton } from '@/theme/themeA';
+import {
+  cream,
+  forest,
+  forestA,
+  gold,
+  goldDeep,
+  goldPill,
+  goldRim,
+  goldRimInner,
+  mutedOnCream,
+  primaryButton,
+  secondaryButton,
+} from '@/theme/themeA';
 
 /** frame: inset 14 14 150, 6 px border (the photo is what is inside it) */
 const FRAME_INSET = 14;
@@ -87,18 +100,6 @@ const rectOf = (el: Element): Rect => {
   const r = el.getBoundingClientRect();
   return { x: r.left, y: r.top, w: r.width, h: r.height };
 };
-
-function saveFile(file: Blob, name: string) {
-  const url = URL.createObjectURL(file);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  a.rel = 'noopener';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
-}
 
 /** The badge (rotated card with two lines) drawn at its on-screen place. */
 function drawBadge(ctx: CanvasRenderingContext2D, el: HTMLElement) {
@@ -297,7 +298,12 @@ export default function ARPhoto() {
           : null;
     if (!frame || !src) return null;
     const f = rectOf(frame);
-    const region = { x: f.x + FRAME_BORDER, y: f.y + FRAME_BORDER, w: f.w - 2 * FRAME_BORDER, h: f.h - 2 * FRAME_BORDER };
+    const region = {
+      x: f.x + FRAME_BORDER,
+      y: f.y + FRAME_BORDER,
+      w: f.w - 2 * FRAME_BORDER,
+      h: f.h - 2 * FRAME_BORDER,
+    };
     const k = outputScale(region.w, window.devicePixelRatio);
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(region.w * k);
@@ -471,13 +477,17 @@ export default function ARPhoto() {
         }}
       />
       <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 10, padding: '28px 28px 0' }}>
-        <Link
-          to={backTo}
-          state={backState}
-          aria-label={t('common_back')}
-          style={backButtonStyle}
-        >
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true">
+        <Link to={backTo} state={backState} aria-label={t('common_back')} style={backButtonStyle}>
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
             <path d="M15 5l-7 7 7 7" />
           </svg>
         </Link>
@@ -504,12 +514,30 @@ export default function ARPhoto() {
       {/* +/- : resizing without a pinch (one finger, switch access, keyboard) */}
       <div style={{ position: 'absolute', left: 28, top: 98, display: 'flex', flexDirection: 'column', gap: 10 }}>
         <button type="button" aria-label={t('arphoto_bigger')} onClick={() => resize(SCALE_STEP)} style={zoomBtn}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" aria-hidden="true">
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3.2"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
             <path d="M12 5v14M5 12h14" />
           </svg>
         </button>
         <button type="button" aria-label={t('arphoto_smaller')} onClick={() => resize(-SCALE_STEP)} style={zoomBtn}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" aria-hidden="true">
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3.2"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
             <path d="M5 12h14" />
           </svg>
         </button>
@@ -547,13 +575,46 @@ export default function ARPhoto() {
         {t('arphoto_move_hint')}
       </span>
 
-      <span aria-hidden="true" style={{ position: 'absolute', left: 60, top: 200, fontSize: 22, color: gold, animation: 'twinkle 1.6s ease-in-out 0s infinite', pointerEvents: 'none' }}>
+      <span
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          left: 60,
+          top: 200,
+          fontSize: 22,
+          color: gold,
+          animation: 'twinkle 1.6s ease-in-out 0s infinite',
+          pointerEvents: 'none',
+        }}
+      >
         ✦
       </span>
-      <span aria-hidden="true" style={{ position: 'absolute', right: 100, top: 300, fontSize: 26, color: cream, animation: 'twinkle 1.6s ease-in-out .5s infinite', pointerEvents: 'none' }}>
+      <span
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          right: 100,
+          top: 300,
+          fontSize: 26,
+          color: cream,
+          animation: 'twinkle 1.6s ease-in-out .5s infinite',
+          pointerEvents: 'none',
+        }}
+      >
         ✦
       </span>
-      <span aria-hidden="true" style={{ position: 'absolute', left: 250, top: 120, fontSize: 20, color: gold, animation: 'twinkle 1.6s ease-in-out 1s infinite', pointerEvents: 'none' }}>
+      <span
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          left: 250,
+          top: 120,
+          fontSize: 20,
+          color: gold,
+          animation: 'twinkle 1.6s ease-in-out 1s infinite',
+          pointerEvents: 'none',
+        }}
+      >
         ✦
       </span>
 
@@ -635,7 +696,11 @@ export default function ARPhoto() {
             <span style={{ fontWeight: 700, fontSize: 16, color: mutedOnCream }}>
               {t(cam.code === 'denied' || cam.code === 'insecure' ? 'arphoto_camera_denied' : 'arphoto_camera_other')}
             </span>
-            <button type="button" onClick={() => fileRef.current?.click()} style={{ ...cardBtn(primaryButton), alignSelf: 'stretch' }}>
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              style={{ ...cardBtn(primaryButton), alignSelf: 'stretch' }}
+            >
               {t('arphoto_pick_photo')}
             </button>
             <button type="button" onClick={retryCamera} style={{ ...cardBtn(secondaryButton), alignSelf: 'stretch' }}>
@@ -670,7 +735,16 @@ export default function ARPhoto() {
         }}
       >
         <button type="button" aria-label={switchLabel} onClick={switchCamera} style={circleBtn}>
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke={forest} strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+          <svg
+            width="28"
+            height="28"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke={forest}
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
             <path d="M4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5M18 3v4h-4M6 21v-4h4" />
           </svg>
         </button>
@@ -699,7 +773,16 @@ export default function ARPhoto() {
           onClick={share}
           style={{ ...circleBtn, background: gold, border: `3px solid ${cream}`, boxSizing: 'content-box', padding: 0 }}
         >
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke={forest} strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+          <svg
+            width="28"
+            height="28"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke={forest}
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
             <path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6" />
           </svg>
         </button>

@@ -77,6 +77,7 @@ export const routes: FixtureRoute[] = [
           phone_masked: '081-xxx-5678',
           gp_balance: 0,
           has_pin: true,
+          rename_notice: false,
         },
       };
     },
@@ -115,7 +116,8 @@ export const routes: FixtureRoute[] = [
           body.method === 'promptpay'
             ? `00020101021230570016A00000067701011201150107536000315080214BCQ${id}5303764540${String(order.amount).length}${order.amount}5802TH6304ABCD`
             : undefined,
-        promptpay_expires_at: body.method === 'promptpay' ? new Date(now - QR_AGE_MS + QR_MINUTES * 60_000).toISOString() : undefined,
+        promptpay_expires_at:
+          body.method === 'promptpay' ? new Date(now - QR_AGE_MS + QR_MINUTES * 60_000).toISOString() : undefined,
         card_redirect_url: body.method === 'card' ? `/start/pay/success?order=${id}` : undefined,
       };
     },

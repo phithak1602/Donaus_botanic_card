@@ -2,14 +2,14 @@
 // held scores ผึ้งน้อย99 (1 · ตีแมลงลงหม้อ, 3,690, "สูงกว่า… 3 เท่า", 10:42), TeamLeaf (5 · ต่อท่อน้ำ, 1,580,
 // "จบใน 4 วิ", 11:05), ภูผา (9 · ผึ้งผสมเกสร, 2,660, "แตะ 40 ครั้ง/วิ", 11:31) and the reported name xxBadxx
 // (3 players, "คำไม่สุภาพ", 09:58). The page shows times only for today's items, so the items are dated today
-// (Bangkok). The history lists are made-up samples. State lives for the browser tab.
+// (Bangkok). The finished list is a made-up sample. State lives for the browser tab.
 import type {
   AdminReviewCounts,
+  AdminReviewDoneItem,
   AdminReviewName,
   AdminReviewNameDecision,
   AdminReviewPlay,
   AdminReviewPlayDecision,
-  ReviewListStatus,
 } from '@bcq/shared';
 import { randomNickname, zonedDate, zonedTimeToUtc } from '@bcq/shared';
 import { ApiError } from '../client';
@@ -62,7 +62,6 @@ function play(
     created_at: at(date, time),
     created_date: date,
     created_time: time,
-    reviewed: null,
     ...extra,
   };
 }
@@ -80,14 +79,6 @@ let plays: AdminReviewPlay[] = [
     digest: { taps: 900, maxTapsPerSecond: 40 },
   }),
 ];
-let playsDone: AdminReviewPlay[] = [
-  {
-    ...play(31, 'ใบเตยหอม', 7, 'rootmaze', 4730, 2000, '15:12', ['too_fast'], { duration_ms: 2800 }, yesterday()),
-    status: 'confirmed',
-    reviewed: { by: REVIEWER, at: at(yesterday(), '15:40'), note: 'เล่นต่อหน้าเจ้าหน้าที่ ผลจริง' },
-  },
-];
-
 const name = (
   id: number,
   n: string,
@@ -109,61 +100,94 @@ const name = (
   last_report_at: at(date, time),
   last_report_date: date,
   last_report_time: time,
-  reviewed: null,
 });
 
 let names: AdminReviewName[] = [name(71, 'xxBadxx', 3, ['คำไม่สุภาพ'], '09:58')];
-let namesDone: AdminReviewName[] = [
-  {
-    ...name(61, 'นักสำรวจใบไม้12', 2, ['ชื่อหยาบ'], '14:20', yesterday()),
-    status: 'replaced',
-    reviewed: { decision: 'replace', by: REVIEWER, at: at(yesterday(), '14:31'), old_name: 'ชื่อไม่สุภาพ', note: null },
-  },
+const decided = (extra: Partial<AdminReviewDoneItem>): AdminReviewDoneItem => ({
+  id: 1,
+  kind: 'play',
+  decision: 'ok',
+  name: '',
+  old_name: null,
+  station_id: null,
+  flags: [],
+  reasons: [],
+  note: null,
+  by: REVIEWER,
+  at: new Date().toISOString(),
+  ...extra,
+});
+
+let done: AdminReviewDoneItem[] = [
+  decided({
+    id: 2,
+    name: 'ใบเตยหอม',
+    station_id: 7,
+    flags: ['too_fast'],
+    note: 'เล่นต่อหน้าเจ้าหน้าที่ ผลจริง',
+    at: at(yesterday(), '15:40'),
+  }),
+  decided({
+    id: 1,
+    kind: 'user',
+    decision: 'replace',
+    name: 'นักสำรวจใบไม้12',
+    old_name: 'ชื่อไม่สุภาพ',
+    reasons: ['ชื่อหยาบ'],
+    at: at(yesterday(), '14:31'),
+  }),
 ];
+const finish = (extra: Partial<AdminReviewDoneItem>) => {
+  done = [decided({ ...extra, id: done.length + 1 }), ...done];
+};
 
 const counts = (): AdminReviewCounts => ({ plays: plays.length, names: names.length });
 
 function page<T>(all: T[], q: URLSearchParams) {
   const p = Math.max(1, Number(q.get('page') ?? 1) || 1);
-  const per = 50;
+  const per = 20;
   return { items: all.slice((p - 1) * per, p * per), paging: { page: p, per_page: per, total: all.length } };
 }
-const statusOf = (q: URLSearchParams): ReviewListStatus => (q.get('status') === 'done' ? 'done' : 'pending');
 
 export const routes: FixtureRoute[] = [
   ['GET', '/admin/review/counts', () => counts()],
   [
     'GET',
-    '/admin/review/plays',
-    (_p, _b, q) => {
-      const status = statusOf(q);
-      return { status, ...page(status === 'done' ? playsDone : plays, q), counts: counts() };
-    },
+    '/admin/review/summary',
+    () => ({
+      waiting: plays.length + names.length,
+      oldest: plays[0] ? { kind: 'play', name: plays[0].player.nickname, at: plays[0].created_at } : null,
+      done_today: done.filter((x) => zonedDate(new Date(x.at), ZONE) === today()).length,
+    }),
   ],
+  ['GET', '/admin/review/done', (_p, _b, q) => page(done, q)],
+  [
+    'GET',
+    '/admin/review/names/suggest',
+    (_p, _b, q) => ({ name: `${{ team: 'ทีม', school: 'กลุ่ม' }[q.get('kind') ?? ''] ?? ''}${randomNickname()}` }),
+  ],
+  ['GET', '/admin/review/plays', (_p, _b, q) => ({ ...page(plays, q), counts: counts() })],
   [
     'POST',
     '/admin/review/plays/:id',
     ({ id }, body: AdminReviewPlayDecision) => {
       if (body?.decision !== 'ok' && body?.decision !== 'void') throw new ApiError('VALIDATION', 400);
       const p = plays.find((x) => x.id === Number(id));
-      if (!p) {
-        if (playsDone.some((x) => x.id === Number(id))) throw new ApiError('ALREADY_REVIEWED', 409);
-        throw new ApiError('PLAY_NOT_FOUND', 404);
-      }
+      if (!p) throw new ApiError('ALREADY_REVIEWED', 409);
       const voided = body.decision === 'void';
-      const done: AdminReviewPlay = {
-        ...p,
-        status: voided ? 'voided' : 'confirmed',
-        run: { ...p.run, run_score: voided ? p.run.run_score_without : p.run.run_score },
-        reviewed: { by: REVIEWER, at: new Date().toISOString(), note: body.note ?? null },
-      };
       plays = plays.filter((x) => x !== p);
-      playsDone = [done, ...playsDone];
+      finish({
+        decision: body.decision,
+        name: p.player.nickname,
+        station_id: p.station_id,
+        flags: p.flags,
+        note: body.note ?? null,
+      });
       return {
         ok: true,
         id: p.id,
-        status: done.status,
-        run_score: done.run.run_score,
+        status: voided ? 'voided' : 'confirmed',
+        run_score: voided ? p.run.run_score_without : p.run.run_score,
         gp_reversed: voided ? p.gp_awarded : 0,
         gp_uncollected: 0,
         bonuses_reversed: [],
@@ -172,14 +196,7 @@ export const routes: FixtureRoute[] = [
       };
     },
   ],
-  [
-    'GET',
-    '/admin/review/names',
-    (_p, _b, q) => {
-      const status = statusOf(q);
-      return { status, ...page(status === 'done' ? namesDone : names, q), counts: counts() };
-    },
-  ],
+  ['GET', '/admin/review/names', (_p, _b, q) => ({ ...page(names, q), counts: counts() })],
   [
     'POST',
     '/admin/review/names/:kind/:id',
@@ -188,23 +205,16 @@ export const routes: FixtureRoute[] = [
       const n = names.find((x) => x.kind === kind && x.id === Number(id));
       if (!n) throw new ApiError('NOTHING_PENDING', 409);
       const replace = body.decision === 'replace';
-      const newName = replace ? randomNickname() : n.name;
+      const newName = replace ? (body.name ?? randomNickname()) : n.name;
       names = names.filter((x) => x !== n);
-      namesDone = [
-        {
-          ...n,
-          name: newName,
-          status: replace ? 'replaced' : 'ok',
-          reviewed: {
-            decision: body.decision,
-            by: REVIEWER,
-            at: new Date().toISOString(),
-            old_name: replace ? n.name : null,
-            note: body.note ?? null,
-          },
-        },
-        ...namesDone,
-      ];
+      finish({
+        kind: n.kind,
+        decision: body.decision,
+        name: newName,
+        old_name: replace ? n.name : null,
+        reasons: n.reasons,
+        note: body.note ?? null,
+      });
       return {
         ok: true,
         kind: n.kind,

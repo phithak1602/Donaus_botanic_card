@@ -1,9 +1,7 @@
 // Fixture: AdminCards / AdminCardEdit (seasons, plants per station, card templates). Sample values from the designs
 // (handoff/design/screens/AdminCards.dc.html, AdminCardEdit.dc.html): ฤดูกาล 1 live until 31 มี.ค. 2570, ฤดูกาล 2
-// draft from 1 เม.ย. 2570 with 7/10 station cards approved (5 รอข้อมูล, 8 ใบทอง (ใหม่) and 10 เตยทะเล (ใหม่) รอตรวจ),
-// row 8 open in the side panel (AR pictures leaf ✓ flower ✓ fruit missing); card 107 = ถังทอง of station 7 in
-// review (the AdminCardEdit design: TH/EN complete, 中文 name/place/front only). Texts not in the designs (traits,
-// facts, mascot lines) are short samples. Translation chips of the list rows follow the design colours.
+// draft from 1 เม.ย. 2570 with 7 of 10 station cards complete; card 107 = ถังทอง of station 7 with the Chinese text
+// unfinished. Texts not in the designs are short samples.
 // State lives for the browser tab; uploads become blob: URLs.
 import type {
   AdminCardContent,
@@ -19,7 +17,6 @@ import type {
   Lang,
   MascotId,
   PlantChange,
-  ReviewStatus,
   TranslatedLang,
   TranslationState,
 } from '@bcq/shared';
@@ -28,7 +25,8 @@ import {
   GAME_ASSET_NEEDS,
   GAME_ITEM_CATEGORIES,
   FRONT_FACT_MAX,
-  countMissing,
+  cardMissing,
+  missingByLang,
   textLength,
 } from '@bcq/shared';
 import { IMG } from '@/assets/manifest';
@@ -204,6 +202,19 @@ const seasons: FxSeason[] = [
 ];
 
 // ── card templates ──
+const sampleText = (): AdminCardContent => ({
+  front_fact: 'ตัวอย่าง',
+  traits: 'ตัวอย่าง',
+  significance: 'ตัวอย่าง',
+  did_you_know: 'ตัวอย่าง',
+});
+const per = <T>(f: () => T): Record<Lang, T> => ({ th: f(), en: f(), zh: f() });
+const written = (): Pick<FxTpl, 'content' | 'quiz' | 'facts' | 'lines'> => ({
+  content: per(sampleText),
+  quiz: { ...per(() => ({ q: 'ตัวอย่าง?', choices: ['ใช่', 'ไม่ใช่'] })), answer: 0 },
+  facts: per(() => ['หนึ่ง', 'สอง', 'สาม']),
+  lines: per(() => ['สวัสดี']),
+});
 const emptyContent = (): Record<Lang, AdminCardContent> => ({
   th: { front_fact: '', traits: '', significance: '', did_you_know: '' },
   en: { front_fact: '', traits: '', significance: '', did_you_know: '' },
@@ -224,17 +235,19 @@ interface FxTpl {
   lines: Record<Lang, string[]>;
   slots: Record<string, string>;
   items: AdminGameItem[];
-  review: ReviewStatus;
-  reviewer: string | null;
   trReviewer: string | null;
-  note: string | null;
-  approvedAt: string | null;
   checked: Partial<Record<TranslatedLang, boolean>>;
-  /** list colours of the design rows (dropped once the card is edited here) */
-  trOverride?: Record<TranslatedLang, TranslationState>;
   isNew?: boolean;
 }
 const templates = new Map<number, FxTpl>();
+function fillPlant(id: number) {
+  const p = plants.get(id)!;
+  p.name_en ??= p.scientific;
+  p.name_zh ??= p.scientific;
+  p.location_th ??= 'ในสวน';
+  p.location_en ??= 'In the garden';
+  p.location_zh ??= '园内';
+}
 const tpl = (t: Partial<FxTpl> & Pick<FxTpl, 'id' | 'season_id' | 'plant_id' | 'kind' | 'card_no'>): FxTpl => {
   const full: FxTpl = {
     station_id: null,
@@ -246,11 +259,7 @@ const tpl = (t: Partial<FxTpl> & Pick<FxTpl, 'id' | 'season_id' | 'plant_id' | '
     lines: { th: [], en: [], zh: [] },
     slots: {},
     items: [],
-    review: 'draft',
-    reviewer: null,
     trReviewer: null,
-    note: null,
-    approvedAt: null,
     checked: {},
     ...t,
   };
@@ -283,20 +292,21 @@ const FRONT: Record<number, string> = {
   13: 'กล้วยไม้เถา ญาติในป่าของวานิลลาการค้า',
 };
 
-// season 2 (design table): [station, plant, status]; translation colours via trOverride
-const S2: [number, number, ReviewStatus][] = [
-  [1, 25, 'approved'],
-  [2, 24, 'approved'],
-  [3, 23, 'approved'],
-  [4, 22, 'approved'],
-  [5, 26, 'draft'],
-  [6, 21, 'approved'],
-  [7, 4, 'approved'],
-  [8, 9, 'review'],
-  [9, 13, 'approved'],
-  [10, 27, 'review'],
+// season 2 (design table): [station, plant, complete]
+const S2: [number, number, boolean][] = [
+  [1, 25, true],
+  [2, 24, true],
+  [3, 23, true],
+  [4, 22, true],
+  [5, 26, false],
+  [6, 21, true],
+  [7, 4, true],
+  [8, 9, false],
+  [9, 13, true],
+  [10, 27, false],
 ];
-for (const [st, plant, review] of S2) {
+for (const [st, plant, complete] of S2) {
+  if (complete) fillPlant(plant);
   tpl({
     id: 200 + st,
     season_id: 2,
@@ -306,19 +316,19 @@ for (const [st, plant, review] of S2) {
     card_no: `No.${String(st).padStart(2, '0')}/10`,
     art_url: ART[plant] ?? null,
     mascot: MASCOT[st],
-    review,
-    approvedAt: review === 'approved' ? AT : null,
-    reviewer: review === 'approved' ? 'ดร.ทดสอบ ตัวอย่าง' : null,
-    content: {
-      ...emptyContent(),
-      th: { front_fact: FRONT[plant] ?? '', traits: '', significance: '', did_you_know: '' },
-    },
-    trOverride: { en: review === 'approved' ? 'checked' : 'done', zh: [1, 2, 9].includes(st) ? 'checked' : 'done' },
+    ...(complete
+      ? written()
+      : {
+          content: {
+            ...emptyContent(),
+            th: { front_fact: FRONT[plant] ?? '', traits: '', significance: '', did_you_know: '' },
+          },
+        }),
     isNew: st === 8 || st === 10,
     slots: st === 8 ? { leaf: IMG.leaf, flower: IMG.orchid } : {},
   });
 }
-// season 1 (live): the seed plants; card 107 = the AdminCardEdit design (edited after publishing → in review)
+// season 1 (live): the seed plants; card 107 = the AdminCardEdit design
 const S1: [number, number][] = [
   [1, 25],
   [2, 24],
@@ -341,20 +351,12 @@ for (const [st, plant] of S1)
     card_no: `No.${String(st).padStart(2, '0')}/10`,
     art_url: ART[plant] ?? null,
     mascot: MASCOT[st],
-    review: 'approved',
-    approvedAt: AT,
-    reviewer: 'ดร.ทดสอบ ตัวอย่าง',
     content: {
       ...emptyContent(),
       th: { front_fact: FRONT[plant] ?? '', traits: '', significance: '', did_you_know: '' },
     },
-    trOverride: { en: 'checked', zh: 'done' },
   });
 Object.assign(templates.get(107)!, {
-  review: 'review',
-  approvedAt: null,
-  reviewer: null,
-  trOverride: undefined,
   content: {
     th: {
       front_fact: 'ถิ่นเดิมในเม็กซิโกถูกทำลายจากการสร้างเขื่อน',
@@ -403,9 +405,10 @@ const OTHERS: [number, CardKind, string][] = [
   [20, 'explorer', 'E2/03'],
   [12, 'knowledge', 'K4/09'],
 ];
-OTHERS.forEach(([plant, kind, no], i) =>
-  tpl({ id: 300 + i, season_id: 2, plant_id: plant, kind, card_no: no, review: 'approved' }),
-);
+OTHERS.forEach(([plant, kind, no], i) => {
+  fillPlant(plant);
+  tpl({ id: 300 + i, season_id: 2, plant_id: plant, kind, card_no: no, ...written() });
+});
 
 // ── views ──
 const station = (id: number | null) => STATIONS.find((s) => s.id === id) ?? null;
@@ -422,7 +425,7 @@ const plantOf = (t: FxTpl) => plants.get(t.plant_id)!;
 
 function missing(t: FxTpl) {
   const p = plantOf(t);
-  return countMissing({
+  return cardMissing({
     kind: t.kind,
     station: t.station_id != null,
     names: { th: p.name_th, en: p.name_en, zh: p.name_zh },
@@ -436,8 +439,8 @@ function missing(t: FxTpl) {
 
 function summary(t: FxTpl): AdminCardSummary {
   const m = missing(t);
-  const tr = (l: TranslatedLang): TranslationState =>
-    t.trOverride?.[l] ?? (m[l] > 0 ? 'pending' : t.checked[l] ? 'checked' : 'done');
+  const n = missingByLang(m);
+  const tr = (l: TranslatedLang): TranslationState => (n[l] > 0 ? 'pending' : t.checked[l] ? 'checked' : 'done');
   const needs = GAME_ASSET_NEEDS.filter((n) => shownGames(t).includes(n.game));
   const firsts = new Map<string, boolean>();
   for (const n of needs) firsts.set(n.slots[0], (firsts.get(n.slots[0]) ?? false) || n.slots.some((s) => !!t.slots[s]));
@@ -451,9 +454,6 @@ function summary(t: FxTpl): AdminCardSummary {
     kind: t.kind,
     card_no: t.card_no,
     art_url: t.art_url,
-    review_status: t.review,
-    approved_at: t.approvedAt,
-    botanist_reviewer: t.reviewer,
     translation: { en: tr('en'), zh: tr('zh') },
     missing: m,
     assets: { needed: firsts.size, filled: [...firsts.values()].filter(Boolean).length },
@@ -489,14 +489,7 @@ function full(t: FxTpl): AdminCardTemplate {
     games: shownGames(t),
     needs: GAME_ASSET_NEEDS.filter((n) => shownGames(t).includes(n.game)),
     item_categories: cats,
-    review: {
-      status: t.review,
-      botanist_reviewer: t.reviewer,
-      translation_reviewer: t.trReviewer,
-      note: t.note,
-      approved_at: t.approvedAt,
-      approved_by: t.approvedAt ? 'สมหญิง ใจดี' : null,
-    },
+    translation_reviewer: t.trReviewer,
     locked: { structure: season.status !== 'draft', content: season.status === 'ended' },
   };
 }
@@ -506,18 +499,22 @@ const stationTpl = (seasonId: number, st: number) => seasonTpls(seasonId).find((
 
 function seasonView(s: FxSeason): AdminSeason {
   const all = seasonTpls(s.id);
-  const ok = (t: FxTpl) => t.review === 'approved';
+  const ok = (t: FxTpl) => !missing(t).length;
+  const ended = s.status === 'ended';
   const st = STATIONS.map((x) => stationTpl(s.id, x.id));
   const blockers: string[] = [];
   if (st.some((t) => !t)) blockers.push('STATION_WITHOUT_PLANT');
-  if (!all.length || all.some((t) => !ok(t))) blockers.push('NOT_APPROVED');
+  if (!all.length || all.some((t) => !ok(t))) blockers.push('CARDS_INCOMPLETE');
   return {
     ...s,
     starts_at: `${s.start_date}T00:00:00.000+07:00`,
     ends_at: `${s.end_date}T23:59:59.999+07:00`,
     created_at: AT,
-    stations: { total: STATIONS.length, approved: st.filter((t) => t && ok(t)).length },
-    cards: { total: all.length, approved: all.filter(ok).length },
+    stations: {
+      total: STATIONS.length,
+      without_card: ended ? [] : STATIONS.filter((_, i) => !st[i]).map((x) => x.id),
+    },
+    cards: { total: all.length, complete: ended ? null : all.filter(ok).length },
     blockers: s.status === 'draft' ? blockers : [],
   };
 }
@@ -546,11 +543,6 @@ const fail = (code: string, status = 400): never => {
 const need = <T>(v: T | undefined | null, code: string): T => (v == null ? fail(code, 404) : v);
 const editable = (t: FxTpl) =>
   seasons.find((s) => s.id === t.season_id)!.status !== 'ended' || fail('SEASON_ENDED', 409);
-const resetApproval = (t: FxTpl) => {
-  if (t.review === 'approved') t.review = 'draft';
-  t.approvedAt = null;
-  t.trOverride = undefined;
-};
 let seq = 1000;
 
 export const routes: FixtureRoute[] = [
@@ -584,9 +576,6 @@ export const routes: FixtureRoute[] = [
             ...structuredClone(t),
             id: ++seq,
             season_id: id,
-            review: 'draft',
-            approvedAt: null,
-            reviewer: null,
             isNew: false,
           });
       return seasonView(s);
@@ -602,7 +591,15 @@ export const routes: FixtureRoute[] = [
       );
       if (s.status === 'ended') fail('SEASON_ENDED', 409);
       if (b.status === 'live') {
-        if (seasonView(s).blockers.length) fail('SEASON_NOT_READY', 409);
+        const view = seasonView(s);
+        if (view.blockers.length)
+          throw new ApiError('SEASON_NOT_READY', 409, undefined, {
+            blockers: view.blockers,
+            stations: view.stations.without_card,
+            cards: seasonTpls(s.id)
+              .map(summary)
+              .filter((c) => c.missing.length),
+          });
         const live = seasons.find((x) => x.status === 'live' && x.id !== s.id);
         if (live && !b.end_live) throw new ApiError('ANOTHER_SEASON_LIVE', 409, undefined, { season_id: live.id });
         if (live) live.status = 'ended';
@@ -665,7 +662,6 @@ export const routes: FixtureRoute[] = [
       const season = Number(qs.get('season') ?? 2);
       return seasonTpls(season)
         .filter((t) => !qs.get('kind') || t.kind === qs.get('kind'))
-        .filter((t) => !qs.get('review') || t.review === qs.get('review'))
         .filter((t) =>
           qs.get('station') == null
             ? true
@@ -691,13 +687,11 @@ export const routes: FixtureRoute[] = [
     (p, b) => {
       const t = need(templates.get(Number(p.id)), 'CARD_NOT_FOUND');
       editable(t);
-      let content = false;
       if (b.plant) {
         Object.assign(
           plants.get(t.plant_id)!,
           Object.fromEntries(Object.entries(b.plant).map(([k, v]) => [k, v === '' ? null : v])),
         );
-        content = true;
       }
       if (b.content)
         for (const l of LANGS)
@@ -707,23 +701,19 @@ export const routes: FixtureRoute[] = [
             if (f === 'front_fact' && textLength(v) > FRONT_FACT_MAX)
               throw new ApiError('FRONT_FACT_TOO_LONG', 400, undefined, { lang: l });
             t.content[l][f] = v;
-            content = true;
           }
       if (b.station_facts)
         for (const l of LANGS)
           if (b.station_facts[l]) {
             t.facts[l] = [0, 1, 2].map((i) => b.station_facts[l][i] ?? '');
-            content = true;
           }
       if (b.quiz !== undefined) {
         t.quiz = b.quiz;
-        content = true;
       }
       if (b.mascot_lines)
         for (const l of LANGS)
           if (b.mascot_lines[l]) {
             t.lines[l] = b.mascot_lines[l].filter(Boolean);
-            content = true;
           }
       if (b.host_mascot !== undefined) t.mascot = b.host_mascot;
       if (b.game_assets?.slots) {
@@ -731,58 +721,11 @@ export const routes: FixtureRoute[] = [
           if (v) t.slots[k] = v;
           else delete t.slots[k];
         }
-        content = true;
       }
       if (b.game_assets?.items) {
         t.items = b.game_assets.items;
-        content = true;
       }
-      if (b.botanist_reviewer !== undefined) t.reviewer = b.botanist_reviewer || null;
       if (b.translation_reviewer !== undefined) t.trReviewer = b.translation_reviewer || null;
-      if (b.review_note !== undefined) t.note = b.review_note || null;
-      if (content) resetApproval(t);
-      return full(t);
-    },
-  ],
-  [
-    'POST',
-    '/admin/card-templates/:id/submit',
-    (p) => {
-      const t = need(templates.get(Number(p.id)), 'CARD_NOT_FOUND');
-      editable(t);
-      if (missing(t).th > 0) throw new ApiError('CONTENT_INCOMPLETE', 409, undefined, { missing: missing(t) });
-      if (t.review !== 'approved') t.review = 'review';
-      return full(t);
-    },
-  ],
-  [
-    'POST',
-    '/admin/card-templates/:id/approve',
-    (p, b) => {
-      const t = need(templates.get(Number(p.id)), 'CARD_NOT_FOUND');
-      editable(t);
-      if (t.review === 'approved') fail('ALREADY_APPROVED', 409);
-      const reviewer = b?.botanist_reviewer || t.reviewer;
-      if (!reviewer) fail('REVIEWER_REQUIRED');
-      if (missing(t).th > 0) throw new ApiError('CONTENT_INCOMPLETE', 409, undefined, { missing: missing(t) });
-      Object.assign(t, {
-        review: 'approved',
-        reviewer,
-        approvedAt: new Date().toISOString(),
-        note: b?.note ?? t.note,
-        trReviewer: b?.translation_reviewer ?? t.trReviewer,
-      });
-      if (t.trReviewer) for (const l of ['en', 'zh'] as const) if (missing(t)[l] === 0) t.checked[l] = true;
-      return full(t);
-    },
-  ],
-  [
-    'POST',
-    '/admin/card-templates/:id/return',
-    (p, b) => {
-      const t = need(templates.get(Number(p.id)), 'CARD_NOT_FOUND');
-      if (!b?.note) fail('VALIDATION');
-      Object.assign(t, { review: 'returned', note: b.note, approvedAt: null });
       return full(t);
     },
   ],
@@ -792,10 +735,9 @@ export const routes: FixtureRoute[] = [
     (p, b) => {
       const t = need(templates.get(Number(p.id)), 'CARD_NOT_FOUND');
       const l = b.lang as TranslatedLang;
-      if (b.checked && missing(t)[l] > 0) fail('TRANSLATION_INCOMPLETE', 409);
+      if (b.checked && missingByLang(missing(t))[l] > 0) fail('TRANSLATION_INCOMPLETE', 409);
       t.checked[l] = !!b.checked;
       if (b.reviewer !== undefined) t.trReviewer = b.reviewer || null;
-      t.trOverride = undefined;
       return full(t);
     },
   ],
@@ -811,7 +753,6 @@ export const routes: FixtureRoute[] = [
       const slot = qs.get('slot') ?? 'art';
       if (slot === 'art') t.art_url = url;
       else if (slot !== 'item') t.slots[slot] = url;
-      if (slot !== 'item') resetApproval(t);
       return { url, width: null, height: null, template: full(t) };
     },
   ],
@@ -823,7 +764,6 @@ export const routes: FixtureRoute[] = [
       editable(t);
       if (p.slot === 'art') t.art_url = null;
       else delete t.slots[p.slot];
-      resetApproval(t);
       return full(t);
     },
   ],

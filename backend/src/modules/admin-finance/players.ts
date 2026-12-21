@@ -16,7 +16,7 @@ import { getPool, one, q, tx, type Db } from '../../db';
 import { audit } from '../../lib/audit';
 import { ah, bad, conflict, notFound } from '../../lib/errors';
 import { idParam, parse } from '../../lib/http';
-import { addGp, balance, lockUser } from '../../lib/ledger';
+import { addGp, balance } from '../../lib/ledger';
 import { maskPhone, normalisePhone } from '../../lib/phone';
 import { addMinutes, now, startOfToday, today } from '../../lib/time';
 import { settings } from '../../settings';
@@ -252,11 +252,10 @@ playersRouter.post(
     const ledgerId = await tx(async (conn) => {
       const u = await one<{ id: number; deleted_at: Date | null }>(
         conn,
-        'SELECT id, deleted_at FROM users WHERE id = ?',
+        'SELECT id, deleted_at FROM users WHERE id = ? FOR UPDATE',
         [id],
       );
       if (!u || u.deleted_at) throw notFound('PLAYER_NOT_FOUND');
-      await lockUser(conn, id);
       const before = await balance(conn, id);
       if (before + body.delta < 0) throw conflict('GP_NOT_ENOUGH', 'The balance would go below 0', { balance: before });
       // the GP belongs to the live season (expiry 04 §5); null when no season is live

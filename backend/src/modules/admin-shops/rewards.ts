@@ -207,7 +207,7 @@ adminRewardsRouter.patch(
 // ── picture ───────────────────────────────────────────────────────────────────────────────────
 
 const MAX_BYTES = 5 * 1024 * 1024;
-const MAX_PIXELS = 30_000_000;
+const MAX_PIXELS = 16_000_000;
 
 function uploadOf(field: string): RequestHandler {
   const single = multer({

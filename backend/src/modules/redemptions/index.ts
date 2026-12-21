@@ -104,6 +104,7 @@ redemptionsRouter.get(
       if (code === 'ENOENT') {
         log.error({ redemption: id }, 'a redeemed wallpaper file is missing on disk');
         res.removeHeader('Content-Disposition');
+        res.removeHeader('Content-Type');
         return next(notFound('WALLPAPER_FILE_MISSING'));
       }
       next(err);

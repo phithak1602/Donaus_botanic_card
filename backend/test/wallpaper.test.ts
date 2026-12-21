@@ -248,6 +248,15 @@ describe('POST /redemptions/wallpaper', () => {
     await p.agent.get('/api/redemptions/..%2F..%2Fetc/file').expect(400);
   });
 
+  it('a file missing on disk answers a plain error, not a broken picture', async () => {
+    const id = await openWallpaper();
+    const p = await playerWith(1000);
+    const bought = (await redeem(p.agent, id).expect(201)).body;
+    for (const f of filesOf(id)) rmSync(resolve(privateDir(), f));
+    const r = await p.agent.get(`/api/redemptions/${bought.id}/file`);
+    expect([r.status, r.type, r.body.error?.code]).toEqual([404, 'application/json', 'WALLPAPER_FILE_MISSING']);
+  });
+
   it('two quick taps, or two devices, pay once and get the same picture', async () => {
     const id = await openWallpaper({ stock: 5 });
     const p = await playerWith(1000);

@@ -8,6 +8,7 @@ import { closePool, getPool, json, one, q } from '../src/db';
 import { expireOrdersJob } from '../src/jobs/expire-orders';
 import { listJobs } from '../src/jobs';
 import { AppError } from '../src/lib/errors';
+import { addGp } from '../src/lib/ledger';
 import { paymentProvider } from '../src/lib/payment';
 import { now, setClockOffsetForTests } from '../src/lib/time';
 import { reloadSettings, settings } from '../src/settings';
@@ -465,6 +466,29 @@ describe('players + GP adjust', () => {
     // the player's own history shows it
     const h = (await p.agent.get('/api/me/gp-ledger').expect(200)).body;
     expect(JSON.stringify(h)).toContain('staff_adjust');
+  });
+
+  it('adjust waits for a redemption that is being saved and counts it, so the balance never goes below 0', async () => {
+    await resetPlayerData();
+    const p = await paidSolo(app);
+    const url = `/api/admin/players/${p.me.id}/gp-adjust`;
+    await admin.post(url).send({ delta: 100, reason: 'แต้มตั้งต้น' }).expect(200);
+    const conn = await getPool().getConnection();
+    try {
+      await conn.beginTransaction();
+      await conn.query('SELECT id FROM users WHERE id = ? FOR UPDATE', [p.me.id]);
+      const pending = admin
+        .post(url)
+        .send({ delta: -100, reason: 'หักพร้อมกับการแลก' })
+        .then((r) => r);
+      await new Promise((done) => setTimeout(done, 400));
+      await addGp(conn, { userId: p.me.id, delta: -100, reason: 'redeem' });
+      await conn.commit();
+      expect((await pending).body.error).toMatchObject({ code: 'GP_NOT_ENOUGH', details: { balance: 0 } });
+    } finally {
+      conn.release();
+    }
+    expect(await ledgerSum(p.me.id)).toBe(0);
   });
 });
 

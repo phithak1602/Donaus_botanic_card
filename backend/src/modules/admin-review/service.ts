@@ -436,6 +436,7 @@ export async function decidePlay(
     }
 
     // void
+    await lockUser(conn, userId);
     await exec(conn, "UPDATE plays SET review_status = 'voided', reviewed_by = ?, reviewed_at = ? WHERE id = ?", [
       staffId,
       at,
@@ -454,7 +455,6 @@ export async function decidePlay(
     const card = rolled?.after ?? null;
 
     // GP: the play's own GP, then the bonuses no longer due; never below a 0 balance
-    await lockUser(conn, userId);
     const refunded = run.status === 'refunded';
     let room = Math.max(0, await balance(conn, userId));
     let reversed = 0;

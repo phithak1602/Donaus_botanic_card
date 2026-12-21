@@ -171,13 +171,13 @@ INSERT INTO season_stations (season_id, station_id, plant_id, card_template_id, 
 
 -- GP prices and stock are placeholders.
 
-INSERT INTO rewards (name_th, name_en, name_zh, cost_gp, stock, sort_order) VALUES
-  ('วอลเปเปอร์/สติกเกอร์การ์ด (ดิจิทัล)', 'Card wallpaper / stickers (digital)', '卡牌壁纸/贴纸（数字）', 400, NULL, 1),
-  ('ส่วนลด 10% ร้านของที่ระลึก/ร้านต้นไม้', '10% off at the souvenir or plant shop', '纪念品店/植物店九折', 800, 200, 2),
-  ('เครื่องดื่ม 1 แก้ว หรือส่วนลด 15%', 'One drink or 15% off', '饮料一杯或八五折', 1300, 150, 3),
-  ('พิมพ์การ์ดจริง 1 ใบ หรือเข็มกลัด', 'One printed card or a pin', '实体卡一张或徽章', 1900, 300, 4),
-  ('ชุดเมล็ดพันธุ์ / ต้นไม้เล็ก', 'Seed kit / small plant', '种子包/小盆栽', 2600, 112, 5),
-  ('สิทธิ์ลุ้นรางวัลใหญ่ประจำงาน', 'Entry to the grand prize draw', '大奖抽奖资格', 3200, NULL, 6);
+INSERT INTO rewards (name_th, name_en, name_zh, cost_gp, stock, kind, sort_order) VALUES
+  ('วอลเปเปอร์/สติกเกอร์การ์ด (ดิจิทัล)', 'Card wallpaper / stickers (digital)', '卡牌壁纸/贴纸（数字）', 400, NULL, 'wallpaper', 1),
+  ('ส่วนลด 10% ร้านของที่ระลึก/ร้านต้นไม้', '10% off at the souvenir or plant shop', '纪念品店/植物店九折', 800, 200, NULL, 2),
+  ('เครื่องดื่ม 1 แก้ว หรือส่วนลด 15%', 'One drink or 15% off', '饮料一杯或八五折', 1300, 150, NULL, 3),
+  ('พิมพ์การ์ดจริง 1 ใบ หรือเข็มกลัด', 'One printed card or a pin', '实体卡一张或徽章', 1900, 300, NULL, 4),
+  ('ชุดเมล็ดพันธุ์ / ต้นไม้เล็ก', 'Seed kit / small plant', '种子包/小盆栽', 2600, 112, NULL, 5),
+  ('สิทธิ์ลุ้นรางวัลใหญ่ประจำงาน', 'Entry to the grand prize draw', '大奖抽奖资格', 3200, NULL, NULL, 6);
 
 -- schema.sql already has the structure of migrations 002-007 and the settings rows above are the ones
 -- 004-006 add: record them as applied so tools/apply-migrations.sh leaves a fresh install alone.
@@ -207,4 +207,4 @@ UPDATE card_templates t JOIN plants p ON p.id = t.plant_id
  WHERE p.scientific IN ('Nepenthes mirabilis', 'Equisetum diffusum', 'Gossypium herbaceum', 'Naringi crenulata',
                         'Bromeliaceae (species to be chosen)', 'Nymphaea ''Queen Sirikit''');
 
-INSERT INTO schema_version (version) VALUES ('1.0.1'), ('1.0.2'), ('1.0.3'), ('1.0.4'), ('1.0.5'), ('1.0.6'), ('1.0.7'), ('1.0.8'), ('1.0.9'), ('1.0.10'), ('1.0.11'), ('1.0.12'), ('1.0.13'), ('1.0.14'), ('1.0.15'), ('1.0.16'), ('1.0.17'), ('1.0.18'), ('1.0.19'), ('1.0.20'), ('1.0.21');
+INSERT INTO schema_version (version) VALUES ('1.0.1'), ('1.0.2'), ('1.0.3'), ('1.0.4'), ('1.0.5'), ('1.0.6'), ('1.0.7'), ('1.0.8'), ('1.0.9'), ('1.0.10'), ('1.0.11'), ('1.0.12'), ('1.0.13'), ('1.0.14'), ('1.0.15'), ('1.0.16'), ('1.0.17'), ('1.0.18'), ('1.0.19'), ('1.0.20'), ('1.0.21'), ('1.0.22');

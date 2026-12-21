@@ -7,6 +7,8 @@
 -- 016 / 1.0.15 adds phone_pins (folded in below): sign-in with phone + PIN replaces SMS OTP.
 -- 017 / 1.0.16 adds game_config_versions, game_config_drafts and config_version_id on checkins/plays (folded in below).
 -- 018 / 1.0.17 changes data only: play_zone.margin_m 50 → 30, in seed.sql.
+-- 023 / 1.0.22 adds station_intro, users.rename_notice_at, rewards.file_url / deleted_at, redemptions.file_url and three
+-- date indexes (folded in below); its rewards.kind back-fill is in seed.sql.
 -- A database already in use is never re-imported: it gets database/migrations/ (tools/apply-migrations.sh).
 -- All DATETIME values are stored in UTC. The app converts to Asia/Bangkok for display and "today" rules.
 -- Text the player sees in several languages is stored in *_th / *_en / *_zh columns, or as JSON {"th": "", "en": "", "zh": ""}.
@@ -107,6 +109,7 @@ CREATE TABLE users (
   consent_at          DATETIME(3) NOT NULL,
   locale              ENUM('th','en','zh') NOT NULL DEFAULT 'th',
   prefs               JSON NULL COMMENT 'text_size, high_contrast, reduce_motion, sun_mode, family_mode, sound, vibration',
+  rename_notice_at    DATETIME(3) NULL COMMENT 'staff changed the nickname; NULL once the player has seen the notice',
   created_at          DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   deleted_at          DATETIME(3) NULL,
   KEY ix_users_phone (phone) COMMENT 'not unique: children under 15 may use a parent''s number (max per number in settings.max_players_per_phone)'
@@ -180,6 +183,15 @@ CREATE TABLE stations (
   closed_reason   VARCHAR(160) NULL,
   qr_secret       VARCHAR(128) NOT NULL COMMENT 'HMAC key for the daily QR code; generate per install',
   updated_at      DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Texts of a station's game that staff changed (migration 023). No row = the built-in texts of the app.
+CREATE TABLE station_intro (
+  station_id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
+  content    JSON NOT NULL,
+  revision   INT UNSIGNED NOT NULL,
+  updated_by BIGINT UNSIGNED NULL,
+  updated_at DATETIME(3) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE explore_spots (
@@ -359,6 +371,7 @@ CREATE TABLE checkins (
   created_at    DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   UNIQUE KEY uq_checkin_token (token),
   KEY ix_checkin_run (run_id, station_id),
+  KEY ix_checkins_created (created_at),
   CONSTRAINT fk_ci_user    FOREIGN KEY (user_id)    REFERENCES users(id),
   CONSTRAINT fk_ci_run     FOREIGN KEY (run_id)     REFERENCES runs(id),
   CONSTRAINT fk_ci_station FOREIGN KEY (station_id) REFERENCES stations(id),
@@ -394,6 +407,7 @@ CREATE TABLE plays (
   created_at     DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   KEY ix_plays_daily (user_id, station_id, play_date),
   KEY ix_plays_run (run_id),
+  KEY ix_plays_day (play_date, station_id),
   KEY ix_plays_review (review_status),
   KEY ix_plays_gcv (config_version_id),
   CONSTRAINT fk_play_user    FOREIGN KEY (user_id)    REFERENCES users(id),
@@ -521,9 +535,11 @@ CREATE TABLE rewards (
   stock      INT UNSIGNED NULL COMMENT 'NULL = unlimited',
   kind       ENUM('wallpaper','drink','discount','seeds','card','gift') NULL COMMENT 'tile icon; NULL = from the name',
   image_url  VARCHAR(255) NULL,
+  file_url   VARCHAR(255) NULL COMMENT 'picture the player saves (kind wallpaper)',
   active     TINYINT(1) NOT NULL DEFAULT 1,
   sort_order SMALLINT NOT NULL DEFAULT 0,
-  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  deleted_at DATETIME(3) NULL COMMENT 'hidden for good, history kept'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE redemptions (
@@ -531,6 +547,7 @@ CREATE TABLE redemptions (
   user_id         BIGINT UNSIGNED NOT NULL,
   kind            ENUM('discount','item') NOT NULL,
   reward_id       BIGINT UNSIGNED NULL,
+  file_url        VARCHAR(255) NULL COMMENT 'the wallpaper file at redeem time',
   gp_used         INT UNSIGNED NOT NULL,
   discount_baht   DECIMAL(10,2) NULL,
   bill_amount     DECIMAL(10,2) NULL,
@@ -545,6 +562,7 @@ CREATE TABLE redemptions (
   UNIQUE KEY uq_redeem_token (token),
   KEY ix_redeem_user (user_id, created_at),
   KEY ix_redeem_shop (shop_id, redeemed_at),
+  KEY ix_redeem_status (status, redeemed_at),
   CONSTRAINT fk_red_user   FOREIGN KEY (user_id)       REFERENCES users(id),
   CONSTRAINT fk_red_reward FOREIGN KEY (reward_id)     REFERENCES rewards(id),
   CONSTRAINT fk_red_shop   FOREIGN KEY (shop_id)       REFERENCES shops(id),

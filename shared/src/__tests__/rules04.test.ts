@@ -205,15 +205,50 @@ describe('04 §5 GP sources', () => {
 });
 
 describe('04 §6 run score and leaderboard', () => {
-  it('run score = hero + up to 3 explorer ATK, station 6 never counts, capped per mode', () => {
-    const cards = [
-      ...Array(9).fill({ kind: 'hero', atk: 2000 }),
-      { kind: 'heritage', atk: null, stationId: 6 },
-      ...Array(4).fill({ kind: 'explorer', atk: 2000 }),
-    ];
-    expect(runScore(cards, 'medium', S.atk_table)).toBe(24000);
-    expect(runScoreCap('easy', S.atk_table)).toBe(18000);
-    expect(runScoreCap('hard', S.atk_table)).toBe(30000);
+  const hero = (atk: number) => ({ kind: 'hero' as const, atk });
+  const explorer = (atk: number) => ({ kind: 'explorer' as const, atk });
+
+  it('full run score is 8,000 easy, 9,000 medium, 10,000 hard (owner 2026-12-21)', () => {
+    expect(MODES.map((m) => [m, runScoreCap(m)])).toEqual([
+      ['easy', 8000],
+      ['medium', 9000],
+      ['hard', 10000],
+    ]);
+  });
+  it('9 hero + 3 explorer cards at top ATK give the full score; station 6 and a 4th explorer card never count', () => {
+    for (const mode of MODES) {
+      const top = S.atk_table[mode].at(-1)!;
+      const cards = [
+        ...Array(9).fill(hero(top)),
+        { kind: 'heritage' as const, atk: null, stationId: 6 },
+        ...Array(4).fill(explorer(top)),
+      ];
+      expect(runScore(cards, mode, S.atk_table)).toBe(runScoreCap(mode));
+    }
+  });
+  it('run score = the ATK sum on the scale of the mode, rounded to the nearest 10', () => {
+    expect(runScore([hero(2000)], 'medium', S.atk_table)).toBe(750);
+    expect(runScore([hero(1000)], 'medium', S.atk_table)).toBe(380);
+    expect(runScore([hero(1500), hero(1300), hero(1300)], 'easy', S.atk_table)).toBe(1820);
+    expect(runScore([...Array(8).fill(hero(2500)), hero(700)], 'hard', S.atk_table)).toBe(6900);
+    expect(runScore([], 'hard', S.atk_table)).toBe(0);
+  });
+  it('the new scale keeps the order of the ATK sums: no player overtakes or ties another', () => {
+    for (const mode of MODES) {
+      const steps = S.atk_table[mode];
+      let sums = new Map<number, number[]>([[0, []]]);
+      for (let i = 0; i < 12; i++) {
+        const next = new Map(sums);
+        for (const [sum, cards] of sums) for (const atk of steps) next.set(sum + atk, [...cards, atk]);
+        sums = next;
+      }
+      const scores = [...sums.entries()]
+        .sort((a, b) => a[0] - b[0])
+        .map(([, atks]) => atks.map((atk, i) => (i < 9 ? hero(atk) : explorer(atk))))
+        .map((cards) => runScore(cards, mode, S.atk_table));
+      for (let i = 1; i < scores.length; i++) expect(scores[i]).toBeGreaterThan(scores[i - 1]);
+      expect(scores.every((n) => n % 10 === 0)).toBe(true);
+    }
   });
   it('group = mean of registered playing members (non-playing host left out)', () => {
     expect(
@@ -223,6 +258,10 @@ describe('04 §6 run score and leaderboard', () => {
         { score: 99999, plays: false },
       ]),
     ).toBe(5000);
+  });
+  it('group score ends in 0 like every other score', () => {
+    expect(groupAverage([750, 380, 380].map((score) => ({ score, plays: true })))).toBe(500);
+    expect(groupAverage([6900, 5770].map((score) => ({ score, plays: true })))).toBe(6340);
   });
   it('solo board keeps one best run per player; ties go to whoever finished first', () => {
     const rows = [

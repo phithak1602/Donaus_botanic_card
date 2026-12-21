@@ -234,7 +234,7 @@ export async function runSummary(db: Db, userId: number, runId: number, s: Setti
     step_sum: passed.reduce((n, x) => n + (x.best_step ?? 0), 0),
     total_atk: totalAtk,
     run_score: Number(run.run_score),
-    run_score_cap: runScoreCap(mode, s.atk_table),
+    run_score_cap: runScoreCap(mode),
     mode,
     bonuses,
     gp: { total: Object.values(gp.byReason).reduce((n, v) => n + v, 0), by_reason: gp.byReason },

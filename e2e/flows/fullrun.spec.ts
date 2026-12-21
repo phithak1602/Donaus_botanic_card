@@ -688,13 +688,17 @@ for (const v of VARIANTS) {
     expect(bonusOf(sum1, 'perfect_bonus').awarded).toBe(perfectNow);
     expect(bonusOf(sum1, 'set_bonus').awarded).toBe(!!v.set);
     expect(sum1.perfect_stations).toBe(perfectNow ? 10 : 9);
-    // run score (04 §6): best ATK of the 9 hero cards + up to 3 explorer cards, station 6 left out, capped
+    // run score (04 §6): best ATK of the 9 hero cards + up to 3 explorer cards on the scale of the mode, station 6 left out
     const heroAtk = [1, 2, 3, 4, 5, 7, 8, 9, 10].reduce(
       (n, id) => n + atkFor(id === v.nineAt ? 9 : 10, mode, S_.atk_table),
       0,
     );
     const exploreAtk = v.set ? spots.length * atkFor(10, mode, S_.atk_table) : 0;
-    expect(sum1.run_score).toBe(Math.min(heroAtk + exploreAtk, sum1.run_score_cap));
+    const fullAtk = 12 * atkFor(10, mode, S_.atk_table);
+    expect(sum1.run_score_cap).toBe({ easy: 8000, medium: 9000, hard: 10000 }[mode]);
+    expect(sum1.run_score).toBe(
+      Math.round((Math.min(heroAtk + exploreAtk, fullAtk) * sum1.run_score_cap) / fullAtk / 10) * 10,
+    );
     // GP (04 §5): every change is a ledger row; total of the run == ledger == balance == the rules
     const expectGp = (nineDone: boolean) =>
       10 * gp.checkin +

@@ -192,7 +192,7 @@ describe('POST /explore/:spotId/plays', () => {
       [gp, 'play', r.body.play_id],
     ]);
     const run = await one(getPool(), 'SELECT run_score FROM runs WHERE id = ?', [runId]);
-    expect(run?.run_score).toBe(atk);
+    expect(run?.run_score).toBe(660);
     expect(await ledgerSum(me.id)).toBe(gp);
   });
 
@@ -316,9 +316,9 @@ describe('POST /explore/:spotId/plays', () => {
       .send(exploreBody([1, 1, 1], { lat: null, lng: null }))
       .expect(200);
     expect((await ledger(me.id, 'explore')).reduce((n, x) => n + x.delta, 0)).toBe(3 * s.gp_sources.explore_cap);
-    // run score: 3 explorer cards × 2,500
+    // 3 of the 12 cards at the top ATK of hard = 3/12 of 10,000
     const run = await one(getPool(), 'SELECT run_score FROM runs WHERE user_id = ?', [me.id]);
-    expect(run?.run_score).toBe(7500);
+    expect(run?.run_score).toBe(2500);
   });
 
   it('the same client_play_id again → the same result, counted once; reused at another spot → 409', async () => {
@@ -409,8 +409,8 @@ describe('GET /me/runs/:id/summary', () => {
       perfect_stations: 10,
       step_sum: 100,
       total_atk: 18000 + explorerAtk,
-      run_score: 18000 + explorerAtk,
-      run_score_cap: runScoreCap('medium', s.atk_table),
+      run_score: 7410,
+      run_score_cap: runScoreCap('medium'),
       mode: 'medium',
       cards_in_run: 11,
     });
@@ -470,7 +470,7 @@ describe('GET /me/runs/:id/summary', () => {
       .expect(200); // 750
     const sa = (await a.agent.get(`/api/me/runs/${a.runId}/summary`).expect(200)).body;
     const sb = (await b.agent.get(`/api/me/runs/${b.runId}/summary`).expect(200)).body;
-    expect(sa).toMatchObject({ stations_passed: 0, step_sum: 0, total_atk: 2000, run_score: 2000 });
+    expect(sa).toMatchObject({ stations_passed: 0, step_sum: 0, total_atk: 2000, run_score: 750 });
     expect(sa.bonuses.every((x: any) => !x.awarded)).toBe(true);
     expect(sa.gp).toEqual({ total: 100, by_reason: { explore: 100 } });
     expect(sb.rank_today).toBeGreaterThan(sa.rank_today);

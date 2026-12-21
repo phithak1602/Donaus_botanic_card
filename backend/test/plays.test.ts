@@ -139,7 +139,7 @@ describe('POST /plays · scoring on the server', () => {
       [100, 'play', r.body.play_id, 1],
     ]);
     const run = await one(getPool(), 'SELECT run_score, completed_at FROM runs WHERE id = ?', [runId]);
-    expect(run).toMatchObject({ run_score: 1000, completed_at: null });
+    expect(run).toMatchObject({ run_score: 380, completed_at: null });
     await expectLedgerConsistent(me.id, agent);
   });
 
@@ -441,8 +441,8 @@ describe('POST /plays · run completion (03 §2, 04 §5 §6)', () => {
     const run = await one(getPool(), 'SELECT status, completed_at, run_score FROM runs WHERE id = ?', [runId]);
     expect(run?.status).toBe('completed');
     expect(run?.completed_at).not.toBeNull();
-    // 9 hero cards × 2,000 (medium step 10); station 6 has no ATK
-    expect(run?.run_score).toBe(18000);
+    // 9 of the 12 cards at the top ATK of medium = 9/12 of 9,000; station 6 has no ATK
+    expect(run?.run_score).toBe(6750);
     // 10 × check-in 20 + 10 × 200 + 200 + 300
     expect(last.gp_balance).toBe(10 * 20 + 10 * 200 + 200 + 300);
 
@@ -458,7 +458,7 @@ describe('POST /plays · run completion (03 §2, 04 §5 §6)', () => {
     ]);
     expect((await ledger(me.id, 'perfect_bonus')).length).toBe(1);
     const cur = (await agent.get('/api/me/run/current').expect(200)).body;
-    expect(cur.run).toMatchObject({ status: 'completed', stations_done: 10, run_score: 18000 });
+    expect(cur.run).toMatchObject({ status: 'completed', stations_done: 10, run_score: 6750 });
     await expectLedgerConsistent(me.id, agent);
   });
 

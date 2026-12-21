@@ -141,7 +141,7 @@ describe('flagged plays', () => {
       id: r.body.play_id,
       status: 'pending',
       player: { id: me.id, nickname: me.nickname, age_group: 'adult', nickname_status: 'ok' },
-      run: { id: runId, mode: 'medium', play_date: '2027-01-15', run_score: 2000, run_score_without: 0, group: null },
+      run: { id: runId, mode: 'medium', play_date: '2027-01-15', run_score: 750, run_score_without: 0, group: null },
       station_id: 5,
       spot: null,
       game_type: 'pipes',
@@ -172,7 +172,7 @@ describe('flagged plays', () => {
       ok: true,
       id: r.body.play_id,
       status: 'confirmed',
-      run_score: 2000,
+      run_score: 750,
       gp_reversed: 0,
       gp_uncollected: 0,
       bonuses_reversed: [],
@@ -188,7 +188,7 @@ describe('flagged plays', () => {
       flagged: 1,
     });
     // cache cleared: shows at once (the board was cached a moment ago)
-    expect((await board()).rows.find((x) => x.name === me.nickname)?.score).toBe(2000);
+    expect((await board()).rows.find((x) => x.name === me.nickname)?.score).toBe(750);
     const a = (await auditRows('review_play')).at(-1)!;
     expect(a).toMatchObject({ actor_type: 'staff', actor_id: sid, target: `play:${r.body.play_id}` });
     expect(json<any>(a.payload, {})).toMatchObject({
@@ -236,7 +236,7 @@ describe('flagged plays', () => {
     const balanceBefore = await expectBalance(me.id, agent);
 
     const item = (await ad.get('/api/admin/review/plays').expect(200)).body.items[0];
-    expect(item.run).toMatchObject({ run_score: 2000, run_score_without: 1000 });
+    expect(item.run).toMatchObject({ run_score: 750, run_score_without: 380 });
 
     const v = (
       await ad
@@ -247,7 +247,7 @@ describe('flagged plays', () => {
     expect(v).toMatchObject({
       ok: true,
       status: 'voided',
-      run_score: 1000,
+      run_score: 380,
       gp_reversed: 100,
       gp_uncollected: 0,
       bonuses_reversed: [],
@@ -268,7 +268,7 @@ describe('flagged plays', () => {
       },
     ]);
     expect(await expectBalance(me.id, agent)).toBe(balanceBefore - 100);
-    expect(await one(db(), 'SELECT run_score FROM runs WHERE id = ?', [runId])).toEqual({ run_score: 1000 });
+    expect(await one(db(), 'SELECT run_score FROM runs WHERE id = ?', [runId])).toEqual({ run_score: 380 });
     expect(await one(db(), 'SELECT review_status, gp_awarded FROM plays WHERE id = ?', [cheat.play_id])).toEqual({
       review_status: 'voided',
       gp_awarded: 100,
@@ -282,13 +282,13 @@ describe('flagged plays', () => {
       best_play_id: first.play_id,
     });
     // the voided result never counts on the board: the run shows with the remaining score
-    expect((await board()).rows.find((x) => x.name === me.nickname)?.score).toBe(1000);
+    expect((await board()).rows.find((x) => x.name === me.nickname)?.score).toBe(380);
     const a = json<any>((await auditRows('review_play')).at(-1)!.payload, {});
     expect(a).toMatchObject({
       decision: 'void',
       note: 'จบใน 1.5 วิ',
-      run_score_before: 2000,
-      run_score: 1000,
+      run_score_before: 750,
+      run_score: 380,
       gp_reversed: 100,
       card_before: { step: 10, atk: 2000, tier: 'legend' },
       card: { step: 6, atk: 1000 },
@@ -299,7 +299,7 @@ describe('flagged plays', () => {
     const done = (await ad.get('/api/admin/review/plays?status=done').expect(200)).body.items[0];
     expect(done).toMatchObject({
       status: 'voided',
-      run: { run_score: 1000, run_score_without: 1000 },
+      run: { run_score: 380, run_score_without: 380 },
       reviewed: { note: 'จบใน 1.5 วิ' },
     });
   });
@@ -362,7 +362,7 @@ describe('flagged plays', () => {
       await one(db(), 'SELECT status, run_score, completed_at IS NOT NULL AS done FROM runs WHERE id = ?', [runId]),
     ).toEqual({
       status: 'completed',
-      run_score: 18000,
+      run_score: 6750,
       done: 1,
     });
     expect(await boardNames()).not.toContain(me.nickname); // a play of the run waits for review
@@ -371,7 +371,7 @@ describe('flagged plays', () => {
     const v = (await ad.post(`/api/admin/review/plays/${cheatId}`).send({ decision: 'void' }).expect(200)).body;
     expect(v).toMatchObject({
       status: 'voided',
-      run_score: 16000,
+      run_score: 6000,
       gp_reversed: 200 + s.gp_sources.complete_bonus + s.gp_sources.perfect_bonus,
       gp_uncollected: 0,
       bonuses_reversed: ['complete_bonus', 'perfect_bonus'],
@@ -385,13 +385,13 @@ describe('flagged plays', () => {
     expect(await expectBalance(me.id, agent)).toBe(bal - v.gp_reversed);
     expect(await one(db(), 'SELECT status, run_score, completed_at FROM runs WHERE id = ?', [runId])).toEqual({
       status: 'completed',
-      run_score: 16000,
+      run_score: 6000,
       completed_at: null,
     });
-    expect((await board()).rows.find((x) => x.name === me.nickname)?.score).toBe(16000);
+    expect((await board()).rows.find((x) => x.name === me.nickname)?.score).toBe(6000);
     expect((await agent.get('/api/me/run/current').expect(200)).body.run).toMatchObject({
       stations_done: 9,
-      run_score: 16000,
+      run_score: 6000,
     });
   });
 });

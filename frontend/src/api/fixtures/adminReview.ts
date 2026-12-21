@@ -1,6 +1,6 @@
 // Fixture: AdminReview (/admin/review/…). Sample values from the design (handoff/design/screens/AdminReview.dc.html):
-// held scores ผึ้งน้อย99 (1 · ตีแมลงลงหม้อ, 9,840, "สูงกว่า… 3 เท่า", 10:42), TeamLeaf (5 · ต่อท่อน้ำ, 4,200,
-// "จบใน 4 วิ", 11:05), ภูผา (9 · ผึ้งผสมเกสร, 7,100, "แตะ 40 ครั้ง/วิ", 11:31) and the reported name xxBadxx
+// held scores ผึ้งน้อย99 (1 · ตีแมลงลงหม้อ, 3,690, "สูงกว่า… 3 เท่า", 10:42), TeamLeaf (5 · ต่อท่อน้ำ, 1,580,
+// "จบใน 4 วิ", 11:05), ภูผา (9 · ผึ้งผสมเกสร, 2,660, "แตะ 40 ครั้ง/วิ", 11:31) and the reported name xxBadxx
 // (3 players, "คำไม่สุภาพ", 09:58). The page shows times only for today's items, so the items are dated today
 // (Bangkok). The history lists are made-up samples. State lives for the browser tab.
 import type {
@@ -42,7 +42,7 @@ function play(
       mode: 'medium',
       play_date: date,
       run_score: runScore,
-      run_score_without: runScore - atk,
+      run_score_without: runScore - Math.round((atk * 0.375) / 10) * 10,
       group: null,
     },
     station_id: station,
@@ -68,13 +68,13 @@ function play(
 }
 
 let plays: AdminReviewPlay[] = [
-  play(41, 'ผึ้งน้อย99', 1, 'pitcher', 9840, 2000, '10:42', ['over_max'], { raw_score: 60, theoretical_max: 20 }),
-  play(42, 'TeamLeaf', 5, 'pipes', 4200, 2000, '11:05', ['too_fast'], {
+  play(41, 'ผึ้งน้อย99', 1, 'pitcher', 3690, 2000, '10:42', ['over_max'], { raw_score: 60, theoretical_max: 20 }),
+  play(42, 'TeamLeaf', 5, 'pipes', 1580, 2000, '11:05', ['too_fast'], {
     duration_ms: 4000,
     raw_score: 5,
     theoretical_max: 5,
   }),
-  play(43, 'ภูผา', 9, 'pollinator', 7100, 1750, '11:31', ['tap_rate'], {
+  play(43, 'ภูผา', 9, 'pollinator', 2660, 1750, '11:31', ['tap_rate'], {
     step: 9,
     tier: 'epic',
     digest: { taps: 900, maxTapsPerSecond: 40 },
@@ -82,7 +82,7 @@ let plays: AdminReviewPlay[] = [
 ];
 let playsDone: AdminReviewPlay[] = [
   {
-    ...play(31, 'ใบเตยหอม', 7, 'rootmaze', 12600, 2000, '15:12', ['too_fast'], { duration_ms: 2800 }, yesterday()),
+    ...play(31, 'ใบเตยหอม', 7, 'rootmaze', 4730, 2000, '15:12', ['too_fast'], { duration_ms: 2800 }, yesterday()),
     status: 'confirmed',
     reviewed: { by: REVIEWER, at: at(yesterday(), '15:40'), note: 'เล่นต่อหน้าเจ้าหน้าที่ ผลจริง' },
   },

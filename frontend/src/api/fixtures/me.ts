@@ -44,7 +44,7 @@ function runs(): MyRunsResponse {
           mode: 'medium',
           kind: 'team',
           status: 'active',
-          run_score: 13750,
+          run_score: 5160,
           stations_done: 7,
           group_name: 'ทีมใบเตย',
           amount_paid: 300,
@@ -54,7 +54,7 @@ function runs(): MyRunsResponse {
           play_date: past(12, 20),
           mode: 'easy',
           kind: 'solo',
-          run_score: 6900,
+          run_score: 3070,
           stations_done: 10,
           amount_paid: 80,
         }),
@@ -68,7 +68,7 @@ function runs(): MyRunsResponse {
         mode: 'hard',
         kind: 'solo',
         status: 'active',
-        run_score: 12400,
+        run_score: 4130,
         stations_done: 7,
         amount_paid: 120,
       }),
@@ -77,7 +77,7 @@ function runs(): MyRunsResponse {
         play_date: past(11, 12),
         mode: 'medium',
         kind: 'team',
-        run_score: 19850,
+        run_score: 7440,
         stations_done: 10,
         group_name: 'ทีมใบเตย',
         amount_paid: 100,
@@ -88,7 +88,7 @@ function runs(): MyRunsResponse {
         mode: 'easy',
         kind: 'school',
         status: 'expired',
-        run_score: 13300,
+        run_score: 5910,
         stations_done: 10,
         group_name: 'โรงเรียนบ้านสวน',
         is_buyer: false,
@@ -104,14 +104,14 @@ function runs(): MyRunsResponse {
 function stats(): MyStats {
   const base: MyStats = {
     runs: 2,
-    best_score: 13750,
+    best_score: 5160,
     season_rank: 12,
     cards: { owned: 8, total: 25 },
     duels: { won: 3, lost: 1, draw: 0 },
     gp_balance: 1940,
     group_name: 'ทีมใบเตย',
   };
-  return onProfile() ? base : { ...base, runs: 3, best_score: 19850 };
+  return onProfile() ? base : { ...base, runs: 3, best_score: 7440 };
 }
 
 const TITLE: Record<LegalDocId, [string, string, string]> = {

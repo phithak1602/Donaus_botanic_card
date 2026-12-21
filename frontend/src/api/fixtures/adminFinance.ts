@@ -73,7 +73,7 @@ const todayPlayers = (): AdminTodayPlayer[] =>
         `${String(14 - Math.floor(i / 9)).padStart(2, '0')}:${String((59 - i * 7 + 420) % 60).padStart(2, '0')}`,
       ),
       stations,
-      score: stations * 940 + (i % 9) * 35,
+      score: stations * 350 + (i % 9) * 10,
       status,
     };
   });
@@ -119,7 +119,7 @@ const dashboard = (): AdminDashboard => ({
     playing: 96,
     completed: 260,
     stopped: 56,
-    score_total: 2_486_300,
+    score_total: 932_360,
     reviews: 168,
     avg_stars: 4.6,
   },

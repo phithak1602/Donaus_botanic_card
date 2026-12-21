@@ -100,10 +100,11 @@ export async function withLiveFallback<T extends { id: number }>(
 }
 
 export function toStationView(r: StationRow & { fallback_game: GameId }): StationView {
+  const title = textsOf(json<unknown>(r.intro_title, null));
   return {
     id: Number(r.id),
     name: i18n(r.house_name_th, r.house_name_en, r.house_name_zh),
-    title: textsOf(json<unknown>(r.intro_title, null)) ?? {},
+    ...(title && Object.keys(title).length ? { title } : null),
     lat: num(r.lat),
     lng: num(r.lng),
     active: !!Number(r.active),

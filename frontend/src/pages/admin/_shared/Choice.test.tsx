@@ -54,6 +54,18 @@ describe('Choice', () => {
     expect(screen.getByRole('combobox', { name: 'ผลไม้ที่ชอบ: มะม่วง' })).toBeTruthy();
   });
 
+  it('stays closed after a pick when a field label is around it', () => {
+    render(
+      <label>
+        ผลไม้
+        <Harness />
+      </label>,
+    );
+    fireEvent.click(screen.getByRole('combobox'));
+    fireEvent.click(screen.getByRole('option', { name: 'มะม่วง' }));
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
   it('works from the keyboard: arrows move, Enter picks, Escape closes without picking', () => {
     const onChange = vi.fn();
     render(<Harness onChange={onChange} />);

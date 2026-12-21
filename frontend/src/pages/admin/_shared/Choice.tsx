@@ -186,6 +186,7 @@ export default function Choice<T extends string>({
           role="listbox"
           aria-label={label}
           popover={POPOVER ? 'manual' : undefined}
+          onClick={(e) => e.preventDefault()}
           style={{
             position: 'fixed',
             inset: 'auto',

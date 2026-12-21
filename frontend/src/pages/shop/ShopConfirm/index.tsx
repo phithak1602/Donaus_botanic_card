@@ -109,7 +109,8 @@ function Confirm({ v, loadedAt }: { v: ShopRedemptionView; loadedAt: number }) {
   let note: string;
   if (isItem) note = `หัก ${num(v.gp)} GP จากกระเป๋าลูกค้า ตัดสต็อก 1 ชิ้น`;
   else if (bill == null) note = 'ใส่ยอดบิลเพื่อคำนวณส่วนลด';
-  else if (tooSmall) note = `ส่วนลดต้องอย่างน้อย ${money(minBaht)} บาท${minGp != null ? ` (${num(minGp)} GP)` : ''} บิลต้องอย่างน้อย ${money(minBill)} บาท`;
+  else if (tooSmall)
+    note = `ส่วนลดต้องอย่างน้อย ${money(minBaht)} บาท${minGp != null ? ` (${num(minGp)} GP)` : ''} บิลต้องอย่างน้อย ${money(minBill)} บาท`;
   else if (usedGp < v.gp) note = `หัก ${num(usedGp)} GP คืนลูกค้า ${num(v.gp - usedGp)} GP`;
   else note = `หัก ${num(v.gp)} GP จากกระเป๋าลูกค้า`;
 
@@ -141,7 +142,16 @@ function Confirm({ v, loadedAt }: { v: ShopRedemptionView; loadedAt: number }) {
     <div style={pageStyle}>
       <BackHeader to="/shop/scan" title={isItem ? 'ยืนยันแลกของรางวัล' : 'ยืนยันส่วนลด'} icon={20} />
 
-      <div style={{ background: C.okBg, borderRadius: 16, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 4 }}>
+      <div
+        style={{
+          background: C.okBg,
+          borderRadius: 16,
+          padding: '14px 16px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 4,
+        }}
+      >
         <div style={{ fontSize: 13, lineHeight: '18px', color: C.label }}>
           QR ถูกต้อง ใช้ได้อีก <span aria-live="off">{mss(left)}</span>
         </div>
@@ -188,7 +198,15 @@ function Confirm({ v, loadedAt }: { v: ShopRedemptionView; loadedAt: number }) {
 
       <div
         aria-live="polite"
-        style={{ border: `1px solid ${C.line}`, borderRadius: 16, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 8, fontSize: 15 }}
+        style={{
+          border: `1px solid ${C.line}`,
+          borderRadius: 16,
+          padding: '14px 16px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 8,
+          fontSize: 15,
+        }}
       >
         {isItem ? (
           <>
@@ -200,7 +218,17 @@ function Confirm({ v, loadedAt }: { v: ShopRedemptionView; loadedAt: number }) {
               <span>คงเหลือในสต็อก</span>
               <span>{v.reward?.stock == null ? 'ไม่จำกัด' : `${num(v.reward.stock)} ชิ้น`}</span>
             </div>
-            <div style={{ ...row, borderTop: `1px dashed ${C.field}`, paddingTop: 8, fontFamily: HEAD, fontWeight: 700, fontSize: 22, lineHeight: '40px' }}>
+            <div
+              style={{
+                ...row,
+                borderTop: `1px dashed ${C.field}`,
+                paddingTop: 8,
+                fontFamily: HEAD,
+                fontWeight: 700,
+                fontSize: 22,
+                lineHeight: '40px',
+              }}
+            >
               <span>หัก GP</span>
               <span>{num(v.gp)} GP</span>
             </div>
@@ -215,7 +243,17 @@ function Confirm({ v, loadedAt }: { v: ShopRedemptionView; loadedAt: number }) {
               <span>ส่วนลด ({halfWords})</span>
               <span style={{ color: C.green, fontWeight: 600 }}>−{bill == null ? '–' : money(disc)} บาท</span>
             </div>
-            <div style={{ ...row, borderTop: `1px dashed ${C.field}`, paddingTop: 8, fontFamily: HEAD, fontWeight: 700, fontSize: 22, lineHeight: '40px' }}>
+            <div
+              style={{
+                ...row,
+                borderTop: `1px dashed ${C.field}`,
+                paddingTop: 8,
+                fontFamily: HEAD,
+                fontWeight: 700,
+                fontSize: 22,
+                lineHeight: '40px',
+              }}
+            >
               <span>ลูกค้าจ่าย</span>
               <span>{pay == null ? '–' : money(pay)} บาท</span>
             </div>
@@ -287,8 +325,28 @@ function Done({ r }: { r: ShopConfirmResponse }) {
           textAlign: 'center',
         }}
       >
-        <span style={{ width: 64, height: 64, borderRadius: '50%', background: C.green, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <span
+          style={{
+            width: 64,
+            height: 64,
+            borderRadius: '50%',
+            background: C.green,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <svg
+            width="34"
+            height="34"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#FFFFFF"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
             <path d="M5 12.5l4.5 4.5L19 7.5" />
           </svg>
         </span>
@@ -297,7 +355,17 @@ function Done({ r }: { r: ShopConfirmResponse }) {
           {r.nickname} หัก {num(r.gp_used)} GP{r.gp_returned > 0 ? ` คืนลูกค้า ${num(r.gp_returned)} GP` : ''}
         </span>
       </div>
-      <div style={{ border: `1px solid ${C.line}`, borderRadius: 16, padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 8, fontSize: 15 }}>
+      <div
+        style={{
+          border: `1px solid ${C.line}`,
+          borderRadius: 16,
+          padding: '14px 16px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 8,
+          fontSize: 15,
+        }}
+      >
         {isItem ? (
           <div style={{ ...row, fontFamily: HEAD, fontWeight: 700, fontSize: 22 }}>
             <span>ให้ของรางวัล</span>
@@ -313,7 +381,16 @@ function Done({ r }: { r: ShopConfirmResponse }) {
               <span>ส่วนลด</span>
               <span style={{ color: C.green, fontWeight: 600 }}>−{money(r.discount_baht ?? 0)} บาท</span>
             </div>
-            <div style={{ ...row, borderTop: `1px dashed ${C.field}`, paddingTop: 8, fontFamily: HEAD, fontWeight: 700, fontSize: 22 }}>
+            <div
+              style={{
+                ...row,
+                borderTop: `1px dashed ${C.field}`,
+                paddingTop: 8,
+                fontFamily: HEAD,
+                fontWeight: 700,
+                fontSize: 22,
+              }}
+            >
               <span>ลูกค้าจ่าย</span>
               <span>{money(r.pay_amount ?? 0)} บาท</span>
             </div>

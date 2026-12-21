@@ -7,7 +7,20 @@ import { useSearchParams } from 'react-router';
 import type { ShopHistoryRow } from '@bcq/shared';
 import { shopHistoryCsvUrl, useShopHistory } from '@/api/shop';
 import { RequireShop, useShopSessionExpired } from '../_shared/RequireShop';
-import { BackHeader, C, HEAD, HitArea, bkkTime, bkkToday, errorText, money, num, pageStyle, thaiDay, useShopPage } from '../_shared/ui';
+import {
+  BackHeader,
+  C,
+  HEAD,
+  HitArea,
+  bkkTime,
+  bkkToday,
+  errorText,
+  money,
+  num,
+  pageStyle,
+  thaiDay,
+  useShopPage,
+} from '../_shared/ui';
 
 export default function ShopHistoryPage() {
   useShopPage('ประวัติรายการ');
@@ -71,7 +84,17 @@ function ShopHistory() {
               if (!v) return;
               setParams(v === today ? {} : { date: v }, { replace: true });
             }}
-            style={{ position: 'absolute', right: 0, bottom: 0, width: 1, height: 1, opacity: 0, border: 0, padding: 0, pointerEvents: 'none' }}
+            style={{
+              position: 'absolute',
+              right: 0,
+              bottom: 0,
+              width: 1,
+              height: 1,
+              opacity: 0,
+              border: 0,
+              padding: 0,
+              pointerEvents: 'none',
+            }}
           />
         </span>
       </BackHeader>
@@ -80,11 +103,15 @@ function ShopHistory() {
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
         <div style={{ background: C.okBg, borderRadius: 14, padding: 12 }}>
           <div style={{ fontSize: 13, lineHeight: '20px', color: C.label }}>รายการ</div>
-          <div style={{ fontFamily: HEAD, fontWeight: 600, fontSize: 24, lineHeight: '39px' }}>{h.data ? num(h.data.totals.count) : '–'}</div>
+          <div style={{ fontFamily: HEAD, fontWeight: 600, fontSize: 24, lineHeight: '39px' }}>
+            {h.data ? num(h.data.totals.count) : '–'}
+          </div>
         </div>
         <div style={{ background: C.cream, borderRadius: 14, padding: 12 }}>
           <div style={{ fontSize: 13, lineHeight: '20px', color: C.label }}>ส่วนลดรวม</div>
-          <div style={{ fontFamily: HEAD, fontWeight: 600, fontSize: 24, lineHeight: '39px' }}>{h.data ? `${money(h.data.totals.discount_baht)} ฿` : '–'}</div>
+          <div style={{ fontFamily: HEAD, fontWeight: 600, fontSize: 24, lineHeight: '39px' }}>
+            {h.data ? `${money(h.data.totals.discount_baht)} ฿` : '–'}
+          </div>
         </div>
       </div>
 
@@ -135,10 +162,22 @@ function Row({ r }: { r: ShopHistoryRow }) {
       ? `บิล ${money(r.bill_amount ?? 0)} บาท ใช้ ${num(r.gp_used)} GP โดย ${r.staff_name}`
       : `${r.reward_name ?? 'ของรางวัล'} ใช้ ${num(r.gp_used)} GP โดย ${r.staff_name}`;
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 2px', borderBottom: `1px solid ${C.rowLine}`, fontSize: 14, flexShrink: 0 }}>
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 10,
+        padding: '10px 2px',
+        borderBottom: `1px solid ${C.rowLine}`,
+        fontSize: 14,
+        flexShrink: 0,
+      }}
+    >
       <span style={{ width: 46, flexShrink: 0, color: C.muted }}>{bkkTime(r.redeemed_at)}</span>
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontFamily: HEAD, fontWeight: 600, fontSize: 14.5, lineHeight: '24px' }}>{r.nickname}</span>
+        <span style={{ display: 'block', fontFamily: HEAD, fontWeight: 600, fontSize: 14.5, lineHeight: '24px' }}>
+          {r.nickname}
+        </span>
         <span style={{ display: 'block', fontSize: 12.5, lineHeight: '19px', color: C.muted }}>{sub}</span>
       </span>
       <span style={{ fontFamily: HEAD, fontWeight: 600, color: C.green, flexShrink: 0 }}>

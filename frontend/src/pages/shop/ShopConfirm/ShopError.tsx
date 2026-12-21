@@ -73,7 +73,16 @@ export function ShopError({ kind }: { kind: ShopErrorKind }) {
             justifyContent: 'center',
           }}
         >
-          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+          <svg
+            width="34"
+            height="34"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#FFFFFF"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
             <path d={ICON[kind]} />
           </svg>
         </span>

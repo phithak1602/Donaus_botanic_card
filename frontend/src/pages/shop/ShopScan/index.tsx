@@ -53,7 +53,9 @@ function ShopScan({ me }: { me: ShopMe }) {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
         <div style={{ minWidth: 0 }}>
           <div style={{ fontSize: 12.5, lineHeight: '20px', color: C.muted }}>สำหรับพนักงานร้าน</div>
-          <h1 style={{ margin: 0, fontFamily: HEAD, fontWeight: 600, fontSize: 20, lineHeight: '32px' }}>{me.shop.name.th ?? ''}</h1>
+          <h1 style={{ margin: 0, fontFamily: HEAD, fontWeight: 600, fontSize: 20, lineHeight: '32px' }}>
+            {me.shop.name.th ?? ''}
+          </h1>
         </div>
         <span
           style={{
@@ -91,13 +93,34 @@ function ShopScan({ me }: { me: ShopMe }) {
           onError={() => setCamOff(true)}
           onResult={(text) => open(text, false)}
         />
-        <span style={{ position: 'absolute', top: 14, left: 0, right: 0, textAlign: 'center', fontSize: 13, color: C.camCaption }}>
+        <span
+          style={{
+            position: 'absolute',
+            top: 14,
+            left: 0,
+            right: 0,
+            textAlign: 'center',
+            fontSize: 13,
+            color: C.camCaption,
+          }}
+        >
           ภาพจากกล้อง
         </span>
-        <div aria-hidden="true" style={{ position: 'relative', width: 220, height: 220, borderRadius: 18, border: `3px solid ${C.frame}` }} />
+        <div
+          aria-hidden="true"
+          style={{ position: 'relative', width: 220, height: 220, borderRadius: 18, border: `3px solid ${C.frame}` }}
+        />
         <span
           role={camOff ? 'status' : undefined}
-          style={{ position: 'absolute', bottom: 16, left: 12, right: 12, textAlign: 'center', fontSize: 15, color: C.cream }}
+          style={{
+            position: 'absolute',
+            bottom: 16,
+            left: 12,
+            right: 12,
+            textAlign: 'center',
+            fontSize: 15,
+            color: C.cream,
+          }}
         >
           {camOff ? 'เปิดกล้องไม่ได้ พิมพ์รหัสใต้ QR ด้านล่างแทน' : 'สแกน QR ส่วนลดบนมือถือลูกค้า'}
         </span>
@@ -157,7 +180,15 @@ function ShopScan({ me }: { me: ShopMe }) {
 
       <Today />
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontFamily: HEAD, fontSize: 14 }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          fontFamily: HEAD,
+          fontSize: 14,
+        }}
+      >
         <Link to="/shop/history" style={{ position: 'relative' }}>
           ดูประวัติทั้งหมด ›
           <span aria-hidden="true" style={{ position: 'absolute', top: -14, bottom: -14, left: 0, right: 0 }} />
@@ -170,7 +201,16 @@ function ShopScan({ me }: { me: ShopMe }) {
             nav('/shop/login', { replace: true });
             logout.mutate();
           }}
-          style={{ position: 'relative', boxSizing: 'content-box', padding: 0, border: 0, background: 'none', color: C.danger, fontFamily: HEAD, fontSize: 14 }}
+          style={{
+            position: 'relative',
+            boxSizing: 'content-box',
+            padding: 0,
+            border: 0,
+            background: 'none',
+            color: C.danger,
+            fontFamily: HEAD,
+            fontSize: 14,
+          }}
         >
           ออกจากระบบ
           <span aria-hidden="true" style={{ position: 'absolute', top: -14, bottom: -14, left: 0, right: 0 }} />
@@ -181,7 +221,13 @@ function ShopScan({ me }: { me: ShopMe }) {
 }
 
 // line heights reproduce the design's box sizes (its screenshot used other font metrics)
-const rowStyle = { display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13.5, lineHeight: '22px' } as const;
+const rowStyle = {
+  display: 'flex',
+  justifyContent: 'space-between',
+  gap: 8,
+  fontSize: 13.5,
+  lineHeight: '22px',
+} as const;
 
 function rowRight(r: ShopHistoryRow) {
   return r.kind === 'discount' ? `ลด ${money(r.discount_baht ?? 0)} บาท` : 'แลกของรางวัล';
@@ -191,9 +237,26 @@ function rowRight(r: ShopHistoryRow) {
 function Today() {
   const h = useShopHistory();
   useShopSessionExpired(h.error);
-  const box = { background: C.cream, borderRadius: 16, padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 6 } as const;
+  const box = {
+    background: C.cream,
+    borderRadius: 16,
+    padding: '12px 14px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 6,
+  } as const;
   const head = (right: string) => (
-    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontFamily: HEAD, fontWeight: 600, fontSize: 15, lineHeight: '24px' }}>
+    <div
+      style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        gap: 8,
+        fontFamily: HEAD,
+        fontWeight: 600,
+        fontSize: 15,
+        lineHeight: '24px',
+      }}
+    >
       <span>วันนี้</span>
       <span>{right}</span>
     </div>

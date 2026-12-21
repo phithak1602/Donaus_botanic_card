@@ -101,7 +101,9 @@ export default function ShopLogin() {
     <form onSubmit={submit} noValidate aria-label="เข้าสู่ระบบร้านค้า" style={{ ...pageStyle, justifyContent: 'center' }}>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
         <img src={IMG.mascot_chompu} alt="" style={{ height: 96 }} />
-        <h1 style={{ margin: 0, fontFamily: HEAD, fontWeight: 600, fontSize: 22, lineHeight: '37px' }}>เข้าสู่ระบบร้านค้า</h1>
+        <h1 style={{ margin: 0, fontFamily: HEAD, fontWeight: 600, fontSize: 22, lineHeight: '37px' }}>
+          เข้าสู่ระบบร้านค้า
+        </h1>
         <span style={{ fontSize: 14, lineHeight: '20px', color: C.muted }}>สำหรับพนักงานร้านที่ร่วมรายการ</span>
       </div>
       <label style={label}>
@@ -148,7 +150,9 @@ export default function ShopLogin() {
       <button type="submit" disabled={busy} style={{ ...btnGreen, marginTop: 6, opacity: busy ? 0.7 : 1 }}>
         {login.isPending ? 'กำลังเข้าสู่ระบบ…' : 'เข้าสู่ระบบ'}
       </button>
-      <p style={{ margin: 0, textAlign: 'center', fontSize: 13.5, lineHeight: '24px', color: C.muted }}>ลืมรหัส ติดต่อเจ้าหน้าที่สวน</p>
+      <p style={{ margin: 0, textAlign: 'center', fontSize: 13.5, lineHeight: '24px', color: C.muted }}>
+        ลืมรหัส ติดต่อเจ้าหน้าที่สวน
+      </p>
       <DemoSlot page="shopLogin" api={{ login: signIn }} />
     </form>
   );

@@ -18,7 +18,8 @@ export function safeShopNext(next: string | null): string {
 export function useShopSessionExpired(error: unknown) {
   const qc = useQueryClient();
   useEffect(() => {
-    if (isApiError(error) && (error.code === 'NO_SESSION' || error.status === 401)) qc.setQueryData(['shop', 'me'], null);
+    if (isApiError(error) && (error.code === 'NO_SESSION' || error.status === 401))
+      qc.setQueryData(['shop', 'me'], null);
   }, [error, qc]);
 }
 
@@ -50,7 +51,10 @@ export function RequireShop({ children }: { children: (me: ShopMe) => ReactNode 
   if (me.isError)
     return (
       <Blank>
-        <div role="alert" style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center' }}>
+        <div
+          role="alert"
+          style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center' }}
+        >
           <div style={{ fontSize: 16 }}>{errorText(me.error)}</div>
           <button
             type="button"

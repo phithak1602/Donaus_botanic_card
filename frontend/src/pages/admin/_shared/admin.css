@@ -322,3 +322,12 @@ body:has(.admin-root) {
   outline: 2px solid #10b981;
   outline-offset: 2px;
 }
+.admin-name-link {
+  display: inline-block;
+  margin: -9px 0;
+  padding: 9px 0;
+  text-decoration: none;
+}
+.admin-name-link:hover {
+  text-decoration: underline;
+}

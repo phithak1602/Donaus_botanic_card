@@ -28,6 +28,7 @@ const ACCESS: Record<string, Access> = {
   'GET /admin/me': 'everyone',
   'GET /admin/dashboard': 'everyone',
   'GET /admin/stats': 'everyone',
+  'GET /admin/ranking': 'everyone',
   'GET /admin/today-players': 'everyone',
 
   'GET /admin/players': 'everyone',
@@ -228,6 +229,7 @@ describe('who may use which back office endpoint', () => {
 
 describe('player detail', () => {
   it('garden staff see the points of a player but no orders', async () => {
+    setBangkokTime('10:00');
     const { me } = await paidSolo(app);
     expect((await tester.get(`/api/admin/players/${me.id}`).expect(200)).body.orders).toHaveLength(1);
     const seen = (await staff.get(`/api/admin/players/${me.id}`).expect(200)).body;

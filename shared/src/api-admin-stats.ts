@@ -1,4 +1,4 @@
-import type { GameId } from './types';
+import type { GameId, Mode } from './types';
 
 export interface AdminStatsStation {
   id: number;
@@ -22,4 +22,26 @@ export interface AdminStats {
   days: { date: string; players: number }[];
   hours: { hour: number; runs: number }[];
   stations: AdminStatsStation[];
+}
+
+export interface AdminRankingRow {
+  rank: number;
+  user_id: number;
+  nickname: string;
+  phone_masked: string;
+  score: number;
+  play_date: string;
+  completed: boolean;
+}
+
+export interface AdminRanking {
+  mode: Mode;
+  season: number | null;
+  seasons: { id: number; name_th: string }[];
+  rows: AdminRankingRow[];
+  total: number;
+  held: number;
+  page: number;
+  per_page: number;
+  generated_at: string;
 }

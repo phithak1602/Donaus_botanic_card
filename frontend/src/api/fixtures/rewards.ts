@@ -10,12 +10,16 @@ import type {
   I18nText,
   LedgerItem,
   LedgerPage,
+  OwnedWallpaper,
   RedemptionHistoryItem,
   RedemptionStatus,
   RewardsResponse,
   ShopView,
+  WallpaperRedemptionRequest,
+  WallpaperRedemptionResponse,
 } from '@bcq/shared';
 import { gpToBaht, redeemOptions } from '@bcq/shared';
+import { IMG } from '@/assets/manifest';
 import { ApiError } from '../client';
 import type { FixtureRoute } from './index';
 
@@ -106,6 +110,8 @@ const ITEMS = [
     },
     cost_gp: 400,
     stock: null,
+    kind: 'wallpaper' as const,
+    image: IMG.bg_greenhouse,
   },
   {
     id: 3,
@@ -123,6 +129,9 @@ const ITEMS = [
 
 // QRs made in this tab (POST /redemptions), by token
 const made = new Map<string, RedemptionStatus>();
+
+const wallpapers: OwnedWallpaper[] = [];
+let spent = 0;
 
 function designQr(): RedemptionStatus {
   return {
@@ -148,9 +157,10 @@ function reserved(): number {
 
 function rewards(): RewardsResponse {
   const held = reserved();
-  const available = Math.max(0, BALANCE - held);
+  const balance = BALANCE - spent;
+  const available = Math.max(0, balance - held);
   return {
-    gp_balance: BALANCE,
+    gp_balance: balance,
     reserved: held,
     available,
     available_baht: gpToBaht(available, RATE),
@@ -162,7 +172,13 @@ function rewards(): RewardsResponse {
       max_bill_pct: RULES.max_percent_of_bill,
       token_minutes: RULES.token_minutes,
     }),
-    items: ITEMS.map((w) => ({ ...w, available: w.cost_gp <= available, shop: null, image: null })),
+    items: ITEMS.map((w) => ({
+      image: null,
+      ...w,
+      available: w.cost_gp <= available,
+      shop: null,
+      owned: wallpapers.some((x) => x.reward_id === w.id),
+    })),
     pending: [...made.values()]
       .filter((r) => r.status === 'issued' && new Date(r.expires_at).getTime() > Date.now())
       .map((r) => ({
@@ -178,6 +194,7 @@ function rewards(): RewardsResponse {
         redeemed_at: null,
       })),
     recent: recent(),
+    wallpapers: [...wallpapers],
   };
 }
 
@@ -256,7 +273,7 @@ export const routes: FixtureRoute[] = [
         if (gp % RULES.step_gp) throw new ApiError('REDEEM_STEP', 400);
       } else {
         const w = ITEMS.find((x) => x.id === body.reward_id);
-        if (!w) throw new ApiError('REWARD_NOT_FOUND', 404);
+        if (!w || w.kind === 'wallpaper') throw new ApiError('REWARD_NOT_FOUND', 404);
         gp = w.cost_gp;
         reward = { id: w.id, name: w.name };
       }
@@ -273,6 +290,36 @@ export const routes: FixtureRoute[] = [
       };
       made.set(token, { ...out, status: 'issued', redeemed_at: null, shop: null, bill_amount: null });
       return out;
+    },
+  ],
+  [
+    'POST',
+    '/redemptions/wallpaper',
+    (_p, body: WallpaperRedemptionRequest): WallpaperRedemptionResponse => {
+      const w = ITEMS.find((x) => x.id === body.reward_id && x.kind === 'wallpaper');
+      if (!w) throw new ApiError('REWARD_NOT_FOUND', 404);
+      let mine = wallpapers.find((x) => x.reward_id === w.id);
+      if (!mine) {
+        if (w.cost_gp > rewards().available) throw new ApiError('GP_NOT_ENOUGH', 409);
+        mine = {
+          id: 9001,
+          reward_id: w.id,
+          name: w.name,
+          image: IMG.bg_greenhouse,
+          redeemed_at: new Date().toISOString(),
+        };
+        wallpapers.unshift(mine);
+        spent += w.cost_gp;
+      }
+      return { ...mine, gp: w.cost_gp, gp_balance: BALANCE - spent };
+    },
+  ],
+  [
+    'GET',
+    '/redemptions/:id/file',
+    async ({ id }) => {
+      if (!wallpapers.some((x) => x.id === Number(id))) throw new ApiError('REDEEM_NOT_FOUND', 404);
+      return (await fetch(IMG.bg_greenhouse)).blob();
     },
   ],
   ['GET', '/redemptions/:token', ({ token }) => status(token)],

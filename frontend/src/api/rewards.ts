@@ -20,6 +20,8 @@ import {
   type RedemptionStatus,
   type RewardsResponse,
   type ShopView,
+  type WallpaperRedemptionRequest,
+  type WallpaperRedemptionResponse,
 } from '@bcq/shared';
 import { runtimeConfig } from '@/app/config';
 import { currentLang } from '@/i18n';
@@ -81,6 +83,17 @@ export function useCreateRedemption() {
     },
   });
 }
+
+export function useRedeemWallpaper() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: WallpaperRedemptionRequest) =>
+      api.post<WallpaperRedemptionResponse>('/redemptions/wallpaper', body),
+    onSettled: () => gpChanged(qc),
+  });
+}
+
+export const wallpaperFile = (redemptionId: number) => api.blob(`/redemptions/${redemptionId}/file`);
 
 export function useCancelRedemption(token: string) {
   const qc = useQueryClient();

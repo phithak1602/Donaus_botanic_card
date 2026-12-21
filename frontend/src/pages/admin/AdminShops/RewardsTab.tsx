@@ -1,0 +1,161 @@
+import { useState } from 'react';
+import type { AdminRewardRow } from '@bcq/shared';
+import { useDeleteReward, usePatchReward, type useAdminRewards } from '@/api/adminShops';
+import {
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  LoadError,
+  ManageMenu,
+  Panel,
+  SkeletonRows,
+  TableWrap,
+  Th,
+  cellKey,
+  tdStyle,
+} from '../_shared/kit';
+import Switch from '../_shared/Switch';
+import type { ToastMsg } from '../_shared/Toast';
+import RewardDialog from './RewardDialog';
+import { count, shopErrorText } from './format';
+import { Caption, ErrorSlot, useSwitches } from './parts';
+
+export interface TabProps {
+  toast: (kind: ToastMsg['kind'], text: string) => void;
+}
+
+const noFile = (r: AdminRewardRow) => r.kind === 'wallpaper' && !r.has_file;
+
+export default function RewardsTab({ list, toast }: TabProps & { list: ReturnType<typeof useAdminRewards> }) {
+  const patch = usePatchReward();
+  const remove = useDeleteReward();
+  const [form, setForm] = useState<{ reward: AdminRewardRow | null } | null>(null);
+  const [doomed, setDoomed] = useState<AdminRewardRow | null>(null);
+  const rows = list.data;
+
+  const { shown, flip } = useSwitches(async (id, active) => {
+    const name = rows?.find((r) => r.id === id)?.name_th ?? '';
+    try {
+      await patch.mutateAsync({ id, patch: { active } });
+      toast('ok', `${active ? 'เปิดแลก' : 'ปิดแลก'} ${name} แล้ว`);
+    } catch (e) {
+      toast('err', `${name}: ${shopErrorText(e)}`);
+    }
+  });
+
+  return (
+    <Panel
+      attached
+      label="ของรางวัลแลกด้วย GP"
+      note="วอลเปเปอร์โหลดได้ทันทีหลังแลก ของชิ้นอื่นให้ร้านสแกน QR"
+      actions={
+        <Button variant="primary" aria-haspopup="dialog" onClick={() => setForm({ reward: null })}>
+          เพิ่มของรางวัล
+        </Button>
+      }
+    >
+      {rows ? (
+        rows.length ? (
+          <TableWrap label="ของรางวัลแลกด้วย GP" minWidth={680}>
+            <thead>
+              <tr>
+                <Th>ของรางวัล</Th>
+                <Th align="right" style={{ width: 110 }}>
+                  ใช้ GP
+                </Th>
+                <Th align="right" style={{ width: 130 }}>
+                  คงเหลือ
+                </Th>
+                <Th align="center" style={{ width: 120 }}>
+                  เปิดแลก
+                </Th>
+                <Th style={{ width: 60 }}>
+                  <span className="sr-only">จัดการ</span>
+                </Th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id}>
+                  <td style={cellKey()}>
+                    {r.name_th}
+                    {noFile(r) ? <Caption>ยังไม่มีไฟล์ ผู้เล่นยังไม่เห็น</Caption> : null}
+                  </td>
+                  <td style={tdStyle('right')}>{count(r.cost_gp)}</td>
+                  <td style={tdStyle('right')}>{r.stock === null ? 'ไม่จำกัด' : count(r.stock)}</td>
+                  <td style={tdStyle('center')}>
+                    <Switch
+                      label={`เปิดให้แลก ${r.name_th}`}
+                      checked={!noFile(r) && shown(r.id, r.active)}
+                      disabled={noFile(r)}
+                      title={noFile(r) ? 'เพิ่มไฟล์ที่ผู้เล่นจะได้ก่อน' : undefined}
+                      onChange={(next) => void flip(r.id, next)}
+                    />
+                  </td>
+                  <td style={tdStyle('right')}>
+                    <ManageMenu
+                      label={`จัดการ ${r.name_th}`}
+                      items={[
+                        { label: 'แก้ไข', icon: 'pencil', onSelect: () => setForm({ reward: r }) },
+                        { label: 'ลบ', icon: 'trash', danger: true, onSelect: () => setDoomed(r) },
+                      ]}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </TableWrap>
+        ) : (
+          <EmptyState title="ยังไม่มีของรางวัล" hint="กดเพิ่มของรางวัลด้านบน ผู้เล่นจะเห็นในหน้าของรางวัลทันที" />
+        )
+      ) : list.isError ? (
+        <LoadError error={list.error} onRetry={() => void list.refetch()} retrying={list.isFetching} />
+      ) : (
+        <SkeletonRows rows={6} height={59} label="กำลังโหลดของรางวัล" />
+      )}
+
+      {form ? (
+        <RewardDialog
+          reward={form.reward}
+          onClose={() => setForm(null)}
+          onDone={(message) => {
+            setForm(null);
+            toast('ok', message);
+          }}
+        />
+      ) : null}
+      {doomed ? (
+        <ConfirmDialog
+          open
+          danger
+          title="ลบของรางวัลนี้?"
+          sub={doomed.name_th}
+          body={
+            <>
+              <p style={{ margin: 0 }}>
+                ของรางวัลจะหายจากเกมทันที
+                {doomed.redeemed ? ` คนที่แลกไปแล้ว ${count(doomed.redeemed)} ชิ้นไม่เสียสิทธิ์` : ' และเอากลับมาไม่ได้'}
+              </p>
+              <p style={{ margin: '8px 0 0' }}>ถ้าต้องการพักไว้ชั่วคราว ให้ปิดสวิตช์ เปิดแลก แทน</p>
+            </>
+          }
+          confirmLabel="ลบของรางวัล"
+          busy={remove.isPending}
+          error={<ErrorSlot error={remove.error ? shopErrorText(remove.error) : null} />}
+          onClose={() => {
+            remove.reset();
+            setDoomed(null);
+          }}
+          onConfirm={() =>
+            remove.mutate(doomed.id, {
+              onSuccess: () => {
+                setDoomed(null);
+                toast('ok', `ลบ ${doomed.name_th} แล้ว`);
+              },
+            })
+          }
+        />
+      ) : null}
+    </Panel>
+  );
+}

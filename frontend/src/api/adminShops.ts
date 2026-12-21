@@ -1,6 +1,6 @@
-// AdminShops hooks: shops, shop staff accounts, discount report per shop, reward items (contract: the "back office"
-// part of shared/src/api-rewards.ts). Every change refreshes the shop list; reward changes also the player rewards.
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+// AdminShops hooks: shops, shop staff accounts, numbers of a date range, reward items (contract: the "back office"
+// part of shared/src/api-rewards.ts). A change patches its own row in the list.
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   AdminRewardCreate,
   AdminRewardPatch,
@@ -9,6 +9,7 @@ import type {
   AdminShopPatch,
   AdminShopRow,
   AdminShopsResponse,
+  AdminShopsStats,
   AdminShopStaff,
   AdminShopStaffCreate,
   AdminShopStaffCreated,
@@ -19,57 +20,69 @@ import { api, apiUrl } from './client';
 export const ADMIN_SHOPS_KEY = ['admin', 'shops'] as const;
 export const ADMIN_REWARDS_KEY = ['admin', 'rewards'] as const;
 
-/** GET /admin/shops?month= (default: this Bangkok month) */
-export const useAdminShops = (month?: string) =>
+const SHOP_LIST_KEY = [...ADMIN_SHOPS_KEY, 'list'] as const;
+const rangeQs = ({ from, to }: { from: string; to: string }) => `?from=${from}&to=${to}`;
+
+export const useAdminShops = () =>
+  useQuery({ queryKey: SHOP_LIST_KEY, queryFn: () => api.get<AdminShopsResponse>('/admin/shops') });
+
+export const useShopStats = (range: { from: string; to: string }) =>
   useQuery({
-    queryKey: [...ADMIN_SHOPS_KEY, month ?? 'this'],
-    queryFn: () => api.get<AdminShopsResponse>(`/admin/shops${month ? `?month=${encodeURIComponent(month)}` : ''}`),
+    queryKey: [...ADMIN_SHOPS_KEY, 'stats', range.from, range.to],
+    queryFn: () => api.get<AdminShopsStats>(`/admin/shops/stats${rangeQs(range)}`),
+    placeholderData: keepPreviousData,
   });
 
 /** CSV download link of the report (UTF-8 BOM, Thai headers; the staff cookie goes along on the same origin). */
-export const adminShopsCsvUrl = (month?: string) =>
-  apiUrl(`/admin/shops/report.csv${month ? `?month=${encodeURIComponent(month)}` : ''}`);
+export const adminShopsCsvUrl = (range: { from: string; to: string }) =>
+  apiUrl(`/admin/shops/report.csv${rangeQs(range)}`);
 
-function useInvalidate() {
+function useShopList() {
   const qc = useQueryClient();
-  return () => {
-    void qc.invalidateQueries({ queryKey: ADMIN_SHOPS_KEY });
+  return (change: (shops: AdminShopRow[]) => AdminShopRow[]) => {
+    qc.setQueryData<AdminShopsResponse>(SHOP_LIST_KEY, (old) => old && { ...old, shops: change(old.shops) });
     void qc.invalidateQueries({ queryKey: ['shops'] });
   };
 }
 
 export function useCreateShop() {
-  const done = useInvalidate();
+  const change = useShopList();
   return useMutation({
     mutationFn: (b: AdminShopCreate) => api.post<AdminShopRow>('/admin/shops', b),
-    onSuccess: done,
+    onSuccess: (row) => change((shops) => [...shops, row]),
   });
 }
 
 export function usePatchShop() {
-  const done = useInvalidate();
+  const change = useShopList();
   return useMutation({
     mutationFn: ({ id, patch }: { id: number; patch: AdminShopPatch }) =>
       api.patch<AdminShopRow>(`/admin/shops/${id}`, patch),
-    onSuccess: done,
+    onSuccess: (row) => change((shops) => shops.map((s) => (s.id === row.id ? row : s))),
   });
 }
 
 export function useCreateShopStaff() {
-  const done = useInvalidate();
+  const change = useShopList();
   return useMutation({
     mutationFn: ({ shopId, body }: { shopId: number; body: AdminShopStaffCreate }) =>
       api.post<AdminShopStaffCreated>(`/admin/shops/${shopId}/staff`, body),
-    onSuccess: done,
+    onSuccess: ({ staff }) =>
+      change((shops) => shops.map((s) => (s.id === staff.shop_id ? { ...s, staff: [...s.staff, staff] } : s))),
   });
 }
 
 export function usePatchShopStaff() {
-  const done = useInvalidate();
+  const change = useShopList();
   return useMutation({
     mutationFn: ({ id, patch }: { id: number; patch: AdminShopStaffPatch }) =>
       api.patch<AdminShopStaff>(`/admin/shop-staff/${id}`, patch),
-    onSuccess: done,
+    onSuccess: (staff) =>
+      change((shops) =>
+        shops.map((s) =>
+          s.id === staff.shop_id ? { ...s, staff: s.staff.map((a) => (a.id === staff.id ? staff : a)) } : s,
+        ),
+      ),
   });
 }
 
@@ -85,41 +98,49 @@ export const useResetShopStaffPassword = () =>
 export const useAdminRewards = (enabled = true) =>
   useQuery({ queryKey: ADMIN_REWARDS_KEY, queryFn: () => api.get<AdminRewardRow[]>('/admin/rewards'), enabled });
 
-function useInvalidateRewards() {
+function useRewardList() {
   const qc = useQueryClient();
-  return () => {
-    void qc.invalidateQueries({ queryKey: ADMIN_REWARDS_KEY });
+  return (change: (rows: AdminRewardRow[]) => AdminRewardRow[]) => {
+    qc.setQueryData<AdminRewardRow[]>(ADMIN_REWARDS_KEY, (old) => old && change(old));
     void qc.invalidateQueries({ queryKey: ['rewards'] });
   };
 }
 
+const swap = (row: AdminRewardRow) => (rows: AdminRewardRow[]) => rows.map((r) => (r.id === row.id ? row : r));
+
 export function useCreateReward() {
-  const done = useInvalidateRewards();
+  const change = useRewardList();
   return useMutation({
     mutationFn: (b: AdminRewardCreate) => api.post<AdminRewardRow>('/admin/rewards', b),
-    onSuccess: done,
+    onSuccess: (row) => change((rows) => [...rows, row]),
   });
 }
 
 export function usePatchReward() {
-  const done = useInvalidateRewards();
+  const change = useRewardList();
   return useMutation({
     mutationFn: ({ id, patch }: { id: number; patch: AdminRewardPatch }) =>
       api.patch<AdminRewardRow>(`/admin/rewards/${id}`, patch),
-    onSuccess: done,
+    onSuccess: (row) => change(swap(row)),
   });
 }
 
-/** POST /admin/rewards/:id/image (multipart "image") or DELETE it (file = null). */
-export function useRewardImage() {
-  const done = useInvalidateRewards();
+export function useDeleteReward() {
+  const change = useRewardList();
   return useMutation({
-    mutationFn: ({ id, file }: { id: number; file: File | null }) => {
-      if (!file) return api.del<AdminRewardRow>(`/admin/rewards/${id}/image`);
+    mutationFn: (id: number) => api.del<{ ok: true }>(`/admin/rewards/${id}`),
+    onSuccess: (_ok, id) => change((rows) => rows.filter((r) => r.id !== id)),
+  });
+}
+
+export function useUploadReward() {
+  const change = useRewardList();
+  return useMutation({
+    mutationFn: ({ id, field, file }: { id: number; field: 'image' | 'file'; file: File }) => {
       const form = new FormData();
-      form.append('image', file);
-      return api.upload<AdminRewardRow>(`/admin/rewards/${id}/image`, form);
+      form.append(field, file);
+      return api.upload<AdminRewardRow>(`/admin/rewards/${id}/${field}`, form);
     },
-    onSuccess: done,
+    onSuccess: (row) => change(swap(row)),
   });
 }

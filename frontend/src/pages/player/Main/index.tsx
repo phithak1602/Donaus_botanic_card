@@ -18,7 +18,20 @@ import { usePrefsSync } from '@/api/me';
 import { getPrefs, savePrefs } from '@/app/prefs';
 import { runInUse } from '@/app/runInUse';
 import { playSound, unlockAudio } from '@/games/_shared/sound';
-import { buttonGreen, cream, creamA, forest, forestA, gold, goldDeep, goldPill, listRow, primaryButton, saleRed, secondaryButton } from '@/theme/themeA';
+import {
+  buttonGreen,
+  cream,
+  creamA,
+  forest,
+  forestA,
+  gold,
+  goldDeep,
+  goldPill,
+  listRow,
+  primaryButton,
+  saleRed,
+  secondaryButton,
+} from '@/theme/themeA';
 
 const FONT = "Prompt, 'Noto Sans SC', sans-serif";
 /** the design's mini cards were 84 × 118 (the template's 1 : 1.4) */
@@ -52,7 +65,7 @@ export default function Main() {
   const me = useMe();
   const signedIn = !!me.data;
   const current = useCurrentRun(signedIn);
-  const run = signedIn && runInUse(current.data?.run) ? current.data?.run ?? null : null;
+  const run = signedIn && runInUse(current.data?.run) ? (current.data?.run ?? null) : null;
   // two real cards of the season beside the mascot (owner, 2026-12-08), drawn with the card template
   const showcase = useShowcase().data?.cards.slice(0, 2) ?? [];
   const enabled = settings.data?.languages?.enabled?.length
@@ -183,8 +196,7 @@ export default function Main() {
             fontSize: 56,
             lineHeight: 1.02,
             color: cream,
-            textShadow:
-              `0 3px 0 ${forest}, 3px 0 0 ${forest}, -3px 0 0 ${forest}, 0 -3px 0 ${forest}, 2px 2px 0 ${forest}, -2px -2px 0 ${forest}, 2px -2px 0 ${forest}, -2px 2px 0 ${forest}, 0 9px 0 ${forest}`,
+            textShadow: `0 3px 0 ${forest}, 3px 0 0 ${forest}, -3px 0 0 ${forest}, 0 -3px 0 ${forest}, 2px 2px 0 ${forest}, -2px -2px 0 ${forest}, 2px -2px 0 ${forest}, -2px 2px 0 ${forest}, 0 9px 0 ${forest}`,
           }}
         >
           {t('main_botanic')}
@@ -214,7 +226,11 @@ export default function Main() {
           <ShowcaseCard
             key={`${c.templateId}-${i}`}
             card={c}
-            style={i === 0 ? { left: 16, top: 36, transform: 'rotate(-16deg)' } : { right: 16, top: 26, transform: 'rotate(15deg)' }}
+            style={
+              i === 0
+                ? { left: 16, top: 36, transform: 'rotate(-16deg)' }
+                : { right: 16, top: 26, transform: 'rotate(15deg)' }
+            }
             anim={i === 0 ? 'bob__Main 3.2s ease-in-out .4s infinite' : 'bob__Main 3.6s ease-in-out 1s infinite'}
           />
         ))}
@@ -318,7 +334,10 @@ export default function Main() {
             {t('common_duel')}
           </Link>
           {run ? (
-            <Link to={R.MapScreen} style={{ ...tile, gap: 0, background: gold, borderColor: cream, boxShadow: `0 3px 0 ${goldDeep}` }}>
+            <Link
+              to={R.MapScreen}
+              style={{ ...tile, gap: 0, background: gold, borderColor: cream, boxShadow: `0 3px 0 ${goldDeep}` }}
+            >
               <span style={{ fontWeight: 900, fontSize: 22, lineHeight: 1.1 }}>
                 {run.stations_done}/{run.stations_total}
               </span>
@@ -391,20 +410,60 @@ function LangMenu({ lang, enabled, label }: { lang: Lang; enabled: Lang[]; label
         aria-expanded={open}
         aria-label={`${label}: ${LANG_LABEL[lang]}`}
         onClick={() => setOpen((o) => !o)}
-        style={{ ...pill, height: 48, minWidth: 92, padding: '0 14px', borderRadius: 16, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontWeight: 900, fontSize: 16 }}
+        style={{
+          ...pill,
+          height: 48,
+          minWidth: 92,
+          padding: '0 14px',
+          borderRadius: 16,
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 8,
+          fontWeight: 900,
+          fontSize: 16,
+        }}
       >
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={forest} strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke={forest}
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
           <circle cx="12" cy="12" r="9" />
           <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z" />
         </svg>
         <span lang={LANG_TAG[lang]}>{LANG_LABEL[lang]}</span>
-        <span aria-hidden="true" style={{ fontSize: 12, transform: open ? 'rotate(180deg)' : undefined, transition: 'transform .2s' }}>▼</span>
+        <span
+          aria-hidden="true"
+          style={{ fontSize: 12, transform: open ? 'rotate(180deg)' : undefined, transition: 'transform .2s' }}
+        >
+          ▼
+        </span>
       </button>
       {open ? (
         <ul
           role="listbox"
           aria-label={label}
-          style={{ ...pill, position: 'absolute', right: 0, top: 56, margin: 0, padding: 6, listStyle: 'none', borderRadius: 16, minWidth: 132, display: 'flex', flexDirection: 'column', gap: 4, animation: 'pop .25s ease-out both' }}
+          style={{
+            ...pill,
+            position: 'absolute',
+            right: 0,
+            top: 56,
+            margin: 0,
+            padding: 6,
+            listStyle: 'none',
+            borderRadius: 16,
+            minWidth: 132,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 4,
+            animation: 'pop .25s ease-out both',
+          }}
         >
           {enabled.map((code) => {
             const on = code === lang;
@@ -417,7 +476,22 @@ function LangMenu({ lang, enabled, label }: { lang: Lang; enabled: Lang[]; label
                     setOpen(false);
                     void setLang(code);
                   }}
-                  style={{ width: '100%', minHeight: 48, padding: '0 12px', border: 'none', borderRadius: 12, background: on ? gold : 'transparent', fontFamily: FONT, fontWeight: 900, fontSize: 16, color: forest, textAlign: 'left', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
+                  style={{
+                    width: '100%',
+                    minHeight: 48,
+                    padding: '0 12px',
+                    border: 'none',
+                    borderRadius: 12,
+                    background: on ? gold : 'transparent',
+                    fontFamily: FONT,
+                    fontWeight: 900,
+                    fontSize: 16,
+                    color: forest,
+                    textAlign: 'left',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                  }}
                 >
                   {LANG_NAME[code]}
                   {on ? <span aria-hidden="true">✓</span> : null}
@@ -455,9 +529,30 @@ function SoundToggle({ me, label }: { me: Parameters<typeof usePrefsSync>[0]; la
       aria-label={label}
       onClick={flip}
       data-testid="sound-toggle"
-      style={{ width: 48, height: 48, padding: 0, borderRadius: 999, ...goldPill, background: on ? gold : cream, display: 'flex', alignItems: 'center', justifyContent: 'center', color: forest }}
+      style={{
+        width: 48,
+        height: 48,
+        padding: 0,
+        borderRadius: 999,
+        ...goldPill,
+        background: on ? gold : cream,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        color: forest,
+      }}
     >
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
         <path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" />
         {on ? <path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12" /> : <path d="M17 9l5 6M22 9l-5 6" />}
       </svg>

@@ -3,7 +3,16 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import request from 'supertest';
 import { createApp } from '../src/app';
 import { closePool, getPool, one, q } from '../src/db';
-import { pinVerify, setPhonePin, resetClock, resetPlayerData, setBangkokTime, signUp, insertUser, newPhone } from './helpers';
+import {
+  pinVerify,
+  setPhonePin,
+  resetClock,
+  resetPlayerData,
+  setBangkokTime,
+  signUp,
+  insertUser,
+  newPhone,
+} from './helpers';
 
 const app = createApp();
 
@@ -21,7 +30,10 @@ describe('GET /me', () => {
 
   it('gp_balance is the ledger sum', async () => {
     const { agent, me } = await signUp(app);
-    await getPool().query("INSERT INTO gp_ledger (user_id, delta, reason) VALUES (?, 20, 'checkin'), (?, 55, 'play')", [me.id, me.id]);
+    await getPool().query("INSERT INTO gp_ledger (user_id, delta, reason) VALUES (?, 20, 'checkin'), (?, 55, 'play')", [
+      me.id,
+      me.id,
+    ]);
     expect((await agent.get('/api/me').expect(200)).body.gp_balance).toBe(75);
   });
 });
@@ -29,15 +41,34 @@ describe('GET /me', () => {
 describe('PATCH /me', () => {
   it('changes nickname + locale and merges prefs', async () => {
     const { agent } = await signUp(app, { nickname: 'ใบบัว' });
-    await agent.patch('/api/me').send({ prefs: { text_size: 'large', sound: false } }).expect(200);
-    const r = await agent.patch('/api/me').send({ nickname: 'บัวหลวง', locale: 'zh', prefs: { high_contrast: true } }).expect(200);
-    expect(r.body).toMatchObject({ nickname: 'บัวหลวง', locale: 'zh', prefs: { text_size: 'large', sound: false, high_contrast: true } });
+    await agent
+      .patch('/api/me')
+      .send({ prefs: { text_size: 'large', sound: false } })
+      .expect(200);
+    const r = await agent
+      .patch('/api/me')
+      .send({ nickname: 'บัวหลวง', locale: 'zh', prefs: { high_contrast: true } })
+      .expect(200);
+    expect(r.body).toMatchObject({
+      nickname: 'บัวหลวง',
+      locale: 'zh',
+      prefs: { text_size: 'large', sound: false, high_contrast: true },
+    });
   });
 
   it('re-checks the nickname and rejects unknown prefs', async () => {
     const { agent } = await signUp(app);
-    expect((await agent.patch('/api/me').send({ nickname: 'shit happens' }).expect(400)).body.error.code).toBe('NICKNAME_NOT_ALLOWED');
-    expect((await agent.patch('/api/me').send({ prefs: { evil: 1 } }).expect(400)).body.error.code).toBe('VALIDATION');
+    expect((await agent.patch('/api/me').send({ nickname: 'shit happens' }).expect(400)).body.error.code).toBe(
+      'NICKNAME_NOT_ALLOWED',
+    );
+    expect(
+      (
+        await agent
+          .patch('/api/me')
+          .send({ prefs: { evil: 1 } })
+          .expect(400)
+      ).body.error.code,
+    ).toBe('VALIDATION');
     expect((await agent.patch('/api/me').send({ locale: 'fr' }).expect(400)).body.error.code).toBe('VALIDATION');
   });
 });
@@ -46,10 +77,17 @@ describe('DELETE /me', () => {
   it('anonymises personal data, keeps ledger rows, signs out', async () => {
     const { agent, me, phone } = await signUp(app, { nickname: 'ลบฉัน' });
     await getPool().query("INSERT INTO gp_ledger (user_id, delta, reason) VALUES (?, 20, 'checkin')", [me.id]);
-    await agent.patch('/api/me').send({ prefs: { sound: false } }).expect(200);
+    await agent
+      .patch('/api/me')
+      .send({ prefs: { sound: false } })
+      .expect(200);
     expect((await agent.delete('/api/me').expect(200)).body).toEqual({ ok: true });
     await agent.get('/api/me').expect(401);
-    const row = await one<any>(getPool(), 'SELECT nickname, phone, prefs, deleted_at, phone_verified_at FROM users WHERE id = ?', [me.id]);
+    const row = await one<any>(
+      getPool(),
+      'SELECT nickname, phone, prefs, deleted_at, phone_verified_at FROM users WHERE id = ?',
+      [me.id],
+    );
     expect(row.nickname).toBe('ผู้เล่นที่ลบบัญชี');
     expect(row.phone).toBe('');
     expect(row.prefs).toBeNull();

@@ -2,11 +2,46 @@
 
 const BLOCKED = [
   // Thai
-  'ควย', 'หี', 'เหี้ย', 'สัส', 'สัด', 'เย็ด', 'แตด', 'ระยำ', 'ชาติหมา', 'อีดอก', 'ไอ้สัตว์', 'มึง', 'กู', 'ส้นตีน', 'จัญไร', 'ดอกทอง', 'กะหรี่',
+  'ควย',
+  'หี',
+  'เหี้ย',
+  'สัส',
+  'สัด',
+  'เย็ด',
+  'แตด',
+  'ระยำ',
+  'ชาติหมา',
+  'อีดอก',
+  'ไอ้สัตว์',
+  'มึง',
+  'กู',
+  'ส้นตีน',
+  'จัญไร',
+  'ดอกทอง',
+  'กะหรี่',
   // English
-  'fuck', 'shit', 'bitch', 'cunt', 'dick', 'pussy', 'asshole', 'bastard', 'slut', 'whore', 'nigger', 'nigga', 'porn', 'sex',
+  'fuck',
+  'shit',
+  'bitch',
+  'cunt',
+  'dick',
+  'pussy',
+  'asshole',
+  'bastard',
+  'slut',
+  'whore',
+  'nigger',
+  'nigga',
+  'porn',
+  'sex',
   // Chinese
-  '操', '傻逼', '妈的', '他妈', '屄', '鸡巴', '婊子',
+  '操',
+  '傻逼',
+  '妈的',
+  '他妈',
+  '屄',
+  '鸡巴',
+  '婊子',
 ];
 
 const LEET: Record<string, string> = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '@': 'a', $: 's' };
@@ -24,7 +59,8 @@ export function isNicknameClean(name: string): boolean {
   return !BLOCKED.some((w) => n.includes(normalise(w)));
 }
 
-export type NicknameCheck = { ok: true; value: string } | { ok: false; code: 'NICKNAME_EMPTY' | 'NICKNAME_LONG' | 'NICKNAME_BAD' };
+export type NicknameCheck =
+  { ok: true; value: string } | { ok: false; code: 'NICKNAME_EMPTY' | 'NICKNAME_LONG' | 'NICKNAME_BAD' };
 
 export function checkNickname(raw: string, maxLen = 20): NicknameCheck {
   const value = (raw ?? '').replace(/\s+/g, ' ').trim();

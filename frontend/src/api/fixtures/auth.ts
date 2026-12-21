@@ -83,7 +83,10 @@ export const routes: FixtureRoute[] = [
     '/auth/pin/register',
     (_p, body: { phone?: string; pin?: string }): VerifyResponse => {
       const phone = String(body?.phone ?? '').replace(/\D/g, '');
-      if (body?.pin && /^(\d)\1{5}$|^(012345|123456|234567|345678|456789|987654|876543|765432|654321|543210)$/.test(body.pin)) {
+      if (
+        body?.pin &&
+        /^(\d)\1{5}$|^(012345|123456|234567|345678|456789|987654|876543|765432|654321|543210)$/.test(body.pin)
+      ) {
         throw new ApiError('PIN_WEAK', 400);
       }
       if (phone.endsWith('2222')) {

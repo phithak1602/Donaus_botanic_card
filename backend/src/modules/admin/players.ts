@@ -1,20 +1,20 @@
-import { Router } from "express";
-import { z } from "zod";
-import type { AdminPinResetResponse, AdminPlayerLookup, AgeGroup } from "@bcq/shared";
-import { getPool, q, tx } from "../../db";
-import { audit } from "../../lib/audit";
-import { requireStaff } from "../../lib/auth";
-import { ah, bad, notFound } from "../../lib/errors";
-import { parse } from "../../lib/http";
-import { maskPhone, normalisePhone } from "../../lib/phone";
-import { now } from "../../lib/time";
-import { deletePinRow, getPinRow, issueTempCode } from "../auth/pin";
+import { Router } from 'express';
+import { z } from 'zod';
+import type { AdminPinResetResponse, AdminPlayerLookup, AgeGroup } from '@bcq/shared';
+import { getPool, q, tx } from '../../db';
+import { audit } from '../../lib/audit';
+import { requireStaff } from '../../lib/auth';
+import { ah, bad, notFound } from '../../lib/errors';
+import { parse } from '../../lib/http';
+import { maskPhone, normalisePhone } from '../../lib/phone';
+import { now } from '../../lib/time';
+import { deletePinRow, getPinRow, issueTempCode } from '../auth/pin';
 
 export const adminPlayersRouter = Router();
 
 function phoneOf(raw: unknown): string {
-  const p = typeof raw === "string" ? normalisePhone(raw) : null;
-  if (!p) throw bad("PHONE_INVALID", "Not a Thai mobile number");
+  const p = typeof raw === 'string' ? normalisePhone(raw) : null;
+  if (!p) throw bad('PHONE_INVALID', 'Not a Thai mobile number');
   return p;
 }
 
@@ -39,17 +39,18 @@ function playersOf(phone: string): Promise<PlayerRow[]> {
 }
 
 adminPlayersRouter.get(
-  "/admin/phone-pins",
+  '/admin/phone-pins',
   requireStaff(),
   ah(async (req, res) => {
     const phone = phoneOf(req.query.phone);
     const [players, row] = await Promise.all([playersOf(phone), getPinRow(getPool(), phone)]);
-    if (players.length === 0 && !row) throw notFound("NOT_FOUND");
+    if (players.length === 0 && !row) throw notFound('NOT_FOUND');
     const at = now().getTime();
-    const lockedUntil = row?.locked_until && new Date(row.locked_until).getTime() > at ? new Date(row.locked_until) : null;
+    const lockedUntil =
+      row?.locked_until && new Date(row.locked_until).getTime() > at ? new Date(row.locked_until) : null;
     const out: AdminPlayerLookup = {
       phone_masked: maskPhone(phone),
-      pin: lockedUntil ? "locked" : row?.pin_hash ? "set" : "none",
+      pin: lockedUntil ? 'locked' : row?.pin_hash ? 'set' : 'none',
       locked_until: lockedUntil ? lockedUntil.toISOString() : null,
       players: players.map((p) => ({
         nickname: p.nickname,
@@ -63,15 +64,15 @@ adminPlayersRouter.get(
 );
 
 adminPlayersRouter.post(
-  "/admin/phone-pins/reset",
+  '/admin/phone-pins/reset',
   requireStaff(),
   ah(async (req, res) => {
     const phone = phoneOf(parse(z.object({ phone: z.string().max(30) }), req.body).phone);
     const players = await playersOf(phone);
     const row = await getPinRow(getPool(), phone);
-    if (players.length === 0 && !row) throw notFound("NOT_FOUND");
+    if (players.length === 0 && !row) throw notFound('NOT_FOUND');
     const target = `phone:${maskPhone(phone)}`;
-    const actor = { actorType: "staff" as const, actorId: req.staff!.sub, action: "player.pin_reset", target };
+    const actor = { actorType: 'staff' as const, actorId: req.staff!.sub, action: 'player.pin_reset', target };
     let out: AdminPinResetResponse;
     if (players.length === 0) {
       await tx(async (conn) => {

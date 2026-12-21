@@ -26,7 +26,9 @@ export async function usersByPhone(db: Db, phone: string): Promise<UserRow[]> {
 }
 
 export async function countByPhone(db: Db, phone: string): Promise<number> {
-  const r = await one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM users WHERE phone = ? AND deleted_at IS NULL', [phone]);
+  const r = await one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM users WHERE phone = ? AND deleted_at IS NULL', [
+    phone,
+  ]);
   return Number(r?.n ?? 0);
 }
 

@@ -399,7 +399,9 @@ export async function decidePlay(
       play_mode: Mode;
       completed_at: Date | null;
       status: string;
-    }>(conn, 'SELECT id, user_id, season_id, play_mode, completed_at, status FROM runs WHERE id = ? FOR UPDATE', [head.run_id]);
+    }>(conn, 'SELECT id, user_id, season_id, play_mode, completed_at, status FROM runs WHERE id = ? FOR UPDATE', [
+      head.run_id,
+    ]);
     const p = await one<{
       id: number;
       user_id: number;

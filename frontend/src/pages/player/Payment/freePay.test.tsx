@@ -1,16 +1,16 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { CreateOrderRequest, Me, PublicSettings } from "@bcq/shared";
-import { DEFAULT_SETTINGS, maxAtkByMode } from "@bcq/shared";
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CreateOrderRequest, Me, PublicSettings } from '@bcq/shared';
+import { DEFAULT_SETTINGS, maxAtkByMode } from '@bcq/shared';
 
 type Resolver = (v: unknown) => void;
 let pending: Resolver | null = null;
 const post = vi.fn((_path: string, _body?: unknown): Promise<unknown> => new Promise((resolve) => (pending = resolve)));
 
-vi.mock("@/api/client", async (importOriginal) => {
-  const real = await importOriginal<typeof import("@/api/client")>();
+vi.mock('@/api/client', async (importOriginal) => {
+  const real = await importOriginal<typeof import('@/api/client')>();
   return {
     ...real,
     api: {
@@ -23,9 +23,18 @@ vi.mock("@/api/client", async (importOriginal) => {
   };
 });
 
-const { default: Payment } = await import("./index");
+const { default: Payment } = await import('./index');
 
-const player: Me = { id: 7, nickname: "ใบบัว", age_group: "adult", locale: "th", prefs: {}, phone_masked: "08x-xxx-1234", gp_balance: 0, has_pin: true };
+const player: Me = {
+  id: 7,
+  nickname: 'ใบบัว',
+  age_group: 'adult',
+  locale: 'th',
+  prefs: {},
+  phone_masked: '08x-xxx-1234',
+  gp_balance: 0,
+  has_pin: true,
+};
 
 function publicSettings(free: boolean): PublicSettings {
   const s = DEFAULT_SETTINGS;
@@ -54,11 +63,11 @@ function Where() {
 
 function renderPayment() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  qc.setQueryData(["me"], player);
-  qc.setQueryData(["settings", "public"], publicSettings(true));
+  qc.setQueryData(['me'], player);
+  qc.setQueryData(['settings', 'public'], publicSettings(true));
   render(
     <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={["/start/pay"]}>
+      <MemoryRouter initialEntries={['/start/pay']}>
         <Routes>
           <Route path="/start/pay" element={<Payment />} />
           <Route path="*" element={<Where />} />
@@ -76,24 +85,27 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe("Payment while play is free", () => {
-  it("shows a summary and one button, with no price, QR, card or invoice form", () => {
-    sessionStorage.setItem("bcq.flow", JSON.stringify({ kind: "school", mode: "hard", seats: 30, groupName: "โรงเรียนบ้านป่า" }));
+describe('Payment while play is free', () => {
+  it('shows a summary and one button, with no price, QR, card or invoice form', () => {
+    sessionStorage.setItem(
+      'bcq.flow',
+      JSON.stringify({ kind: 'school', mode: 'hard', seats: 30, groupName: 'โรงเรียนบ้านป่า' }),
+    );
     renderPayment();
-    expect(screen.getByTestId("free-pay")).toBeTruthy();
-    expect(screen.getByTestId("day-pass").textContent).toBe("payment_day_pass_d");
-    expect(screen.queryByRole("radiogroup")).toBeNull();
-    expect(screen.queryByText("payment_amount")).toBeNull();
-    expect(screen.queryByText("payment_inv_org")).toBeNull();
-    expect(screen.queryByAltText("PromptPay QR")).toBeNull();
-    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(screen.getByTestId('free-pay')).toBeTruthy();
+    expect(screen.getByTestId('day-pass').textContent).toBe('payment_day_pass_d');
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+    expect(screen.queryByText('payment_amount')).toBeNull();
+    expect(screen.queryByText('payment_inv_org')).toBeNull();
+    expect(screen.queryByAltText('PromptPay QR')).toBeNull();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
     expect(post).not.toHaveBeenCalled();
   });
 
-  it("creates one free order, locks the button while it is sent, then continues to PaySuccess", async () => {
-    sessionStorage.setItem("bcq.flow", JSON.stringify({ kind: "team", mode: "medium", seats: 4, groupName: "ทีมบัว" }));
+  it('creates one free order, locks the button while it is sent, then continues to PaySuccess', async () => {
+    sessionStorage.setItem('bcq.flow', JSON.stringify({ kind: 'team', mode: 'medium', seats: 4, groupName: 'ทีมบัว' }));
     renderPayment();
-    const button = screen.getByRole("button", { name: "payment_free_start" });
+    const button = screen.getByRole('button', { name: 'payment_free_start' });
     const before = button.textContent;
     await act(async () => {
       fireEvent.click(button);
@@ -101,14 +113,14 @@ describe("Payment while play is free", () => {
     });
     expect(post).toHaveBeenCalledTimes(1);
     const body = post.mock.calls[0]?.[1] as CreateOrderRequest;
-    expect(post.mock.calls[0]?.[0]).toBe("/orders");
-    expect(body).toEqual({ kind: "team", mode: "medium", seats: 4, method: "free", group_name: "ทีมบัว" });
-    expect(button.getAttribute("aria-busy")).toBe("true");
+    expect(post.mock.calls[0]?.[0]).toBe('/orders');
+    expect(body).toEqual({ kind: 'team', mode: 'medium', seats: 4, method: 'free', group_name: 'ทีมบัว' });
+    expect(button.getAttribute('aria-busy')).toBe('true');
     expect(button.textContent).toBe(before);
     await act(async () => {
-      pending?.({ order: { id: 55, status: "paid", amount: 0 } });
+      pending?.({ order: { id: 55, status: 'paid', amount: 0 } });
     });
-    expect(screen.getByTestId("where").textContent).toBe("/start/pay/success?order=55");
-    expect(JSON.parse(sessionStorage.getItem("bcq.flow") ?? "{}").orderId).toBe(55);
+    expect(screen.getByTestId('where').textContent).toBe('/start/pay/success?order=55');
+    expect(JSON.parse(sessionStorage.getItem('bcq.flow') ?? '{}').orderId).toBe(55);
   });
 });

@@ -70,7 +70,7 @@ export default function DetailTab({ stationId, shown, notify }: DetailTabProps) 
     staleTime: Infinity,
   });
   useSessionExpired(q.error);
-  const failed = q.error ?? texts.error;
+  const failed = (q.data ? null : q.error) ?? (texts.data ? null : texts.error);
   if (failed)
     return (
       <Panel attached label="รายละเอียดเกม">
@@ -92,7 +92,12 @@ export default function DetailTab({ stationId, shown, notify }: DetailTabProps) 
     );
   return (
     <Panel attached label="รายละเอียดเกม">
-      <Editor content={q.data} shown={shown} notify={notify} onReload={async () => (await q.refetch()).data} />
+      <Editor
+        content={q.data}
+        shown={shown}
+        notify={notify}
+        onReload={async () => (await q.refetch({ throwOnError: true })).data}
+      />
     </Panel>
   );
 }
@@ -179,6 +184,8 @@ function Editor({ content, shown, notify, onReload }: EditorProps) {
     try {
       const next = await onReload();
       if (next) adopt(next);
+    } catch (e) {
+      setMsg(`ยังโหลดข้อมูลล่าสุดไม่ได้ ข้อความที่แก้ไว้ยังอยู่ ${errorText(e)}`);
     } finally {
       setReloading(false);
     }

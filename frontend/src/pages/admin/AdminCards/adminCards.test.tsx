@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AdminSeason, StaffMe } from '@bcq/shared';
@@ -35,6 +35,7 @@ vi.mock('@/api/client', async (importOriginal) => {
 
 const { ApiError } = await import('@/api/client');
 const { resolveFixture } = await import('@/api/fixtures');
+const { ADMIN_CARDS_KEY, ADMIN_SEASONS_KEY } = await import('@/api/adminCards');
 const { default: AdminCards } = await import('./index');
 const { default: AdminCardEdit } = await import('../AdminCardEdit');
 const { markTourSeen } = await import('@/components/GuideTour');
@@ -45,8 +46,17 @@ function Where() {
   return <output data-testid="at">{at.pathname + at.search}</output>;
 }
 
+let client: QueryClient;
+const failAgain = async (path: string, queryKey: readonly unknown[]) => {
+  intercept = (_method, asked) => (asked === path ? Promise.reject(new ApiError('OFFLINE', 0)) : undefined);
+  await act(async () => {
+    await client.refetchQueries({ queryKey, exact: true });
+    await new Promise((shown) => setTimeout(shown, 20));
+  });
+};
+
 function view(path = '/admin/cards') {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
@@ -211,6 +221,16 @@ describe('cards and seasons page', () => {
     expect(calls).toHaveLength(0);
   });
 
+  it('keeps a season being typed when loading the seasons again fails', async () => {
+    view();
+    await screen.findByRole('table', { name: 'การ์ดของแต่ละสถานี' });
+    fireEvent.click(await button('สร้างฤดูกาล'));
+    const name = within(await screen.findByRole('dialog')).getByLabelText('ชื่อฤดูกาล');
+    fireEvent.change(name, { target: { value: 'ฤดูฝน' } });
+    await failAgain('/admin/seasons', ADMIN_SEASONS_KEY);
+    expect((within(screen.getByRole('dialog')).getByLabelText('ชื่อฤดูกาล') as HTMLInputElement).value).toBe('ฤดูฝน');
+  });
+
   it('shows the load error with a retry', async () => {
     let broken = true;
     intercept = (_method, path) =>
@@ -241,6 +261,13 @@ describe('card editor', () => {
     expect(screen.getByRole('link', { name: 'กลับไปการ์ดและฤดูกาล' }).getAttribute('href')).toBe(
       '/admin/cards?season=2&card=208',
     );
+  });
+
+  it('keeps what was typed when loading the card again fails', async () => {
+    view('/admin/cards/210?tab=en');
+    fireEvent.change(await screen.findByLabelText('จุดที่พบในสวน'), { target: { value: 'Lotus house' } });
+    await failAgain('/admin/card-templates/210', [...ADMIN_CARDS_KEY, 210]);
+    expect((screen.getByLabelText('จุดที่พบในสวน') as HTMLInputElement).value).toBe('Lotus house');
   });
 
   it('saves an unfinished card', async () => {

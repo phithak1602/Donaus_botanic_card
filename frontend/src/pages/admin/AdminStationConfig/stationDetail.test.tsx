@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AdminStationContent, AdminStationContentSave } from '@bcq/shared';
@@ -11,6 +11,8 @@ const gets: string[] = [];
 const puts: AdminStationContentSave[] = [];
 let content: AdminStationContent;
 let putReply: (body: AdminStationContentSave) => Promise<AdminStationContent>;
+let broken = false;
+let client: QueryClient;
 let uploadReply: () => Promise<{ url: string }>;
 
 vi.mock('@/api/client', async (importOriginal) => {
@@ -22,6 +24,7 @@ vi.mock('@/api/client', async (importOriginal) => {
       get: vi.fn(async (path: string) => {
         gets.push(path);
         if (path === '/admin/me') return { id: 1, username: 'somsri', display_name: 'สมศรี', role: 'staff' };
+        if (path === '/admin/stations/1/content' && broken) throw new real.ApiError('OFFLINE', 0);
         if (path === '/admin/stations/1/content') return structuredClone(content);
         throw new real.ApiError('NOT_FOUND', 404);
       }),
@@ -61,9 +64,9 @@ function base(): AdminStationContent {
 }
 
 function open() {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
-    <QueryClientProvider client={qc}>
+    <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={['/admin/stations/station-1']}>
         <Routes>
           <Route path="/admin/stations/:target" element={<AdminStationConfig />} />
@@ -91,6 +94,7 @@ beforeAll(async () => {
 beforeEach(() => {
   gets.length = 0;
   puts.length = 0;
+  broken = false;
   content = base();
   putReply = async (body) => {
     content = { ...content, ...body, revision: content.revision + 1 } as AdminStationContent;
@@ -215,6 +219,34 @@ describe('station detail editor', () => {
     fireEvent.click(button('โหลดข้อมูลล่าสุด'));
     await waitFor(async () => expect((await field(/^ชื่อโรงเรือน/)).value).toBe('ชื่อใหม่'));
     expect(title.value).toBe(th.gameintro_s1_title);
+  });
+
+  it('keeps what was typed when loading the texts again fails', async () => {
+    open();
+    fireEvent.change(await field(/^ชื่อเกม/), { target: { value: 'หม้อหิวข้าว' } });
+    broken = true;
+    await act(async () => {
+      await client.refetchQueries({ queryKey: ['admin', 'station-content'] });
+      await new Promise((shown) => setTimeout(shown, 20));
+    });
+    expect((await field(/^ชื่อเกม/)).value).toBe('หม้อหิวข้าว');
+    expect(screen.queryByRole('button', { name: 'ลองโหลดอีกครั้ง' })).toBeNull();
+  });
+
+  it('keeps what was typed and says so when the latest version cannot be loaded', async () => {
+    putReply = async () => {
+      broken = true;
+      throw new ApiError('CONTENT_CHANGED', 409, 'x', { revision: 5 });
+    };
+    open();
+    const title = await field(/^ชื่อเกม/);
+    fireEvent.change(title, { target: { value: 'หม้อหิวข้าว' } });
+    fireEvent.click(publish());
+    await screen.findByText(/มีคนแก้สถานีนี้ไปก่อนแล้ว/);
+    fireEvent.click(button('โหลดข้อมูลล่าสุด'));
+    expect(await screen.findByText(/ยังโหลดข้อมูลล่าสุดไม่ได้/)).toBeTruthy();
+    expect((await field(/^ชื่อเกม/)).value).toBe('หม้อหิวข้าว');
+    expect(button('โหลดข้อมูลล่าสุด').disabled).toBe(false);
   });
 
   it('asks before undoing, then puts every language back', async () => {

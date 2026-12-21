@@ -4,7 +4,8 @@ import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const server = { role: 'admin', plays: 2, names: 1 };
+const server = { role: 'admin', plays: 2, names: 1, problem: null as { code: string; status: number } | null };
+let client: QueryClient;
 
 vi.mock('@/api/client', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/api/client')>();
@@ -13,6 +14,7 @@ vi.mock('@/api/client', async (importOriginal) => {
     api: {
       ...real.api,
       get: vi.fn(async (path: string) => {
+        if (path === '/admin/me' && server.problem) throw new real.ApiError(server.problem.code, server.problem.status);
         if (path === '/admin/me') return { id: 1, username: 'somying', display_name: 'สมหญิง ใจดี', role: server.role };
         if (path === '/admin/review/counts') return { plays: server.plays, names: server.names };
         throw new real.ApiError('NOT_FOUND', 404);
@@ -36,9 +38,9 @@ function Where() {
 }
 
 function view(element: ReactNode) {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <QueryClientProvider client={qc}>
+    <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={['/admin']}>
         <Routes>
           <Route path="/admin" element={element} />
@@ -59,7 +61,7 @@ beforeAll(() => {
   Element.prototype.scrollIntoView = vi.fn();
 });
 beforeEach(() => {
-  Object.assign(server, { role: 'admin', plays: 2, names: 1 });
+  Object.assign(server, { role: 'admin', plays: 2, names: 1, problem: null });
 });
 afterEach(() => {
   cleanup();
@@ -120,6 +122,42 @@ describe('AdminShell menu', () => {
     await screen.findByText('เนื้อหา');
     expect(screen.queryByRole('searchbox')).toBeNull();
     expect(screen.queryByRole('link', { name: /เรื่องที่ต้องตรวจ 3 รายการ/ })).toBeNull();
+  });
+});
+
+describe('AdminShell session', () => {
+  const form = (
+    <AdminShell active="dashboard" title="ภาพรวมวันนี้">
+      <input aria-label="ข้อความ" />
+    </AdminShell>
+  );
+  const again = () =>
+    act(async () => {
+      await client.refetchQueries({ queryKey: ['staff', 'me'] });
+      await new Promise((shown) => setTimeout(shown, 20));
+    });
+
+  it('keeps the page and the typed text when checking the account again fails', async () => {
+    view(form);
+    fireEvent.change(await screen.findByLabelText('ข้อความ'), { target: { value: 'พิมพ์ค้างไว้' } });
+    server.problem = { code: 'OFFLINE', status: 0 };
+    await again();
+    expect((screen.getByLabelText('ข้อความ') as HTMLInputElement).value).toBe('พิมพ์ค้างไว้');
+    expect(screen.queryByRole('button', { name: 'ลองโหลดอีกครั้ง' })).toBeNull();
+  });
+
+  it('shows the error with a retry when the account was never loaded', async () => {
+    server.problem = { code: 'OFFLINE', status: 0 };
+    view(form);
+    expect(await screen.findByRole('button', { name: 'ลองโหลดอีกครั้ง' })).toBeTruthy();
+  });
+
+  it('sends staff to sign in when the account is signed out or closed', async () => {
+    view(form);
+    await screen.findByLabelText('ข้อความ');
+    server.problem = { code: 'NO_SESSION', status: 401 };
+    await again();
+    expect((await screen.findByTestId('where')).textContent).toBe('/admin/login?next=%2Fadmin');
   });
 });
 

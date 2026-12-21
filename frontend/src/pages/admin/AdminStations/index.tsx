@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { CONFIG_TARGETS } from '@bcq/shared';
@@ -44,7 +44,7 @@ import {
 import { Problem, StationName } from './cells';
 import { ExploreDialog, LensRow, SpotsError, pillButton, spotErrorText, spotLabel } from './ExploreSpots';
 import GeoSection from './GeoSection';
-import { placesOf } from './places';
+import { isTouched, placeState, placesOf } from './places';
 import type { Place, PlaceDrafts, PlacePatch } from './places';
 import { problemsFirst, stationProblem } from './problems';
 import { StationDialog } from './StationDialog';
@@ -92,7 +92,16 @@ function Stations({ tab, onTab }: StationsProps) {
   if (data.length && !order) setOrder(problemsFirst(data));
   const rows = [...data].sort((a, b) => (order?.indexOf(a.id) ?? 0) - (order?.indexOf(b.id) ?? 0));
   const opened = openId == null ? undefined : data.find((r) => r.id === openId);
-  const ready = list.isSuccess && spotsQ.isSuccess;
+  const ready = !!list.data && !!spotsQ.data;
+  const places = placesOf(data, spots);
+  const unsaved = places.some((p) => drafts[p.key] && isTouched(placeState(p, drafts[p.key])));
+
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [unsaved]);
 
   async function patch(id: number, p: AdminStationPatch, ok: string): Promise<boolean> {
     const before = qc.getQueryData<AdminStationRow[]>(KEY)?.find((r) => r.id === id);
@@ -173,13 +182,13 @@ function Stations({ tab, onTab }: StationsProps) {
       />
       {tab === 'geo' ? (
         <GeoSection
-          places={placesOf(data, spots)}
+          places={places}
           drafts={drafts}
           onDrafts={setDrafts}
           onSave={savePlace}
           notify={showToast}
           loading={list.isPending || spotsQ.isPending}
-          error={list.error ?? spotsQ.error}
+          error={ready ? null : (list.error ?? spotsQ.error)}
           retrying={list.isFetching || spotsQ.isFetching}
           onRetry={() => {
             if (list.isError) void list.refetch();
@@ -205,7 +214,7 @@ function Stations({ tab, onTab }: StationsProps) {
             </>
           }
         >
-          {list.isError ? (
+          {list.isError && !list.data ? (
             <LoadError error={list.error} onRetry={() => void list.refetch()} retrying={list.isFetching} />
           ) : list.isPending ? (
             <SkeletonRows rows={11} height={48} label="กำลังโหลดสถานี" />
@@ -248,7 +257,7 @@ function Stations({ tab, onTab }: StationsProps) {
                     onOpen={() => setLensOpen(true)}
                   />
                 ) : null}
-                {spotsQ.isPending || spotsQ.isError ? (
+                {!spotsQ.data ? (
                   <tr>
                     <td colSpan={COLS.length} style={tdStyle()}>
                       {spotsQ.isError ? (

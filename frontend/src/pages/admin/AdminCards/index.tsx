@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { useSearchParams } from 'react-router';
 import type { AdminCardSummary, AdminSeason, AdminSeasonStation, CardKind, SeasonMissingCard } from '@bcq/shared';
 import { useAdminSeasons, useCardTemplate, useCardTemplates, useSeasonStations } from '@/api/adminCards';
-import { RequireStaff, useSessionExpired } from '../_shared/AdminShell';
+import { useSessionExpired } from '../_shared/AdminShell';
 import { Toast, useToast } from '../_shared/Toast';
 import Choice from '../_shared/Choice';
 import { C, NUM, T, W, thaiDate } from '../_shared/ui';
@@ -55,7 +55,7 @@ const caption: CSSProperties = { fontSize: T.sm, color: C.muted, lineHeight: 1.6
 export default function AdminCards() {
   return (
     <AdminShell active="cards" title="การ์ดและฤดูกาล" tour={TOURS.cards}>
-      <RequireStaff>{() => <Cards />}</RequireStaff>
+      <Cards />
     </AdminShell>
   );
 }
@@ -155,7 +155,7 @@ function Cards() {
       return Object.keys(next).length ? { ...rest, [id]: next } : rest;
     });
 
-  if (seasons.isError)
+  if (seasons.isError && !seasons.data)
     return (
       <Panel label="ฤดูกาล">
         <LoadError error={seasons.error} onRetry={() => void seasons.refetch()} retrying={seasons.isFetching} />
@@ -268,7 +268,7 @@ function Cards() {
               />
             </div>
           )}
-          {query.isError ? (
+          {query.isError && !query.data ? (
             <LoadError error={query.error} onRetry={() => void query.refetch()} retrying={query.isFetching} />
           ) : !query.data ? (
             <SkeletonRows rows={10} height={62} label="กำลังโหลดการ์ด" />
@@ -588,7 +588,7 @@ function PickedCard({ card, edits, onEdits, onPlant, onDone, onError }: PickedCa
           </Button>
         ) : null}
       </div>
-      {query.isError ? (
+      {query.isError && !query.data ? (
         <LoadError error={query.error} onRetry={() => void query.refetch()} retrying={query.isFetching} />
       ) : query.data ? (
         <CardForm card={query.data} edits={edits} onEdits={onEdits} onDone={onDone} onError={onError} />

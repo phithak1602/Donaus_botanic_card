@@ -343,7 +343,7 @@ export function RequireStaff({ role, children }: { role?: 'admin'; children: (me
   const me = useStaffMe();
   const loc = useLocation();
   if (me.isPending) return <Blank />;
-  if (me.isError)
+  if (me.isError && !me.data)
     return (
       <Blank>
         <div

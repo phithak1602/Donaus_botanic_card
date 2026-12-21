@@ -386,7 +386,7 @@ export function PlantDialog({ season, row, onClose, onDone }: PlantDialogProps) 
       title={`พืชของสถานี ${row.station_id}`}
       sub={`${season.name_th} ${gameLabel(row.game)}`}
     >
-      {plants.isError ? (
+      {plants.isError && !plants.data ? (
         <LoadError error={plants.error} onRetry={() => void plants.refetch()} retrying={plants.isFetching} />
       ) : plants.isPending ? (
         <SkeletonRows rows={4} height={44} label="กำลังโหลดรายชื่อพืช" />

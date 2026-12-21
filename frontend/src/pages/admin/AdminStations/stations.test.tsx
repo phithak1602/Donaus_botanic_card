@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AdminExploreSpot, AdminExploreSpotsResponse, AdminStationRow } from '@bcq/shared';
@@ -8,6 +8,8 @@ const calls: { method: string; path: string; body?: unknown }[] = [];
 let patchReply: (path: string, body: object) => Promise<unknown> = async () => ({});
 let stations: AdminStationRow[] = [];
 let spots: AdminExploreSpotsResponse;
+let broken = false;
+let client: QueryClient;
 
 vi.mock('@/api/client', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/api/client')>();
@@ -18,6 +20,7 @@ vi.mock('@/api/client', async (importOriginal) => {
       get: vi.fn(async (path: string) => {
         calls.push({ method: 'GET', path });
         if (path === '/admin/me') return { id: 1, username: 'somsri', display_name: 'สมศรี', role: 'staff' };
+        if (path === '/admin/stations' && broken) throw new real.ApiError('OFFLINE', 0);
         if (path === '/admin/stations') return stations;
         if (path === '/admin/explore-spots') return spots;
         if (path === '/admin/stations/qr-print') return [];
@@ -74,9 +77,9 @@ function spot(id: number, name_th: string, part: Partial<AdminExploreSpot> = {})
 }
 
 function open(path = '/admin/stations') {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   render(
-    <QueryClientProvider client={qc}>
+    <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
         <AdminStations />
       </MemoryRouter>
@@ -99,6 +102,7 @@ beforeEach(() => {
     this.removeAttribute('open');
   };
   calls.length = 0;
+  broken = false;
   stations = [station(1), station(2), station(3)];
   spots = { season_id: 1, min_radius_m: 30, players_now: 2, spots: [spot(1, 'หญ้าต้น')], plant_options: [] };
   patchReply = async (path, body) => {
@@ -227,6 +231,37 @@ describe('coordinates tab', () => {
     await screen.findByText(/บันทึกไม่สำเร็จ 1 จุด/);
     expect(one.value).toBe('18.1, 98.1');
     expect(save().disabled).toBe(false);
+  });
+
+  it('keeps the table and the typed points when loading the stations again fails', async () => {
+    open('/admin/stations?tab=geo');
+    fireEvent.change(await field('1 โรงเรือน1'), { target: { value: '18.1, 98.1' } });
+    broken = true;
+    await act(async () => {
+      await client.refetchQueries({ queryKey: ['admin', 'stations'], exact: true });
+      await new Promise((shown) => setTimeout(shown, 20));
+    });
+    expect((await field('1 โรงเรือน1')).value).toBe('18.1, 98.1');
+    expect(screen.queryByRole('button', { name: 'ลองโหลดอีกครั้ง' })).toBeNull();
+  });
+
+  it('warns before the page is closed while typed points are not saved, on either tab', async () => {
+    const leaving = () => {
+      const e = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    open('/admin/stations?tab=geo');
+    const f = await field('1 โรงเรือน1');
+    const before = f.value;
+    expect(leaving()).toBe(false);
+    fireEvent.change(f, { target: { value: '18.1, 98.1' } });
+    expect(leaving()).toBe(true);
+    fireEvent.click(screen.getByRole('tab', { name: /^สถานี/ }));
+    expect(leaving()).toBe(true);
+    fireEvent.click(screen.getByRole('tab', { name: /^พิกัด/ }));
+    fireEvent.change(await field('1 โรงเรือน1'), { target: { value: before } });
+    expect(leaving()).toBe(false);
   });
 
   it('keeps typed points while the other tab is open', async () => {

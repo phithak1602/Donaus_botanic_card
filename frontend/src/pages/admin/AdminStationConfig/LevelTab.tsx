@@ -23,15 +23,16 @@ export default function LevelTab({ target, name, shown, notify }: LevelTabProps)
   const me = useStaffMe();
   const discardM = useDiscardDraft();
   const [generation, setGeneration] = useState(0);
+  const [outdated, setOutdated] = useState<number | null>(null);
   useSessionExpired(q.error);
 
-  if (q.isError)
+  if (q.isError && (!q.data || q.dataUpdatedAt === outdated))
     return (
       <Panel attached label="ความยาก">
         <LoadError error={q.error} onRetry={() => void q.refetch()} retrying={q.isFetching} />
       </Panel>
     );
-  if (q.isPending || me.isPending)
+  if (!q.data || me.isPending)
     return (
       <Panel attached label="ความยาก">
         <SkeletonRows rows={8} height={56} label="กำลังโหลดความยาก" />
@@ -40,7 +41,8 @@ export default function LevelTab({ target, name, shown, notify }: LevelTabProps)
 
   const refresh = async () => (await q.refetch()).data;
   const again = async () => {
-    await refresh();
+    const fresh = await q.refetch();
+    setOutdated(fresh.isError ? fresh.dataUpdatedAt : null);
     setGeneration((g) => g + 1);
   };
 

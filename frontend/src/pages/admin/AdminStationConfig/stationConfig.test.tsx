@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultGameBlock } from '@bcq/shared';
@@ -107,10 +107,12 @@ function defaultGet(path: string): Promise<unknown> {
   return Promise.reject(new ApiError('NOT_FOUND', 404));
 }
 
+let client: QueryClient;
+
 function view(target = 'station-1') {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <QueryClientProvider client={qc}>
+    <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[`/admin/stations/${target}?tab=level`]}>
         <Routes>
           <Route path="/admin/stations/:target" element={<AdminStationConfig />} />
@@ -231,6 +233,39 @@ describe('station game config page', () => {
     expect(within(card()).getByText(/ให้ทีม tester เป็นคนเผยแพร่/)).toBeTruthy();
     expect((screen.getByRole('button', { name: 'เผยแพร่' }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole('button', { name: 'ทิ้งร่าง' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('keeps what was typed when loading the values again fails', async () => {
+    view();
+    fireEvent.change(await screen.findByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' }), { target: { value: '80' } });
+    getReply = (path) =>
+      path === '/admin/game-config/station-1' ? Promise.reject(new ApiError('OFFLINE', 0)) : defaultGet(path);
+    await act(async () => {
+      await client.refetchQueries({ queryKey: ['admin', 'game-config', 'station-1'], exact: true });
+      await new Promise((shown) => setTimeout(shown, 20));
+    });
+    expect(secondsEasy()).toHaveProperty('value', '80');
+    expect(within(card()).queryByRole('button', { name: 'ลองโหลดอีกครั้ง' })).toBeNull();
+  });
+
+  it('does not show a dropped draft again when the latest values cannot be loaded', async () => {
+    const config = baseConfig();
+    config.difficulty.pitcher!.easy.seconds = 80;
+    detail = detailOf({ draft: draftOf(config) });
+    view();
+    await screen.findByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' });
+    delReply = async () => {
+      getReply = (path) =>
+        path === '/admin/game-config/station-1' ? Promise.reject(new ApiError('OFFLINE', 0)) : defaultGet(path);
+      return { ok: true };
+    };
+    fireEvent.click(screen.getByRole('button', { name: 'ทิ้งร่าง' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'ทิ้งร่าง' }));
+    const retry = await within(card()).findByRole('button', { name: 'ลองโหลดอีกครั้ง' });
+    detail = detailOf();
+    getReply = defaultGet;
+    fireEvent.click(retry);
+    await waitFor(() => expect(secondsEasy()).toHaveProperty('value', '75'));
   });
 
   it('dropping a draft asks first, then shows the live values again', async () => {

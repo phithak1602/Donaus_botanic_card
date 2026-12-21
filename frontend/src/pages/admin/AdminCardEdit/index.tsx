@@ -5,7 +5,7 @@ import { missingByLang } from '@bcq/shared';
 import { PlantCard } from '@/components/PlantCard';
 import { isApiError } from '@/api/client';
 import { useCardTemplate, useMarkTranslation, usePatchCard } from '@/api/adminCards';
-import { RequireStaff, useSessionExpired } from '../_shared/AdminShell';
+import { useSessionExpired } from '../_shared/AdminShell';
 import { Toast, useToast } from '../_shared/Toast';
 import Choice from '../_shared/Choice';
 import { C, NUM, RADIUS, T } from '../_shared/ui';
@@ -48,7 +48,7 @@ const BACK = 'กลับไปการ์ดและฤดูกาล';
 export default function AdminCardEdit() {
   return (
     <AdminShell active="cards" title="แก้การ์ด" back={{ to: '/admin/cards', label: BACK }}>
-      <RequireStaff>{() => <Editor />}</RequireStaff>
+      <Editor />
     </AdminShell>
   );
 }
@@ -67,7 +67,7 @@ function Editor() {
         />
       </Panel>
     );
-  if (query.isError)
+  if (query.isError && !query.data)
     return (
       <Panel label="การ์ด">
         <LoadError error={query.error} onRetry={() => void query.refetch()} retrying={query.isFetching} />

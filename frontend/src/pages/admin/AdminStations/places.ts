@@ -103,6 +103,8 @@ export function placeState(place: Place, draft: PlaceDraft = {}): PlaceState {
   return { text, radiusText, status, badPoint, badRadius, patch: Object.keys(patch).length ? patch : null };
 }
 
+export const isTouched = (state: PlaceState): boolean => !!state.patch || state.badPoint || state.badRadius;
+
 export function tidyText(text: string): string {
   const { point } = readLatLng(text);
   return point ? latLngText(point) : text;

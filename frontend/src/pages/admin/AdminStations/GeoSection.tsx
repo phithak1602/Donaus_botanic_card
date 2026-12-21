@@ -13,7 +13,7 @@ import {
   inputStyle,
   tdStyle,
 } from '../_shared/kit';
-import { missingFirst, placeState, tidyText } from './places';
+import { isTouched, missingFirst, placeState, tidyText } from './places';
 import type { Place, PlaceDraft, PlaceDrafts, PlacePatch } from './places';
 
 export interface GeoSectionProps {
@@ -48,7 +48,7 @@ export default function GeoSection({
   const rows = [...places]
     .sort((a, b) => (order?.indexOf(a.key) ?? 0) - (order?.indexOf(b.key) ?? 0))
     .map((place) => ({ place, state: placeState(place, drafts[place.key]) }));
-  const changed = rows.some((r) => r.state.patch || r.state.badPoint || r.state.badRadius);
+  const changed = rows.some((r) => isTouched(r.state));
 
   const edit = (key: string, part: PlaceDraft) => onDrafts((d) => ({ ...d, [key]: { ...d[key], ...part } }));
 

@@ -61,12 +61,12 @@ vi.mock('@/api/client', async (importOriginal) => {
 const { ApiError } = await import('@/api/client');
 const { RewardsDialog } = await import('./RewardsDialog');
 
-function view(canEdit = true) {
+function view() {
   const onSaved = vi.fn();
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={qc}>
-      <RewardsDialog open canEdit={canEdit} onClose={() => undefined} onSaved={onSaved} />
+      <RewardsDialog open onClose={() => undefined} onSaved={onSaved} />
     </QueryClientProvider>,
   );
   return { onSaved };
@@ -120,11 +120,11 @@ describe('RewardsDialog open/close switch', () => {
     expect(onSaved).not.toHaveBeenCalled();
   });
 
-  it('lets the staff role see the state but not change it', async () => {
-    view(false);
+  it('gives every staff account the add and edit buttons', async () => {
+    view();
     const sw = await screen.findByRole('switch', { name: 'เปิดให้แลก ส่วนลด 10%' });
-    expect(sw).toHaveProperty('disabled', true);
-    fireEvent.click(sw);
-    expect(patches).toEqual([]);
+    expect(sw).toHaveProperty('disabled', false);
+    expect(screen.getByRole('button', { name: 'แก้ไข ส่วนลด 10%' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '+ เพิ่มของรางวัล' })).toBeTruthy();
   });
 });

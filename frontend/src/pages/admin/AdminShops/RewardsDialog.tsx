@@ -14,12 +14,10 @@ import { ErrorSlot, SubmitRow, checkBox, checkRow } from './ShopDialogs';
 
 export function RewardsDialog({
   open,
-  canEdit,
   onClose,
   onSaved,
 }: {
   open: boolean;
-  canEdit: boolean;
   onClose: () => void;
   onSaved: (text: string) => void;
 }) {
@@ -36,7 +34,7 @@ export function RewardsDialog({
   };
 
   async function toggle(w: AdminRewardRow) {
-    if (!canEdit || w.id in flipped) return;
+    if (w.id in flipped) return;
     const next = !w.active;
     setSwitchError(null);
     setFlipped((x) => ({ ...x, [w.id]: next }));
@@ -71,7 +69,6 @@ export function RewardsDialog({
         <>
           <p style={{ margin: 0, fontSize: T.sm, color: C.muted, lineHeight: 1.6 }}>
             ผู้เล่นแลกด้วย GP ในหน้าของรางวัล แล้วให้ร้านสแกน QR สต็อกว่าง = ไม่จำกัด
-            {canEdit ? '' : ' แก้ไขได้เฉพาะผู้ดูแลระบบ'}
           </p>
           {list.isError ? (
             <LoadError error={list.error} onRetry={() => void list.refetch()} retrying={list.isFetching} />
@@ -79,10 +76,7 @@ export function RewardsDialog({
           {list.isPending ? (
             <SkeletonRows rows={4} height={36} label="กำลังโหลดของรางวัล" />
           ) : list.data && list.data.length === 0 ? (
-            <EmptyState
-              title="ยังไม่มีของรางวัล"
-              hint={canEdit ? 'กด "+ เพิ่มของรางวัล" เพื่อเพิ่มรายการแรกให้ผู้เล่นแลกด้วย GP' : 'ผู้ดูแลระบบเป็นผู้เพิ่มของรางวัล'}
-            />
+            <EmptyState title="ยังไม่มีของรางวัล" hint='กด "+ เพิ่มของรางวัล" เพื่อเพิ่มรายการแรกให้ผู้เล่นแลกด้วย GP' />
           ) : (
             <ul
               style={{
@@ -134,22 +128,15 @@ export function RewardsDialog({
                         {count(w.redeemed)}
                       </div>
                     </div>
-                    <RewardSwitch
-                      on={on}
-                      name={w.name_th}
-                      disabled={!canEdit || w.id in flipped}
-                      onToggle={() => void toggle(w)}
-                    />
-                    {canEdit ? (
-                      <Button
-                        size="sm"
-                        onClick={() => setEditing(w)}
-                        aria-label={`แก้ไข ${w.name_th}`}
-                        style={{ flexShrink: 0 }}
-                      >
-                        แก้ไข
-                      </Button>
-                    ) : null}
+                    <RewardSwitch on={on} name={w.name_th} disabled={w.id in flipped} onToggle={() => void toggle(w)} />
+                    <Button
+                      size="sm"
+                      onClick={() => setEditing(w)}
+                      aria-label={`แก้ไข ${w.name_th}`}
+                      style={{ flexShrink: 0 }}
+                    >
+                      แก้ไข
+                    </Button>
                   </li>
                 );
               })}
@@ -157,7 +144,7 @@ export function RewardsDialog({
           )}
           <ErrorSlot error={switchError} />
           <DialogActions>
-            {canEdit ? <Button onClick={() => setEditing('new')}>+ เพิ่มของรางวัล</Button> : null}
+            <Button onClick={() => setEditing('new')}>+ เพิ่มของรางวัล</Button>
             <Button variant="primary" onClick={close}>
               ปิด
             </Button>

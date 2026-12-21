@@ -4,7 +4,7 @@
 // A shop name selects it for the panel on the right: name, kind and code (รหัสร้าน for ShopLogin) saved on blur /
 // Enter / change, other languages + location in a dialog, the shop staff accounts (reset password → the new one is
 // shown once; the name opens the account: name, role label, disable) and "+ เพิ่มพนักงาน".
-// Header: reward items bought with GP (dialog; admin only may change them), the month's CSV report, "+ เพิ่มร้าน".
+// Header: reward items bought with GP (dialog), the month's CSV report, "+ เพิ่มร้าน".
 // Who carries the discount (garden or shop) is still open (docs/11): the design's note stays.
 import { useEffect, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -16,7 +16,6 @@ import {
   usePatchShop,
   useResetShopStaffPassword,
 } from '@/api/adminShops';
-import { useStaffMe } from '@/api/walk';
 import { AdminShell, useSessionExpired, useShellHead } from '../_shared/AdminShell';
 import { ConfirmDialog } from '../_shared/Dialog';
 import { Toast, useToast } from '../_shared/Toast';
@@ -74,7 +73,6 @@ type Ask = { kind: 'active'; shop: AdminShopRow } | { kind: 'reset'; staff: Admi
 function Shops() {
   const qc = useQueryClient();
   const list = useAdminShops();
-  const me = useStaffMe();
   useSessionExpired(list.error);
   const patchM = usePatchShop();
   const [selected, setSelected] = useState<number | null>(null);
@@ -88,7 +86,6 @@ function Shops() {
   useShellHead({ updatedAt: list.dataUpdatedAt || undefined });
   const shops = data?.shops ?? [];
   const current = shops.find((s) => s.id === selected) ?? shops[0];
-  const isAdmin = me.data?.role === 'admin';
 
   const key = [...ADMIN_SHOPS_KEY, 'this'];
   /** optimistic PATCH of one shop; resolves true when the server accepted it */
@@ -237,12 +234,7 @@ function Shops() {
           }}
         />
       ) : null}
-      <RewardsDialog
-        open={dialog === 'rewards'}
-        canEdit={isAdmin}
-        onClose={() => setDialog(null)}
-        onSaved={(t) => showToast('ok', t)}
-      />
+      <RewardsDialog open={dialog === 'rewards'} onClose={() => setDialog(null)} onSaved={(t) => showToast('ok', t)} />
 
       {ask?.kind === 'active' ? (
         <ConfirmDialog

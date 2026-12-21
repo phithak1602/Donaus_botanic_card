@@ -85,8 +85,22 @@ adminStationsRouter.patch(
       const vals = cols.map((c) => (typeof change[c] === 'boolean' ? (change[c] ? 1 : 0) : change[c]));
       await exec(conn, `UPDATE stations SET ${cols.map((c) => `${c} = ?`).join(', ')} WHERE id = ?`, [...vals, id]);
       const was: Record<string, unknown> = {};
-      for (const c of cols) was[c] = before[c] == null ? null : ['active', 'force_fallback'].includes(c) ? !!Number(before[c]) : c === 'lat' || c === 'lng' ? Number(before[c]) : before[c];
-      await audit(conn, { actorType: 'staff', actorId: req.staff!.sub, action: 'station_update', target: `station:${id}`, payload: { before: was, after: change } });
+      for (const c of cols)
+        was[c] =
+          before[c] == null
+            ? null
+            : ['active', 'force_fallback'].includes(c)
+              ? !!Number(before[c])
+              : c === 'lat' || c === 'lng'
+                ? Number(before[c])
+                : before[c];
+      await audit(conn, {
+        actorType: 'staff',
+        actorId: req.staff!.sub,
+        action: 'station_update',
+        target: `station:${id}`,
+        payload: { before: was, after: change },
+      });
     });
     const [row] = await adminRows(getPool(), await settings(), now(), id);
     res.json(row);
@@ -98,7 +112,13 @@ async function rotate(staffId: number, ids?: number[]) {
   return tx(async (conn) => {
     const done = await rotateSecrets(conn, ids);
     if (!done.length) throw notFound('STATION_NOT_FOUND');
-    await audit(conn, { actorType: 'staff', actorId: staffId, action: 'qr_rotate', target: ids ? `station:${ids.join(',')}` : 'stations:all', payload: { stations: done } });
+    await audit(conn, {
+      actorType: 'staff',
+      actorId: staffId,
+      action: 'qr_rotate',
+      target: ids ? `station:${ids.join(',')}` : 'stations:all',
+      payload: { stations: done },
+    });
     return done;
   });
 }
@@ -128,10 +148,14 @@ adminStationsRouter.get(
   ...staffSession(),
   ah(async (_req, res) => {
     const db = getPool();
-    const rows = await q<{ id: number; house_name_th: string; house_name_en: string | null; house_name_zh: string | null; qr_secret: string; active: number }>(
-      db,
-      'SELECT id, house_name_th, house_name_en, house_name_zh, qr_secret, active FROM stations ORDER BY id',
-    );
+    const rows = await q<{
+      id: number;
+      house_name_th: string;
+      house_name_en: string | null;
+      house_name_zh: string | null;
+      qr_secret: string;
+      active: number;
+    }>(db, 'SELECT id, house_name_th, house_name_en, house_name_zh, qr_secret, active FROM stations ORDER BY id');
     const out: QrPrintRow[] = rows.map((r) => ({
       station_id: Number(r.id),
       name: i18n(r.house_name_th, r.house_name_en, r.house_name_zh),
@@ -150,7 +174,13 @@ adminStationsRouter.post(
   ...staffSession(),
   ah(async (req, res) => {
     const n = await one<{ n: number }>(getPool(), 'SELECT COUNT(*) AS n FROM stations');
-    await audit(getPool(), { actorType: 'staff', actorId: req.staff!.sub, action: 'qr_print', target: 'stations', payload: { stations: Number(n?.n ?? 0) } });
+    await audit(getPool(), {
+      actorType: 'staff',
+      actorId: req.staff!.sub,
+      action: 'qr_print',
+      target: 'stations',
+      payload: { stations: Number(n?.n ?? 0) },
+    });
     res.json({ ok: true });
   }),
 );

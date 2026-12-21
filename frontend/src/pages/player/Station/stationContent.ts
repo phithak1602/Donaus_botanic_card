@@ -33,7 +33,11 @@ export interface GameContent {
 export const GAME_CONTENT: Partial<Record<GameId, GameContent>> = {
   pitcher: {
     s: 's1',
-    rules: [{ img: 'fly', key: 'gameintro_s1_r1' }, { img: 'pitcher', key: 'gameintro_s1_r2' }, { img: 'bee', key: 'gameintro_s1_r3', no: true }],
+    rules: [
+      { img: 'fly', key: 'gameintro_s1_r1' },
+      { img: 'pitcher', key: 'gameintro_s1_r2' },
+      { img: 'bee', key: 'gameintro_s1_r3', no: true },
+    ],
     timeUnit: 's',
     bg: 'bg_greenhouse',
     needs: [],
@@ -81,7 +85,11 @@ export const GAME_CONTENT: Partial<Record<GameId, GameContent>> = {
   },
   pipes: {
     s: 's5',
-    rules: [{ img: 'pipe_corner', key: 'gameintro_s5_r1' }, { img: 'rainleaf', key: 'gameintro_s5_r2' }, { img: 'bromeliad', key: 'gameintro_s5_r3' }],
+    rules: [
+      { img: 'pipe_corner', key: 'gameintro_s5_r1' },
+      { img: 'rainleaf', key: 'gameintro_s5_r2' },
+      { img: 'bromeliad', key: 'gameintro_s5_r3' },
+    ],
     timeUnit: 's',
     bg: 'bg_rainforest',
     needs: [],
@@ -90,7 +98,11 @@ export const GAME_CONTENT: Partial<Record<GameId, GameContent>> = {
   },
   lotuspuzzle: {
     s: 's6',
-    rules: [{ img: 'bg_lily', key: 'gameintro_s6_r1' }, { img: 'sparkle', key: 'gameintro_s6_r2' }, { img: 'stopwatch', key: 'gameintro_s6_r3' }],
+    rules: [
+      { img: 'bg_lily', key: 'gameintro_s6_r1' },
+      { img: 'sparkle', key: 'gameintro_s6_r2' },
+      { img: 'stopwatch', key: 'gameintro_s6_r3' },
+    ],
     timeUnit: 'min',
     bg: 'bg_lily',
     needs: [],
@@ -99,7 +111,11 @@ export const GAME_CONTENT: Partial<Record<GameId, GameContent>> = {
   },
   rootmaze: {
     s: 's7',
-    rules: [{ img: 'cactus', key: 'gameintro_s7_r1' }, { img: 'rock', key: 'gameintro_s7_r2', no: true }, { img: 'rainleaf', key: 'gameintro_s7_r3' }],
+    rules: [
+      { img: 'cactus', key: 'gameintro_s7_r1' },
+      { img: 'rock', key: 'gameintro_s7_r2', no: true },
+      { img: 'rainleaf', key: 'gameintro_s7_r3' },
+    ],
     timeUnit: 's',
     bg: 'bg_nightdesert',
     needs: [],
@@ -108,7 +124,11 @@ export const GAME_CONTENT: Partial<Record<GameId, GameContent>> = {
   },
   rainforest_ar: {
     s: 's8',
-    rules: [{ img: 'camera', key: 'gameintro_s8_r1' }, { img: 'leaf', key: 'gameintro_s8_r2' }, { img: 'mascot_bua', key: 'gameintro_s8_r3' }],
+    rules: [
+      { img: 'camera', key: 'gameintro_s8_r1' },
+      { img: 'leaf', key: 'gameintro_s8_r2' },
+      { img: 'mascot_bua', key: 'gameintro_s8_r3' },
+    ],
     timeUnit: 's',
     bg: 'bg_rainforest',
     needs: ['camera', 'gyro'],
@@ -130,7 +150,11 @@ export const GAME_CONTENT: Partial<Record<GameId, GameContent>> = {
   },
   butterfly_ar: {
     s: 's10',
-    rules: [{ img: 'camera', key: 'gameintro_s10_r1' }, { img: 'bfly_orange', key: 'gameintro_s10_r2' }, { img: 'bfly_blue', key: 'gameintro_s10_r3', no: true }],
+    rules: [
+      { img: 'camera', key: 'gameintro_s10_r1' },
+      { img: 'bfly_orange', key: 'gameintro_s10_r2' },
+      { img: 'bfly_blue', key: 'gameintro_s10_r3', no: true },
+    ],
     timeUnit: 's',
     bg: 'bg_pond',
     needs: ['camera', 'gyro'],

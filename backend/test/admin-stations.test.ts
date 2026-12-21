@@ -40,20 +40,35 @@ afterAll(async () => {
 });
 
 const auditRows = (action: string) =>
-  q<{ actor_type: string; actor_id: number | null; target: string; payload: unknown }>(getPool(), 'SELECT actor_type, actor_id, target, payload FROM audit_log WHERE action = ? ORDER BY id', [
-    action,
-  ]);
-const secrets = async () => new Map((await q<{ id: number; qr_secret: string }>(getPool(), 'SELECT id, qr_secret FROM stations')).map((r) => [r.id, r.qr_secret]));
+  q<{ actor_type: string; actor_id: number | null; target: string; payload: unknown }>(
+    getPool(),
+    'SELECT actor_type, actor_id, target, payload FROM audit_log WHERE action = ? ORDER BY id',
+    [action],
+  );
+const secrets = async () =>
+  new Map(
+    (await q<{ id: number; qr_secret: string }>(getPool(), 'SELECT id, qr_secret FROM stations')).map((r) => [
+      r.id,
+      r.qr_secret,
+    ]),
+  );
 
 describe('staff session', () => {
   it('login → StaffMe + bcq_staff cookie; /admin/me; logout; every step audited', async () => {
     const id = await createStaff('test_admin1', 'correct-horse-battery', 'admin');
     const agent = request.agent(app);
-    const r = await agent.post('/api/admin/auth/login').send({ username: 'test_admin1', password: 'correct-horse-battery' }).expect(200);
+    const r = await agent
+      .post('/api/admin/auth/login')
+      .send({ username: 'test_admin1', password: 'correct-horse-battery' })
+      .expect(200);
     expect(r.body).toEqual({ id, username: 'test_admin1', display_name: 'ทดสอบ test_admin1', role: 'admin' });
     expect(String(r.headers['set-cookie'])).toMatch(/bcq_staff=.*HttpOnly/i);
     expect((await agent.get('/api/admin/me').expect(200)).body).toMatchObject({ id, role: 'admin' });
-    expect((await auditRows('staff_login')).at(-1)).toMatchObject({ actor_type: 'staff', actor_id: id, target: 'staff:test_admin1' });
+    expect((await auditRows('staff_login')).at(-1)).toMatchObject({
+      actor_type: 'staff',
+      actor_id: id,
+      target: 'staff:test_admin1',
+    });
     const last = await q(getPool(), 'SELECT last_login_at FROM staff_users WHERE id = ?', [id]);
     expect(last[0].last_login_at).not.toBeNull();
 
@@ -102,20 +117,43 @@ describe('admin stations', () => {
   it('GET → 10 rows with plant_change, check-ins today, allowed fallbacks', async () => {
     const admin = await staffAgent(app, 'test_list');
     const p = await paidSolo(app);
-    await p.agent.post('/api/checkins').send({ qr: await stationQr(2) }).expect(200);
-    await p.agent.post('/api/checkins').send({ qr: await stationQr(2) }).expect(200);
+    await p.agent
+      .post('/api/checkins')
+      .send({ qr: await stationQr(2) })
+      .expect(200);
+    await p.agent
+      .post('/api/checkins')
+      .send({ qr: await stationQr(2) })
+      .expect(200);
     const rows = (await admin.get('/api/admin/stations').expect(200)).body;
     expect(rows).toHaveLength(10);
     const r2 = rows.find((r: any) => r.id === 2);
-    expect(r2).toMatchObject({ id: 2, game: 'leafseeker', plant_change: 'fixed', checkins_today: 2, active_now: 1, fallback_options: ['fb_quiz', 'fb_spotdiff'] });
+    expect(r2).toMatchObject({
+      id: 2,
+      game: 'leafseeker',
+      plant_change: 'fixed',
+      checkins_today: 2,
+      active_now: 1,
+      fallback_options: ['fb_quiz', 'fb_spotdiff'],
+    });
     expect(r2.updated_at).toMatch(/Z$/);
     expect(rows.find((r: any) => r.id === 1).checkins_today).toBe(0);
   });
 
   it('PATCH closes/reopens a station, sets coordinates and fallback; audit row with before/after; staff role allowed', async () => {
     const staff = await staffAgent(app, 'test_staff_patch', 'staff');
-    const r = await staff.patch('/api/admin/stations/3').send({ active: false, closed_reason: 'ซ่อมหลังคา', lat: 18.9, lng: 98.86, force_fallback: true }).expect(200);
-    expect(r.body).toMatchObject({ id: 3, active: false, closed_reason: 'ซ่อมหลังคา', lat: 18.9, lng: 98.86, force_fallback: true });
+    const r = await staff
+      .patch('/api/admin/stations/3')
+      .send({ active: false, closed_reason: 'ซ่อมหลังคา', lat: 18.9, lng: 98.86, force_fallback: true })
+      .expect(200);
+    expect(r.body).toMatchObject({
+      id: 3,
+      active: false,
+      closed_reason: 'ซ่อมหลังคา',
+      lat: 18.9,
+      lng: 98.86,
+      force_fallback: true,
+    });
     const pub = (await request(app).get('/api/stations')).body.find((s: any) => s.id === 3);
     expect(pub).toMatchObject({ active: false, closed_reason: 'ซ่อมหลังคา' });
 
@@ -137,7 +175,9 @@ describe('admin stations', () => {
     await admin.patch('/api/admin/stations/10').send({}).expect(400);
     await admin.patch('/api/admin/stations/10').send({ game_type: 'pipes' }).expect(400);
     await admin.patch('/api/admin/stations/10').send({ lat: 200 }).expect(400);
-    expect((await admin.patch('/api/admin/stations/42').send({ active: false }).expect(404)).body.error.code).toBe('STATION_NOT_FOUND');
+    expect((await admin.patch('/api/admin/stations/42').send({ active: false }).expect(404)).body.error.code).toBe(
+      'STATION_NOT_FOUND',
+    );
   });
 });
 
@@ -158,7 +198,9 @@ describe('QR print + rotation', () => {
 
     // the next day the codes are the same
     setBangkokTime('09:00', addDays(TEST_DAY, 1));
-    expect((await admin.get('/api/admin/stations/qr-print').expect(200)).body.map((r: any) => r.qr)).toEqual(rows.map((r: any) => r.qr));
+    expect((await admin.get('/api/admin/stations/qr-print').expect(200)).body.map((r: any) => r.qr)).toEqual(
+      rows.map((r: any) => r.qr),
+    );
     // a printed code checks in
     const p = await paidSolo(app);
     await p.agent.post('/api/checkins').send({ qr: rows[4].qr }).expect(200);
@@ -178,7 +220,9 @@ describe('QR print + rotation', () => {
     expect((await auditRows('qr_rotate')).at(-1)).toMatchObject({ actor_type: 'staff', target: 'station:2' });
 
     const p = await paidSolo(app);
-    expect((await p.agent.post('/api/checkins').send({ qr: before[1].qr }).expect(400)).body.error.code).toBe('QR_INVALID');
+    expect((await p.agent.post('/api/checkins').send({ qr: before[1].qr }).expect(400)).body.error.code).toBe(
+      'QR_INVALID',
+    );
     await p.agent.post('/api/checkins').send({ qr: after[1].qr }).expect(200);
 
     await admin.post('/api/admin/stations/qr/rotate').expect(200, { ok: true, rotated: 10 });

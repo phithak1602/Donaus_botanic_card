@@ -12,6 +12,7 @@ vi.mock('@/api/client', async (importOriginal) => {
     api: {
       ...real.api,
       get: vi.fn(async (path: string) => {
+        if (offline) throw new real.ApiError('OFFLINE', 0);
         const answer = await resolveFixture('GET', path);
         if (!staffView) return answer;
         if (path === '/admin/me') return { ...(answer as object), role: 'staff' };
@@ -34,10 +35,12 @@ vi.mock('@/api/client', async (importOriginal) => {
 });
 
 let staffView = false;
+let offline = false;
 let refuse: ApiError | null = null;
 const puts: Record<string, unknown>[] = [];
 const STAFF_KEYS = ['languages', 'legal_docs', 'receipt', 'rank_prizes', 'admin'];
 
+const { resolveFixture } = await import('@/api/fixtures');
 const { default: AdminSettings } = await import('./index');
 
 beforeAll(() => {
@@ -51,6 +54,7 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   staffView = false;
+  offline = false;
   refuse = null;
   puts.length = 0;
 });
@@ -153,6 +157,52 @@ describe('publishing', () => {
     expect(await screen.findByText('ยังเผยแพร่ไม่ได้ แก้ช่องที่มีข้อความสีแดงก่อน')).toBeTruthy();
     expect(await screen.findByText('ใส่จำนวนเต็มตั้งแต่ 1')).toBeTruthy();
     expect(puts).toHaveLength(0);
+  });
+
+  const colleague = async (change: Record<string, number>) => {
+    const { values } = (await resolveFixture('GET', '/admin/settings')) as { values: { admin: object } };
+    await resolveFixture('PUT', '/admin/settings', { changes: { admin: { ...values.admin, ...change } } });
+  };
+
+  it('does not undo what a colleague published meanwhile, and keeps what was typed', async () => {
+    openPage('alerts');
+    await type('เตือนว่าแน่นเมื่อมี', '31');
+    await colleague({ camera_issue_min_plays: 7 });
+    await publish();
+    expect(await screen.findByText(/^มีคนแก้เรื่อง การเตือน ไปก่อนแล้ว/)).toBeTruthy();
+    expect(puts).toEqual([]);
+    expect(((await box('เตือนว่าแน่นเมื่อมี')) as HTMLInputElement).value).toBe('31');
+    await publish();
+    await waitFor(() => expect(screen.getByText(/^มีคนแก้เรื่อง การเตือน ไปก่อนแล้ว/)).toBeTruthy());
+    expect(puts).toEqual([]);
+
+    press('ยกเลิกที่แก้');
+    await type('เตือนว่าแน่นเมื่อมี', '31');
+    await publish();
+    await waitFor(() => expect(puts).toHaveLength(1));
+    expect(puts[0].admin).toMatchObject({ busy_players: 31, camera_issue_min_plays: 7 });
+  });
+
+  it('publishes when the colleague changed something else', async () => {
+    openPage('alerts');
+    await type('เตือนว่าแน่นเมื่อมี', '32');
+    const { values } = (await resolveFixture('GET', '/admin/settings')) as { values: { receipt: object } };
+    await resolveFixture('PUT', '/admin/settings', {
+      changes: { receipt: { ...values.receipt, footer_note: 'ขอบคุณ' } },
+    });
+    await publish();
+    expect(await screen.findByText('เผยแพร่แล้ว มีผลทันที')).toBeTruthy();
+    expect(Object.keys(puts[0])).toEqual(['admin']);
+  });
+
+  it('keeps the edits when the latest values cannot be checked', async () => {
+    openPage('alerts');
+    await type('เตือนว่าแน่นเมื่อมี', '33');
+    offline = true;
+    await publish();
+    expect(await screen.findByText(/อินเทอร์เน็ต|เชื่อมต่อ|เน็ต/)).toBeTruthy();
+    expect(puts).toEqual([]);
+    expect(((await box('เตือนว่าแน่นเมื่อมี')) as HTMLInputElement).value).toBe('33');
   });
 
   it('keeps the edits and says in plain Thai when the server refuses', async () => {

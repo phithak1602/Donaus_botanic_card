@@ -70,7 +70,12 @@ function Settings({ tabs, tab, onTab }: SettingsProps) {
     <>
       <Tabs label="ตั้งค่าระบบ" tabs={tabs.map((key) => ({ key, label: TAB[key].label }))} value={tab} onChange={onTab} />
       {q.data ? (
-        <Editor saved={q.data.values} tab={tab} onTab={onTab} />
+        <Editor
+          saved={q.data.values}
+          onRefresh={async () => (await q.refetch({ throwOnError: true })).data?.values ?? {}}
+          tab={tab}
+          onTab={onTab}
+        />
       ) : (
         <Panel attached label={TAB[tab].label} style={{ minHeight: 320 }}>
           {q.isError ? (
@@ -90,20 +95,30 @@ function saveError(e: unknown): string {
   return `ค่าในเรื่อง ${topicOf(key ?? '')} ยังไม่ถูกต้อง จึงยังไม่มีค่าใดถูกเปลี่ยน กดยกเลิกแล้วตรวจอีกครั้ง`;
 }
 
+const movedText = (keys: string[]): string =>
+  `มีคนแก้เรื่อง ${[...new Set(keys.map(topicOf))].join(', ')} ไปก่อนแล้ว จึงยังไม่ได้เผยแพร่ ค่าที่พิมพ์ยังอยู่ จดไว้ก่อน แล้วกดยกเลิกที่แก้เพื่อดูค่าล่าสุด`;
+
+const without = (values: Values, key: string): Values =>
+  Object.fromEntries(Object.entries(values).filter(([k]) => k !== key));
+
 interface EditorProps {
   saved: Values;
+  onRefresh: () => Promise<Values>;
   tab: SettingsTab;
   onTab: (tab: SettingsTab) => void;
 }
 
-function Editor({ saved, tab, onTab }: EditorProps) {
+function Editor({ saved, onRefresh, tab, onTab }: EditorProps) {
   const save = useSaveSettings();
   const [params, setParams] = useSearchParams();
   const [edits, setEdits] = useState<Values>({});
+  const [seen, setSeen] = useState<Values>({});
   const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
   const [tried, setTried] = useState(false);
   const [place, setPlace] = useState<DocPlace>({ doc: 'terms', lang: 'th' });
   const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [refused, setRefused] = useState<string>();
   const [toast, showToast, clearToast] = useToast();
 
   const changed = useMemo(
@@ -136,9 +151,15 @@ function Editor({ saved, tab, onTab }: EditorProps) {
   );
 
   const value = <V,>(key: string): V | undefined => (key in edits ? edits[key] : saved[key]) as V | undefined;
-  const put = (key: string, next: unknown) => setEdits((e) => ({ ...e, [key]: next }));
+  const put = (key: string, next: unknown) => {
+    const from = canon(edits[key] ?? saved[key]) === canon(saved[key]) ? saved[key] : seen[key];
+    const back = canon(next) === canon(from);
+    setEdits((e) => (back ? without(e, key) : { ...e, [key]: next }));
+    setSeen((s) => (back ? without(s, key) : { ...s, [key]: from }));
+  };
   const forget = () => {
     setEdits({});
+    setSeen({});
     setLeft(new Set());
     setTried(false);
   };
@@ -146,7 +167,7 @@ function Editor({ saved, tab, onTab }: EditorProps) {
   const ask = () => {
     const [first] = problems;
     if (!first) {
-      save.reset();
+      setRefused(undefined);
       setAsking(true);
       return;
     }
@@ -156,17 +177,29 @@ function Editor({ saved, tab, onTab }: EditorProps) {
     showToast('err', 'ยังเผยแพร่ไม่ได้ แก้ช่องที่มีข้อความสีแดงก่อน');
   };
 
-  const publish = () =>
-    save.mutate(
-      { changes: changed },
-      {
-        onSuccess: () => {
-          forget();
-          setAsking(false);
-          showToast('ok', 'เผยแพร่แล้ว มีผลทันที');
-        },
-      },
-    );
+  async function publish() {
+    if (busy) return;
+    setBusy(true);
+    setRefused(undefined);
+    try {
+      const now = await onRefresh();
+      const moved = Object.keys(changed).filter(
+        (key) => canon(now[key]) !== canon(seen[key]) && canon(now[key]) !== canon(changed[key]),
+      );
+      if (moved.length) {
+        setRefused(movedText(moved));
+        return;
+      }
+      await save.mutateAsync({ changes: changed });
+      forget();
+      setAsking(false);
+      showToast('ok', 'เผยแพร่แล้ว มีผลทันที');
+    } catch (e) {
+      setRefused(saveError(e));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   if (tab === 'history') {
     const turn = (to: number) =>
@@ -258,9 +291,9 @@ function Editor({ saved, tab, onTab }: EditorProps) {
           </ul>
         }
         confirmLabel="เผยแพร่"
-        busy={save.isPending}
-        error={<WarnSlot msg={save.isError ? saveError(save.error) : undefined} />}
-        onConfirm={publish}
+        busy={busy}
+        error={<WarnSlot msg={refused} lines={3} />}
+        onConfirm={() => void publish()}
         onClose={() => setAsking(false)}
       />
       <Toast msg={toast} onClose={clearToast} />

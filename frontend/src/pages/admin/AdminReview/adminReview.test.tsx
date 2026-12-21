@@ -172,6 +172,7 @@ describe('AdminReview scores', () => {
       expect(posts).toEqual([{ path: '/admin/review/plays/1', body: { decision: 'void', note: 'ใช้โปรแกรมช่วย' } }]),
     );
     expect(await screen.findByText('ตัดคะแนนแล้ว')).toBeTruthy();
+    expect(screen.getByText('ตัดคะแนนของมะลิแล้ว คะแนนรอบเหลือ 830 หัก 200 GP')).toBeTruthy();
   });
 
   it('says so when a colleague already decided the score', async () => {

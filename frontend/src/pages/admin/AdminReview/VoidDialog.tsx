@@ -28,7 +28,7 @@ export default function VoidDialog({ play, onClose, onDone }: VoidDialogProps) {
       { id: play.id, body: { decision: 'void', note: note.trim() || null } },
       {
         onSuccess: (r) => {
-          const gp = r.gp_reversed ? ` คืน ${num(r.gp_reversed)} GP` : '';
+          const gp = r.gp_reversed ? ` หัก ${num(r.gp_reversed)} GP` : '';
           close();
           onDone(play, r, `ตัด${about}แล้ว คะแนนรอบเหลือ ${num(r.run_score)}${gp}`);
         },

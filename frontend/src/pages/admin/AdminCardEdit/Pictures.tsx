@@ -187,7 +187,7 @@ export default function Pictures({ card, draft, locked, onChange, onToast }: Pic
           categories={categories}
           locked={locked}
           busy={off}
-          onChange={(items) => onChange((d) => ({ ...d, items }))}
+          onChange={(change) => onChange((d) => ({ ...d, items: change(d.items) }))}
           onFile={(file, done) => send('item', file, done)}
         />
       ) : null}
@@ -334,13 +334,13 @@ interface ItemsEditorProps {
   categories: [GameId, readonly string[]][];
   locked: boolean;
   busy: boolean;
-  onChange: (items: AdminGameItem[]) => void;
+  onChange: (change: (items: AdminGameItem[]) => AdminGameItem[]) => void;
   onFile: (file: File, done: (url: string) => void) => void;
 }
 
 function ItemsEditor({ items, categories, locked, busy, onChange, onFile }: ItemsEditorProps) {
-  const update = (index: number, change: Partial<AdminGameItem>) =>
-    onChange(items.map((item, i) => (i === index ? { ...item, ...change } : item)));
+  const update = (id: string, change: Partial<AdminGameItem>) =>
+    onChange((now) => now.map((item) => (item.id === id ? { ...item, ...change } : item)));
   return (
     <div style={{ paddingTop: 16, borderTop: `1px solid ${C.rowLine}` }}>
       <h3 style={{ margin: 0, fontSize: T.md, fontWeight: W.strong, lineHeight: 1.6, color: C.ink }}>
@@ -362,7 +362,7 @@ function ItemsEditor({ items, categories, locked, busy, onChange, onFile }: Item
           <FilePick
             label={`ภาพของ${item.label.th || `รายการ ${i + 1}`}`}
             disabled={busy}
-            onFile={(file) => onFile(file, (url) => update(i, { image: url }))}
+            onFile={(file) => onFile(file, (url) => update(item.id, { image: url }))}
             style={{ flex: 'none', width: 72, height: 72, fontSize: T.sm }}
           >
             {item.image ? (
@@ -378,7 +378,7 @@ function ItemsEditor({ items, categories, locked, busy, onChange, onFile }: Item
                   value={item.label[lang]}
                   lang={LANG_TAB[lang].tag}
                   disabled={locked}
-                  onChange={(e) => update(i, { label: { ...item.label, [lang]: e.target.value } })}
+                  onChange={(e) => update(item.id, { label: { ...item.label, [lang]: e.target.value } })}
                   style={inputStyle}
                 />
               </Field>
@@ -388,7 +388,7 @@ function ItemsEditor({ items, categories, locked, busy, onChange, onFile }: Item
                 label="หมวด"
                 value={item.category}
                 disabled={locked}
-                onChange={(category) => update(i, { category })}
+                onChange={(category) => update(item.id, { category })}
                 options={categories.flatMap(([game, list]) =>
                   list.map((key) => ({ value: key, label: CATEGORY_TH[key] ?? key, group: gameName(game) })),
                 )}
@@ -400,7 +400,7 @@ function ItemsEditor({ items, categories, locked, busy, onChange, onFile }: Item
             size="sm"
             disabled={locked}
             aria-label={`ลบรายการ ${item.label.th || i + 1}`}
-            onClick={() => onChange(items.filter((_, j) => j !== i))}
+            onClick={() => onChange((now) => now.filter((it) => it.id !== item.id))}
           >
             ลบ
           </Button>
@@ -409,8 +409,8 @@ function ItemsEditor({ items, categories, locked, busy, onChange, onFile }: Item
       <Button
         disabled={locked || items.length >= GAME_ITEMS_MAX}
         onClick={() =>
-          onChange([
-            ...items,
+          onChange((now) => [
+            ...now,
             {
               id: `item-${Date.now().toString(36)}`,
               label: { th: '', en: '', zh: '' },

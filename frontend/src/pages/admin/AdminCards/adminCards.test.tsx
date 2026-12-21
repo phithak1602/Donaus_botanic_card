@@ -29,6 +29,7 @@ vi.mock('@/api/client', async (importOriginal) => {
       put: (path: string, body?: unknown) => send('PUT', path, body),
       patch: (path: string, body?: unknown) => send('PATCH', path, body),
       del: (path: string) => send('DELETE', path),
+      upload: (path: string, form: FormData) => send('POST', path, form),
     },
   };
 });
@@ -268,6 +269,29 @@ describe('card editor', () => {
     fireEvent.change(await screen.findByLabelText('จุดที่พบในสวน'), { target: { value: 'Lotus house' } });
     await failAgain('/admin/card-templates/210', [...ADMIN_CARDS_KEY, 210]);
     expect((screen.getByLabelText('จุดที่พบในสวน') as HTMLInputElement).value).toBe('Lotus house');
+  });
+
+  it('keeps names typed while the picture of a game item is uploading, and puts it on the right item', async () => {
+    let arrive: (reply: { url: string }) => void = () => undefined;
+    intercept = (_method, path) =>
+      path.includes('/images?slot=item') ? new Promise((resolve) => (arrive = resolve)) : undefined;
+    view('/admin/cards/204');
+    const add = await button('เพิ่มรายการ');
+    const names = () => screen.queryAllByLabelText('ชื่อ ไทย') as HTMLInputElement[];
+    const before = names().length;
+    fireEvent.click(add);
+    await waitFor(() => expect(names()).toHaveLength(before + 1));
+    fireEvent.change(names()[before], { target: { value: 'ตะไคร้' } });
+    const pick = await button('ภาพของตะไคร้');
+    fireEvent.change(pick.nextElementSibling as HTMLInputElement, {
+      target: { files: [new File(['x'], 'a.png', { type: 'image/png' })] },
+    });
+    await waitFor(() => expect((pick as HTMLButtonElement).disabled).toBe(true));
+    fireEvent.change(names()[before], { target: { value: 'ตะไคร้หอม' } });
+    await act(async () => arrive({ url: '/uploads/cards/item.webp' }));
+    const now = await button('ภาพของตะไคร้หอม');
+    await waitFor(() => expect(now.querySelector('img')?.getAttribute('src')).toBe('/uploads/cards/item.webp'));
+    expect(names()[before].value).toBe('ตะไคร้หอม');
   });
 
   it('saves an unfinished card', async () => {

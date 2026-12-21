@@ -1,25 +1,29 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isApiError } from '@/api/client';
 import { wallpaperFile } from '@/api/rewards';
 import { saveFile } from '@/app/saveFile';
 import { isIos } from '@/offline/installPrompt';
 
-type Outcome = 'saved' | 'cancelled';
+type Outcome = 'saved' | 'cancelled' | 'tap_again';
 
-async function saveWallpaper(id: number): Promise<Outcome> {
+async function download(id: number): Promise<File> {
   const picture = await wallpaperFile(id);
   const name = `botanic-wallpaper-${id}.${picture.type === 'image/png' ? 'png' : 'jpg'}`;
-  const file = new File([picture], name, { type: picture.type });
+  return new File([picture], name, { type: picture.type });
+}
+
+async function keepFile(file: File): Promise<Outcome> {
   if (isIos() && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file] });
       return 'saved';
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') return 'cancelled';
+      if (e instanceof DOMException && e.name === 'NotAllowedError') return 'tap_again';
     }
   }
-  saveFile(file, name);
+  saveFile(file, file.name);
   return 'saved';
 }
 
@@ -28,11 +32,26 @@ export interface SaveMessage {
   text: string;
 }
 
-export function useSaveWallpaper() {
+export function useSaveWallpaper(ahead?: number) {
   const { t } = useTranslation();
   const running = useRef(false);
+  const kept = useRef<{ id: number; file: Promise<File> } | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<SaveMessage | null>(null);
+
+  const load = (id: number): Promise<File> => {
+    if (kept.current?.id === id) return kept.current.file;
+    const file = download(id);
+    kept.current = { id, file };
+    file.catch(() => {
+      if (kept.current?.file === file) kept.current = null;
+    });
+    return file;
+  };
+
+  useEffect(() => {
+    if (ahead !== undefined) void load(ahead);
+  }, [ahead]);
 
   const save = async (id: number) => {
     if (running.current) return;
@@ -40,7 +59,9 @@ export function useSaveWallpaper() {
     setSaving(true);
     setMessage(null);
     try {
-      if ((await saveWallpaper(id)) === 'saved') setMessage({ failed: false, text: t('rewards_wallpaper_saved') });
+      const outcome = await keepFile(await load(id));
+      if (outcome === 'saved') setMessage({ failed: false, text: t('rewards_wallpaper_saved') });
+      if (outcome === 'tap_again') setMessage({ failed: false, text: t('rewards_wallpaper_tap_again') });
     } catch (e) {
       const key = isApiError(e, 'OFFLINE') ? 'rewards_err_OFFLINE' : 'rewards_wallpaper_failed';
       setMessage({ failed: true, text: t(key) });

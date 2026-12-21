@@ -68,6 +68,11 @@
     "Saved. Look in your gallery or downloads folder",
     "已保存，可在相册或下载文件夹中查看"
   ],
+  "rewards_wallpaper_tap_again": [
+    "รูปพร้อมแล้ว กดบันทึกรูปอีกครั้ง",
+    "The picture is ready. Tap save once more",
+    "图片已准备好，请再点一次保存"
+  ],
   "rewards_wallpaper_failed": [
     "โหลดรูปไม่สำเร็จ ลองใหม่อีกครั้ง",
     "Could not load the picture. Please try again",

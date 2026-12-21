@@ -217,3 +217,77 @@ describe('wallpapers already redeemed', () => {
     expect(saved).toEqual([]);
   });
 });
+
+describe('saving a wallpaper on an iPhone', () => {
+  const share = vi.fn<(data: { files: File[] }) => Promise<void>>();
+  const refused = (name: string) => new DOMException('x', name);
+
+  beforeEach(() => {
+    share.mockReset().mockResolvedValue(undefined);
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)');
+    Object.assign(navigator, { share, canShare: () => true });
+    server.rewards.mockImplementation(owned);
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'share');
+    Reflect.deleteProperty(navigator, 'canShare');
+  });
+
+  const mineSection = async () => {
+    open();
+    const section = await screen.findByTestId('my-wallpapers');
+    return { section, button: within(section).getByRole<HTMLButtonElement>('button') };
+  };
+  const redeemed = async () => {
+    server.rewards.mockImplementation(() => answer());
+    await openSheet();
+    server.rewards.mockImplementation(owned);
+    fireEvent.click(confirm());
+    await screen.findByRole('heading', { name: 'แลกสำเร็จ' });
+    return within(screen.getByRole('dialog')).getByRole<HTMLButtonElement>('button', { name: 'บันทึกรูปลงเครื่อง' });
+  };
+
+  it('asks for one more tap when the first one has expired, and that tap shares the file already loaded', async () => {
+    share.mockRejectedValueOnce(refused('NotAllowedError'));
+    const { section, button } = await mineSection();
+    fireEvent.click(button);
+    await waitFor(() => expect(section.textContent).toContain('รูปพร้อมแล้ว กดบันทึกรูปอีกครั้ง'));
+    expect(saved).toEqual([]);
+    fireEvent.click(button);
+    await waitFor(() => expect(section.textContent).toContain('บันทึกแล้ว'));
+    expect(server.file).toHaveBeenCalledTimes(1);
+    expect(share).toHaveBeenCalledTimes(2);
+    expect(share.mock.calls[1][0].files[0].name).toBe('botanic-wallpaper-31.png');
+    expect(saved).toEqual([]);
+  });
+
+  it('says nothing when the player closes the share sheet', async () => {
+    share.mockRejectedValueOnce(refused('AbortError'));
+    const { section, button } = await mineSection();
+    fireEvent.click(button);
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(button.disabled).toBe(false));
+    expect(section.textContent).toContain('โหลดซ้ำได้ ไม่หักแต้มอีก');
+    expect(saved).toEqual([]);
+  });
+
+  it('loads the file as soon as the redeemed sheet opens, so the first tap shares it', async () => {
+    const button = await redeemed();
+    await waitFor(() => expect(server.file).toHaveBeenCalledTimes(1));
+    expect(share).not.toHaveBeenCalled();
+    fireEvent.click(button);
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    expect(server.file).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays silent when loading ahead fails, and the tap loads it again', async () => {
+    server.file.mockRejectedValueOnce(new ApiError('OFFLINE', 0));
+    const button = await redeemed();
+    await waitFor(() => expect(server.file).toHaveBeenCalledTimes(1));
+    await act(async () => undefined);
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(button);
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    expect(server.file).toHaveBeenCalledTimes(2);
+  });
+});

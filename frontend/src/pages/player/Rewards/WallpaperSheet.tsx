@@ -156,7 +156,7 @@ interface WallpaperDoneProps {
 
 export function WallpaperDone({ wallpaper, onClose }: WallpaperDoneProps) {
   const { t } = useTranslation();
-  const { save, saving, message } = useSaveWallpaper();
+  const { save, saving, message } = useSaveWallpaper(wallpaper.id);
   return (
     <Sheet title={t('rewards_wallpaper_done')} testId="wallpaper-done" onClose={onClose}>
       <Picture src={wallpaper.image} />

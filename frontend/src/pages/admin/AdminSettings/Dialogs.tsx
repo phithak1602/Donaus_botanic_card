@@ -31,7 +31,11 @@ export function PrizeDialog({
   if (was.open !== open || was.prize !== prize) {
     setWas({ open, prize });
     if (open) {
-      setP(prize ? { ...prize, item: prize.item ?? '', stock: prize.stock ?? null } : { board: 'daily', ranks: '', gp: 0, item: '', stock: null });
+      setP(
+        prize
+          ? { ...prize, item: prize.item ?? '', stock: prize.stock ?? null }
+          : { board: 'daily', ranks: '', gp: 0, item: '', stock: null },
+      );
       setProblem('');
     }
   }
@@ -39,7 +43,8 @@ export function PrizeDialog({
     const ranks = p.ranks.trim().replace(/\s*[–]\s*/, '-');
     if (!RANKS.test(ranks)) return setProblem('ใส่อันดับเป็นตัวเลข เช่น 1 หรือ 2-10');
     if (!Number.isInteger(p.gp) || p.gp < 0) return setProblem('GP โบนัสต้องเป็นจำนวนเต็มตั้งแต่ 0');
-    if (p.stock != null && (!Number.isInteger(p.stock) || p.stock < 0)) return setProblem('จำนวนคงเหลือต้องเป็นจำนวนเต็มตั้งแต่ 0 หรือเว้นว่าง');
+    if (p.stock != null && (!Number.isInteger(p.stock) || p.stock < 0))
+      return setProblem('จำนวนคงเหลือต้องเป็นจำนวนเต็มตั้งแต่ 0 หรือเว้นว่าง');
     const item = p.item?.trim();
     onSave({ board: p.board, ranks, gp: p.gp, ...(item ? { item } : {}), stock: p.stock ?? null });
     onClose();
@@ -47,19 +52,42 @@ export function PrizeDialog({
   return (
     <Dialog open={open} onClose={onClose} title={prize ? 'แก้รางวัลอันดับ' : 'เพิ่มรางวัลอันดับ'} labelledBy="set-prize-title">
       <Field label="กระดาน">
-        <Choice label="กระดาน" value={p.board} onChange={(board) => setP({ ...p, board })} style={{ fontSize: T.sm }} options={Object.entries(BOARD_TH).map(([k, t]) => ({ value: k, label: t }))} />
+        <Choice
+          label="กระดาน"
+          value={p.board}
+          onChange={(board) => setP({ ...p, board })}
+          style={{ fontSize: T.sm }}
+          options={Object.entries(BOARD_TH).map(([k, t]) => ({ value: k, label: t }))}
+        />
       </Field>
       <Field label="อันดับ (เช่น 1 หรือ 2-10)">
         <input value={p.ranks} onChange={(e) => setP({ ...p, ranks: e.target.value })} style={inputStyle} />
       </Field>
       <Field label="GP โบนัส">
-        <NumField label="GP โบนัส" value={p.gp} onChange={(n) => setP({ ...p, gp: n ?? NaN })} style={{ width: '100%', height: 42 }} />
+        <NumField
+          label="GP โบนัส"
+          value={p.gp}
+          onChange={(n) => setP({ ...p, gp: n ?? NaN })}
+          style={{ width: '100%', height: 42 }}
+        />
       </Field>
       <Field label="ของรางวัล (ถ้ามี)">
-        <input value={p.item ?? ''} maxLength={120} onChange={(e) => setP({ ...p, item: e.target.value })} style={inputStyle} />
+        <input
+          value={p.item ?? ''}
+          maxLength={120}
+          onChange={(e) => setP({ ...p, item: e.target.value })}
+          style={inputStyle}
+        />
       </Field>
       <Field label="จำนวนคงเหลือ (ว่าง = ไม่ระบุ)">
-        <NumField label="จำนวนคงเหลือ" nullable nullText="" value={p.stock ?? null} onChange={(n) => setP({ ...p, stock: n })} style={{ width: '100%', height: 42 }} />
+        <NumField
+          label="จำนวนคงเหลือ"
+          nullable
+          nullText=""
+          value={p.stock ?? null}
+          onChange={(n) => setP({ ...p, stock: n })}
+          style={{ width: '100%', height: 42 }}
+        />
       </Field>
       <div style={note}>มีผลเมื่อกด "เผยแพร่การเปลี่ยนแปลง"</div>
       <WarnSlot msg={problem} />
@@ -73,7 +101,15 @@ export function PrizeDialog({
   );
 }
 
-export function RewardDialog({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: (name: string) => void }) {
+export function RewardDialog({
+  open,
+  onClose,
+  onDone,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onDone: (name: string) => void;
+}) {
   const create = useCreateReward();
   const [name, setName] = useState('');
   const [cost, setCost] = useState<number | null>(NaN);
@@ -93,7 +129,8 @@ export function RewardDialog({ open, onClose, onDone }: { open: boolean; onClose
   const save = () => {
     if (name.trim().length < 2) return setProblem('ใส่ชื่อของรางวัล');
     if (cost == null || !Number.isInteger(cost) || cost < 1) return setProblem('GP ต้องเป็นจำนวนเต็มมากกว่า 0');
-    if (stock != null && (!Number.isInteger(stock) || stock < 0)) return setProblem('คงเหลือต้องเป็นจำนวนเต็มตั้งแต่ 0 หรือเว้นว่าง (ไม่จำกัด)');
+    if (stock != null && (!Number.isInteger(stock) || stock < 0))
+      return setProblem('คงเหลือต้องเป็นจำนวนเต็มตั้งแต่ 0 หรือเว้นว่าง (ไม่จำกัด)');
     setProblem('');
     create.mutate(
       { name_th: name.trim(), cost_gp: cost, stock, active: false },
@@ -116,9 +153,7 @@ export function RewardDialog({ open, onClose, onDone }: { open: boolean; onClose
       <Field label="คงเหลือ (ว่าง = ไม่จำกัด)">
         <NumField label="คงเหลือ" nullable value={stock} onChange={setStock} style={{ width: '100%', height: 42 }} />
       </Field>
-      <div style={note}>
-        ของใหม่ยังปิดแลกไว้ก่อน ติ๊ก "เปิดแลก" แล้วกดเผยแพร่เมื่อพร้อม ชื่อภาษาอังกฤษ/จีนและรูปแก้ได้ที่หน้าร้านค้า
-      </div>
+      <div style={note}>ของใหม่ยังปิดแลกไว้ก่อน ติ๊ก "เปิดแลก" แล้วกดเผยแพร่เมื่อพร้อม ชื่อภาษาอังกฤษ/จีนและรูปแก้ได้ที่หน้าร้านค้า</div>
       <WarnSlot msg={problem || (create.isError ? errorText(create.error) : '')} />
       <DialogActions>
         <Button onClick={onClose}>ยกเลิก</Button>

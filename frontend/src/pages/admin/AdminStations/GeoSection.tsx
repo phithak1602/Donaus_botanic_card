@@ -88,32 +88,28 @@ export function GeoSection({
   const places: Place[] = [
     ...rows
       .filter((r) => !isLens(r))
-      .map(
-        (r): Place => ({
-          key: `s${r.id}`,
-          name: `${r.id} ${r.name.th ?? ''}`,
-          label: `สถานี ${r.id}`,
-          kind: 'สถานี',
-          lat: r.lat,
-          lng: r.lng,
-          radius: null,
-          busy: !!busy[r.id],
-          save: (p, ok) => void onPatch(r.id, p, ok),
-        }),
-      ),
-    ...spots.map(
-      (s): Place => ({
-        key: `e${s.id}`,
-        name: spotName(s),
-        label: `จุดสำรวจ ${s.code}`,
-        kind: 'จุดสำรวจ',
-        lat: s.lat,
-        lng: s.lng,
-        radius: s.radius_m,
-        busy: !!spotBusy[s.id],
-        save: (p, ok) => void onPatchSpot?.(s.id, p, ok),
-      }),
-    ),
+      .map((r): Place => ({
+        key: `s${r.id}`,
+        name: `${r.id} ${r.name.th ?? ''}`,
+        label: `สถานี ${r.id}`,
+        kind: 'สถานี',
+        lat: r.lat,
+        lng: r.lng,
+        radius: null,
+        busy: !!busy[r.id],
+        save: (p, ok) => void onPatch(r.id, p, ok),
+      })),
+    ...spots.map((s): Place => ({
+      key: `e${s.id}`,
+      name: spotName(s),
+      label: `จุดสำรวจ ${s.code}`,
+      kind: 'จุดสำรวจ',
+      lat: s.lat,
+      lng: s.lng,
+      radius: s.radius_m,
+      busy: !!spotBusy[s.id],
+      save: (p, ok) => void onPatchSpot?.(s.id, p, ok),
+    })),
   ];
   const missing = places.filter((r) => r.lat == null || r.lng == null).length;
 
@@ -229,7 +225,12 @@ export function GeoSection({
                 ))}
                 <td style={tdStyle()}>
                   {r.radius == null ? (
-                    <input value="—" readOnly aria-label={`รัศมี ${r.name} (สถานีใช้ QR ไม่ใช้รัศมี)`} style={{ ...input, width: 70 }} />
+                    <input
+                      value="—"
+                      readOnly
+                      aria-label={`รัศมี ${r.name} (สถานีใช้ QR ไม่ใช้รัศมี)`}
+                      style={{ ...input, width: 70 }}
+                    />
                   ) : (
                     box(r, 'radius', String(r.radius), `รัศมี ${r.name}`, 70)
                   )}

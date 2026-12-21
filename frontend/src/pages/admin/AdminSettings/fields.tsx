@@ -9,7 +9,14 @@ export const h3: CSSProperties = { margin: 0, fontWeight: W.strong, fontSize: T.
 export const numBox: CSSProperties = { ...inputStyle, ...NUM, textAlign: 'right' };
 export const cellBox: CSSProperties = { ...inputStyle, ...NUM, width: 90, height: 36, padding: '0 8px' };
 export const check: CSSProperties = { width: 20, height: 20, margin: 0, flexShrink: 0, accentColor: C.green };
-export const checkRow: CSSProperties = { display: 'flex', gap: 8, alignItems: 'center', fontSize: T.sm, lineHeight: 1.6, color: C.ink };
+export const checkRow: CSSProperties = {
+  display: 'flex',
+  gap: 8,
+  alignItems: 'center',
+  fontSize: T.sm,
+  lineHeight: 1.6,
+  color: C.ink,
+};
 export const formGrid = (min: number): CSSProperties => ({
   display: 'grid',
   gridTemplateColumns: `repeat(auto-fit, minmax(${min}px, 1fr))`,
@@ -34,7 +41,8 @@ export function NumField({
   prefix?: string;
   nullText?: string;
 }) {
-  const shown = (v: number | null | undefined) => (v == null ? (nullable ? nullText : '') : Number.isFinite(v) ? prefix + fmt(v) : '');
+  const shown = (v: number | null | undefined) =>
+    v == null ? (nullable ? nullText : '') : Number.isFinite(v) ? prefix + fmt(v) : '';
   const [text, setText] = useState(() => shown(value));
   const [seen, setSeen] = useState(value);
   if (!Object.is(seen, value)) {
@@ -70,7 +78,17 @@ export function NumField({
 
 export function WarnSlot({ msg, lines = 1, style }: { msg: ReactNode; lines?: number; style?: CSSProperties }) {
   return (
-    <div role={msg ? 'alert' : undefined} style={{ minHeight: lines * 21, fontSize: T.xs, fontWeight: W.strong, color: C.danger, lineHeight: 1.6, ...style }}>
+    <div
+      role={msg ? 'alert' : undefined}
+      style={{
+        minHeight: lines * 21,
+        fontSize: T.xs,
+        fontWeight: W.strong,
+        color: C.danger,
+        lineHeight: 1.6,
+        ...style,
+      }}
+    >
       {msg}
     </div>
   );

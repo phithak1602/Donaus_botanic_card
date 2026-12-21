@@ -42,7 +42,8 @@ export function monthTh(month: string): string {
 export const count = (n: number) => n.toLocaleString('en-US');
 
 /** 9860 → '9,860.00 บาท' */
-export const baht = (n: number) => `${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} บาท`;
+export const baht = (n: number) =>
+  `${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} บาท`;
 
 /** Thai message for an AdminShops API error. */
 export function shopErrorText(e: unknown): string {

@@ -6,7 +6,12 @@
 // counts players who played a spot within the check-in token window (settings.checkin_token_minutes), the window a
 // station's count uses.
 import { useState, type CSSProperties } from 'react';
-import type { AdminExploreSpot, AdminExploreSpotPatch, AdminExploreSpotsResponse, AdminGameConfigListRow } from '@bcq/shared';
+import type {
+  AdminExploreSpot,
+  AdminExploreSpotPatch,
+  AdminExploreSpotsResponse,
+  AdminGameConfigListRow,
+} from '@bcq/shared';
 import { isApiError } from '@/api/client';
 import { Dialog, DialogActions } from '../_shared/Dialog';
 import { ErrorLine } from '../_shared/AdminShell';
@@ -15,7 +20,13 @@ import { C, GAME_TH, RADIUS, T, W, errorText } from '../_shared/ui';
 import { Button, EmptyState, Field, Pill, tdStyle } from '../_shared/kit';
 import { StationLink, VersionCell } from './VersionCell';
 
-export const pillButton: CSSProperties = { border: 0, padding: 0, background: 'none', cursor: 'pointer', borderRadius: RADIUS.pill };
+export const pillButton: CSSProperties = {
+  border: 0,
+  padding: 0,
+  background: 'none',
+  cursor: 'pointer',
+  borderRadius: RADIUS.pill,
+};
 
 const switchTrack: CSSProperties = {
   position: 'relative',
@@ -102,11 +113,7 @@ export function LensRow({
       </td>
       <td style={tdStyle()}>{GAME_TH.explorer_lens}</td>
       <td style={tdStyle()}>
-        <VersionCell
-          row={config}
-          loading={configLoading}
-          title="แว่นขยายเล่นได้โดยไม่ใช้กล้อง (เล็งบนภาพแทน) จึงไม่มีเกมสำรอง"
-        />
+        <VersionCell row={config} loading={configLoading} title="แว่นขยายเล่นได้โดยไม่ใช้กล้อง (เล็งบนภาพแทน) จึงไม่มีเกมสำรอง" />
       </td>
       <td style={tdStyle()}>
         <button
@@ -190,7 +197,8 @@ function SpotPanel({
 
   async function savePlant() {
     if (!picked) return;
-    if (await onPatch(s.id, { plant_id: picked.id }, `${s.code} แสดง${picked.name_th} (การ์ด ${picked.card_no}) แล้ว`)) setPlantId(null);
+    if (await onPatch(s.id, { plant_id: picked.id }, `${s.code} แสดง${picked.name_th} (การ์ด ${picked.card_no}) แล้ว`))
+      setPlantId(null);
   }
 
   return (
@@ -209,7 +217,9 @@ function SpotPanel({
           aria-checked={s.active}
           aria-label={`เปิดจุดสำรวจ ${s.code}`}
           disabled={busy}
-          onClick={() => void onPatch(s.id, { active: !s.active }, s.active ? `ปิด${spotLabel(s)}แล้ว` : `เปิด${spotLabel(s)}แล้ว`)}
+          onClick={() =>
+            void onPatch(s.id, { active: !s.active }, s.active ? `ปิด${spotLabel(s)}แล้ว` : `เปิด${spotLabel(s)}แล้ว`)
+          }
           style={{
             display: 'inline-flex',
             alignItems: 'center',
@@ -231,10 +241,14 @@ function SpotPanel({
         </button>
       </div>
       <div style={{ fontSize: T.sm, color: C.muted, lineHeight: 1.6, fontVariantNumeric: 'tabular-nums' }}>
-        {s.card ? `การ์ด ${s.card.card_no} ${REVIEW_TH[s.card.review_status]}` : 'ไม่มีการ์ดนักสำรวจของพืชนี้ในฤดูกาลปัจจุบัน: ผู้เล่นไม่เห็นจุดนี้'}
+        {s.card
+          ? `การ์ด ${s.card.card_no} ${REVIEW_TH[s.card.review_status]}`
+          : 'ไม่มีการ์ดนักสำรวจของพืชนี้ในฤดูกาลปัจจุบัน: ผู้เล่นไม่เห็นจุดนี้'}
         <br />
-        {s.lat == null || s.lng == null ? 'ยังไม่มีพิกัด (ไม่แจ้งเตือนผู้เล่น ไม่ตรวจระยะ)' : `พิกัด ${s.lat}, ${s.lng}`} แจ้งเตือนในรัศมี{' '}
-        {s.effective_radius_m} ม.{s.effective_radius_m > s.radius_m ? ` (ค่าตั้งขั้นต่ำ ${data.min_radius_m} ม.)` : ''}
+        {s.lat == null || s.lng == null
+          ? 'ยังไม่มีพิกัด (ไม่แจ้งเตือนผู้เล่น ไม่ตรวจระยะ)'
+          : `พิกัด ${s.lat}, ${s.lng}`} แจ้งเตือนในรัศมี {s.effective_radius_m} ม.
+        {s.effective_radius_m > s.radius_m ? ` (ค่าตั้งขั้นต่ำ ${data.min_radius_m} ม.)` : ''}
         <br />
         อยู่ตอนนี้ {s.players_now} คน เล่นวันนี้ {s.plays_today} ครั้ง ผู้เล่น {s.players_today} คน
       </div>
@@ -250,7 +264,11 @@ function SpotPanel({
           options={options.map((p) => {
             const elsewhere = p.spot_id != null && p.spot_id !== s.id;
             const where = elsewhere ? data.spots.find((x) => x.id === p.spot_id)?.code : null;
-            return { value: String(p.id), label: `${p.card_no} ${p.name_th}${elsewhere ? ` (อยู่ที่ ${where ?? 'จุดอื่น'})` : ''}`, disabled: elsewhere };
+            return {
+              value: String(p.id),
+              label: `${p.card_no} ${p.name_th}${elsewhere ? ` (อยู่ที่ ${where ?? 'จุดอื่น'})` : ''}`,
+              disabled: elsewhere,
+            };
           })}
         />
       </Field>
@@ -277,7 +295,15 @@ function SpotPanel({
 }
 
 /** Load error of the spots, shown under the station table. */
-export function SpotsError({ error, onRetry, retrying = false }: { error: unknown; onRetry: () => void; retrying?: boolean }) {
+export function SpotsError({
+  error,
+  onRetry,
+  retrying = false,
+}: {
+  error: unknown;
+  onRetry: () => void;
+  retrying?: boolean;
+}) {
   return (
     <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
       <ErrorLine error={`จุดสำรวจ: ${spotErrorText(error)}`} />

@@ -148,10 +148,21 @@ export function StationDialog({
               </div>
             )}
             <div
-              style={{ display: 'flex', flexDirection: 'column', gap: 6, fontSize: T.sm, lineHeight: 1.6, color: C.muted, minWidth: 0 }}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 6,
+                fontSize: T.sm,
+                lineHeight: 1.6,
+                color: C.muted,
+                minWidth: 0,
+              }}
             >
               {qrError ? <ErrorLine error={qrError} /> : <span>พิมพ์ครั้งเดียวติดที่โรงเรือน รหัสเปลี่ยนเฉพาะเมื่อกดเปลี่ยนรหัส</span>}
-              <Link to={`/admin/stations/qr-print`} style={{ ...buttonStyle('ghost', 'sm'), alignSelf: 'flex-start', padding: 0 }}>
+              <Link
+                to={`/admin/stations/qr-print`}
+                style={{ ...buttonStyle('ghost', 'sm'), alignSelf: 'flex-start', padding: 0 }}
+              >
                 พิมพ์ QR ›
               </Link>
             </div>
@@ -160,7 +171,13 @@ export function StationDialog({
             <div
               role="group"
               aria-label="ยืนยันเปลี่ยนรหัส"
-              style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 12, borderTop: `1px solid ${C.line}` }}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 10,
+                paddingTop: 12,
+                borderTop: `1px solid ${C.line}`,
+              }}
             >
               <div style={{ fontSize: T.sm, color: C.label, lineHeight: 1.6 }}>
                 เปลี่ยนรหัส QR ของสถานี {s.id} ตอนนี้? ป้ายที่ติดไว้แล้วจะสแกนไม่ได้ทันที ต้องพิมพ์ป้ายใหม่ไปติดแทน

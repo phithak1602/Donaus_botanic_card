@@ -27,7 +27,9 @@ const cut = (t: string) => (t.length > 60 ? `${t.slice(0, 57)}…` : t);
 
 function flat(v: unknown, path = '', out = new Map<string, string>()): Map<string, string> {
   if (v && typeof v === 'object') {
-    const entries = Array.isArray(v) ? v.map((x, i) => [String(i + 1), x] as const) : Object.entries(v as Record<string, unknown>);
+    const entries = Array.isArray(v)
+      ? v.map((x, i) => [String(i + 1), x] as const)
+      : Object.entries(v as Record<string, unknown>);
     for (const [k, x] of entries) flat(x, path ? `${path}.${k}` : k, out);
     if (!entries.length) out.set(path, Array.isArray(v) ? '[]' : '{}');
   } else out.set(path, v === null ? '∞/ไม่มี' : typeof v === 'number' ? fmt(v) : String(v));
@@ -73,7 +75,9 @@ export function SettingsHistory() {
                   {thaiDate(bkkDate(r.updated_at))} {bkkTime(r.updated_at)}
                 </td>
                 <td style={{ ...tdStyle(), whiteSpace: 'nowrap' }}>{KEY_TH[r.key] ?? r.key}</td>
-                <td style={{ ...tdStyle(), color: C.label, wordBreak: 'break-word' }}>{changeText(r.old_value, r.new_value)}</td>
+                <td style={{ ...tdStyle(), color: C.label, wordBreak: 'break-word' }}>
+                  {changeText(r.old_value, r.new_value)}
+                </td>
                 <td style={{ ...tdStyle(), whiteSpace: 'nowrap' }}>{r.updated_by ?? '–'}</td>
               </tr>
             ))}
@@ -81,7 +85,16 @@ export function SettingsHistory() {
         </TableWrap>
       )}
       {pages > 1 ? (
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'flex-end', fontSize: T.sm, lineHeight: 1.6 }}>
+        <div
+          style={{
+            display: 'flex',
+            gap: 8,
+            alignItems: 'center',
+            justifyContent: 'flex-end',
+            fontSize: T.sm,
+            lineHeight: 1.6,
+          }}
+        >
           <Button size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
             ‹ ก่อนหน้า
           </Button>

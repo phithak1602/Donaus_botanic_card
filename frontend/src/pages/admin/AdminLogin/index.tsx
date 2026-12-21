@@ -97,7 +97,9 @@ export default function AdminLogin() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <img src={IMG.mascot_pruk} alt="" height={64} style={{ height: 64 }} />
           <div>
-            <h1 style={{ margin: 0, fontWeight: W.black, fontSize: T.lg, lineHeight: 1.6, color: C.ink }}>Botanic Card Quest</h1>
+            <h1 style={{ margin: 0, fontWeight: W.black, fontSize: T.lg, lineHeight: 1.6, color: C.ink }}>
+              Botanic Card Quest
+            </h1>
             <div style={{ fontSize: T.sm, color: C.muted, lineHeight: 1.6 }}>หลังบ้านพนักงานสวน</div>
           </div>
         </div>
@@ -123,15 +125,23 @@ export default function AdminLogin() {
             style={inputStyle}
           />
         </Field>
-        <div role="alert" style={{ minHeight: 22, margin: '-6px 0', color: C.danger, fontSize: T.sm, fontWeight: W.strong, lineHeight: 1.6 }}>
+        <div
+          role="alert"
+          style={{
+            minHeight: 22,
+            margin: '-6px 0',
+            color: C.danger,
+            fontSize: T.sm,
+            fontWeight: W.strong,
+            lineHeight: 1.6,
+          }}
+        >
           {error}
         </div>
         <Button type="submit" variant="primary" busy={login.isPending} style={{ height: 48, fontSize: T.md }}>
           เข้าสู่ระบบ
         </Button>
-        <p style={{ margin: 0, fontSize: T.sm, color: C.muted, lineHeight: 1.6 }}>
-          ลืมรหัสผ่าน ติดต่อผู้ดูแลระบบ
-        </p>
+        <p style={{ margin: 0, fontSize: T.sm, color: C.muted, lineHeight: 1.6 }}>ลืมรหัสผ่าน ติดต่อผู้ดูแลระบบ</p>
         <p style={{ margin: 0, fontSize: T.sm, color: C.muted, lineHeight: 1.6 }}>
           พนักงานร้านค้า{' '}
           <Link to={R.ShopLogin} style={{ color: C.green, fontWeight: W.strong }}>

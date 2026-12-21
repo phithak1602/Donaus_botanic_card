@@ -7,9 +7,25 @@
 // plant change of the station (draft seasons, by plant_change group).
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
-import type { AdminCardSummary, AdminCardTemplate, AdminSeason, AdminSeasonStation, CardKind, Element, ReviewStatus, StaffMe } from '@bcq/shared';
+import type {
+  AdminCardSummary,
+  AdminCardTemplate,
+  AdminSeason,
+  AdminSeasonStation,
+  CardKind,
+  Element,
+  ReviewStatus,
+  StaffMe,
+} from '@bcq/shared';
 import { PlantCard } from '@/components/PlantCard';
-import { useAdminSeasons, useCardTemplate, useCardTemplates, usePatchCard, useReviewCard, useSeasonStations } from '@/api/adminCards';
+import {
+  useAdminSeasons,
+  useCardTemplate,
+  useCardTemplates,
+  usePatchCard,
+  useReviewCard,
+  useSeasonStations,
+} from '@/api/adminCards';
 import { useReviewBadge } from '@/api/adminFinance';
 import { AdminShell, RequireStaff, useSessionExpired } from '../_shared/AdminShell';
 import { Toast, useToast } from '../_shared/Toast';
@@ -68,14 +84,20 @@ export default function AdminCards() {
 function Cards({ me }: { me: StaffMe }) {
   const seasons = useAdminSeasons();
   const [seasonId, setSeasonId] = useState<number | null>(null);
-  const list = useMemo(() => [...(seasons.data ?? [])].sort((a, b) => a.start_date.localeCompare(b.start_date) || a.id - b.id), [seasons.data]);
+  const list = useMemo(
+    () => [...(seasons.data ?? [])].sort((a, b) => a.start_date.localeCompare(b.start_date) || a.id - b.id),
+    [seasons.data],
+  );
   // default: the newest season (the one being prepared)
   const season = list.find((s) => s.id === seasonId) ?? list.at(-1);
   const stations = useSeasonStations(season?.id);
   useSessionExpired(seasons.error ?? stations.error);
   const [selected, setSelected] = useState<number | null>(null);
   const rows = stations.data ?? [];
-  const row = rows.find((r) => r.station_id === selected) ?? rows.find((r) => r.template?.review_status === 'review') ?? rows.find((r) => r.template);
+  const row =
+    rows.find((r) => r.station_id === selected) ??
+    rows.find((r) => r.template?.review_status === 'review') ??
+    rows.find((r) => r.template);
   const [creating, setCreating] = useState(false);
   const [managing, setManaging] = useState(false);
   const [plantFor, setPlantFor] = useState<AdminSeasonStation | null>(null);
@@ -90,18 +112,23 @@ function Cards({ me }: { me: StaffMe }) {
             {list.map((s) => {
               const on = s.id === season?.id;
               return (
-                <Button key={s.id} variant={on ? 'primary' : 'secondary'} aria-pressed={on} onClick={() => (setSeasonId(s.id), setSelected(null))}>
+                <Button
+                  key={s.id}
+                  variant={on ? 'primary' : 'secondary'}
+                  aria-pressed={on}
+                  onClick={() => (setSeasonId(s.id), setSelected(null))}
+                >
                   {seasonButtonLabel(s)}
                 </Button>
               );
             })}
-            <Button onClick={() => setCreating(true)}>
-              + สร้างฤดูกาล
-            </Button>
+            <Button onClick={() => setCreating(true)}>+ สร้างฤดูกาล</Button>
           </div>
         }
       />
-      {seasons.isError ? <LoadError error={seasons.error} onRetry={() => void seasons.refetch()} retrying={seasons.isFetching} /> : null}
+      {seasons.isError ? (
+        <LoadError error={seasons.error} onRetry={() => void seasons.refetch()} retrying={seasons.isFetching} />
+      ) : null}
       {seasons.isPending ? <CardsSkeleton /> : null}
       {seasons.data && !list.length ? (
         <Card>
@@ -118,7 +145,13 @@ function Cards({ me }: { me: StaffMe }) {
                 <span style={{ ...muted, ...NUM }}>
                   <SeasonProgress s={season} />
                 </span>
-                <Button variant="ghost" size="sm" onClick={() => setManaging(true)} aria-haspopup="dialog" data-visual-mask>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setManaging(true)}
+                  aria-haspopup="dialog"
+                  data-visual-mask
+                >
                   จัดการ
                 </Button>
               </>
@@ -126,7 +159,11 @@ function Cards({ me }: { me: StaffMe }) {
             style={{ flex: '3 1 860px' }}
           >
             {stations.isError ? (
-              <LoadError error={stations.error} onRetry={() => void stations.refetch()} retrying={stations.isFetching} />
+              <LoadError
+                error={stations.error}
+                onRetry={() => void stations.refetch()}
+                retrying={stations.isFetching}
+              />
             ) : stations.isPending ? (
               <SkeletonRows rows={10} />
             ) : !rows.length ? (
@@ -145,17 +182,26 @@ function Cards({ me }: { me: StaffMe }) {
                 </thead>
                 <tbody>
                   {rows.map((r) => (
-                    <StationRow key={r.station_id} r={r} on={r.station_id === row?.station_id} onSelect={() => setSelected(r.station_id)} />
+                    <StationRow
+                      key={r.station_id}
+                      r={r}
+                      on={r.station_id === row?.station_id}
+                      onSelect={() => setSelected(r.station_id)}
+                    />
                   ))}
                 </tbody>
               </TableWrap>
             )}
             <p style={{ ...muted, fontSize: T.xs }}>
-              เปลี่ยนเองได้ = อัปโหลดภาพและข้อมูลได้เลย ต้องมีภาพครบชุด = ทีมกราฟิกเตรียมภาพเฉพาะก่อน คงที่ = เกมสร้างจากพืชชนิดนั้น ถ้าเปลี่ยนต้องให้นักพัฒนาทำเกมใหม่
+              เปลี่ยนเองได้ = อัปโหลดภาพและข้อมูลได้เลย ต้องมีภาพครบชุด = ทีมกราฟิกเตรียมภาพเฉพาะก่อน คงที่ = เกมสร้างจากพืชชนิดนั้น
+              ถ้าเปลี่ยนต้องให้นักพัฒนาทำเกมใหม่
             </p>
             <OtherCards seasonId={season.id} total={season.cards.total} />
           </Card>
-          <section aria-label="แก้ไขการ์ดของสถานี" style={{ ...cardStyle, flex: '1 1 380px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <section
+            aria-label="แก้ไขการ์ดของสถานี"
+            style={{ ...cardStyle, flex: '1 1 380px', display: 'flex', flexDirection: 'column', gap: 14 }}
+          >
             {row?.template ? (
               <QuickEdit
                 key={row.template.id}
@@ -181,11 +227,29 @@ function Cards({ me }: { me: StaffMe }) {
         </div>
       ) : null}
 
-      <CreateSeasonDialog open={creating} seasons={list} onClose={() => setCreating(false)} onCreated={(s) => (setSeasonId(s.id), setCreating(false), showToast('ok', `สร้าง${s.name_th}แล้ว (ฉบับร่าง)`))} />
+      <CreateSeasonDialog
+        open={creating}
+        seasons={list}
+        onClose={() => setCreating(false)}
+        onCreated={(s) => (setSeasonId(s.id), setCreating(false), showToast('ok', `สร้าง${s.name_th}แล้ว (ฉบับร่าง)`))}
+      />
       {season && managing ? (
-        <ManageSeasonDialog season={season} seasons={list} isAdmin={me.role === 'admin'} onClose={() => setManaging(false)} onDone={(t) => (setManaging(false), showToast('ok', t))} />
+        <ManageSeasonDialog
+          season={season}
+          seasons={list}
+          isAdmin={me.role === 'admin'}
+          onClose={() => setManaging(false)}
+          onDone={(t) => (setManaging(false), showToast('ok', t))}
+        />
       ) : null}
-      {season && plantFor ? <PlantDialog season={season} row={plantFor} onClose={() => setPlantFor(null)} onDone={(t) => (setPlantFor(null), showToast('ok', t))} /> : null}
+      {season && plantFor ? (
+        <PlantDialog
+          season={season}
+          row={plantFor}
+          onClose={() => setPlantFor(null)}
+          onDone={(t) => (setPlantFor(null), showToast('ok', t))}
+        />
+      ) : null}
       <Toast msg={toast} onClose={clearToast} />
     </>
   );
@@ -197,7 +261,10 @@ function CardsSkeleton() {
       <Card title="สถานี" style={{ flex: '3 1 860px' }}>
         <SkeletonRows rows={10} />
       </Card>
-      <section aria-hidden="true" style={{ ...cardStyle, flex: '1 1 380px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <section
+        aria-hidden="true"
+        style={{ ...cardStyle, flex: '1 1 380px', display: 'flex', flexDirection: 'column', gap: 14 }}
+      >
         <Skeleton height={28} width="60%" />
         <SkeletonRows rows={6} height={42} label="กำลังโหลดการ์ดของสถานี" />
       </section>
@@ -233,7 +300,12 @@ function StationRow({ r, on, onSelect }: { r: AdminSeasonStation; on: boolean; o
   return (
     <tr onClick={onSelect} aria-selected={on} style={{ background: on ? C.okBg : C.card, cursor: 'pointer' }}>
       <td style={{ ...tdStyle(), fontWeight: W.strong }}>
-        <button type="button" onClick={onSelect} aria-label={`เลือกสถานี ${r.station_id}`} style={{ border: 0, padding: 0, background: 'none', font: 'inherit', color: 'inherit', cursor: 'pointer' }}>
+        <button
+          type="button"
+          onClick={onSelect}
+          aria-label={`เลือกสถานี ${r.station_id}`}
+          style={{ border: 0, padding: 0, background: 'none', font: 'inherit', color: 'inherit', cursor: 'pointer' }}
+        >
           {r.station_id}
         </button>
       </td>
@@ -272,20 +344,56 @@ function OtherCards({ seasonId, total }: { seasonId: number; total: number }) {
   const [kind, setKind] = useState<CardKind | ''>('');
   const [review, setReview] = useState<ReviewStatus | ''>('');
   const [tr, setTr] = useState<'' | 'pending' | 'done' | 'checked'>('');
-  const list = useCardTemplates({ season: seasonId, station: 0, kind: kind || undefined, review: review || undefined, translation: tr || undefined }, open);
-  const sel: CSSProperties = { height: 34, borderRadius: RADIUS.sm, fontSize: T.sm, padding: '0 10px', width: 'auto', minWidth: 150 };
+  const list = useCardTemplates(
+    {
+      season: seasonId,
+      station: 0,
+      kind: kind || undefined,
+      review: review || undefined,
+      translation: tr || undefined,
+    },
+    open,
+  );
+  const sel: CSSProperties = {
+    height: 34,
+    borderRadius: RADIUS.sm,
+    fontSize: T.sm,
+    padding: '0 10px',
+    width: 'auto',
+    minWidth: 150,
+  };
   return (
-    <details onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)} style={{ borderTop: `1px solid ${C.rowLine}`, paddingTop: 12 }} data-visual-mask>
-      <summary style={{ cursor: 'pointer', fontSize: T.sm, color: C.green, lineHeight: 1.6 }}>การ์ดอื่นของฤดูกาล ({Math.max(0, total - 10)} ใบ: สำรวจ, ความรู้, เฉลิมพระเกียรติ, ลับ)</summary>
+    <details
+      onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}
+      style={{ borderTop: `1px solid ${C.rowLine}`, paddingTop: 12 }}
+      data-visual-mask
+    >
+      <summary style={{ cursor: 'pointer', fontSize: T.sm, color: C.green, lineHeight: 1.6 }}>
+        การ์ดอื่นของฤดูกาล ({Math.max(0, total - 10)} ใบ: สำรวจ, ความรู้, เฉลิมพระเกียรติ, ลับ)
+      </summary>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '12px 0' }}>
-        <Choice label="ประเภทการ์ด" value={kind} onChange={setKind} style={sel} options={KIND_FILTER.map((k) => ({ value: k, label: k ? KIND_TH[k] : 'ทุกประเภท' }))} />
-        <Choice label="สถานะตรวจ" value={review} onChange={setReview} style={sel} options={REVIEW_FILTER.map((k) => ({ value: k, label: k ? REVIEW_LABEL[k][0] : 'ทุกสถานะตรวจ' }))} />
+        <Choice
+          label="ประเภทการ์ด"
+          value={kind}
+          onChange={setKind}
+          style={sel}
+          options={KIND_FILTER.map((k) => ({ value: k, label: k ? KIND_TH[k] : 'ทุกประเภท' }))}
+        />
+        <Choice
+          label="สถานะตรวจ"
+          value={review}
+          onChange={setReview}
+          style={sel}
+          options={REVIEW_FILTER.map((k) => ({ value: k, label: k ? REVIEW_LABEL[k][0] : 'ทุกสถานะตรวจ' }))}
+        />
         <Choice label="สถานะคำแปล" value={tr} onChange={setTr} style={sel} options={TR_FILTER} />
       </div>
       {list.isError ? (
         <LoadError error={list.error} onRetry={() => void list.refetch()} retrying={list.isFetching} />
       ) : !list.data ? (
-        open ? <SkeletonRows rows={3} label="กำลังโหลดการ์ดอื่นของฤดูกาล" /> : null
+        open ? (
+          <SkeletonRows rows={3} label="กำลังโหลดการ์ดอื่นของฤดูกาล" />
+        ) : null
       ) : !list.data.length ? (
         <EmptyState title="ไม่มีการ์ดตามตัวกรองนี้" hint="เปลี่ยนตัวกรองด้านบนเพื่อดูการ์ดอื่นของฤดูกาล" />
       ) : (
@@ -353,7 +461,15 @@ function QuickEdit({
   );
 }
 
-function QuickForm({ t, onDone, onError }: { t: AdminCardTemplate; onDone: (t: string) => void; onError: (t: string) => void }) {
+function QuickForm({
+  t,
+  onDone,
+  onError,
+}: {
+  t: AdminCardTemplate;
+  onDone: (t: string) => void;
+  onError: (t: string) => void;
+}) {
   const [name, setName] = useState(t.plant.name_th);
   const [sci, setSci] = useState(t.plant.scientific);
   const [status, setStatus] = useState(t.plant.status_iucn ?? '');
@@ -375,7 +491,15 @@ function QuickForm({ t, onDone, onError }: { t: AdminCardTemplate; onDone: (t: s
     try {
       await patch.mutateAsync({
         id: t.id,
-        patch: { plant: { name_th: name.trim(), scientific: sci.trim(), status_iucn: status.trim() || null, element: element || null }, content: { th: { front_fact: fact.trim() } } },
+        patch: {
+          plant: {
+            name_th: name.trim(),
+            scientific: sci.trim(),
+            status_iucn: status.trim() || null,
+            element: element || null,
+          },
+          content: { th: { front_fact: fact.trim() } },
+        },
       });
       return true;
     } catch {
@@ -404,7 +528,12 @@ function QuickForm({ t, onDone, onError }: { t: AdminCardTemplate; onDone: (t: s
           <input value={name} disabled={locked} onChange={(e) => setName(e.target.value)} style={inputStyle} />
         </Field>
         <Field label="ชื่อวิทยาศาสตร์">
-          <input value={sci} disabled={locked} onChange={(e) => setSci(e.target.value)} style={{ ...inputStyle, fontStyle: 'italic' }} />
+          <input
+            value={sci}
+            disabled={locked}
+            onChange={(e) => setSci(e.target.value)}
+            style={{ ...inputStyle, fontStyle: 'italic' }}
+          />
         </Field>
         <Field label="สถานภาพ">
           <input value={status} disabled={locked} onChange={(e) => setStatus(e.target.value)} style={inputStyle} />
@@ -415,7 +544,10 @@ function QuickForm({ t, onDone, onError }: { t: AdminCardTemplate; onDone: (t: s
             value={element}
             disabled={locked}
             onChange={setElement}
-            options={[{ value: '', label: 'ไม่ใช้ดวล' }, ...(Object.keys(ELEMENT_TH) as Element[]).map((k) => ({ value: k, label: ELEMENT_TH[k] }))]}
+            options={[
+              { value: '', label: 'ไม่ใช้ดวล' },
+              ...(Object.keys(ELEMENT_TH) as Element[]).map((k) => ({ value: k, label: ELEMENT_TH[k] })),
+            ]}
           />
         </Field>
       </div>
@@ -439,7 +571,13 @@ function QuickForm({ t, onDone, onError }: { t: AdminCardTemplate; onDone: (t: s
         </div>
       </div>
       <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-        <div style={{ width: 240, height: 336 }}>{ready ? <PlantCard {...preview} width={240} effects={false} /> : <Skeleton width={240} height={336} radius={RADIUS.md} />}</div>
+        <div style={{ width: 240, height: 336 }}>
+          {ready ? (
+            <PlantCard {...preview} width={240} effects={false} />
+          ) : (
+            <Skeleton width={240} height={336} radius={RADIUS.md} />
+          )}
+        </div>
         <div style={{ flex: '1 1 120px', fontSize: T.xs, color: C.muted, lineHeight: 1.6 }}>
           ตัวอย่างการ์ดระดับบานสะพรั่ง ATK สลับตามระดับได้ตอนแสดงผลจริง
           <br />
@@ -463,7 +601,10 @@ function QuickForm({ t, onDone, onError }: { t: AdminCardTemplate; onDone: (t: s
           disabled={locked || t.review_status === 'approved'}
           onClick={async () => {
             if (!(await save())) return;
-            review.mutate({ id: t.id, action: 'submit' }, { onSuccess: () => onDone('ส่งให้นักพฤกษศาสตร์ตรวจแล้ว'), onError: (e) => onError(cardErrorText(e)) });
+            review.mutate(
+              { id: t.id, action: 'submit' },
+              { onSuccess: () => onDone('ส่งให้นักพฤกษศาสตร์ตรวจแล้ว'), onError: (e) => onError(cardErrorText(e)) },
+            );
           }}
         >
           ส่งให้นักพฤกษศาสตร์ตรวจ

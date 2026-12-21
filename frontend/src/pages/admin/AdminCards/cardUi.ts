@@ -49,11 +49,27 @@ export const REVIEW_PILL: Record<ReviewStatus, [string, PillTone]> = {
 export const trTone = (s: TranslationState): PillTone => (s === 'checked' ? 'ok' : s === 'done' ? 'info' : 'neutral');
 export const TR_SHORT: Record<TranslationState, string> = { checked: 'ตรวจแล้ว', done: 'รอตรวจ', pending: 'ยังไม่ครบ' };
 
-export const KIND_TH: Record<CardKind, string> = { hero: 'การ์ดหลัก', explorer: 'สำรวจ', knowledge: 'ความรู้', heritage: 'เฉลิมพระเกียรติ', secret: 'ลับ' };
+export const KIND_TH: Record<CardKind, string> = {
+  hero: 'การ์ดหลัก',
+  explorer: 'สำรวจ',
+  knowledge: 'ความรู้',
+  heritage: 'เฉลิมพระเกียรติ',
+  secret: 'ลับ',
+};
 export const ELEMENT_TH: Record<Element, string> = { forest: 'ป่า', water: 'น้ำ', dry: 'แล้ง' };
 export const ELEMENT_BG: Record<Element, string> = { forest: C.green, water: C.infoFg, dry: C.issue };
-export const MASCOT_TH: Record<MascotId, string> = { pruk: 'น้องพฤกษ์', chompu: 'น้องชมพูนัชร์', kulab: 'น้องกุหลาบ', cattleya: 'น้องแคทลียา', bua: 'น้องบัว' };
-export const LANG_TAB: Record<Lang, { label: string; tag: string }> = { th: { label: 'ไทย', tag: 'th' }, en: { label: 'English', tag: 'en' }, zh: { label: '中文', tag: 'zh-Hans' } };
+export const MASCOT_TH: Record<MascotId, string> = {
+  pruk: 'น้องพฤกษ์',
+  chompu: 'น้องชมพูนัชร์',
+  kulab: 'น้องกุหลาบ',
+  cattleya: 'น้องแคทลียา',
+  bua: 'น้องบัว',
+};
+export const LANG_TAB: Record<Lang, { label: string; tag: string }> = {
+  th: { label: 'ไทย', tag: 'th' },
+  en: { label: 'English', tag: 'en' },
+  zh: { label: '中文', tag: 'zh-Hans' },
+};
 
 export function seasonButtonLabel(s: { name_th: string; status: SeasonStatus; end_date: string }) {
   if (s.status === 'live') return `${s.name_th} เปิดใช้ถึง ${thaiDate(s.end_date)}`;
@@ -115,18 +131,36 @@ export const CATEGORY_TH: Record<string, string> = {
 export const gameName = (g: GameId) => GAME_TH[g] ?? g;
 
 /** "EN CITES II" ⇄ status_iucn + cites (one field in the design) */
-export const statusText = (p: Pick<AdminPlant, 'status_iucn' | 'cites'>) => [p.status_iucn, p.cites ? `CITES ${p.cites}` : null].filter(Boolean).join(' ');
+export const statusText = (p: Pick<AdminPlant, 'status_iucn' | 'cites'>) =>
+  [p.status_iucn, p.cites ? `CITES ${p.cites}` : null].filter(Boolean).join(' ');
 export function parseStatus(s: string): { status_iucn: string | null; cites: string | null } {
   const m = /(?:^|[\s·,])CITES\b\s*(.*)$/i.exec(s);
   const head = m ? s.slice(0, m.index) : s;
-  const status = head.split(/[\s·,]+/).filter(Boolean).join(' ');
+  const status = head
+    .split(/[\s·,]+/)
+    .filter(Boolean)
+    .join(' ');
   const cites = m ? m[1].split(/[·,]/)[0].trim() : '';
   return { status_iucn: status || null, cites: cites || null };
 }
 
 /** sample ATK of the preview per tier (medium row of the ATK table: steps 4/6/8/9/10) */
-export const SAMPLE_ATK: Record<Tier, number | null> = { seedling: 400, common: 1000, rare: 1500, epic: 1750, legend: 2000, heritage: null };
-export const TIER_TH: Record<Tier, string> = { seedling: 'ต้นกล้า', common: 'ใบเขียว', rare: 'ช่อดอก', epic: 'บานสะพรั่ง', legend: 'ตำนานพฤกษ์', heritage: 'เฉลิมพระเกียรติ' };
+export const SAMPLE_ATK: Record<Tier, number | null> = {
+  seedling: 400,
+  common: 1000,
+  rare: 1500,
+  epic: 1750,
+  legend: 2000,
+  heritage: null,
+};
+export const TIER_TH: Record<Tier, string> = {
+  seedling: 'ต้นกล้า',
+  common: 'ใบเขียว',
+  rare: 'ช่อดอก',
+  epic: 'บานสะพรั่ง',
+  legend: 'ตำนานพฤกษ์',
+  heritage: 'เฉลิมพระเกียรติ',
+};
 
 export interface PreviewText {
   names: Record<Lang, string>;
@@ -138,7 +172,12 @@ export interface PreviewText {
 }
 
 /** PlantCard props of the editor preview (empty language → Thai, like the player's fallback). */
-export function previewProps(t: AdminCardTemplate, x: PreviewText, lang: Lang, tier: Tier): Omit<PlantCardProps, 'width'> {
+export function previewProps(
+  t: AdminCardTemplate,
+  x: PreviewText,
+  lang: Lang,
+  tier: Tier,
+): Omit<PlantCardProps, 'width'> {
   const pick = (r: Record<Lang, string>) => r[lang]?.trim() || r.th || '';
   const c = (f: keyof AdminCardContent) => x.content[lang]?.[f]?.trim() || x.content.th[f] || undefined;
   const heritage = t.kind === 'heritage';
@@ -156,7 +195,13 @@ export function previewProps(t: AdminCardTemplate, x: PreviewText, lang: Lang, t
     art: cardArt(t.art_url),
     element: x.element,
     lang,
-    back: { traits: c('traits'), significance: c('significance'), statusText: statusText(x.status), location: pick(x.places) || undefined, didYouKnow: c('did_you_know') },
+    back: {
+      traits: c('traits'),
+      significance: c('significance'),
+      statusText: statusText(x.status),
+      location: pick(x.places) || undefined,
+      didYouKnow: c('did_you_know'),
+    },
   };
 }
 
@@ -209,8 +254,10 @@ export const CARD_ERRORS: Record<string, string> = {
 export function cardErrorText(e: unknown): string {
   if (isApiError(e) && CARD_ERRORS[e.code]) {
     const d = e.details as { lang?: string; missing?: Record<string, number> } | undefined;
-    if (e.code === 'QUIZ_INCOMPLETE' && d?.lang) return `${CARD_ERRORS[e.code]} ${LANG_TAB[d.lang as Lang]?.label ?? d.lang}`;
-    if (e.code === 'FRONT_FACT_TOO_LONG' && d?.lang) return `${CARD_ERRORS[e.code]} ${LANG_TAB[d.lang as Lang]?.label ?? d.lang}`;
+    if (e.code === 'QUIZ_INCOMPLETE' && d?.lang)
+      return `${CARD_ERRORS[e.code]} ${LANG_TAB[d.lang as Lang]?.label ?? d.lang}`;
+    if (e.code === 'FRONT_FACT_TOO_LONG' && d?.lang)
+      return `${CARD_ERRORS[e.code]} ${LANG_TAB[d.lang as Lang]?.label ?? d.lang}`;
     if (e.code === 'CONTENT_INCOMPLETE' && d?.missing) return `${CARD_ERRORS[e.code]} (ขาด ${d.missing.th} ช่อง)`;
     return CARD_ERRORS[e.code];
   }

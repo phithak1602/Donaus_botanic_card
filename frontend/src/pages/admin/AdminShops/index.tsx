@@ -9,7 +9,13 @@
 import { useEffect, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { AdminShopPatch, AdminShopRow, AdminShopsResponse, AdminShopStaff } from '@bcq/shared';
-import { ADMIN_SHOPS_KEY, adminShopsCsvUrl, useAdminShops, usePatchShop, useResetShopStaffPassword } from '@/api/adminShops';
+import {
+  ADMIN_SHOPS_KEY,
+  adminShopsCsvUrl,
+  useAdminShops,
+  usePatchShop,
+  useResetShopStaffPassword,
+} from '@/api/adminShops';
 import { useReviewBadge } from '@/api/adminFinance';
 import { useStaffMe } from '@/api/walk';
 import { AdminShell, useSessionExpired } from '../_shared/AdminShell';
@@ -17,8 +23,32 @@ import { ConfirmDialog } from '../_shared/Dialog';
 import { Toast, useToast } from '../_shared/Toast';
 import Choice from '../_shared/Choice';
 import { C, RADIUS, SANS, T, W } from '../_shared/ui';
-import { Button, Card, EmptyState, Field, LoadError, PageHeader, Pill, Skeleton, SkeletonRows, TableWrap, Th, buttonStyle, cardStyle, h2Style, inputStyle, tdStyle } from '../_shared/kit';
-import { ErrorSlot, NewShopDialog, PasswordDialog, ShopMoreDialog, StaffDialog, type PasswordShown } from './ShopDialogs';
+import {
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  LoadError,
+  PageHeader,
+  Pill,
+  Skeleton,
+  SkeletonRows,
+  TableWrap,
+  Th,
+  buttonStyle,
+  cardStyle,
+  h2Style,
+  inputStyle,
+  tdStyle,
+} from '../_shared/kit';
+import {
+  ErrorSlot,
+  NewShopDialog,
+  PasswordDialog,
+  ShopMoreDialog,
+  StaffDialog,
+  type PasswordShown,
+} from './ShopDialogs';
 import { RewardsDialog } from './RewardsDialog';
 import { KIND_OPTIONS, KIND_TH, ROLE_TH, baht, count, monthTh, shopErrorText } from './format';
 
@@ -65,9 +95,13 @@ function Shops() {
   async function patch(id: number, p: AdminShopPatch, ok: string): Promise<boolean> {
     const before = qc.getQueryData<AdminShopsResponse>(key)?.shops.find((s) => s.id === id);
     if (!before) return false;
-    const undo = Object.fromEntries(Object.keys(p).map((k) => [k, before[k as keyof AdminShopRow]])) as Partial<AdminShopRow>;
+    const undo = Object.fromEntries(
+      Object.keys(p).map((k) => [k, before[k as keyof AdminShopRow]]),
+    ) as Partial<AdminShopRow>;
     const merge = (part: Partial<AdminShopRow>) =>
-      qc.setQueryData<AdminShopsResponse>(key, (old) => (old ? { ...old, shops: old.shops.map((s) => (s.id === id ? { ...s, ...part } : s)) } : old));
+      qc.setQueryData<AdminShopsResponse>(key, (old) =>
+        old ? { ...old, shops: old.shops.map((s) => (s.id === id ? { ...s, ...part } : s)) } : old,
+      );
     await qc.cancelQueries({ queryKey: ADMIN_SHOPS_KEY });
     merge(p as Partial<AdminShopRow>);
     setBusy((x) => ({ ...x, [id]: (x[id] ?? 0) + 1 }));
@@ -94,7 +128,11 @@ function Shops() {
             <Button onClick={() => setDialog('rewards')} aria-haspopup="dialog">
               ของรางวัลแลก GP
             </Button>
-            <a href={adminShopsCsvUrl(data?.month)} download={`shops-${data?.month ?? 'report'}.csv`} style={buttonStyle('secondary')}>
+            <a
+              href={adminShopsCsvUrl(data?.month)}
+              download={`shops-${data?.month ?? 'report'}.csv`}
+              style={buttonStyle('secondary')}
+            >
               ส่งออกรายงาน CSV
             </a>
             <Button variant="primary" onClick={() => setDialog('new')} aria-haspopup="dialog">
@@ -108,11 +146,15 @@ function Shops() {
         <Card
           title="ร้านทั้งหมด"
           actions={
-            <span style={{ fontSize: T.sm, lineHeight: 1.6, color: C.muted, minHeight: 22 }}>{data ? `ยอดส่วนลดเดือน ${monthTh(data.month)}` : ''}</span>
+            <span style={{ fontSize: T.sm, lineHeight: 1.6, color: C.muted, minHeight: 22 }}>
+              {data ? `ยอดส่วนลดเดือน ${monthTh(data.month)}` : ''}
+            </span>
           }
           style={{ flex: '3 1 560px' }}
         >
-          {list.isError ? <LoadError error={list.error} onRetry={() => void list.refetch()} retrying={list.isFetching} /> : null}
+          {list.isError ? (
+            <LoadError error={list.error} onRetry={() => void list.refetch()} retrying={list.isFetching} />
+          ) : null}
           {data ? (
             shops.length ? (
               <TableWrap label="ร้านทั้งหมด" minWidth={600}>
@@ -147,7 +189,10 @@ function Shops() {
           ) : null}
         </Card>
 
-        <aside aria-label="ข้อมูลร้าน" style={{ ...cardStyle, flex: '1 1 320px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <aside
+          aria-label="ข้อมูลร้าน"
+          style={{ ...cardStyle, flex: '1 1 320px', display: 'flex', flexDirection: 'column', gap: 14 }}
+        >
           {current ? (
             <ShopPanel
               key={current.id}
@@ -163,7 +208,9 @@ function Shops() {
           ) : (
             <h2 style={h2Style}>เลือกร้าน</h2>
           )}
-          <p style={{ margin: 0, fontSize: T.xs, color: C.muted, lineHeight: 1.6 }}>ภาระส่วนลด (สวนชดเชยหรือร้านรับเอง) รอตกลงกับสวน</p>
+          <p style={{ margin: 0, fontSize: T.xs, color: C.muted, lineHeight: 1.6 }}>
+            ภาระส่วนลด (สวนชดเชยหรือร้านรับเอง) รอตกลงกับสวน
+          </p>
         </aside>
       </div>
 
@@ -198,7 +245,12 @@ function Shops() {
           }}
         />
       ) : null}
-      <RewardsDialog open={dialog === 'rewards'} canEdit={isAdmin} onClose={() => setDialog(null)} onSaved={(t) => showToast('ok', t)} />
+      <RewardsDialog
+        open={dialog === 'rewards'}
+        canEdit={isAdmin}
+        onClose={() => setDialog(null)}
+        onSaved={(t) => showToast('ok', t)}
+      />
 
       {ask?.kind === 'active' ? (
         <ConfirmDialog
@@ -215,7 +267,11 @@ function Shops() {
           onConfirm={() => {
             const s = ask.shop;
             setAsk(null);
-            void patch(s.id, { active: !s.active }, s.active ? `พักรายการ${s.name_th}แล้ว` : `${s.name_th}กลับมาร่วมรายการแล้ว`);
+            void patch(
+              s.id,
+              { active: !s.active },
+              s.active ? `พักรายการ${s.name_th}แล้ว` : `${s.name_th}กลับมาร่วมรายการแล้ว`,
+            );
           }}
         />
       ) : null}
@@ -251,7 +307,10 @@ function ShopRow({
 }) {
   const staff = s.staff.filter((a) => a.active).length;
   return (
-    <tr style={{ background: s.active ? 'transparent' : C.subtle, color: s.active ? undefined : C.muted }} aria-busy={busy || undefined}>
+    <tr
+      style={{ background: s.active ? 'transparent' : C.subtle, color: s.active ? undefined : C.muted }}
+      aria-busy={busy || undefined}
+    >
       <td style={tdStyle()}>
         <button
           type="button"
@@ -276,7 +335,12 @@ function ShopRow({
           disabled={busy}
           aria-haspopup="dialog"
           aria-label={`${s.name_th} ${s.active ? 'ร่วมรายการ' : 'พักรายการ'} เปลี่ยนสถานะ`}
-          style={{ ...linkBtn, display: 'inline-flex', cursor: busy ? 'not-allowed' : 'pointer', opacity: busy ? 0.5 : 1 }}
+          style={{
+            ...linkBtn,
+            display: 'inline-flex',
+            cursor: busy ? 'not-allowed' : 'pointer',
+            opacity: busy ? 0.5 : 1,
+          }}
         >
           <Pill tone={s.active ? 'ok' : 'neutral'}>{s.active ? 'ร่วมรายการ' : 'พักรายการ'}</Pill>
         </button>
@@ -321,7 +385,17 @@ function SavedInput({
     if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
     if (e.key === 'Escape') setV(value);
   };
-  return <input {...rest} value={v} disabled={disabled} onChange={(e) => setV(e.target.value)} onBlur={() => void commit()} onKeyDown={onKey} style={inputStyle} />;
+  return (
+    <input
+      {...rest}
+      value={v}
+      disabled={disabled}
+      onChange={(e) => setV(e.target.value)}
+      onBlur={() => void commit()}
+      onKeyDown={onKey}
+      style={inputStyle}
+    />
+  );
 }
 
 function ShopPanel({
@@ -348,7 +422,12 @@ function ShopPanel({
         </Button>
       </div>
       <Field label="ชื่อร้าน">
-        <SavedInput name="name_th" value={s.name_th} disabled={busy} onSave={(v) => onPatch({ name_th: v }, `เปลี่ยนชื่อร้านเป็น ${v} แล้ว`)} />
+        <SavedInput
+          name="name_th"
+          value={s.name_th}
+          disabled={busy}
+          onSave={(v) => onPatch({ name_th: v }, `เปลี่ยนชื่อร้านเป็น ${v} แล้ว`)}
+        />
       </Field>
       <Field label="ประเภท">
         <Choice<AdminShopRow['kind']>
@@ -371,12 +450,20 @@ function ShopPanel({
           onSave={(v) => onPatch({ code: v }, `${s.name_th}: รหัสร้าน ${v} แจ้งพนักงานร้านให้ใช้รหัสใหม่`)}
         />
       </Field>
-      <section aria-labelledby="shop-staff-heading" style={{ display: 'flex', flexDirection: 'column', borderTop: `1px solid ${C.line}`, paddingTop: 14 }}>
-        <h3 id="shop-staff-heading" style={{ margin: '0 0 4px', fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6, color: C.ink }}>
+      <section
+        aria-labelledby="shop-staff-heading"
+        style={{ display: 'flex', flexDirection: 'column', borderTop: `1px solid ${C.line}`, paddingTop: 14 }}
+      >
+        <h3
+          id="shop-staff-heading"
+          style={{ margin: '0 0 4px', fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6, color: C.ink }}
+        >
           บัญชีพนักงานร้าน
         </h3>
         {s.staff.length === 0 ? (
-          <p style={{ margin: '4px 0 8px', fontSize: T.sm, color: C.muted, lineHeight: 1.6 }}>ร้านนี้ยังไม่มีบัญชีพนักงาน กด &quot;+ เพิ่มพนักงาน&quot; เพื่อให้ร้านเข้าระบบสแกนส่วนลดได้</p>
+          <p style={{ margin: '4px 0 8px', fontSize: T.sm, color: C.muted, lineHeight: 1.6 }}>
+            ร้านนี้ยังไม่มีบัญชีพนักงาน กด &quot;+ เพิ่มพนักงาน&quot; เพื่อให้ร้านเข้าระบบสแกนส่วนลดได้
+          </p>
         ) : null}
         {s.staff.map((a) => (
           <div
@@ -474,7 +561,16 @@ function ResetConfirm({
       onConfirm={() =>
         run.mutate(
           { id: staff.id },
-          { onSuccess: (r) => onDone({ title: 'รหัสผ่านใหม่', name: staff.display_name, username: staff.username, code: shop.code, password: r.password }) },
+          {
+            onSuccess: (r) =>
+              onDone({
+                title: 'รหัสผ่านใหม่',
+                name: staff.display_name,
+                username: staff.username,
+                code: shop.code,
+                password: r.password,
+              }),
+          },
         )
       }
     />

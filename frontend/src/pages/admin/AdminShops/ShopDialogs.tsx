@@ -11,7 +11,10 @@ import { KIND_OPTIONS, ROLE_TH, shopErrorText } from './format';
 
 export function ErrorSlot({ error }: { error: string | null }) {
   return (
-    <div role={error ? 'alert' : undefined} style={{ minHeight: 23, color: C.danger, fontSize: T.sm, fontWeight: W.strong, lineHeight: 1.6 }}>
+    <div
+      role={error ? 'alert' : undefined}
+      style={{ minHeight: 23, color: C.danger, fontSize: T.sm, fontWeight: W.strong, lineHeight: 1.6 }}
+    >
       {error}
     </div>
   );
@@ -28,12 +31,28 @@ export function SubmitRow({ busy, label: text, onCancel }: { busy: boolean; labe
   );
 }
 
-export const checkRow = { display: 'flex', alignItems: 'center', gap: 10, fontSize: T.sm, lineHeight: 1.6, color: C.label, minHeight: 32 } as const;
+export const checkRow = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 10,
+  fontSize: T.sm,
+  lineHeight: 1.6,
+  color: C.label,
+  minHeight: 32,
+} as const;
 export const checkBox = { width: 20, height: 20, margin: 0, accentColor: C.green, flexShrink: 0 } as const;
 
 const CODE_RE = /^[A-Z0-9][A-Z0-9-]{1,19}$/;
 
-export function NewShopDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (s: AdminShopRow) => void }) {
+export function NewShopDialog({
+  open,
+  onClose,
+  onCreated,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onCreated: (s: AdminShopRow) => void;
+}) {
   const create = useCreateShop();
   const [name, setName] = useState('');
   const [kind, setKind] = useState<ShopKind>('drink');
@@ -72,10 +91,22 @@ export function NewShopDialog({ open, onClose, onCreated }: { open: boolean; onC
     <Dialog open={open} onClose={close} title="เพิ่มร้าน" labelledBy="new-shop-title">
       <form onSubmit={submit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <Field label="ชื่อร้าน">
-          <input name="name_th" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} style={inputStyle} />
+          <input
+            name="name_th"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={120}
+            style={inputStyle}
+          />
         </Field>
         <Field label="ประเภท">
-          <Choice<ShopKind> label="ประเภท" value={kind} onChange={setKind} options={KIND_OPTIONS.map(([k, t]) => ({ value: k, label: t }))} style={{ fontSize: T.sm }} />
+          <Choice<ShopKind>
+            label="ประเภท"
+            value={kind}
+            onChange={setKind}
+            options={KIND_OPTIONS.map(([k, t]) => ({ value: k, label: t }))}
+            style={{ fontSize: T.sm }}
+          />
         </Field>
         <Field label="รหัสร้าน (ใช้ตอนเข้าสู่ระบบ)" hint="เว้นว่าง = ระบบตั้งให้เป็น SHOP-เลขร้าน">
           <input
@@ -96,7 +127,15 @@ export function NewShopDialog({ open, onClose, onCreated }: { open: boolean; onC
   );
 }
 
-export function ShopMoreDialog({ shop, onClose, onSave }: { shop: AdminShopRow; onClose: () => void; onSave: (p: AdminShopPatch) => Promise<void> }) {
+export function ShopMoreDialog({
+  shop,
+  onClose,
+  onSave,
+}: {
+  shop: AdminShopRow;
+  onClose: () => void;
+  onSave: (p: AdminShopPatch) => Promise<void>;
+}) {
   const [v, setV] = useState({
     name_en: shop.name_en ?? '',
     name_zh: shop.name_zh ?? '',
@@ -185,7 +224,10 @@ export function StaffDialog({
       if (password && password.length < 8) return setError('รหัสผ่านต้องยาวอย่างน้อย 8 ตัว');
       setError('');
       create.mutate(
-        { shopId: shop.id, body: { display_name: name.trim(), username: username.trim(), role, ...(password ? { password } : {}) } },
+        {
+          shopId: shop.id,
+          body: { display_name: name.trim(), username: username.trim(), role, ...(password ? { password } : {}) },
+        },
         {
           onSuccess: (r) =>
             onDone(`เพิ่มบัญชี ${r.staff.display_name} แล้ว`, {
@@ -209,16 +251,33 @@ export function StaffDialog({
       { id: staff.id, patch: p },
       {
         onSuccess: (a) =>
-          onDone(p.active === false ? `ปิดบัญชี ${a.display_name} แล้ว (ออกจากระบบทันที)` : p.active ? `เปิดบัญชี ${a.display_name} แล้ว` : `บันทึกบัญชี ${a.display_name} แล้ว`),
+          onDone(
+            p.active === false
+              ? `ปิดบัญชี ${a.display_name} แล้ว (ออกจากระบบทันที)`
+              : p.active
+                ? `เปิดบัญชี ${a.display_name} แล้ว`
+                : `บันทึกบัญชี ${a.display_name} แล้ว`,
+          ),
       },
     );
   }
 
   return (
-    <Dialog open onClose={onClose} title={staff ? `บัญชี ${staff.display_name}` : `เพิ่มพนักงาน ${shop.name_th}`} labelledBy="shop-staff-title">
+    <Dialog
+      open
+      onClose={onClose}
+      title={staff ? `บัญชี ${staff.display_name}` : `เพิ่มพนักงาน ${shop.name_th}`}
+      labelledBy="shop-staff-title"
+    >
       <form onSubmit={submit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <Field label="ชื่อที่แสดง">
-          <input name="display_name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} style={inputStyle} />
+          <input
+            name="display_name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={100}
+            style={inputStyle}
+          />
         </Field>
         <Field label="ชื่อผู้ใช้ (ใช้ตอนเข้าสู่ระบบ)" hint={staff ? 'เปลี่ยนชื่อผู้ใช้ไม่ได้ ถ้าต้องการให้สร้างบัญชีใหม่' : undefined}>
           <input
@@ -233,7 +292,13 @@ export function StaffDialog({
           />
         </Field>
         <Field label="ตำแหน่ง">
-          <Choice<ShopStaffRole> label="ตำแหน่ง" value={role} onChange={setRole} options={(Object.keys(ROLE_TH) as ShopStaffRole[]).map((r) => ({ value: r, label: ROLE_TH[r] }))} style={{ fontSize: T.sm }} />
+          <Choice<ShopStaffRole>
+            label="ตำแหน่ง"
+            value={role}
+            onChange={setRole}
+            options={(Object.keys(ROLE_TH) as ShopStaffRole[]).map((r) => ({ value: r, label: ROLE_TH[r] }))}
+            style={{ fontSize: T.sm }}
+          />
         </Field>
         {staff ? (
           <label style={checkRow}>
@@ -242,7 +307,14 @@ export function StaffDialog({
           </label>
         ) : (
           <Field label="รหัสผ่าน" hint="เว้นว่าง = ระบบสร้างให้ แสดงครั้งเดียวหลังบันทึก">
-            <input type="password" name="new-password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} style={inputStyle} />
+            <input
+              type="password"
+              name="new-password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              style={inputStyle}
+            />
           </Field>
         )}
         <ErrorSlot error={error || (m.error ? shopErrorText(m.error) : null)} />
@@ -256,9 +328,25 @@ export function StaffDialog({
 export function PasswordDialog({ shown, onClose }: { shown: PasswordShown | null; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
   const row = (k: string, v: string, mono = false) => (
-    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '6px 0', borderBottom: `1px solid ${C.rowLine}` }}>
+    <div
+      style={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        gap: 12,
+        padding: '6px 0',
+        borderBottom: `1px solid ${C.rowLine}`,
+      }}
+    >
       <span style={{ color: C.muted }}>{k}</span>
-      <strong style={{ fontFamily: mono ? 'ui-monospace, Consolas, monospace' : undefined, fontWeight: W.strong, fontSize: mono ? T.lg : T.md }}>{v}</strong>
+      <strong
+        style={{
+          fontFamily: mono ? 'ui-monospace, Consolas, monospace' : undefined,
+          fontWeight: W.strong,
+          fontSize: mono ? T.lg : T.md,
+        }}
+      >
+        {v}
+      </strong>
     </div>
   );
   return (
@@ -283,7 +371,17 @@ export function PasswordDialog({ shown, onClose }: { shown: PasswordShown | null
             รหัสผ่านแสดงครั้งเดียว จดหรือส่งให้พนักงานร้านตอนนี้ ระบบเก็บไว้แบบเข้ารหัสและดูซ้ำไม่ได้
           </p>
           <DialogActions>
-            <span aria-live="polite" style={{ alignSelf: 'center', minWidth: 80, fontSize: T.sm, fontWeight: W.strong, color: C.green, lineHeight: 1.6 }}>
+            <span
+              aria-live="polite"
+              style={{
+                alignSelf: 'center',
+                minWidth: 80,
+                fontSize: T.sm,
+                fontWeight: W.strong,
+                color: C.green,
+                lineHeight: 1.6,
+              }}
+            >
               {copied ? 'คัดลอกแล้ว' : ''}
             </span>
             <Button

@@ -38,6 +38,9 @@ html.fit-shell #root {
 .fit-zoom > :first-child {
   min-height: var(--fit-h, 100dvh) !important;
 }
+.fit-zoom [style*='max-width: 480px'] {
+  max-width: var(--fit-w, 480px) !important;
+}
 .fit-zoom.fit-measure > :first-child {
   min-height: 0 !important;
 }

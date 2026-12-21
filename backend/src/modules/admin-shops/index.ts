@@ -67,7 +67,8 @@ interface StaffDbRow {
   created_at: Date;
 }
 
-const SHOP_COLS = 'id, code, name_th, name_en, name_zh, shop_kind, location_th, location_en, location_zh, active, created_at';
+const SHOP_COLS =
+  'id, code, name_th, name_en, name_zh, shop_kind, location_th, location_en, location_zh, active, created_at';
 // never select password_hash here
 const STAFF_COLS = 'id, shop_id, display_name, role, login, active, last_login_at, created_at';
 
@@ -125,8 +126,16 @@ async function shopRows(db: Db, month: string, onlyId?: number): Promise<{ today
   const dFrom = zonedTimeToUtc(day, '00:00', zone);
   const dTo = new Date(dFrom.getTime() + 24 * 3600_000);
   const [shops, staff, byMonth, byDay] = await Promise.all([
-    q<ShopDbRow>(db, `SELECT ${SHOP_COLS} FROM shops${onlyId ? ' WHERE id = ?' : ''} ORDER BY active DESC, id`, onlyId ? [onlyId] : []),
-    q<StaffDbRow>(db, `SELECT ${STAFF_COLS} FROM shop_staff${onlyId ? ' WHERE shop_id = ?' : ''} ORDER BY active DESC, role = 'lead' DESC, id`, onlyId ? [onlyId] : []),
+    q<ShopDbRow>(
+      db,
+      `SELECT ${SHOP_COLS} FROM shops${onlyId ? ' WHERE id = ?' : ''} ORDER BY active DESC, id`,
+      onlyId ? [onlyId] : [],
+    ),
+    q<StaffDbRow>(
+      db,
+      `SELECT ${STAFF_COLS} FROM shop_staff${onlyId ? ' WHERE shop_id = ?' : ''} ORDER BY active DESC, role = 'lead' DESC, id`,
+      onlyId ? [onlyId] : [],
+    ),
     stats(db, mFrom, mTo, onlyId),
     stats(db, dFrom, dTo, onlyId),
   ]);
@@ -204,23 +213,33 @@ const shopFields = {
   location_zh: optText(160),
   active: z.boolean(),
 };
-const createShopBody = z
-  .object({ ...shopFields, code: codeField.optional(), active: z.boolean().optional() })
-  .strict();
+const createShopBody = z.object({ ...shopFields, code: codeField.optional(), active: z.boolean().optional() }).strict();
 const patchShopBody = z
   .object(shopFields)
   .partial()
   .strict()
   .refine((b) => Object.keys(b).length > 0, { message: 'nothing to change' });
 
-const SHOP_PATCH_COLS = ['code', 'name_th', 'name_en', 'name_zh', 'kind', 'location_th', 'location_en', 'location_zh', 'active'] as const;
+const SHOP_PATCH_COLS = [
+  'code',
+  'name_th',
+  'name_en',
+  'name_zh',
+  'kind',
+  'location_th',
+  'location_en',
+  'location_zh',
+  'active',
+] as const;
 const colOf = (k: (typeof SHOP_PATCH_COLS)[number]) => (k === 'kind' ? 'shop_kind' : k);
 
 /** A code must be unique also in its loose form (SHOP-3 = SHOP-03) and against the default code of shops without one. */
 async function assertCodeFree(db: Db, code: string, selfId: number | null) {
   const key = shopCodeKey(code);
   const rows = await q<{ id: number; code: string | null }>(db, 'SELECT id, code FROM shops FOR UPDATE');
-  const clash = rows.find((r) => Number(r.id) !== selfId && shopCodeKey(r.code ?? defaultShopCode(Number(r.id))) === key);
+  const clash = rows.find(
+    (r) => Number(r.id) !== selfId && shopCodeKey(r.code ?? defaultShopCode(Number(r.id))) === key,
+  );
   if (clash) throw conflict('SHOP_CODE_TAKEN', 'Another shop uses this code', { shop_id: Number(clash.id) });
 }
 
@@ -237,7 +256,18 @@ adminShopsRouter.post(
         conn,
         `INSERT INTO shops (code, name_th, name_en, name_zh, shop_kind, location_th, location_en, location_zh, active, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [b.code ?? null, b.name_th, b.name_en ?? null, b.name_zh ?? null, b.kind, b.location_th ?? null, b.location_en ?? null, b.location_zh ?? null, b.active === false ? 0 : 1, now()],
+        [
+          b.code ?? null,
+          b.name_th,
+          b.name_en ?? null,
+          b.name_zh ?? null,
+          b.kind,
+          b.location_th ?? null,
+          b.location_en ?? null,
+          b.location_zh ?? null,
+          b.active === false ? 0 : 1,
+          now(),
+        ],
       );
       const newId = Number(r.insertId);
       let code = b.code;
@@ -246,7 +276,13 @@ adminShopsRouter.post(
         await assertCodeFree(conn, code, newId);
         await exec(conn, 'UPDATE shops SET code = ? WHERE id = ?', [code, newId]);
       }
-      await audit(conn, { actorType: 'staff', actorId: req.staff!.sub, action: 'shop_create', target: `shop:${newId}`, payload: { ...b, code } });
+      await audit(conn, {
+        actorType: 'staff',
+        actorId: req.staff!.sub,
+        action: 'shop_create',
+        target: `shop:${newId}`,
+        payload: { ...b, code },
+      });
       return newId;
     }).catch((e) => {
       throw isDup(e) ? conflict('SHOP_CODE_TAKEN') : e;
@@ -276,7 +312,13 @@ adminShopsRouter.patch(
         const v = (before as unknown as Record<string, unknown>)[colOf(k)];
         was[k] = k === 'active' ? !!Number(v) : (v ?? null);
       }
-      await audit(conn, { actorType: 'staff', actorId: req.staff!.sub, action: 'shop_update', target: `shop:${id}`, payload: { before: was, after: b } });
+      await audit(conn, {
+        actorType: 'staff',
+        actorId: req.staff!.sub,
+        action: 'shop_update',
+        target: `shop:${id}`,
+        payload: { before: was, after: b },
+      });
     }).catch((e) => {
       throw isDup(e) ? conflict('SHOP_CODE_TAKEN') : e;
     });
@@ -297,22 +339,61 @@ adminShopsRouter.get(
     const s = await settings();
     const month = m ?? today(s, now()).slice(0, 7);
     const { shops } = await shopRows(getPool(), month);
-    const head = ['เดือน', 'รหัสร้าน', 'ร้าน', 'ประเภท', 'สถานะ', 'บัญชีพนักงาน', 'รายการ', 'ส่วนลดรวม (บาท)', 'GP ที่หัก', 'ของรางวัล (ชิ้น)'];
+    const head = [
+      'เดือน',
+      'รหัสร้าน',
+      'ร้าน',
+      'ประเภท',
+      'สถานะ',
+      'บัญชีพนักงาน',
+      'รายการ',
+      'ส่วนลดรวม (บาท)',
+      'GP ที่หัก',
+      'ของรางวัล (ชิ้น)',
+    ];
     const lines = [head.map(csvCell).join(',')];
     for (const x of shops) {
       lines.push(
-        [month, x.code, x.name_th, KIND_TH[x.kind], x.active ? 'ร่วมรายการ' : 'พักรายการ', x.staff.filter((a) => a.active).length, x.month.count, x.month.discount_baht, x.month.gp_used, x.month.items]
+        [
+          month,
+          x.code,
+          x.name_th,
+          KIND_TH[x.kind],
+          x.active ? 'ร่วมรายการ' : 'พักรายการ',
+          x.staff.filter((a) => a.active).length,
+          x.month.count,
+          x.month.discount_baht,
+          x.month.gp_used,
+          x.month.items,
+        ]
           .map(csvCell)
           .join(','),
       );
     }
     const sum = (f: (r: AdminShopRow) => number) => Math.round(shops.reduce((a, r) => a + f(r), 0) * 100) / 100;
     lines.push(
-      ['รวม', '', `${shops.length} ร้าน`, '', '', '', sum((r) => r.month.count), sum((r) => r.month.discount_baht), sum((r) => r.month.gp_used), sum((r) => r.month.items)]
+      [
+        'รวม',
+        '',
+        `${shops.length} ร้าน`,
+        '',
+        '',
+        '',
+        sum((r) => r.month.count),
+        sum((r) => r.month.discount_baht),
+        sum((r) => r.month.gp_used),
+        sum((r) => r.month.items),
+      ]
         .map(csvCell)
         .join(','),
     );
-    await audit(getPool(), { actorType: 'staff', actorId: req.staff!.sub, action: 'shop_report_export', target: 'shops', payload: { month } });
+    await audit(getPool(), {
+      actorType: 'staff',
+      actorId: req.staff!.sub,
+      action: 'shop_report_export',
+      target: 'shops',
+      payload: { month },
+    });
     res.set('Content-Type', 'text/csv; charset=utf-8');
     res.set('Content-Disposition', `attachment; filename="shops-${month}.csv"`);
     res.set('Cache-Control', 'no-store');
@@ -366,21 +447,24 @@ adminShopsRouter.post(
       if (!shop) throw notFound('SHOP_NOT_FOUND');
       const taken = await one(conn, 'SELECT id FROM shop_staff WHERE login = ?', [b.username]);
       if (taken) throw conflict('LOGIN_TAKEN', 'This username is used by another account');
-      const r = await exec(conn, 'INSERT INTO shop_staff (shop_id, display_name, role, login, password_hash, active, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)', [
-        shopId,
-        b.display_name,
-        b.role ?? 'staff',
-        b.username,
-        hash,
-        now(),
-      ]);
+      const r = await exec(
+        conn,
+        'INSERT INTO shop_staff (shop_id, display_name, role, login, password_hash, active, created_at) VALUES (?, ?, ?, ?, ?, 1, ?)',
+        [shopId, b.display_name, b.role ?? 'staff', b.username, hash, now()],
+      );
       const newId = Number(r.insertId);
       await audit(conn, {
         actorType: 'staff',
         actorId: req.staff!.sub,
         action: 'shop_staff_create',
         target: `shop_staff:${newId}`,
-        payload: { shop_id: shopId, display_name: b.display_name, username: b.username, role: b.role ?? 'staff', password: b.password ? 'set' : 'generated' },
+        payload: {
+          shop_id: shopId,
+          display_name: b.display_name,
+          username: b.username,
+          role: b.role ?? 'staff',
+          password: b.password ? 'set' : 'generated',
+        },
       });
       return newId;
     }).catch((e) => {

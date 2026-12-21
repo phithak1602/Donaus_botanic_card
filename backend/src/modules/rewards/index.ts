@@ -29,7 +29,12 @@ export const SHOP_VIEW_COLS = 'id, name_th, name_en, name_zh, shop_kind, locatio
 
 export const toShopView = (r: ShopRow): ShopView => {
   const where = i18n(r.location_th, r.location_en, r.location_zh);
-  return { id: Number(r.id), name: i18n(r.name_th, r.name_en, r.name_zh), kind: r.shop_kind, location: Object.keys(where).length ? where : null };
+  return {
+    id: Number(r.id),
+    name: i18n(r.name_th, r.name_en, r.name_zh),
+    kind: r.shop_kind,
+    location: Object.keys(where).length ? where : null,
+  };
 };
 
 rewardsRouter.get(
@@ -55,7 +60,10 @@ rewardsRouter.get(
         stock: number | null;
         kind: RewardKind | null;
         image_url: string | null;
-      }>(db, 'SELECT id, name_th, name_en, name_zh, cost_gp, stock, kind, image_url FROM rewards WHERE active = 1 ORDER BY sort_order, id'),
+      }>(
+        db,
+        'SELECT id, name_th, name_en, name_zh, cost_gp, stock, kind, image_url FROM rewards WHERE active = 1 ORDER BY sort_order, id',
+      ),
       pendingFor(db, userId, at),
       recentFor(db, userId, 10),
     ]);
@@ -79,7 +87,12 @@ rewardsRouter.get(
       available,
       available_baht: gpToBaht(available, rate),
       rate,
-      rules: { min_gp: rules.min_gp, step_gp: rules.step_gp, max_percent_of_bill: rules.max_bill_pct, token_minutes: rules.token_minutes },
+      rules: {
+        min_gp: rules.min_gp,
+        step_gp: rules.step_gp,
+        max_percent_of_bill: rules.max_bill_pct,
+        token_minutes: rules.token_minutes,
+      },
       options: redeemOptions(available, rules),
       items,
       pending: pending.map((r) => historyItem(r, at)),

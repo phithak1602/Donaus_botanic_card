@@ -33,7 +33,11 @@
     "Too many tries. Wait a moment and try again",
     "操作过于频繁，请稍后再试"
   ],
-  "rewards_err_OFFLINE": ["ไม่มีอินเทอร์เน็ต ต่อเน็ตแล้วลองใหม่", "No internet. Connect and try again", "没有网络，请联网后重试"],
+  "rewards_err_OFFLINE": [
+    "ไม่มีอินเทอร์เน็ต ต่อเน็ตแล้วลองใหม่",
+    "No internet. Connect and try again",
+    "没有网络，请联网后重试"
+  ],
   "rewards_err_generic": ["แลกไม่สำเร็จ ลองใหม่อีกครั้ง", "Could not redeem. Please try again", "兑换失败，请重试"],
   "shoplist_gp_aria": ["GP ที่ใช้ได้ {{gp}}", "{{gp}} GP available", "可用 {{gp}} GP"],
   "shoplist_minus_gp": ["−{{gp}} GP", "−{{gp}} GP", "−{{gp}} GP"],
@@ -48,15 +52,27 @@
   "redeemqr_item_qr": ["QR ของรางวัล", "Reward QR", "奖品二维码"],
   "redeemqr_code": ["รหัส {{code}}", "Code {{code}}", "代码 {{code}}"],
   "redeemqr_expired_title": ["QR หมดอายุแล้ว", "QR expired", "二维码已过期"],
-  "redeemqr_expired_sub": ["ยังไม่ได้หัก GP สร้าง QR ใหม่ได้เลย", "No GP was used. Make a new QR", "未扣除 GP，可重新生成二维码"],
+  "redeemqr_expired_sub": [
+    "ยังไม่ได้หัก GP สร้าง QR ใหม่ได้เลย",
+    "No GP was used. Make a new QR",
+    "未扣除 GP，可重新生成二维码"
+  ],
   "redeemqr_cancelled_title": ["ยกเลิก QR แล้ว", "QR cancelled", "二维码已取消"],
   "redeemqr_new_qr": ["สร้าง QR ใหม่", "Make a new QR", "重新生成二维码"],
   "redeemqr_not_found": ["ไม่พบ QR นี้", "QR not found", "找不到此二维码"],
   "redeemqr_success_title": ["แลกสำเร็จ!", "Redeemed!", "兑换成功！"],
   "redeemqr_success_discount": ["ได้ส่วนลด {{baht}} ฿", "You saved ฿{{baht}}", "已优惠 ฿{{baht}}"],
-  "redeemqr_success_discount_at": ["ได้ส่วนลด {{baht}} ฿ ที่{{shop}}", "You saved ฿{{baht}} at {{shop}}", "在{{shop}}已优惠 ฿{{baht}}"],
+  "redeemqr_success_discount_at": [
+    "ได้ส่วนลด {{baht}} ฿ ที่{{shop}}",
+    "You saved ฿{{baht}} at {{shop}}",
+    "在{{shop}}已优惠 ฿{{baht}}"
+  ],
   "redeemqr_success_item": ["ได้รับ {{name}}", "You got: {{name}}", "已领取：{{name}}"],
-  "redeemqr_gp_used_left": ["ใช้ {{used}} GP · เหลือ {{left}} GP", "Used {{used}} GP · {{left}} GP left", "已用 {{used}} GP · 剩余 {{left}} GP"],
+  "redeemqr_gp_used_left": [
+    "ใช้ {{used}} GP · เหลือ {{left}} GP",
+    "Used {{used}} GP · {{left}} GP left",
+    "已用 {{used}} GP · 剩余 {{left}} GP"
+  ],
   "redeemqr_back_rewards": ["กลับหน้ารางวัล", "Back to rewards", "返回奖励"],
   "gphistory_expiry_d": ["ใช้ได้ถึง {{date}} (สิ้นฤดูกาล)", "Use by {{date}} (season end)", "有效期至{{date}}（赛季结束）"],
   "gphistory_label": ["{{what}} · {{detail}}", "{{what}} · {{detail}}", "{{what}} · {{detail}}"],

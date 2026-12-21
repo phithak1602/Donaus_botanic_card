@@ -45,10 +45,20 @@ const SHOP_NAMES: Record<number, I18nText> = {
 };
 
 const SHOPS: (ShopView & { location: I18nText })[] = [
-  { id: 1, name: SHOP_NAMES[1], kind: 'drink', location: { th: 'หน้าโรงเรือน 7', en: 'In front of Greenhouse 7', zh: '7 号温室前' } },
+  {
+    id: 1,
+    name: SHOP_NAMES[1],
+    kind: 'drink',
+    location: { th: 'หน้าโรงเรือน 7', en: 'In front of Greenhouse 7', zh: '7 号温室前' },
+  },
   { id: 2, name: SHOP_NAMES[2], kind: 'food', location: { th: 'ลานจอดรถ', en: 'Car park', zh: '停车场' } },
   { id: 3, name: SHOP_NAMES[3], kind: 'souvenir', location: { th: 'ทางเข้า', en: 'Entrance', zh: '入口' } },
-  { id: 4, name: SHOP_NAMES[4], kind: 'plants', location: { th: 'ข้างโรงเรือน 9', en: 'Next to Greenhouse 9', zh: '9 号温室旁' } },
+  {
+    id: 4,
+    name: SHOP_NAMES[4],
+    kind: 'plants',
+    location: { th: 'ข้างโรงเรือน 9', en: 'Next to Greenhouse 9', zh: '9 号温室旁' },
+  },
 ];
 
 const RATE = { gp: 100, baht: 2 };
@@ -59,15 +69,56 @@ function recent(): RedemptionHistoryItem[] {
   const cafe = bkkToday(14, 32);
   const plants = nov12();
   return [
-    { token: 'R'.repeat(43), short_code: 'RRRRRRRR', kind: 'discount', status: 'redeemed', gp: 1500, baht: 30, reward: null, shop: { id: 1, name: SHOP_NAMES[1] }, created_at: cafe, redeemed_at: cafe },
-    { token: 'S'.repeat(43), short_code: 'SSSSSSSS', kind: 'discount', status: 'redeemed', gp: 2200, baht: 44, reward: null, shop: { id: 4, name: SHOP_NAMES[4] }, created_at: plants, redeemed_at: plants },
+    {
+      token: 'R'.repeat(43),
+      short_code: 'RRRRRRRR',
+      kind: 'discount',
+      status: 'redeemed',
+      gp: 1500,
+      baht: 30,
+      reward: null,
+      shop: { id: 1, name: SHOP_NAMES[1] },
+      created_at: cafe,
+      redeemed_at: cafe,
+    },
+    {
+      token: 'S'.repeat(43),
+      short_code: 'SSSSSSSS',
+      kind: 'discount',
+      status: 'redeemed',
+      gp: 2200,
+      baht: 44,
+      reward: null,
+      shop: { id: 4, name: SHOP_NAMES[4] },
+      created_at: plants,
+      redeemed_at: plants,
+    },
   ];
 }
 
 const ITEMS = [
-  { id: 1, name: { th: 'วอลเปเปอร์/สติกเกอร์การ์ด (ดิจิทัล)', en: 'Card wallpaper / stickers (digital)', zh: '卡牌壁纸/贴纸（数字）' }, cost_gp: 400, stock: null },
-  { id: 3, name: { th: 'เครื่องดื่ม 1 แก้ว หรือส่วนลด 15%', en: 'One drink or 15% off', zh: '饮料一杯或八五折' }, cost_gp: 1300, stock: 150 },
-  { id: 5, name: { th: 'ชุดเมล็ดพันธุ์ / ต้นไม้เล็ก', en: 'Seed kit / small plant', zh: '种子包/小盆栽' }, cost_gp: 2600, stock: 112 },
+  {
+    id: 1,
+    name: {
+      th: 'วอลเปเปอร์/สติกเกอร์การ์ด (ดิจิทัล)',
+      en: 'Card wallpaper / stickers (digital)',
+      zh: '卡牌壁纸/贴纸（数字）',
+    },
+    cost_gp: 400,
+    stock: null,
+  },
+  {
+    id: 3,
+    name: { th: 'เครื่องดื่ม 1 แก้ว หรือส่วนลด 15%', en: 'One drink or 15% off', zh: '饮料一杯或八五折' },
+    cost_gp: 1300,
+    stock: 150,
+  },
+  {
+    id: 5,
+    name: { th: 'ชุดเมล็ดพันธุ์ / ต้นไม้เล็ก', en: 'Seed kit / small plant', zh: '种子包/小盆栽' },
+    cost_gp: 2600,
+    stock: 112,
+  },
 ];
 
 // QRs made in this tab (POST /redemptions), by token
@@ -105,11 +156,27 @@ function rewards(): RewardsResponse {
     available_baht: gpToBaht(available, RATE),
     rate: RATE,
     rules: RULES,
-    options: redeemOptions(available, { min_gp: RULES.min_gp, step_gp: RULES.step_gp, max_bill_pct: RULES.max_percent_of_bill, token_minutes: RULES.token_minutes }),
+    options: redeemOptions(available, {
+      min_gp: RULES.min_gp,
+      step_gp: RULES.step_gp,
+      max_bill_pct: RULES.max_percent_of_bill,
+      token_minutes: RULES.token_minutes,
+    }),
     items: ITEMS.map((w) => ({ ...w, available: w.cost_gp <= available, shop: null, image: null })),
     pending: [...made.values()]
       .filter((r) => r.status === 'issued' && new Date(r.expires_at).getTime() > Date.now())
-      .map((r) => ({ token: r.token, short_code: r.short_code, kind: r.kind, status: r.status, gp: r.gp, baht: r.baht, reward: r.reward, shop: null, created_at: new Date().toISOString(), redeemed_at: null })),
+      .map((r) => ({
+        token: r.token,
+        short_code: r.short_code,
+        kind: r.kind,
+        status: r.status,
+        gp: r.gp,
+        baht: r.baht,
+        reward: r.reward,
+        shop: null,
+        created_at: new Date().toISOString(),
+        redeemed_at: null,
+      })),
     recent: recent(),
   };
 }
@@ -141,7 +208,9 @@ function ledger(filter: string | null, cursor: string | null, limit: number): Le
     bal -= delta;
     return row;
   });
-  const rows = all.filter((r) => (filter === 'in' ? r.delta > 0 : filter === 'out' ? r.delta < 0 : true)).filter((r) => !cursor || r.id < Number(cursor));
+  const rows = all
+    .filter((r) => (filter === 'in' ? r.delta > 0 : filter === 'out' ? r.delta < 0 : true))
+    .filter((r) => !cursor || r.id < Number(cursor));
   const page = rows.slice(0, limit);
   return {
     items: page,

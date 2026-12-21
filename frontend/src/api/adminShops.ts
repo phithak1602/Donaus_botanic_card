@@ -27,7 +27,8 @@ export const useAdminShops = (month?: string) =>
   });
 
 /** CSV download link of the report (UTF-8 BOM, Thai headers; the staff cookie goes along on the same origin). */
-export const adminShopsCsvUrl = (month?: string) => apiUrl(`/admin/shops/report.csv${month ? `?month=${encodeURIComponent(month)}` : ''}`);
+export const adminShopsCsvUrl = (month?: string) =>
+  apiUrl(`/admin/shops/report.csv${month ? `?month=${encodeURIComponent(month)}` : ''}`);
 
 function useInvalidate() {
   const qc = useQueryClient();
@@ -39,13 +40,17 @@ function useInvalidate() {
 
 export function useCreateShop() {
   const done = useInvalidate();
-  return useMutation({ mutationFn: (b: AdminShopCreate) => api.post<AdminShopRow>('/admin/shops', b), onSuccess: done });
+  return useMutation({
+    mutationFn: (b: AdminShopCreate) => api.post<AdminShopRow>('/admin/shops', b),
+    onSuccess: done,
+  });
 }
 
 export function usePatchShop() {
   const done = useInvalidate();
   return useMutation({
-    mutationFn: ({ id, patch }: { id: number; patch: AdminShopPatch }) => api.patch<AdminShopRow>(`/admin/shops/${id}`, patch),
+    mutationFn: ({ id, patch }: { id: number; patch: AdminShopPatch }) =>
+      api.patch<AdminShopRow>(`/admin/shops/${id}`, patch),
     onSuccess: done,
   });
 }
@@ -62,7 +67,8 @@ export function useCreateShopStaff() {
 export function usePatchShopStaff() {
   const done = useInvalidate();
   return useMutation({
-    mutationFn: ({ id, patch }: { id: number; patch: AdminShopStaffPatch }) => api.patch<AdminShopStaff>(`/admin/shop-staff/${id}`, patch),
+    mutationFn: ({ id, patch }: { id: number; patch: AdminShopStaffPatch }) =>
+      api.patch<AdminShopStaff>(`/admin/shop-staff/${id}`, patch),
     onSuccess: done,
   });
 }
@@ -89,13 +95,17 @@ function useInvalidateRewards() {
 
 export function useCreateReward() {
   const done = useInvalidateRewards();
-  return useMutation({ mutationFn: (b: AdminRewardCreate) => api.post<AdminRewardRow>('/admin/rewards', b), onSuccess: done });
+  return useMutation({
+    mutationFn: (b: AdminRewardCreate) => api.post<AdminRewardRow>('/admin/rewards', b),
+    onSuccess: done,
+  });
 }
 
 export function usePatchReward() {
   const done = useInvalidateRewards();
   return useMutation({
-    mutationFn: ({ id, patch }: { id: number; patch: AdminRewardPatch }) => api.patch<AdminRewardRow>(`/admin/rewards/${id}`, patch),
+    mutationFn: ({ id, patch }: { id: number; patch: AdminRewardPatch }) =>
+      api.patch<AdminRewardRow>(`/admin/rewards/${id}`, patch),
     onSuccess: done,
   });
 }

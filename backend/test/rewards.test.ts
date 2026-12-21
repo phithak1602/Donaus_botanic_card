@@ -22,11 +22,18 @@ let shopB = 0;
 let stockBackup: { id: number; stock: number | null }[] = [];
 
 async function giveGp(userId: number, delta: number, note = 'test') {
-  await getPool().query("INSERT INTO gp_ledger (user_id, delta, reason, note) VALUES (?, ?, 'staff_adjust', ?)", [userId, delta, note]);
+  await getPool().query("INSERT INTO gp_ledger (user_id, delta, reason, note) VALUES (?, ?, 'staff_adjust', ?)", [
+    userId,
+    delta,
+    note,
+  ]);
 }
 
 async function createShop(name: string, kind = 'drink', active = 1) {
-  const [r] = await getPool().query<any>('INSERT INTO shops (name_th, name_en, shop_kind, active) VALUES (?, ?, ?, ?)', [name, `${name} EN`, kind, active]);
+  const [r] = await getPool().query<any>(
+    'INSERT INTO shops (name_th, name_en, shop_kind, active) VALUES (?, ?, ?, ?)',
+    [name, `${name} EN`, kind, active],
+  );
   return Number(r.insertId);
 }
 
@@ -53,7 +60,8 @@ async function playerWith(gp: number) {
 }
 
 /** Bangkok wall clock on TEST_DAY plus extra ms (the test clock keeps running after it is set). */
-const clockAt = (time: string, plusMs = 0) => setClockOffsetForTests(zonedTimeToUtc(TEST_DAY, time, 'Asia/Bangkok').getTime() + plusMs - Date.now());
+const clockAt = (time: string, plusMs = 0) =>
+  setClockOffsetForTests(zonedTimeToUtc(TEST_DAY, time, 'Asia/Bangkok').getTime() + plusMs - Date.now());
 
 const discountQr = (agent: Agent, gp: number) => agent.post('/api/redemptions').send({ kind: 'discount', gp });
 
@@ -77,7 +85,8 @@ beforeAll(async () => {
 beforeEach(() => setBangkokTime('10:00'));
 afterEach(() => resetClock());
 afterAll(async () => {
-  for (const r of stockBackup) await getPool().query('UPDATE rewards SET stock = ?, active = 1 WHERE id = ?', [r.stock, r.id]);
+  for (const r of stockBackup)
+    await getPool().query('UPDATE rewards SET stock = ?, active = 1 WHERE id = ?', [r.stock, r.id]);
   await resetPlayerData();
   await getPool().query("DELETE FROM shop_staff WHERE LEFT(login, 5) = 'test_'");
   await getPool().query("DELETE FROM shops WHERE LEFT(name_th, 6) = 'ทดสอบ'");
@@ -217,10 +226,16 @@ describe('POST /redemptions', () => {
   });
   it('item: needs stock and enough GP', async () => {
     const p = await playerWith(1000);
-    expect((await p.agent.post('/api/redemptions').send({ kind: 'item', reward_id: 3 }).expect(409)).body.error.code).toBe('GP_NOT_ENOUGH');
-    expect((await p.agent.post('/api/redemptions').send({ kind: 'item', reward_id: 9999 }).expect(404)).body.error.code).toBe('REWARD_NOT_FOUND');
+    expect(
+      (await p.agent.post('/api/redemptions').send({ kind: 'item', reward_id: 3 }).expect(409)).body.error.code,
+    ).toBe('GP_NOT_ENOUGH');
+    expect(
+      (await p.agent.post('/api/redemptions').send({ kind: 'item', reward_id: 9999 }).expect(404)).body.error.code,
+    ).toBe('REWARD_NOT_FOUND');
     await getPool().query('UPDATE rewards SET stock = 0 WHERE id = 2');
-    expect((await p.agent.post('/api/redemptions').send({ kind: 'item', reward_id: 2 }).expect(409)).body.error.code).toBe('REWARD_OUT_OF_STOCK');
+    expect(
+      (await p.agent.post('/api/redemptions').send({ kind: 'item', reward_id: 2 }).expect(409)).body.error.code,
+    ).toBe('REWARD_OUT_OF_STOCK');
     await getPool().query('UPDATE rewards SET stock = 5 WHERE id = 2');
     const a = await p.agent.post('/api/redemptions').send({ kind: 'item', reward_id: 2 }).expect(201);
     expect(a.body).toMatchObject({ kind: 'item', gp: 800, baht: null, reward: { id: 2 } });
@@ -231,7 +246,9 @@ describe('POST /redemptions', () => {
     const a = await discountQr(p.agent, 500).expect(201);
     const s = await p.agent.get(`/api/redemptions/${a.body.token}`).expect(200);
     expect(s.body).toMatchObject({ status: 'issued', gp: 500, baht: 10, kind: 'discount', shop: null });
-    expect((await other.agent.get(`/api/redemptions/${a.body.token}`).expect(404)).body.error.code).toBe('REDEEM_NOT_FOUND');
+    expect((await other.agent.get(`/api/redemptions/${a.body.token}`).expect(404)).body.error.code).toBe(
+      'REDEEM_NOT_FOUND',
+    );
     await p.agent.get('/api/redemptions/nope').expect(404);
     clockAt('10:06');
     expect((await p.agent.get(`/api/redemptions/${a.body.token}`).expect(200)).body.status).toBe('expired');
@@ -240,12 +257,18 @@ describe('POST /redemptions', () => {
 
 describe('shop session', () => {
   it('logs in shop staff, rejects wrong password / disabled account, me + logout', async () => {
-    const bad = await request(app).post('/api/shop/auth/login').send({ username: 'test_shop_a', password: 'nope' }).expect(401);
+    const bad = await request(app)
+      .post('/api/shop/auth/login')
+      .send({ username: 'test_shop_a', password: 'nope' })
+      .expect(401);
     expect(bad.body.error.code).toBe('LOGIN_FAILED');
     await request(app).post('/api/shop/auth/login').send({ username: 'test_shop_off', password: PASSWORD }).expect(401);
     await request(app).post('/api/shop/auth/login').send({ username: 'test_nobody', password: PASSWORD }).expect(401);
     const agent = request.agent(app);
-    const ok = await agent.post('/api/shop/auth/login').send({ username: 'test_shop_a', password: PASSWORD }).expect(200);
+    const ok = await agent
+      .post('/api/shop/auth/login')
+      .send({ username: 'test_shop_a', password: PASSWORD })
+      .expect(200);
     expect(String(ok.headers['set-cookie'])).toContain('bcq_shop=');
     expect(ok.body).toMatchObject({ username: 'test_shop_a', shop: { id: shopA, kind: 'drink' } });
     await agent.get('/api/shop/me').expect(200);
@@ -264,13 +287,35 @@ describe('shop scan + confirm', () => {
     const a = await discountQr(p.agent, 1900).expect(201);
     expect(a.body.baht).toBe(38);
     const v = await cashier.get(`/api/shop/redemptions/${a.body.token}`).expect(200);
-    expect(v.body).toMatchObject({ kind: 'discount', status: 'issued', nickname: p.me.nickname, gp: 1900, max_baht: 38, min_bill_for_full: 76, max_percent_of_bill: 50 });
+    expect(v.body).toMatchObject({
+      kind: 'discount',
+      status: 'issued',
+      nickname: p.me.nickname,
+      gp: 1900,
+      max_baht: 38,
+      min_bill_for_full: 76,
+      max_percent_of_bill: 50,
+    });
     expect(v.body.seconds_left).toBeGreaterThanOrEqual(298);
     expect(v.body.seconds_left).toBeLessThanOrEqual(300);
-    const c = await cashier.post(`/api/shop/redemptions/${a.body.token}/confirm`).send({ bill_amount: 120 }).expect(200);
-    expect(c.body).toMatchObject({ status: 'redeemed', gp_used: 1900, gp_returned: 0, discount_baht: 38, bill_amount: 120, pay_amount: 82 });
+    const c = await cashier
+      .post(`/api/shop/redemptions/${a.body.token}/confirm`)
+      .send({ bill_amount: 120 })
+      .expect(200);
+    expect(c.body).toMatchObject({
+      status: 'redeemed',
+      gp_used: 1900,
+      gp_returned: 0,
+      discount_baht: 38,
+      bill_amount: 120,
+      pay_amount: 82,
+    });
     expect(await ledgerSum(p.me.id)).toBe(39);
-    const led = await q<any>(getPool(), "SELECT delta, ref_type, ref_id FROM gp_ledger WHERE user_id = ? AND reason = 'redeem'", [p.me.id]);
+    const led = await q<any>(
+      getPool(),
+      "SELECT delta, ref_type, ref_id FROM gp_ledger WHERE user_id = ? AND reason = 'redeem'",
+      [p.me.id],
+    );
     expect(led).toHaveLength(1);
     expect(led[0].delta).toBe(-1900);
     expect(led[0].ref_type).toBe('redemption');
@@ -286,15 +331,25 @@ describe('shop scan + confirm', () => {
     expect(me.body).toMatchObject({ gp_balance: 39, reserved: 0, available: 39 });
     expect(me.body.recent[0]).toMatchObject({ status: 'redeemed', gp: 1900, baht: 38, shop: { id: shopA } });
     const hist = await p.agent.get('/api/me/gp-ledger').expect(200);
-    expect(hist.body.items[0]).toMatchObject({ delta: -1900, reason: 'redeem', balance_after: 39, detail: { shop: { th: 'ทดสอบ ร้านกาแฟเรือนกระจก' } } });
+    expect(hist.body.items[0]).toMatchObject({
+      delta: -1900,
+      reason: 'redeem',
+      balance_after: 39,
+      detail: { shop: { th: 'ทดสอบ ร้านกาแฟเรือนกระจก' } },
+    });
   });
 
   it('QR is single use: second confirm → REDEEM_USED (any shop)', async () => {
     const p = await playerWith(1000);
     const a = await discountQr(p.agent, 500).expect(201);
     await cashier.post(`/api/shop/redemptions/${a.body.token}/confirm`).send({ bill_amount: 100 }).expect(200);
-    expect((await cashier.post(`/api/shop/redemptions/${a.body.token}/confirm`).send({ bill_amount: 100 }).expect(409)).body.error.code).toBe('REDEEM_USED');
-    expect((await cashierB.get(`/api/shop/redemptions/${a.body.token}`).expect(409)).body.error.code).toBe('REDEEM_USED');
+    expect(
+      (await cashier.post(`/api/shop/redemptions/${a.body.token}/confirm`).send({ bill_amount: 100 }).expect(409)).body
+        .error.code,
+    ).toBe('REDEEM_USED');
+    expect((await cashierB.get(`/api/shop/redemptions/${a.body.token}`).expect(409)).body.error.code).toBe(
+      'REDEEM_USED',
+    );
     expect(await ledgerSum(p.me.id)).toBe(500);
   });
 
@@ -304,10 +359,13 @@ describe('shop scan + confirm', () => {
     setBangkokTime('10:04');
     await cashier.get(`/api/shop/redemptions/${a.body.token}`).expect(200);
     clockAt('10:05', 2000);
-    expect((await cashier.get(`/api/shop/redemptions/${a.body.token}`).expect(410)).body.error.code).toBe('REDEEM_EXPIRED');
-    expect((await cashier.post(`/api/shop/redemptions/${a.body.token}/confirm`).send({ bill_amount: 100 }).expect(410)).body.error.code).toBe(
+    expect((await cashier.get(`/api/shop/redemptions/${a.body.token}`).expect(410)).body.error.code).toBe(
       'REDEEM_EXPIRED',
     );
+    expect(
+      (await cashier.post(`/api/shop/redemptions/${a.body.token}/confirm`).send({ bill_amount: 100 }).expect(410)).body
+        .error.code,
+    ).toBe('REDEEM_EXPIRED');
     expect(await expireRedemptionsJob()).toBeGreaterThanOrEqual(1);
     const row = await one<any>(getPool(), 'SELECT status FROM redemptions WHERE token = ?', [a.body.token]);
     expect(row.status).toBe('expired');
@@ -315,13 +373,19 @@ describe('shop scan + confirm', () => {
   });
 
   it('unknown / cancelled QRs', async () => {
-    expect((await cashier.get(`/api/shop/redemptions/${redeemToken()}`).expect(404)).body.error.code).toBe('REDEEM_NOT_FOUND');
+    expect((await cashier.get(`/api/shop/redemptions/${redeemToken()}`).expect(404)).body.error.code).toBe(
+      'REDEEM_NOT_FOUND',
+    );
     expect((await cashier.get('/api/shop/redemptions/garbage').expect(404)).body.error.code).toBe('REDEEM_NOT_FOUND');
     const p = await playerWith(500);
     const a = await discountQr(p.agent, 500).expect(201);
     await p.agent.post(`/api/redemptions/${a.body.token}/cancel`).expect(200);
-    expect((await cashier.get(`/api/shop/redemptions/${a.body.token}`).expect(409)).body.error.code).toBe('REDEEM_CANCELLED');
-    expect((await p.agent.post(`/api/redemptions/${a.body.token}/cancel`).expect(409)).body.error.code).toBe('REDEEM_CANCELLED');
+    expect((await cashier.get(`/api/shop/redemptions/${a.body.token}`).expect(409)).body.error.code).toBe(
+      'REDEEM_CANCELLED',
+    );
+    expect((await p.agent.post(`/api/redemptions/${a.body.token}/cancel`).expect(409)).body.error.code).toBe(
+      'REDEEM_CANCELLED',
+    );
   });
 
   it('the hand-typed short code finds and confirms the QR', async () => {
@@ -337,26 +401,49 @@ describe('shop scan + confirm', () => {
   it('discount over 50% of the bill is refused; a smaller discount uses only its GP', async () => {
     const p = await playerWith(1000);
     const a = await discountQr(p.agent, 1000).expect(201); // 20 ฿
-    const over = await cashier.post(`/api/shop/redemptions/${a.body.token}/confirm`).send({ bill_amount: 30 }).expect(400);
+    const over = await cashier
+      .post(`/api/shop/redemptions/${a.body.token}/confirm`)
+      .send({ bill_amount: 30 })
+      .expect(400);
     expect(over.body.error.code).toBe('REDEEM_OVER_BILL');
     expect(over.body.error.details.max_baht).toBe(15);
     // bill missing
-    expect((await cashier.post(`/api/shop/redemptions/${a.body.token}/confirm`).send({}).expect(400)).body.error.code).toBe('VALIDATION');
+    expect(
+      (await cashier.post(`/api/shop/redemptions/${a.body.token}/confirm`).send({}).expect(400)).body.error.code,
+    ).toBe('VALIDATION');
     // more baht than the QR holds
-    expect((await cashier.post(`/api/shop/redemptions/${a.body.token}/confirm`).send({ bill_amount: 100, discount_baht: 21 }).expect(400)).body.error.code).toBe(
-      'REDEEM_BAHT_TOO_HIGH',
-    );
+    expect(
+      (
+        await cashier
+          .post(`/api/shop/redemptions/${a.body.token}/confirm`)
+          .send({ bill_amount: 100, discount_baht: 21 })
+          .expect(400)
+      ).body.error.code,
+    ).toBe('REDEEM_BAHT_TOO_HIGH');
     // under the 500 GP minimum (9 ฿ = 450 GP)
-    expect((await cashier.post(`/api/shop/redemptions/${a.body.token}/confirm`).send({ bill_amount: 18, discount_baht: 9 }).expect(400)).body.error.code).toBe(
-      'REDEEM_MIN',
-    );
+    expect(
+      (
+        await cashier
+          .post(`/api/shop/redemptions/${a.body.token}/confirm`)
+          .send({ bill_amount: 18, discount_baht: 9 })
+          .expect(400)
+      ).body.error.code,
+    ).toBe('REDEEM_MIN');
     // still over 50% with an explicit discount
-    expect((await cashier.post(`/api/shop/redemptions/${a.body.token}/confirm`).send({ bill_amount: 29.5, discount_baht: 15 }).expect(400)).body.error.code).toBe(
-      'REDEEM_OVER_BILL',
-    );
+    expect(
+      (
+        await cashier
+          .post(`/api/shop/redemptions/${a.body.token}/confirm`)
+          .send({ bill_amount: 29.5, discount_baht: 15 })
+          .expect(400)
+      ).body.error.code,
+    ).toBe('REDEEM_OVER_BILL');
     // nothing happened so far
     expect(await ledgerSum(p.me.id)).toBe(1000);
-    const ok = await cashier.post(`/api/shop/redemptions/${a.body.token}/confirm`).send({ bill_amount: 30, discount_baht: 15 }).expect(200);
+    const ok = await cashier
+      .post(`/api/shop/redemptions/${a.body.token}/confirm`)
+      .send({ bill_amount: 30, discount_baht: 15 })
+      .expect(200);
     expect(ok.body).toMatchObject({ gp_used: 750, gp_returned: 250, discount_baht: 15, pay_amount: 15 });
     expect(await ledgerSum(p.me.id)).toBe(250);
     // exactly 50% is allowed
@@ -375,7 +462,9 @@ describe('shop scan + confirm', () => {
     const c = await cashier.post(`/api/shop/redemptions/${a.body.token}/confirm`).send({}).expect(200);
     expect(c.body).toMatchObject({ kind: 'item', gp_used: 1900, discount_baht: null, reward: { id: 4 } });
     expect((await one<any>(getPool(), 'SELECT stock FROM rewards WHERE id = 4')).stock).toBe(0);
-    expect((await cashier.post(`/api/shop/redemptions/${b.body.token}/confirm`).send({}).expect(409)).body.error.code).toBe('REWARD_OUT_OF_STOCK');
+    expect(
+      (await cashier.post(`/api/shop/redemptions/${b.body.token}/confirm`).send({}).expect(409)).body.error.code,
+    ).toBe('REWARD_OUT_OF_STOCK');
     expect(await ledgerSum(p.me.id)).toBe(3100);
     // unlimited stock stays NULL
     const w = await p.agent.post('/api/redemptions').send({ kind: 'item', reward_id: 1 }).expect(201);
@@ -388,12 +477,16 @@ describe('shop scan + confirm', () => {
     const p = await playerWith(2000);
     const a = await discountQr(p.agent, 2000).expect(201);
     const results = await Promise.all(
-      Array.from({ length: 5 }, (_, i) => (i % 2 ? cashierB : cashier).post(`/api/shop/redemptions/${a.body.token}/confirm`).send({ bill_amount: 500 })),
+      Array.from({ length: 5 }, (_, i) =>
+        (i % 2 ? cashierB : cashier).post(`/api/shop/redemptions/${a.body.token}/confirm`).send({ bill_amount: 500 }),
+      ),
     );
     expect(results.filter((r) => r.status === 200)).toHaveLength(1);
     expect(results.filter((r) => r.status === 409).every((r) => r.body.error.code === 'REDEEM_USED')).toBe(true);
     expect(await ledgerSum(p.me.id)).toBe(0);
-    const n = await one<any>(getPool(), "SELECT COUNT(*) AS n FROM gp_ledger WHERE user_id = ? AND reason = 'redeem'", [p.me.id]);
+    const n = await one<any>(getPool(), "SELECT COUNT(*) AS n FROM gp_ledger WHERE user_id = ? AND reason = 'redeem'", [
+      p.me.id,
+    ]);
     expect(Number(n.n)).toBe(1);
   });
 
@@ -401,7 +494,10 @@ describe('shop scan + confirm', () => {
     const p = await playerWith(600);
     const a = await discountQr(p.agent, 600).expect(201);
     await giveGp(p.me.id, -300, 'staff fix');
-    expect((await cashier.post(`/api/shop/redemptions/${a.body.token}/confirm`).send({ bill_amount: 100 }).expect(409)).body.error.code).toBe('GP_NOT_ENOUGH');
+    expect(
+      (await cashier.post(`/api/shop/redemptions/${a.body.token}/confirm`).send({ bill_amount: 100 }).expect(409)).body
+        .error.code,
+    ).toBe('GP_NOT_ENOUGH');
     expect(await ledgerSum(p.me.id)).toBe(300);
   });
 });
@@ -422,18 +518,27 @@ describe('shop history + CSV', () => {
     expect(h.body.shop.id).toBe(shopA);
     expect(h.body.rows).toHaveLength(2);
     expect(h.body.totals).toEqual({ count: 2, gp_used: 1900, discount_baht: 30, bill_amount: 185, items: 1 });
-    expect(h.body.rows.find((r: any) => r.kind === 'discount')).toMatchObject({ nickname: p.me.nickname, bill_amount: 185, gp_used: 1500, discount_baht: 30, staff_name: 'พนักงาน test_shop_a' });
+    expect(h.body.rows.find((r: any) => r.kind === 'discount')).toMatchObject({
+      nickname: p.me.nickname,
+      bill_amount: 185,
+      gp_used: 1500,
+      discount_baht: 30,
+      staff_name: 'พนักงาน test_shop_a',
+    });
     expect(h.body.rows.find((r: any) => r.kind === 'item').reward_name).toBeTruthy();
     const other = await cashier.get('/api/shop/history?date=2027-01-14').expect(200);
     expect(other.body.rows).toHaveLength(0);
     await cashier.get('/api/shop/history?date=15-01-2027').expect(400);
     expect((await cashierB.get('/api/shop/history').expect(200)).body.totals.count).toBe(1);
 
-    const csv = await cashier.get(`/api/shop/history.csv?date=${TEST_DAY}`).buffer(true).parse((res, cb) => {
-      const chunks: Buffer[] = [];
-      res.on('data', (d: Buffer) => chunks.push(d));
-      res.on('end', () => cb(null, Buffer.concat(chunks)));
-    });
+    const csv = await cashier
+      .get(`/api/shop/history.csv?date=${TEST_DAY}`)
+      .buffer(true)
+      .parse((res, cb) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (d: Buffer) => chunks.push(d));
+        res.on('end', () => cb(null, Buffer.concat(chunks)));
+      });
     expect(csv.status).toBe(200);
     expect(csv.headers['content-type']).toContain('text/csv');
     expect(csv.headers['content-disposition']).toContain(`shop-${shopA}-${TEST_DAY}.csv`);
@@ -476,7 +581,11 @@ describe('realtime: RedeemQR hears the confirm', () => {
     const theirs = ioClient(url, opts(other.me.id));
     const anon = ioClient(url, { path: '/socket.io', transports: ['websocket'], reconnection: false });
     try {
-      await Promise.all([mine, theirs].map((s) => new Promise<void>((res, rej) => (s.on('connect', () => res()), s.on('connect_error', rej)))));
+      await Promise.all(
+        [mine, theirs].map(
+          (s) => new Promise<void>((res, rej) => (s.on('connect', () => res()), s.on('connect_error', rej))),
+        ),
+      );
       const refused = await new Promise<string>((res) => anon.on('connect_error', (e) => res(e.message)));
       expect(refused).toBe('NO_SESSION');
 
@@ -492,7 +601,14 @@ describe('realtime: RedeemQR hears the confirm', () => {
       setClockOffsetForTests(0);
       await cashier.post(`/api/shop/redemptions/${a.body.token}/confirm`).send({ bill_amount: 100 }).expect(200);
       const ev = await got;
-      expect(ev).toMatchObject({ token: a.body.token, status: 'redeemed', gp: 500, baht: 10, gp_balance: 0, shop: { id: shopA } });
+      expect(ev).toMatchObject({
+        token: a.body.token,
+        status: 'redeemed',
+        gp: 500,
+        baht: 10,
+        gp_balance: 0,
+        shop: { id: shopA },
+      });
       await new Promise((r) => setTimeout(r, 100));
       expect(leaked).toBe(false);
     } finally {

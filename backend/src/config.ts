@@ -75,7 +75,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   }
   const c = r.data;
   if (c.NODE_ENV === 'production') {
-    if (c.PAYMENT_PROVIDER === 'mock') console.warn('[config] PAYMENT_PROVIDER=mock in production: orders are marked paid without money');
+    if (c.PAYMENT_PROVIDER === 'mock')
+      console.warn('[config] PAYMENT_PROVIDER=mock in production: orders are marked paid without money');
   }
   return c;
 }

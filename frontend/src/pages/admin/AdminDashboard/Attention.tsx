@@ -15,7 +15,7 @@ export default function Attention({ dash }: AttentionProps) {
       <EmptyState title="ตอนนี้ไม่มีเรื่องที่ต้องดูแล" hint="ไม่มีสถานีคนแน่น กล้องปกติ และไม่มีคะแนนหรือชื่อที่รอตรวจ ถ้ามีเรื่องใหม่จะขึ้นที่นี่เอง" />
     );
   return (
-    <ul style={{ listStyle: 'none', margin: '-16px 0', padding: 0 }}>
+    <ul style={{ listStyle: 'none', margin: '-16px 0 0', padding: 0 }}>
       {matters.map((m, i) => (
         <li
           key={m.key}

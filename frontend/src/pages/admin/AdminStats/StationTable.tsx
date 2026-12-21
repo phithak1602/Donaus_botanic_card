@@ -5,6 +5,9 @@ import { C, GAME_TH, NUM, RADIUS, T, W } from '../_shared/ui';
 import { fmt } from '../AdminFinance/format';
 
 const LOW_STEP = 5;
+const MIN_FIGURE = 44;
+const DIGIT = 10;
+const UNIT = 28;
 
 interface FigureProps {
   alert: boolean;
@@ -14,7 +17,7 @@ interface FigureProps {
 function Figure({ alert, children }: FigureProps) {
   if (!alert) return <>{children}</>;
   return (
-    <span style={{ fontWeight: W.strong, color: C.offFg }}>
+    <span style={{ position: 'relative', fontWeight: W.strong, color: C.offFg }}>
       {children}
       <span className="sr-only"> ควรไปดู</span>
     </span>
@@ -27,6 +30,7 @@ interface StationTableProps {
 
 export default function StationTable({ stations }: StationTableProps) {
   const most = Math.max(1, ...stations.map((s) => s.players));
+  const figureWidth = Math.max(MIN_FIGURE, fmt(most).length * DIGIT + UNIT);
   const number = { ...tdStyle('right'), ...NUM, whiteSpace: 'nowrap' } as const;
   return (
     <TableWrap label="แต่ละสถานี" minWidth={680} maxHeight="none">
@@ -56,7 +60,7 @@ export default function StationTable({ stations }: StationTableProps) {
             </th>
             <td style={tdStyle()}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <span style={{ ...NUM, flex: 'none', minWidth: 44, fontWeight: W.strong, color: C.ink }}>
+                <span style={{ ...NUM, flex: 'none', minWidth: figureWidth, fontWeight: W.strong, color: C.ink }}>
                   {fmt(s.players)} คน
                 </span>
                 <span

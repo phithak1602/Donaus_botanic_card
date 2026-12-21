@@ -313,7 +313,7 @@ export default function DuelLobby() {
                 <GameImage
                   src={mascotSrc(DUEL_BOTS[level].mascot)}
                   alt={name}
-                  style={{ height: 84, objectFit: 'contain' }}
+                  style={{ height: 76, objectFit: 'contain' }}
                 />
                 <span
                   aria-hidden="true"

@@ -91,3 +91,29 @@ The owner chose to host the video on the game server (2026-12-15). If monthly tr
 | When it is called | On opening the duel page, the "my rank" page and the result page after a win. No polling. Limit 60 requests a minute per player. |
 | All-time board | Shows this season's icons, so it also reads the cached season board. The limit of 2 board queries a minute stays the same. |
 | Images | Five icons in two sizes: 193 KB (512 px, my rank and tier-up pages) and 41 KB (144 px, lists). All are precached, so installing the app downloads about 234 KB more. |
+
+## Back office pages (migration 023)
+
+| Item | Value |
+|---|---|
+| Polling | No new timer. The overview keeps its 60 s refresh and the menu badge its 120 s one (1,440 and 720 calls a day per open staff screen, both paused while the tab is hidden). The players tab under it refetches when that answer changes. All other pages load on open and patch or refetch after their own actions. |
+| `GET /admin/dashboard` | The old completion query, which read the whole `checkins` table on every refresh, is gone. People at a station come from `ix_checkins_created` (live window only). |
+| `GET /admin/stats?from&to` | On demand, at most 400 days, 7 queries. EXPLAIN on MySQL 8.0 with 5,777 runs and 37,438 plays: range scans on `ix_runs_date`, `ix_plays_day`, `ix_checkins_created`; no full scan of the large tables. |
+| `GET /admin/players` | 20 rows a page. Measured on MySQL 8.0 with 50,000 users and 100,000 runs: first page 0.13 s, offset 49,000 0.12 s, nickname search 0.08 s, summary 0.18 s. The "all" list scans `users`, so it grows with the number of players; look again at 200,000 players. |
+| `GET /admin/shops/stats?from&to` | On demand, at most 400 days, uses `ix_redeem_status`. |
+| Feedback | 5 queries when the page opens, 2 per filter or page turn, at most 400 days and 50 rows a page. |
+| Other lists | Review 20 a page, history paged (2 queries), seasons at most 100. |
+| New indexes | `ix_checkins_created`, `ix_plays_day`, `ix_redeem_status`, `ix_audit_action`. |
+| `station_intro` | At most 10 rows of about 1.3 KB, written by staff only, no growth. The player's station brief reads it by primary key (one more read per station). |
+| Station pictures | Uploads are resized to 320 px WebP: median 14 KB, largest 44 KB over the repo's own 233 pictures. Old files are kept, there is no sweep. |
+| `audit_log` | One row per deleted player and per staff change. A name review keeps the old nickname in the payload after that player is deleted; its retention is not decided yet. |
+
+## Wallpaper files (`PRIVATE_DIR`, `redemptions.file_url`)
+
+| Item | Value |
+|---|---|
+| Upload | PNG or JPG, portrait, at most 5 MB and 30 million pixels, re-encoded (camera data removed). nginx allows 6 MB per request. Needs `sharp` on the server. |
+| Storage | One file per version of a reward. A replaced file stays only while a redemption points to it. 20 rewards with 5 versions each: at most 500 MB. |
+| Download | Through the API, owner of the redemption only, 20 a minute. 300 downloads a day of 5 MB: 1.5 GB a day, 45 GB a month at the very most. Staff should upload files of about 1 MB. |
+| Retention | Kept as long as a redemption points to the file. |
+| Backup | `PRIVATE_DIR` must be in the server backup: players paid points for these files. Default is `private-files` in the folder the API runs from; it must be outside `UPLOAD_DIR`. |

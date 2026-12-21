@@ -127,7 +127,7 @@ INSERT INTO explore_spots (plant_id, code, radius_m) VALUES
 INSERT INTO seasons (id, name_th, name_en, name_zh, starts_at, ends_at, status) VALUES
   (1, 'ฤดูกาล 1', 'Season 1', '第1赛季', '2026-11-30 17:00:00.000', '2027-03-31 16:59:59.999', 'draft');
 
--- Card templates for season 1. Content (back of card, quiz, 3 station facts, mascot lines, art) is filled by staff in AdminCardEdit and needs botanist approval.
+-- Card templates for season 1. Content (back of card, quiz, 3 station facts, mascot lines, art) is filled by staff in AdminCardEdit.
 
 INSERT INTO card_templates (id, season_id, plant_id, station_id, kind, card_no, content, station_facts, host_mascot, translation_status) VALUES
   (1, 1, 1, NULL, 'heritage', 'H1/04', NULL, NULL, NULL, '{"en":"pending","zh":"pending"}'),

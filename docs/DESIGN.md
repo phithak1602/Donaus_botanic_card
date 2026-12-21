@@ -112,7 +112,7 @@ The owner chose to host the video on the game server (2026-12-15). If monthly tr
 
 | Item | Value |
 |---|---|
-| Upload | PNG or JPG, portrait, at most 5 MB and 30 million pixels, re-encoded (camera data removed). nginx allows 6 MB per request. Needs `sharp` on the server. |
+| Upload | PNG or JPG, portrait, at most 5 MB and 16 million pixels, re-encoded (camera data removed). nginx allows 6 MB per request. Needs `sharp` on the server. |
 | Storage | One file per version of a reward. A replaced file stays only while a redemption points to it. 20 rewards with 5 versions each: at most 500 MB. |
 | Download | Through the API, owner of the redemption only, 20 a minute. 300 downloads a day of 5 MB: 1.5 GB a day, 45 GB a month at the very most. Staff should upload files of about 1 MB. |
 | Retention | Kept as long as a redemption points to the file. |

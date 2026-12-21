@@ -13,14 +13,14 @@ async function download(id: number): Promise<File> {
   return new File([picture], name, { type: picture.type });
 }
 
-async function keepFile(file: File): Promise<Outcome> {
+async function keepFile(file: File, refusedBefore: boolean): Promise<Outcome> {
   if (isIos() && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file] });
       return 'saved';
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') return 'cancelled';
-      if (e instanceof DOMException && e.name === 'NotAllowedError') return 'tap_again';
+      if (e instanceof DOMException && e.name === 'NotAllowedError' && !refusedBefore) return 'tap_again';
     }
   }
   saveFile(file, file.name);
@@ -36,6 +36,7 @@ export function useSaveWallpaper(ahead?: number) {
   const { t } = useTranslation();
   const running = useRef(false);
   const kept = useRef<{ id: number; file: Promise<File> } | null>(null);
+  const refused = useRef<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<SaveMessage | null>(null);
 
@@ -59,7 +60,8 @@ export function useSaveWallpaper(ahead?: number) {
     setSaving(true);
     setMessage(null);
     try {
-      const outcome = await keepFile(await load(id));
+      const outcome = await keepFile(await load(id), refused.current === id);
+      refused.current = outcome === 'tap_again' ? id : null;
       if (outcome === 'saved') setMessage({ failed: false, text: t('rewards_wallpaper_saved') });
       if (outcome === 'tap_again') setMessage({ failed: false, text: t('rewards_wallpaper_tap_again') });
     } catch (e) {

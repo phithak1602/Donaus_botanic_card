@@ -261,6 +261,16 @@ describe('saving a wallpaper on an iPhone', () => {
     expect(saved).toEqual([]);
   });
 
+  it('downloads the file when the phone refuses to share a second time', async () => {
+    share.mockRejectedValueOnce(refused('NotAllowedError')).mockRejectedValueOnce(refused('NotAllowedError'));
+    const { section, button } = await mineSection();
+    fireEvent.click(button);
+    await waitFor(() => expect(section.textContent).toContain('รูปพร้อมแล้ว กดบันทึกรูปอีกครั้ง'));
+    fireEvent.click(button);
+    await waitFor(() => expect(section.textContent).toContain('บันทึกแล้ว'));
+    expect(saved).toEqual([{ name: 'botanic-wallpaper-31.png' }]);
+  });
+
   it('says nothing when the player closes the share sheet', async () => {
     share.mockRejectedValueOnce(refused('AbortError'));
     const { section, button } = await mineSection();

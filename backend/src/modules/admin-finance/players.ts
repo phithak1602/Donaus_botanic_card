@@ -3,15 +3,25 @@
 // and the pending name reports (the decision itself is made in AdminReview). Orders of a player are for the tester only.
 import { Router } from 'express';
 import { z } from 'zod';
-import type { AdminLedgerLine, AdminPlayerDetail, AdminPlayerRow, AdminReportedName } from '@bcq/shared';
+import type {
+  AdminLedgerLine,
+  AdminPlayerDetail,
+  AdminPlayerListRow,
+  AdminPlayerRow,
+  AdminPlayersPage,
+  AdminPlayersSummary,
+  AdminReportedName,
+} from '@bcq/shared';
 import { getPool, one, q, tx, type Db } from '../../db';
 import { audit } from '../../lib/audit';
 import { ah, bad, conflict, notFound } from '../../lib/errors';
 import { idParam, parse } from '../../lib/http';
 import { addGp, balance, lockUser } from '../../lib/ledger';
-import { maskPhone } from '../../lib/phone';
+import { maskPhone, normalisePhone } from '../../lib/phone';
+import { addMinutes, now, startOfToday, today } from '../../lib/time';
 import { settings } from '../../settings';
 import { isTester, staffSession } from '../admin/staff';
+import { DELETED_NICKNAME } from '../users/service';
 import { ORDER_SELECT, adminCfg, iso, phoneTail, toOrderRow, type OrderDbRow } from './service';
 
 export const playersRouter = Router();
@@ -36,7 +46,7 @@ interface PlayerDbRow {
 
 const toPlayer = (r: PlayerDbRow): AdminPlayerRow => ({
   id: Number(r.id),
-  nickname: r.deleted_at ? 'ผู้เล่นที่ลบบัญชี' : r.nickname,
+  nickname: r.deleted_at ? DELETED_NICKNAME : r.nickname,
   nickname_status: r.nickname_status,
   phone_masked: maskPhone(r.phone ?? ''),
   age_group: r.age_group,
@@ -45,25 +55,131 @@ const toPlayer = (r: PlayerDbRow): AdminPlayerRow => ({
   gp: Number(r.gp),
 });
 
-const searchQuery = z.object({ q: z.string().trim().min(1).max(60) });
+const PER_PAGE = 20;
+const listQuery = z.object({
+  scope: z.enum(['today', 'all']).default('all'),
+  q: z.string().trim().max(60).default(''),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+});
+
+function searchWhere(text: string): { sql: string; params: string[] } {
+  if (!text) return { sql: 'u.deleted_at IS NULL', params: [] };
+  const phone = normalisePhone(text);
+  if (phone) return { sql: 'u.deleted_at IS NULL AND u.phone = ?', params: [phone] };
+  const name = `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  const tail = phoneTail(text);
+  return tail
+    ? { sql: 'u.deleted_at IS NULL AND (u.nickname LIKE ? OR u.phone LIKE ?)', params: [name, `%${tail}`] }
+    : { sql: 'u.deleted_at IS NULL AND u.nickname LIKE ?', params: [name] };
+}
+
+type ListDbRow = Omit<PlayerDbRow, 'runs' | 'gp'> & { last_play_at: Date | null };
+
+async function withCounts(db: Db, rows: ListDbRow[]): Promise<AdminPlayerListRow[]> {
+  if (!rows.length) return [];
+  const ids = rows.map((r) => r.id);
+  const count = async (sql: string, list: (number | string)[]) => {
+    const found = await q<{ k: number | string; n: number }>(db, sql, [list]);
+    return new Map(found.map((r) => [String(r.k), Number(r.n)]));
+  };
+  const [gp, runs, phones] = await Promise.all([
+    count('SELECT user_id AS k, SUM(delta) AS n FROM gp_ledger WHERE user_id IN (?) GROUP BY user_id', ids),
+    count(
+      "SELECT user_id AS k, COUNT(*) AS n FROM runs WHERE user_id IN (?) AND status <> 'refunded' GROUP BY user_id",
+      ids,
+    ),
+    count(
+      'SELECT phone AS k, COUNT(*) AS n FROM users WHERE phone IN (?) AND deleted_at IS NULL GROUP BY phone',
+      rows.map((r) => r.phone),
+    ),
+  ]);
+  return rows.map((r) => ({
+    ...toPlayer({ ...r, gp: gp.get(String(r.id)) ?? 0, runs: runs.get(String(r.id)) ?? 0 }),
+    last_play_at: iso(r.last_play_at),
+    phone_players: phones.get(r.phone) ?? 1,
+  }));
+}
 
 playersRouter.get(
   '/admin/players',
   ...staffSession(),
   ah(async (req, res) => {
-    const { q: text } = parse(searchQuery, req.query);
-    const tail = phoneTail(text);
-    const like = `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-    const rows = await q<PlayerDbRow>(
-      getPool(),
-      `${PLAYER_SELECT}
-        WHERE u.deleted_at IS NULL AND (u.nickname LIKE ?${tail ? ' OR u.phone LIKE ?' : ''}${/^\d+$/.test(text) ? ' OR u.id = ?' : ''})
-        ORDER BY (u.nickname = ?) DESC, u.created_at DESC
-        LIMIT 20`,
-      [like, ...(tail ? [`%${tail}`] : []), ...(/^\d+$/.test(text) ? [Number(text)] : []), text],
-    );
+    const { scope, q: text, page } = parse(listQuery, req.query);
+    const db = getPool();
+    const s = await settings();
+    const where = searchWhere(text);
+    const isToday = scope === 'today';
+    const from = `FROM users u ${isToday ? 'JOIN' : 'LEFT JOIN'} (
+        SELECT user_id, MAX(id) AS run_id FROM runs
+         WHERE status <> 'refunded'${isToday ? ' AND play_date = ?' : ''} GROUP BY user_id
+      ) l ON l.user_id = u.id`;
+    const day = isToday ? [today(s)] : [];
+    const [total, rows] = await Promise.all([
+      one<{ n: number }>(db, `SELECT COUNT(*) AS n ${isToday ? from : 'FROM users u'} WHERE ${where.sql}`, [
+        ...day,
+        ...where.params,
+      ]),
+      q<ListDbRow>(
+        db,
+        `SELECT p.*, r.started_at AS last_play_at
+           FROM (SELECT u.id, u.nickname, u.nickname_status, u.phone, u.age_group, u.created_at, u.deleted_at, l.run_id
+                   ${from} WHERE ${where.sql} ORDER BY l.run_id DESC, u.id DESC LIMIT ? OFFSET ?) p
+           LEFT JOIN runs r ON r.id = p.run_id
+          ORDER BY p.run_id DESC, p.id DESC`,
+        [...day, ...where.params, PER_PAGE, (page - 1) * PER_PAGE],
+      ),
+    ]);
+    const out: AdminPlayersPage = {
+      scope,
+      q: text,
+      page,
+      per_page: PER_PAGE,
+      total: Number(total?.n ?? 0),
+      gp_adjust_max: adminCfg(s).gp_adjust_max,
+      rows: await withCounts(db, rows),
+    };
     res.set('Cache-Control', 'no-store');
-    res.json({ q: text, rows: rows.map(toPlayer) });
+    res.json(out);
+  }),
+);
+
+playersRouter.get(
+  '/admin/players/summary',
+  ...staffSession(),
+  ah(async (_req, res) => {
+    const db = getPool();
+    const from = startOfToday(await settings());
+    const [users, all, gone, codes] = await Promise.all([
+      one<{ total: number; new_today: number; new_yesterday: number; under15: number }>(
+        db,
+        `SELECT COUNT(*) AS total, COALESCE(SUM(created_at >= ?), 0) AS new_today,
+                COALESCE(SUM(created_at >= ? AND created_at < ?), 0) AS new_yesterday,
+                COALESCE(SUM(age_group = 'under15'), 0) AS under15
+           FROM users WHERE deleted_at IS NULL`,
+        [from, addMinutes(from, -24 * 60), from],
+      ),
+      one<{ gp: number }>(db, 'SELECT COALESCE(SUM(delta), 0) AS gp FROM gp_ledger'),
+      one<{ gp: number }>(
+        db,
+        `SELECT COALESCE(SUM(l.delta), 0) AS gp FROM users u JOIN gp_ledger l ON l.user_id = u.id
+          WHERE u.deleted_at IS NOT NULL`,
+      ),
+      one<{ n: number }>(
+        db,
+        'SELECT COUNT(*) AS n FROM phone_pins WHERE temp_code_hash IS NOT NULL AND temp_expires_at > ?',
+        [now()],
+      ),
+    ]);
+    const out: AdminPlayersSummary = {
+      total: Number(users?.total ?? 0),
+      new_today: Number(users?.new_today ?? 0),
+      new_yesterday: Number(users?.new_yesterday ?? 0),
+      under15: Number(users?.under15 ?? 0),
+      gp_unused: Number(all?.gp ?? 0) - Number(gone?.gp ?? 0),
+      temp_codes: Number(codes?.n ?? 0),
+    };
+    res.set('Cache-Control', 'no-store');
+    res.json(out);
   }),
 );
 

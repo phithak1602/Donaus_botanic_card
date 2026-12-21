@@ -2,8 +2,10 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { createApp } from '../src/app';
-import { closePool, getPool, one, q } from '../src/db';
+import { closePool, exec, getPool, one, q } from '../src/db';
+import { now } from '../src/lib/time';
 import {
+  type Agent,
   pinVerify,
   setPhonePin,
   resetClock,
@@ -70,6 +72,43 @@ describe('PATCH /me', () => {
       ).body.error.code,
     ).toBe('VALIDATION');
     expect((await agent.patch('/api/me').send({ locale: 'fr' }).expect(400)).body.error.code).toBe('VALIDATION');
+  });
+});
+
+describe('the notice after staff changed the nickname', () => {
+  const renamed = async () => {
+    const p = await signUp(app, { nickname: 'ชื่อเดิม' });
+    await exec(getPool(), "UPDATE users SET nickname = 'นักสะสมเฟิน42', rename_notice_at = ? WHERE id = ?", [
+      now(),
+      p.me.id,
+    ]);
+    return p;
+  };
+  const notice = async (p: { agent: Agent }) => (await p.agent.get('/api/me').expect(200)).body.rename_notice;
+
+  it('is told on GET /me until the player accepts the new name, and accepting twice is fine', async () => {
+    const p = await renamed();
+    expect(await notice(p)).toBe(true);
+    expect(await notice(p)).toBe(true);
+    await p.agent.post('/api/me/rename-notice/ack').expect(200, { ok: true });
+    await p.agent.post('/api/me/rename-notice/ack').expect(200, { ok: true });
+    expect(await notice(p)).toBe(false);
+  });
+
+  it('goes away when the player picks a name, and stays when another setting changes or the name is refused', async () => {
+    const p = await renamed();
+    expect((await p.agent.patch('/api/me').send({ locale: 'en' }).expect(200)).body.rename_notice).toBe(true);
+    await p.agent.patch('/api/me').send({ nickname: 'shit happens' }).expect(400);
+    expect(await notice(p)).toBe(true);
+    expect((await p.agent.patch('/api/me').send({ nickname: 'บัวหลวง' }).expect(200)).body).toMatchObject({
+      nickname: 'บัวหลวง',
+      rename_notice: false,
+    });
+  });
+
+  it('is never set for a new player and needs a player session to accept', async () => {
+    expect(await notice(await signUp(app))).toBe(false);
+    await request(app).post('/api/me/rename-notice/ack').expect(401);
   });
 });
 

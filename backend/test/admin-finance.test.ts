@@ -436,7 +436,6 @@ describe('players + GP adjust', () => {
     }
     const row = (await admin.get(`/api/admin/players?q=${encodeURIComponent(nick)}`).expect(200)).body.rows[0];
     expect(row).toMatchObject({ id: p.me.id, runs: 1, age_group: 'adult' });
-    await admin.get('/api/admin/players?q=').expect(400);
     const det = (await admin.get(`/api/admin/players/${p.me.id}`).expect(200)).body;
     expect(det.orders).toHaveLength(1);
     await admin.get('/api/admin/players/999999').expect(404);

@@ -250,10 +250,30 @@ export interface AdminPlayerRow {
   gp: number;
 }
 
-/** GET /admin/players?q= · q = phone (full or last ≥4 digits) or part of a nickname; at most 20 */
-export interface AdminPlayerSearch {
+export type AdminPlayersScope = 'today' | 'all';
+
+export interface AdminPlayerListRow extends AdminPlayerRow {
+  last_play_at: string | null;
+  phone_players: number;
+}
+
+export interface AdminPlayersPage {
+  scope: AdminPlayersScope;
   q: string;
-  rows: AdminPlayerRow[];
+  page: number;
+  per_page: number;
+  total: number;
+  gp_adjust_max: number;
+  rows: AdminPlayerListRow[];
+}
+
+export interface AdminPlayersSummary {
+  total: number;
+  new_today: number;
+  new_yesterday: number;
+  under15: number;
+  gp_unused: number;
+  temp_codes: number;
 }
 
 export interface AdminLedgerLine {

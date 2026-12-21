@@ -2,7 +2,16 @@
 // Every board is one mode (owner 2026-12-15): solo = runs of that mode, team / school = groups whose play_mode is that mode.
 // Same rules as the RunComplete rank preview (runs/summary.ts rankToday): best run per player, ties → whoever
 // finished first, flagged runs (a play waiting for review) / reported names / deleted accounts / refunded runs left out.
-import type { BoardKind, BoardPeriod, I18nText, LeaderboardMine, LeaderboardResponse, LeaderboardRow, Mode, Settings } from '@bcq/shared';
+import type {
+  BoardKind,
+  BoardPeriod,
+  I18nText,
+  LeaderboardMine,
+  LeaderboardResponse,
+  LeaderboardRow,
+  Mode,
+  Settings,
+} from '@bcq/shared';
 import { BOARD_TOP, compareRows, groupAverage, rankBoard, type BoardRow } from '@bcq/shared';
 import { one, q, type Db } from '../../db';
 import { notFound } from '../../lib/errors';
@@ -77,13 +86,24 @@ export function rankEntries(all: Entry[], kind: BoardKind, mode: Mode): RankedEn
 }
 
 /** WHERE part on a runs alias for the period. */
-function periodWhere(alias: string, period: BoardPeriod, day: string, seasonId: number | null): { sql: string; params: unknown[] } {
+function periodWhere(
+  alias: string,
+  period: BoardPeriod,
+  day: string,
+  seasonId: number | null,
+): { sql: string; params: unknown[] } {
   if (period === 'today') return { sql: `${alias}.play_date = ?`, params: [day] };
   if (period === 'season') return { sql: `${alias}.season_id = ?`, params: [seasonId] };
   return { sql: '1 = 1', params: [] };
 }
 
-async function soloEntries(db: Db, period: BoardPeriod, mode: Mode, day: string, seasonId: number | null): Promise<Entry[]> {
+async function soloEntries(
+  db: Db,
+  period: BoardPeriod,
+  mode: Mode,
+  day: string,
+  seasonId: number | null,
+): Promise<Entry[]> {
   const w = periodWhere('r', period, day, seasonId);
   const rows = await q<{
     user_id: number;
@@ -168,7 +188,10 @@ async function groupEntries(
   for (const [groupId, members] of byGroup) {
     const g = members[0];
     const counted = members.filter((m) => Number(m.plays) === 1 && !Number(m.deleted) && m.run_status !== 'refunded');
-    const dates = members.map((m) => m.play_date).filter((d): d is string => !!d).sort();
+    const dates = members
+      .map((m) => m.play_date)
+      .filter((d): d is string => !!d)
+      .sort();
     const done = counted.map((m) => m.completed_at);
     const allDone = counted.length > 0 && done.every((d) => d != null);
     out.push({
@@ -195,13 +218,23 @@ export function clearLeaderboardCache() {
   cache.clear();
 }
 
-async function board(db: Db, kind: BoardKind, period: BoardPeriod, mode: Mode, day: string, seasonId: number | null): Promise<Board> {
+async function board(
+  db: Db,
+  kind: BoardKind,
+  period: BoardPeriod,
+  mode: Mode,
+  day: string,
+  seasonId: number | null,
+): Promise<Board> {
   const key = `${kind}|${period}|${mode}|${seasonId ?? ''}|${day}`;
   const t = Date.now();
   const hit = cache.get(key);
   if (hit && t - hit.at < BOARD_CACHE_MS) return hit.board;
   const p = (async () => {
-    const all = kind === 'solo' ? await soloEntries(db, period, mode, day, seasonId) : await groupEntries(db, kind, period, mode, day, seasonId);
+    const all =
+      kind === 'solo'
+        ? await soloEntries(db, period, mode, day, seasonId)
+        : await groupEntries(db, kind, period, mode, day, seasonId);
     return { all, ranked: rankEntries(all, kind, mode), builtAt: now() };
   })();
   cache.set(key, { at: t, board: p });
@@ -221,9 +254,10 @@ async function resolveSeason(db: Db, requested: number | undefined): Promise<{ i
     if (!s) throw notFound('SEASON_NOT_FOUND');
   } else {
     const id = await seasonFor(db, now());
-    s = id != null
-      ? await one<S>(db, `SELECT ${cols} FROM seasons WHERE id = ?`, [id])
-      : await one<S>(db, `SELECT ${cols} FROM seasons ORDER BY (status = 'live') DESC, starts_at DESC LIMIT 1`);
+    s =
+      id != null
+        ? await one<S>(db, `SELECT ${cols} FROM seasons WHERE id = ?`, [id])
+        : await one<S>(db, `SELECT ${cols} FROM seasons ORDER BY (status = 'live') DESC, starts_at DESC LIMIT 1`);
   }
   if (!s) return null;
   const name: I18nText = { th: s.name_th };
@@ -251,12 +285,21 @@ function toRow(e: RankedEntry, kind: BoardKind, me: number | null): LeaderboardR
 
 function mineOf(b: Board, kind: BoardKind, me: number): LeaderboardMine {
   const ranked = b.ranked.find((e) => isMine(e, kind, me));
-  if (ranked) return { rank: ranked.rank, name: ranked.name, score: ranked.score, mode: ranked.mode, state: 'ranked', date: ranked.showDate ? ranked.date : null };
+  if (ranked)
+    return {
+      rank: ranked.rank,
+      name: ranked.name,
+      score: ranked.score,
+      mode: ranked.mode,
+      state: 'ranked',
+      date: ranked.showDate ? ranked.date : null,
+    };
   // not on the board: my best candidate that is waiting for review (score > 0), else "not played"
   const held = b.all
     .filter((e) => isMine(e, kind, me) && e.score > 0 && (e.hidden || e.flagged))
     .sort((a, c) => compareRows(toBoardRow(a, 0), toBoardRow(c, 0)))[0];
-  if (held) return { rank: null, name: held.name, score: held.score, mode: held.mode, state: 'under_review', date: null };
+  if (held)
+    return { rank: null, name: held.name, score: held.score, mode: held.mode, state: 'under_review', date: null };
   return { rank: null, name: null, score: null, mode: null, state: 'not_played', date: null };
 }
 

@@ -44,7 +44,10 @@ const reportBody = z
     group_id: z.number().int().positive().optional(),
     reason: z.string().max(160).nullable().optional(),
   })
-  .refine((b) => (b.user_id != null) !== (b.group_id != null), { message: 'exactly one of user_id / group_id', path: ['user_id'] });
+  .refine((b) => (b.user_id != null) !== (b.group_id != null), {
+    message: 'exactly one of user_id / group_id',
+    path: ['user_id'],
+  });
 
 leaderboardRouter.get(
   '/leaderboard',
@@ -55,7 +58,10 @@ leaderboardRouter.get(
     const db = getPool();
     // a cookie of a deleted account is treated as no session
     const me = req.player ? await getUser(db, req.player.sub) : null;
-    const out: LeaderboardResponse = await getLeaderboard(db, await settings(), { ...query, me: me ? Number(me.id) : null });
+    const out: LeaderboardResponse = await getLeaderboard(db, await settings(), {
+      ...query,
+      me: me ? Number(me.id) : null,
+    });
     res.set('Cache-Control', 'private, no-store');
     res.json(out);
   }),

@@ -1,7 +1,14 @@
 // Leaderboard hooks. Contract: shared/src/api-leaderboard.ts (GET /leaderboard public, cached ~30 s on the server;
 // POST /reports/nickname needs a player session).
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { BoardKind, BoardPeriod, LeaderboardResponse, Mode, ReportNicknameRequest, ReportNicknameResponse } from '@bcq/shared';
+import type {
+  BoardKind,
+  BoardPeriod,
+  LeaderboardResponse,
+  Mode,
+  ReportNicknameRequest,
+  ReportNicknameResponse,
+} from '@bcq/shared';
 import { api } from './client';
 
 export const useLeaderboard = (kind: BoardKind, period: BoardPeriod, mode: Mode | null) =>

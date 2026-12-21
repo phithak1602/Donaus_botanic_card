@@ -59,7 +59,16 @@ export const routes: FixtureRoute[] = [
       const g = GROUPS.find((x) => x.join_code === code.toUpperCase());
       if (!g) throw new ApiError('GROUP_CODE_INVALID', 404, undefined, { reason: 'not_found' });
       const host = g.members.find((m) => m.is_host);
-      return { id: g.id, kind: g.kind, name: g.name, mode: g.mode, seats: g.seats, seats_used: g.seats_used, host_nickname: host?.nickname ?? '', expires_at: closes() };
+      return {
+        id: g.id,
+        kind: g.kind,
+        name: g.name,
+        mode: g.mode,
+        seats: g.seats,
+        seats_used: g.seats_used,
+        host_nickname: host?.nickname ?? '',
+        expires_at: closes(),
+      };
     },
   ],
   ['POST', '/groups/:id/join', ({ id }): JoinGroupResponse => (byId(id), { group_id: Number(id), run_id: 101 })],

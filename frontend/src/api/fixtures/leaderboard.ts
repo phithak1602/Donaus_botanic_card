@@ -2,7 +2,14 @@
 // (solo ใบไผ่สายฟ้า 29,400 ★★★ … ลูกหว้า 17,600 ★, me #12 13,750 · team ทีมกล้วยไม้ป่า 25,120 …, my team #3 ทีมใบเตย
 // 12,980 · school โรงเรียนตัวอย่าง ก 18,420 …, my school not played yet). Every period shows the same sample board.
 // Boards are per mode (owner 2026-12-15): every mode shows the same names, scores scaled to that mode's cap.
-import type { BoardKind, BoardPeriod, LeaderboardMine, LeaderboardResponse, Mode, ReportNicknameRequest } from '@bcq/shared';
+import type {
+  BoardKind,
+  BoardPeriod,
+  LeaderboardMine,
+  LeaderboardResponse,
+  Mode,
+  ReportNicknameRequest,
+} from '@bcq/shared';
 import { BOARD_KINDS, BOARD_PERIODS, DEFAULT_BOARD_MODE, MODES } from '@bcq/shared';
 import type { FixtureRoute } from './index';
 
@@ -44,7 +51,14 @@ const MINE: Record<BoardKind, LeaderboardMine> = {
   team: { rank: 3, name: 'ทีมใบเตย', score: 12980, mode: 'medium', state: 'ranked', date: null },
   school: { rank: null, name: null, score: null, mode: null, state: 'not_played', date: null },
 };
-const NOT_PLAYED: LeaderboardMine = { rank: null, name: null, score: null, mode: null, state: 'not_played', date: null };
+const NOT_PLAYED: LeaderboardMine = {
+  rank: null,
+  name: null,
+  score: null,
+  mode: null,
+  state: 'not_played',
+  date: null,
+};
 
 function mineOf(kind: BoardKind, mode: Mode): LeaderboardMine {
   const m = MINE[kind];
@@ -105,7 +119,8 @@ export const routes: FixtureRoute[] = [
     'POST',
     '/reports/nickname',
     (_p, body: ReportNicknameRequest) => {
-      const key = body.user_id != null ? `solo:${body.user_id}` : `${body.group_id! >= 301 ? 'school' : 'team'}:${body.group_id}`;
+      const key =
+        body.user_id != null ? `solo:${body.user_id}` : `${body.group_id! >= 301 ? 'school' : 'team'}:${body.group_id}`;
       const already = reported.has(key);
       reported.add(key);
       return { ok: true, already };

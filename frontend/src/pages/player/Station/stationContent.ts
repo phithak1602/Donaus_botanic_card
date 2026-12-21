@@ -1,7 +1,8 @@
 // Static per-game design content for Station and GameIntro (design/screens/GameIntro.dc.html `_vals().D`, Station.dc.html).
 // Keyed by the station game id (stations.game_type), so a station that changes game shows that game's intro.
 // Numbers inside the how-to-play tiles come from the run's difficulty params (settings.difficulty), never from here.
-import type { DifficultyParams, GameId, MascotId, Mode } from '@bcq/shared';
+import { STATION_NUMBER, isStationPicture } from '@bcq/shared';
+import type { DifficultyParams, GameId, I18nText, Lang, MascotId, Mode, StationIntro } from '@bcq/shared';
 import { IMG, type ImageName } from '@/assets/manifest';
 import type { Capability } from '@/games/types';
 
@@ -177,7 +178,7 @@ export const MASCOT_NAME_KEY: Record<MascotId, string> = {
 
 export const mascotImg = (m: MascotId) => IMG[`mascot_${m}` as ImageName];
 
-type TFn = (key: string, opts?: Record<string, unknown>) => string;
+export type TFn = (key: string, opts?: Record<string, unknown>) => string;
 
 /** "60 วิ" / "2 นาที" from params.seconds; null when the game has no time limit */
 export function timeLabel(t: TFn, params: DifficultyParams, unit: 's' | 'min'): string | null {
@@ -193,3 +194,51 @@ export function livesOf(params: DifficultyParams): number | null {
 }
 
 export const isMode = (m: unknown): m is Mode => m === 'easy' || m === 'medium' || m === 'hard';
+
+export interface IntroTile {
+  src: string;
+  fallback: string;
+  no: boolean;
+  text: string;
+}
+
+export interface IntroContent {
+  title: string;
+  tip: string;
+  rules: IntroTile[];
+}
+
+const ruleNumber = (rule: IntroRule, params: DifficultyParams): string =>
+  rule.param ? String(params[rule.param] ?? '') : '';
+
+export const pictureSrc = (img: string): string => (isStationPicture(img) ? IMG[img] : img);
+
+export const gameTitle = (t: TFn, lang: Lang, game: GameId, own?: I18nText | null): string =>
+  own?.[lang] || t(`gameintro_${contentFor(game).s}_title`);
+
+export const builtInRule = (t: TFn, rule: IntroRule, params: DifficultyParams): string =>
+  rule.param ? t(rule.key, { n: ruleNumber(rule, params) }) : t(rule.key);
+
+export function introContent(
+  t: TFn,
+  lang: Lang,
+  game: GameId,
+  params: DifficultyParams,
+  intro: StationIntro | null | undefined,
+): IntroContent {
+  const c = contentFor(game);
+  return {
+    title: gameTitle(t, lang, game, intro?.title),
+    tip: intro?.tip[lang] || t(`gameintro_${c.s}_tip`),
+    rules: c.rules.map((rule, i) => {
+      const own = intro?.rules[i];
+      const text = own?.text[lang]?.replace(STATION_NUMBER, ruleNumber(rule, params));
+      return {
+        src: own ? pictureSrc(own.img) : IMG[rule.img],
+        fallback: IMG[rule.img],
+        no: own ? own.no : rule.no === true,
+        text: text || builtInRule(t, rule, params),
+      };
+    }),
+  };
+}

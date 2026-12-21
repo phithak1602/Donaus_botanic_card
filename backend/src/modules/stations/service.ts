@@ -10,11 +10,12 @@ import type {
   StationView,
 } from '@bcq/shared';
 import { playsLeft, targetOfStation } from '@bcq/shared';
-import { one, q, type Db } from '../../db';
+import { json, one, q, type Db } from '../../db';
 import { conflict } from '../../lib/errors';
 import { today } from '../../lib/time';
 import { liveConfig } from '../game-config/service';
 import { i18n } from './content';
+import { textsOf } from './intro';
 
 export type FallbackGame = (typeof FALLBACK_GAMES)[number];
 
@@ -59,6 +60,7 @@ export interface StationRow {
   scientific: string | null;
   art_url: string | null;
   template_id: number | null;
+  intro_title: unknown;
 }
 
 const STATION_SQL = `
@@ -66,8 +68,10 @@ const STATION_SQL = `
          s.force_fallback, s.plant_change, s.active, s.closed_reason, s.updated_at,
          ss.plant_id, COALESCE(ss.host_mascot, t.host_mascot) AS host_mascot,
          p.name_th AS plant_th, p.name_en AS plant_en, p.name_zh AS plant_zh, p.scientific,
-         COALESCE(t.art_url, t2.art_url) AS art_url, COALESCE(t.id, t2.id) AS template_id
+         COALESCE(t.art_url, t2.art_url) AS art_url, COALESCE(t.id, t2.id) AS template_id,
+         JSON_EXTRACT(si.content, '$.title') AS intro_title
     FROM stations s
+    LEFT JOIN station_intro si ON si.station_id = s.id
     LEFT JOIN season_stations ss ON ss.station_id = s.id AND ss.season_id = ?
     LEFT JOIN plants p ON p.id = ss.plant_id
     LEFT JOIN card_templates t ON t.id = ss.card_template_id
@@ -99,6 +103,7 @@ export function toStationView(r: StationRow & { fallback_game: GameId }): Statio
   return {
     id: Number(r.id),
     name: i18n(r.house_name_th, r.house_name_en, r.house_name_zh),
+    title: textsOf(json<unknown>(r.intro_title, null)) ?? {},
     lat: num(r.lat),
     lng: num(r.lng),
     active: !!Number(r.active),

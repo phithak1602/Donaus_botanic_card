@@ -443,6 +443,7 @@ function brief(id: number): StationBrief {
     fallback_params: DEFAULT_SETTINGS.difficulty[s.fallback]?.[MODE] ?? {},
     config_version: 1,
     plant: { th: content('th'), en: content('en'), zh: content('zh') },
+    intro: null,
     progress: {
       station_id: id,
       state: 'ready',

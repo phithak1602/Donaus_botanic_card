@@ -24,6 +24,7 @@ import {
   templateById,
   templateForPlant,
 } from './content';
+import { stationIntro } from './intro';
 import {
   runProgress,
   stationClosed,
@@ -75,7 +76,11 @@ stationsRouter.get(
         ? await templateById(db, Number(row.template_id))
         : await templateForPlant(db, seasonId, Number(row.plant_id));
     if (!plant || !tpl) throw notFound('STATION_NOT_FOUND', 'Station card is missing');
-    const [season, owned] = await Promise.all([seasonById(db, seasonId), ownedCard(db, userId, Number(tpl.id))]);
+    const [season, owned, intro] = await Promise.all([
+      seasonById(db, seasonId),
+      ownedCard(db, userId, Number(tpl.id)),
+      stationIntro(db, id),
+    ]);
     const lang = playerLang(req, u.locale);
     const mode = run.play_mode;
     const target = targetOfStation(id);
@@ -145,6 +150,7 @@ stationsRouter.get(
       config_version: version.version_no,
       plant: plantContent,
       progress,
+      intro,
     };
     res.json(out);
   }),

@@ -46,6 +46,9 @@ const ACCESS: Record<string, Access> = {
 
   'GET /admin/stations': 'everyone',
   'PATCH /admin/stations/:id': 'everyone',
+  'GET /admin/stations/:id/content': 'everyone',
+  'PUT /admin/stations/:id/content': 'everyone',
+  'POST /admin/stations/:id/content/images': 'everyone',
   'POST /admin/stations/qr/rotate': 'everyone',
   'POST /admin/stations/:id/qr/rotate': 'everyone',
   'GET /admin/stations/qr-print': 'everyone',

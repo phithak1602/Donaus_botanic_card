@@ -12,12 +12,15 @@ import { settings } from '../../settings';
 import { rotateSecrets, stationQrText } from '../checkins/qr';
 import { contentSeason, i18n } from '../stations/content';
 import { fallbackOptions, stationRows, toStationView, withLiveFallback } from '../stations/service';
+import { cameraIssues } from './camera';
+import { liveByStation } from './live';
 import { staffSession } from './staff';
 
 export const adminStationsRouter = Router();
 
 /** AdminStationRow with its optional extras filled: allowed fallback games, players with a live token now. */
-export type AdminStationOut = AdminStationRow & Required<Pick<AdminStationRow, 'fallback_options' | 'active_now'>>;
+export type AdminStationOut = AdminStationRow &
+  Required<Pick<AdminStationRow, 'fallback_options' | 'active_now' | 'camera_pct'>>;
 
 async function adminRows(db: Db, s: Settings, at: Date, onlyId?: number): Promise<AdminStationOut[]> {
   const rows = await withLiveFallback(
@@ -26,20 +29,21 @@ async function adminRows(db: Db, s: Settings, at: Date, onlyId?: number): Promis
     at,
   );
   const from = startOfToday(s, at);
-  const counts = await q<{ station_id: number; today: number; now_: number }>(
+  const counts = await q<{ station_id: number; today: number }>(
     db,
-    `SELECT station_id, COUNT(*) AS today, COUNT(DISTINCT CASE WHEN expires_at > ? THEN user_id END) AS now_
-       FROM checkins WHERE created_at >= ? AND created_at < ? GROUP BY station_id`,
-    [at, from, new Date(from.getTime() + 24 * 3600_000)],
+    'SELECT station_id, COUNT(*) AS today FROM checkins WHERE created_at >= ? AND created_at < ? GROUP BY station_id',
+    [from, new Date(from.getTime() + 24 * 3600_000)],
   );
-  const by = new Map(counts.map((c) => [Number(c.station_id), c]));
+  const by = new Map(counts.map((c) => [Number(c.station_id), Number(c.today)]));
+  const [live, camera] = await Promise.all([liveByStation(db, at), cameraIssues(db, s, at)]);
   return rows.map((r) => ({
     ...toStationView(r),
     plant_change: r.plant_change,
-    checkins_today: Number(by.get(Number(r.id))?.today ?? 0),
+    checkins_today: by.get(Number(r.id)) ?? 0,
     updated_at: new Date(r.updated_at).toISOString(),
     fallback_options: fallbackOptions(Number(r.id)),
-    active_now: Number(by.get(Number(r.id))?.now_ ?? 0),
+    active_now: live.get(Number(r.id)) ?? 0,
+    camera_pct: Number(r.active) && !Number(r.force_fallback) ? (camera.get(Number(r.id)) ?? null) : null,
   }));
 }
 

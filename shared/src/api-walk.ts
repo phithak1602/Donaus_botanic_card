@@ -140,7 +140,7 @@ export interface AdminExploreSpot {
   effective_radius_m: number;
   active: boolean;
   /** the plant's explorer card in the season on the map; null = players do not see the spot */
-  card: { template_id: number; card_no: string; review_status: 'draft' | 'review' | 'approved' | 'returned'; art: string | null } | null;
+  card: { template_id: number; card_no: string; complete: boolean; art: string | null } | null;
   /** explorer plays at this spot today (Bangkok) and distinct players */
   plays_today: number;
   players_today: number;

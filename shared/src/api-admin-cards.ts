@@ -3,28 +3,22 @@
 //
 //   GET    /admin/seasons                              → AdminSeason[] (newest first)
 //   POST   /admin/seasons                AdminSeasonCreate → 201 AdminSeason (draft; copies plants + cards of copy_from)
-//   PATCH  /admin/seasons/:id            AdminSeasonPatch  → AdminSeason (status draft→live→ended, admin only)
+//   PATCH  /admin/seasons/:id            AdminSeasonPatch  → AdminSeason (status draft→live→ended; 409 SEASON_NOT_READY lists what is missing)
 //   GET    /admin/seasons/:id/stations                 → AdminSeasonStation[] (10 stations)
 //   PUT    /admin/seasons/:id/stations/:stationId  AdminSeasonStationPut → AdminSeasonStation (draft season only)
 //   GET    /admin/plants                               → AdminPlant[]
 //   POST   /admin/plants                 AdminPlantCreate → 201 AdminPlant
-//   GET    /admin/card-templates?season=&kind=&review=&translation=&station=  → AdminCardSummary[]
+//   GET    /admin/card-templates?season=&kind=&translation=&station=  → AdminCardSummary[]
 //   GET    /admin/card-templates/:id                   → AdminCardTemplate
-//   PATCH  /admin/card-templates/:id     AdminCardPatch → AdminCardTemplate (content change = approval reset)
+//   PATCH  /admin/card-templates/:id     AdminCardPatch → AdminCardTemplate (an incomplete card can be saved)
 //   POST   /admin/card-templates/:id/images?slot=art|<game slot>|item  (multipart "image") → AdminImageUploaded
 //   DELETE /admin/card-templates/:id/images/:slot      → AdminCardTemplate (art or a game slot)
-//   POST   /admin/card-templates/:id/submit            → AdminCardTemplate (ส่งให้ผู้ตรวจ: draft|returned → review)
-//   POST   /admin/card-templates/:id/approve  AdminCardApprove → AdminCardTemplate (admin only)
-//   POST   /admin/card-templates/:id/return   { note }  → AdminCardTemplate (ส่งกลับแก้, admin only)
 //   POST   /admin/card-templates/:id/translation  AdminTranslationMark → AdminCardTemplate
+import { LANGS } from './types';
 import type { CardKind, Element, GameId, Lang, MascotId } from './types';
 
 export const SEASON_STATUSES = ['draft', 'live', 'ended'] as const;
 export type SeasonStatus = (typeof SEASON_STATUSES)[number];
-
-/** ฉบับร่าง (รอข้อมูล) → รอตรวจ → อนุมัติ, or ส่งกลับแก้ (needs a change, then submitted again) */
-export const REVIEW_STATUSES = ['draft', 'review', 'approved', 'returned'] as const;
-export type ReviewStatus = (typeof REVIEW_STATUSES)[number];
 
 /** card_templates.translation_status per language: pending = fields missing, done = every field filled, checked = reviewed */
 export const TRANSLATION_STATES = ['pending', 'done', 'checked'] as const;
@@ -71,7 +65,7 @@ export function textLength(s: string): number {
   return n;
 }
 
-/** What a card has written, for countMissing (server lists, editor tab chips, fixtures). */
+/** What a card has written, for cardMissing (server lists, publish check, editor, fixtures). */
 export interface CardTextState {
   kind: CardKind;
   /** station card: 3 station facts + a mascot line are part of it */
@@ -84,30 +78,37 @@ export interface CardTextState {
   lines: Record<Lang, string[]>;
 }
 
-/**
- * Empty fields per language: plant name + place, the 4 card texts, the quiz (question + each choice, secret cards
- * have none) and, on station cards, the 3 station facts + the mascot's line.
- */
-export function countMissing(s: CardTextState): Record<Lang, number> {
+export type CardPart = 'name' | 'place' | (typeof CONTENT_FIELDS)[number] | 'quiz' | 'facts' | 'lines';
+
+export function cardMissing(s: CardTextState): string[] {
   const blank = (v: string | null | undefined) => !v || !v.trim();
-  const nChoices = Math.max(QUIZ_CHOICES_MIN, s.quiz?.th.choices.length ?? 0);
-  const out = { th: 0, en: 0, zh: 0 } as Record<Lang, number>;
-  for (const l of ['th', 'en', 'zh'] as const) {
-    let n = 0;
-    if (blank(s.names[l])) n++;
-    if (blank(s.places[l])) n++;
-    for (const f of CONTENT_FIELDS) if (blank(s.content[l]?.[f])) n++;
+  const choices = Math.max(QUIZ_CHOICES_MIN, s.quiz?.th.choices.length ?? 0);
+  const out: string[] = [];
+  for (const l of LANGS) {
+    const check = (key: string, v: string | null | undefined) => {
+      if (blank(v)) out.push(`${l}.${key}`);
+    };
+    check('name', s.names[l]);
+    check('place', s.places[l]);
+    for (const f of CONTENT_FIELDS) check(f, s.content[l]?.[f]);
     if (s.kind !== 'secret') {
-      if (blank(s.quiz?.[l]?.q)) n++;
-      for (let i = 0; i < nChoices; i++) if (blank(s.quiz?.[l]?.choices[i])) n++;
+      check('quiz.q', s.quiz?.[l]?.q);
+      for (let i = 0; i < choices; i++) check(`quiz.${i}`, s.quiz?.[l]?.choices[i]);
     }
     if (s.station) {
-      for (let i = 0; i < STATION_FACTS; i++) if (blank(s.facts[l]?.[i])) n++;
-      if (!(s.lines[l] ?? []).some((x) => !blank(x))) n++;
+      for (let i = 0; i < STATION_FACTS; i++) check(`facts.${i}`, s.facts[l]?.[i]);
+      check(
+        'lines',
+        s.lines[l]?.find((x) => !blank(x)),
+      );
     }
-    out[l] = n;
   }
   return out;
+}
+
+export function missingByLang(missing: readonly string[]): Record<Lang, number> {
+  const count = (l: Lang) => missing.filter((k) => k.startsWith(`${l}.`)).length;
+  return { th: count('th'), en: count('en'), zh: count('zh') };
 }
 
 export interface AdminQuizLang {
@@ -239,12 +240,24 @@ export interface AdminSeason {
   ends_at: string;
   status: SeasonStatus;
   created_at: string;
-  /** the 10 station cards (AdminCards "อนุมัติแล้ว 7/10") */
-  stations: { total: number; approved: number };
-  /** every card template of the season */
-  cards: { total: number; approved: number };
-  /** why it cannot go live yet: NOT_APPROVED, STATION_WITHOUT_PLANT, ENDED_IN_PAST (empty = can be published) */
+  stations: { total: number; without_card: number[] };
+  cards: { total: number; complete: number | null };
+  /** why it cannot go live yet: CARDS_INCOMPLETE, STATION_WITHOUT_PLANT, ENDED_IN_PAST (empty = can be published) */
   blockers: string[];
+}
+
+export interface SeasonMissingCard {
+  id: number;
+  card_no: string;
+  plant_name_th: string;
+  station_id: number | null;
+  missing: string[];
+}
+
+export interface SeasonNotReady {
+  blockers: string[];
+  stations: number[];
+  cards: SeasonMissingCard[];
 }
 
 export interface AdminSeasonCreate {
@@ -253,7 +266,7 @@ export interface AdminSeasonCreate {
   name_zh?: string | null;
   start_date: string;
   end_date: string;
-  /** copy station plants + every card (content, pictures, quiz; approval not copied); default the newest season */
+  /** copy station plants + every card (content, pictures, quiz); default the newest season */
   copy_from?: number | null;
 }
 
@@ -263,7 +276,7 @@ export interface AdminSeasonPatch {
   name_zh?: string | null;
   start_date?: string;
   end_date?: string;
-  /** draft → live (publish) or live → ended; admin only */
+  /** draft → live (publish) or live → ended */
   status?: 'live' | 'ended';
   /** with status 'live': end the season that is live now in the same step (only one season is live) */
   end_live?: boolean;
@@ -280,12 +293,9 @@ export interface AdminCardSummary {
   kind: CardKind;
   card_no: string;
   art_url: string | null;
-  review_status: ReviewStatus;
-  approved_at: string | null;
-  botanist_reviewer: string | null;
   translation: Record<TranslatedLang, TranslationState>;
-  /** empty fields per language (name, place, 4 texts, quiz, station facts, mascot line) */
-  missing: Record<Lang, number>;
+  /** cardMissing keys, empty = the card is complete */
+  missing: string[];
   /** pictures the station's games read (main + fallback games; art not counted) */
   assets: { needed: number; filled: number };
   updated_at: string;
@@ -333,14 +343,7 @@ export interface AdminCardTemplate extends AdminCardSummary {
   games: GameId[];
   needs: GameAssetNeed[];
   item_categories: Partial<Record<GameId, readonly string[]>>;
-  review: {
-    status: ReviewStatus;
-    botanist_reviewer: string | null;
-    translation_reviewer: string | null;
-    note: string | null;
-    approved_at: string | null;
-    approved_by: string | null;
-  };
+  translation_reviewer: string | null;
   /** structure (plant, card number) is fixed once the season is live; everything is read-only when it ended */
   locked: { structure: boolean; content: boolean };
 }
@@ -355,15 +358,7 @@ export interface AdminCardPatch {
   mascot_lines?: Partial<Record<Lang, string[]>>;
   /** slots: URL / points JSON, null = remove; items replace the whole list */
   game_assets?: { slots?: Record<string, string | null>; items?: AdminGameItem[] };
-  botanist_reviewer?: string | null;
   translation_reviewer?: string | null;
-  review_note?: string | null;
-}
-
-export interface AdminCardApprove {
-  botanist_reviewer?: string;
-  translation_reviewer?: string | null;
-  note?: string | null;
 }
 
 export interface AdminTranslationMark {

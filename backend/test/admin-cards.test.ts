@@ -1,15 +1,17 @@
 // Phase 6 · AdminCards / AdminCardEdit: seasons (draft → live → ended), plants per station (plant_change), card
-// templates (3 languages, facts, quiz, mascot lines, game pictures + items), review, translation, pictures, audit.
+// templates (3 languages, facts, quiz, mascot lines, game pictures + items), completeness, translation, pictures, audit.
 // Seasons, plants and card templates are snapshotted first and put back at the end (other suites read the seed).
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import sharp from 'sharp';
+import type { AdminCardTemplate } from '@bcq/shared';
 import { createApp } from '../src/app';
 import { config } from '../src/config';
 import { closePool, getPool, q } from '../src/db';
 import {
+  completeCards,
   paidSolo,
   resetClock,
   resetPlayerData,
@@ -72,7 +74,6 @@ const png = (w = 64, h = 64) =>
     .png()
     .toBuffer();
 
-/** every Thai field of a station card (missing.th = 0) */
 const fullThai = {
   plant: { location_th: 'สถานี · โรงเรือนทดสอบ' },
   content: {
@@ -107,45 +108,66 @@ afterAll(async () => {
 });
 
 describe('sessions and roles', () => {
-  it('401 without a staff session; staff can read and edit but not publish or approve', async () => {
+  it('401 without a staff session; garden staff read, edit and reach the season status', async () => {
     await request(app).get('/api/admin/seasons').expect(401);
     await request(app).get('/api/admin/card-templates').expect(401);
     await request(app).patch('/api/admin/card-templates/4').send({ card_no: 'X' }).expect(401);
+    await request(app).patch('/api/admin/seasons/1').send({ status: 'live' }).expect(401);
     await staff.get('/api/admin/seasons').expect(200);
     await staff.get('/api/admin/plants').expect(200);
-    expect((await staff.patch('/api/admin/seasons/1').send({ status: 'live' }).expect(403)).body.error.code).toBe(
-      'ADMIN_ONLY',
+    expect((await staff.patch('/api/admin/seasons/1').send({ status: 'live' }).expect(409)).body.error.code).toBe(
+      'SEASON_NOT_READY',
     );
-    expect(
-      (await staff.post('/api/admin/card-templates/4/approve').send({ botanist_reviewer: 'ดร.ทดสอบ' }).expect(403)).body
-        .error.code,
-    ).toBe('ADMIN_ONLY');
-    expect(
-      (await staff.post('/api/admin/card-templates/4/return').send({ note: 'x' }).expect(403)).body.error.code,
-    ).toBe('ADMIN_ONLY');
+  });
+
+  it('there is no approval any more: submit, approve and return are gone and the fields are refused', async () => {
+    for (const action of ['submit', 'approve', 'return'])
+      await admin.post(`/api/admin/card-templates/4/${action}`).send({ note: 'x' }).expect(404);
+    for (const body of [{ botanist_reviewer: 'x' }, { review_note: 'x' }])
+      expect((await admin.patch('/api/admin/card-templates/4').send(body).expect(400)).body.error.code).toBe(
+        'VALIDATION',
+      );
+    const card = (await admin.get('/api/admin/card-templates/4').expect(200)).body;
+    expect(JSON.stringify(card)).not.toMatch(/approve|botanist|review_status|review_note/);
   });
 });
 
 describe('seasons and stations', () => {
-  it('season list with progress; the seed season cannot go live before its cards are approved', async () => {
+  it('season list with progress; publishing an incomplete season is refused with what each card misses', async () => {
     const list = (await admin.get('/api/admin/seasons').expect(200)).body;
     const s1 = list.find((s: any) => s.id === 1);
     expect(s1).toMatchObject({
       status: 'draft',
       start_date: '2026-12-01',
       end_date: '2027-03-31',
-      stations: { total: 10, approved: 0 },
-      cards: { total: 26, approved: 0 },
+      stations: { total: 10, without_card: [] },
+      cards: { total: 26, complete: 0 },
+      blockers: ['CARDS_INCOMPLETE'],
     });
-    expect(s1.blockers).toContain('NOT_APPROVED');
     const r = await admin.patch('/api/admin/seasons/1').send({ status: 'live' }).expect(409);
     expect(r.body.error.code).toBe('SEASON_NOT_READY');
-    expect(r.body.error.details.blockers).toContain('NOT_APPROVED');
+    const d = r.body.error.details;
+    expect(d.blockers).toEqual(['CARDS_INCOMPLETE']);
+    expect(d.stations).toEqual([]);
+    expect(d.cards).toHaveLength(26);
+    expect(d.cards[0]).toMatchObject({ card_no: 'No.01/10', station_id: 1 });
+    expect(d.cards[0].missing).toContain('th.traits');
+    expect(d.cards[0].missing).not.toContain('th.front_fact');
+    expect((await q<any>(getPool(), 'SELECT status FROM seasons WHERE id = 1'))[0].status).toBe('draft');
   });
 
-  it('create copies the newest season (plants per station + every card, approval not copied), audited', async () => {
+  it('an old approval does not make an incomplete card publishable', async () => {
     await getPool().query(
-      'UPDATE card_templates SET review_status = \'approved\', approved_at = UTC_TIMESTAMP(3), translation_status = \'{"en":"checked","zh":"pending"}\' WHERE id = 4',
+      "UPDATE card_templates SET review_status = 'approved', approved_at = UTC_TIMESTAMP(3) WHERE season_id = 1",
+    );
+    const r = await admin.patch('/api/admin/seasons/1').send({ status: 'live' }).expect(409);
+    expect(r.body.error.details.cards).toHaveLength(26);
+    await getPool().query("UPDATE card_templates SET review_status = 'draft', approved_at = NULL WHERE season_id = 1");
+  });
+
+  it('create copies the newest season (plants per station + every card, as unfinished as they were), audited', async () => {
+    await getPool().query(
+      'UPDATE card_templates SET translation_status = \'{"en":"checked","zh":"pending"}\' WHERE id = 4',
     );
     const bad = await admin
       .post('/api/admin/seasons')
@@ -160,8 +182,8 @@ describe('seasons and stations', () => {
       status: 'draft',
       start_date: '2031-04-01',
       end_date: '2031-07-31',
-      cards: { total: 26, approved: 0 },
-      stations: { total: 10, approved: 0 },
+      cards: { total: 26, complete: 0 },
+      stations: { total: 10, without_card: [] },
     });
     const sid = c.body.id;
     const st = (await admin.get(`/api/admin/seasons/${sid}/stations`).expect(200)).body;
@@ -178,8 +200,6 @@ describe('seasons and stations', () => {
     expect(st[6].template).toMatchObject({
       kind: 'hero',
       card_no: 'No.07/10',
-      review_status: 'draft',
-      approved_at: null,
       translation: { en: 'pending' },
     });
     expect(st[6].template.id).not.toBe(4);
@@ -254,23 +274,20 @@ describe('seasons and stations', () => {
 });
 
 describe('card templates', () => {
-  it('list with filters (season, kind, review, translation, station)', async () => {
+  it('list with filters (season, kind, translation, station)', async () => {
     const all = (await admin.get('/api/admin/card-templates?season=1').expect(200)).body;
     expect(all).toHaveLength(26);
     expect(all[0]).toMatchObject({ station_id: 1, kind: 'hero', card_no: 'No.01/10' });
-    expect(all[0].missing.th).toBeGreaterThan(0);
+    expect(all[0].missing).toContain('th.quiz.q');
     expect((await admin.get('/api/admin/card-templates?season=1&kind=knowledge').expect(200)).body).toHaveLength(9);
     expect(
       (await admin.get('/api/admin/card-templates?season=1&station=7').expect(200)).body.map((x: any) => x.id),
     ).toEqual([4]);
     expect((await admin.get('/api/admin/card-templates?season=1&station=0').expect(200)).body).toHaveLength(16);
-    expect(
-      (await admin.get('/api/admin/card-templates?season=1&review=approved').expect(200)).body.map((x: any) => x.id),
-    ).toEqual([4]);
     expect((await admin.get('/api/admin/card-templates?season=1&translation=checked').expect(200)).body).toHaveLength(
       0,
     );
-    await admin.get('/api/admin/card-templates?season=1&review=nope').expect(400);
+    await admin.get('/api/admin/card-templates?season=1&kind=nope').expect(400);
   });
 
   it('PATCH writes the shapes GET /stations/:id/brief reads: items (folkswipe + fb_planthome), facts, mascot lines', async () => {
@@ -436,64 +453,24 @@ describe('card templates', () => {
     expect(await code(id4, { nope: 1 })).toBe('VALIDATION');
   });
 
-  it('review: submit needs every Thai field; approve (admin, botanist named) → edit takes approval back → return', async () => {
+  it('an incomplete card can be saved, and it becomes complete when the last text is written', async () => {
     const id = await tplId(9);
-    expect((await staff.post(`/api/admin/card-templates/${id}/submit`).expect(409)).body.error.code).toBe(
-      'CONTENT_INCOMPLETE',
-    );
-    const filled = (await staff.patch(`/api/admin/card-templates/${id}`).send(fullThai).expect(200)).body;
-    expect(filled.missing.th).toBe(0);
-    const sub = (await staff.post(`/api/admin/card-templates/${id}/submit`).expect(200)).body;
-    expect(sub.review_status).toBe('review');
-    expect((await admin.post(`/api/admin/card-templates/${id}/approve`).send({}).expect(400)).body.error.code).toBe(
-      'REVIEWER_REQUIRED',
-    );
-    const ok = (
-      await admin
-        .post(`/api/admin/card-templates/${id}/approve`)
-        .send({ botanist_reviewer: 'ดร.พฤกษ์ ทดสอบ', note: 'ถูกต้อง' })
-        .expect(200)
-    ).body;
-    expect(ok.review).toMatchObject({
-      status: 'approved',
-      botanist_reviewer: 'ดร.พฤกษ์ ทดสอบ',
-      note: 'ถูกต้อง',
-      approved_by: 'ทดสอบ test_cards_admin',
-    });
-    expect(ok.review.approved_at).toBeTruthy();
-    expect((await admin.post(`/api/admin/card-templates/${id}/approve`).send({}).expect(409)).body.error.code).toBe(
-      'ALREADY_APPROVED',
-    );
+    const save = async (body: object) =>
+      (await staff.patch(`/api/admin/card-templates/${id}`).send(body).expect(200)).body as AdminCardTemplate;
+    const keys = async (id: number) =>
+      (await staff.get('/api/admin/card-templates?season=1').expect(200)).body.find((c: any) => c.id === id).missing;
 
-    // reviewer names are not content: approval stays
-    const n = (await staff.patch(`/api/admin/card-templates/${id}`).send({ translation_reviewer: 'คุณแปล' }).expect(200))
-      .body;
-    expect(n.review.status).toBe('approved');
-    // content changes take it back
-    const e = (
-      await staff
-        .patch(`/api/admin/card-templates/${id}`)
-        .send({ content: { th: { traits: 'ลักษณะใหม่' } } })
-        .expect(200)
-    ).body;
-    expect(e.review).toMatchObject({ status: 'draft', approved_at: null, approved_by: null });
-    const ua = await auditRows('card_update');
-    expect(payloadOf(ua.at(-1)!.payload)).toMatchObject({
-      before: { content: { th: { traits: 'ลักษณะ' } } },
-      approval_reset: true,
-    });
+    const thai = await save(fullThai);
+    expect(thai.missing.filter((k) => k.startsWith('th.'))).toEqual([]);
+    expect(thai.missing).toContain('en.traits');
+    expect(await keys(id)).toEqual(thai.missing);
+    const audited = await auditRows('card_update');
+    expect(audited.at(-1)).toMatchObject({ target: `card_template:${id}` });
+    expect(payloadOf(audited.at(-1)!.payload)).toMatchObject({ after: { content: { th: { traits: 'ลักษณะ' } } } });
 
-    expect(
-      (await admin.post(`/api/admin/card-templates/${id}/return`).send({ note: '' }).expect(400)).body.error.code,
-    ).toBe('VALIDATION');
-    const ret = (await admin.post(`/api/admin/card-templates/${id}/return`).send({ note: 'แก้ชื่อวิทยาศาสตร์' }).expect(200))
-      .body;
-    expect(ret.review).toMatchObject({ status: 'returned', note: 'แก้ชื่อวิทยาศาสตร์' });
-    const a = await auditRows('card_approve');
-    expect(a).toHaveLength(1);
-    expect(a[0]).toMatchObject({ actor_id: adminId, target: `card_template:${id}` });
-    expect(await auditRows('card_submit')).toHaveLength(1);
-    expect(await auditRows('card_return')).toHaveLength(1);
+    const emptied = await save({ content: { th: { traits: '' } } });
+    expect(emptied.missing).toContain('th.traits');
+    await save({ content: { th: { traits: 'ลักษณะ' } } });
   });
 
   it('translation: checked only when complete; editing the language drops it back to done', async () => {
@@ -525,7 +502,7 @@ describe('card templates', () => {
       mascot_lines: { en: ['Hello'] },
     };
     const t = (await staff.patch(`/api/admin/card-templates/${id}`).send(en).expect(200)).body;
-    expect(t.missing.en).toBe(0);
+    expect(t.missing.filter((k: string) => k.startsWith('en.'))).toEqual([]);
     expect(t.translation.en).toBe('done');
     const c = (
       await staff
@@ -618,15 +595,33 @@ describe('card templates', () => {
 });
 
 describe('season transitions (draft → live → ended; one live season)', () => {
-  it('publish needs every card approved; another live season needs end_live; live locks structure; ended is read-only', async () => {
+  it('garden staff publish once every card is complete; another live season needs end_live; live locks structure; ended is read-only', async () => {
     const s2 = Number((await q<any>(getPool(), "SELECT id FROM seasons WHERE name_th = 'ฤดูกาล 2'"))[0].id);
     const nr = await admin.patch(`/api/admin/seasons/${s2}`).send({ status: 'live' }).expect(409);
     expect(nr.body.error.code).toBe('SEASON_NOT_READY');
-    await getPool().query(
-      "UPDATE card_templates SET review_status = 'approved', approved_at = UTC_TIMESTAMP(3) WHERE season_id = ?",
+    await completeCards(s2);
+    const [last] = await q<any>(
+      getPool(),
+      'SELECT id FROM card_templates WHERE season_id = ? ORDER BY id DESC LIMIT 1',
       [s2],
     );
-    const live = (await admin.patch(`/api/admin/seasons/${s2}`).send({ status: 'live' }).expect(200)).body;
+    const blank = (
+      await staff
+        .patch(`/api/admin/card-templates/${last.id}`)
+        .send({ content: { zh: { traits: '' } } })
+        .expect(200)
+    ).body;
+    expect(blank.missing).toEqual(['zh.traits']);
+    const one = await staff.patch(`/api/admin/seasons/${s2}`).send({ status: 'live' }).expect(409);
+    expect(one.body.error.details).toMatchObject({
+      blockers: ['CARDS_INCOMPLETE'],
+      cards: [{ id: last.id, missing: ['zh.traits'] }],
+    });
+    await staff
+      .patch(`/api/admin/card-templates/${last.id}`)
+      .send({ content: { zh: { traits: 'x' } } })
+      .expect(200);
+    const live = (await staff.patch(`/api/admin/seasons/${s2}`).send({ status: 'live' }).expect(200)).body;
     expect(live).toMatchObject({ status: 'live', blockers: [] });
     expect(new Date(live.starts_at).getTime()).toBeLessThanOrEqual(Date.now() + 365 * 86400_000 * 10); // starts now at the latest
 
@@ -636,10 +631,6 @@ describe('season transitions (draft → live → ended; one live season)', () =>
         .send({ name_th: 'ฤดูกาล 3', start_date: '2032-01-01', end_date: '2032-03-31', copy_from: s2 })
         .expect(201)
     ).body.id;
-    await getPool().query(
-      "UPDATE card_templates SET review_status = 'approved', approved_at = UTC_TIMESTAMP(3) WHERE season_id = ?",
-      [s3],
-    );
     const other = await admin.patch(`/api/admin/seasons/${s3}`).send({ status: 'live' }).expect(409);
     expect(other.body.error).toMatchObject({ code: 'ANOTHER_SEASON_LIVE', details: { season_id: s2 } });
     await admin.patch(`/api/admin/seasons/${s3}`).send({ status: 'live', end_live: true }).expect(200);
@@ -647,7 +638,7 @@ describe('season transitions (draft → live → ended; one live season)', () =>
     expect(seasons.find((s: any) => s.id === s2).status).toBe('ended');
     expect(seasons.filter((s: any) => s.status === 'live').map((s: any) => s.id)).toEqual([s3]);
 
-    // live: plants/card numbers/first day fixed, content editable (approval taken back), mascot editable
+    // live: plants/card numbers/first day fixed, content editable, mascot editable
     expect(
       (await admin.put(`/api/admin/seasons/${s3}/stations/8`).send({ plant_id: 12 }).expect(409)).body.error.code,
     ).toBe('SEASON_LIVE');
@@ -665,7 +656,21 @@ describe('season transitions (draft → live → ended; one live season)', () =>
         .send({ content: { th: { did_you_know: 'แก้คำผิด' } } })
         .expect(200)
     ).body;
-    expect(e3).toMatchObject({ review_status: 'draft', locked: { structure: true, content: false } });
+    expect(e3).toMatchObject({ missing: [], locked: { structure: true, content: false } });
+
+    await staff
+      .patch(`/api/admin/card-templates/${t3}`)
+      .send({ content: { th: { front_fact: 'ข้อความใหม่ของพนักงาน' }, zh: { traits: '' } } })
+      .expect(200);
+    const { agent } = await paidSolo(app);
+    const brief = (await agent.get('/api/stations/9/brief').expect(200)).body;
+    expect(brief.card).toMatchObject({ no: 'No.09/10', seasonName: 'ฤดูกาล 3' });
+    expect(JSON.stringify(brief)).toContain('ข้อความใหม่ของพนักงาน');
+    expect((await staff.get('/api/admin/seasons').expect(200)).body.find((s: any) => s.id === s3)).toMatchObject({
+      status: 'live',
+      cards: { total: 26, complete: 25 },
+      blockers: [],
+    });
 
     // ended: read-only, no way back
     const t2 = await tplId(9, s2);

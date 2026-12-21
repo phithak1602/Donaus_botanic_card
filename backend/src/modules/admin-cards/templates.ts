@@ -1,27 +1,26 @@
 // Card templates of a season: list with filters, the editor (3 languages, facts, quiz, mascot lines, game pictures
-// and items), review (submit → approve | return; approve/return are admin only) and translation checks.
-// Any content change of an approved card takes the approval back (a card is published only as approved).
+// and items) and translation checks. A card is saved however unfinished it is; cardMissing (shared) says what it lacks.
 // JSON written here is what stations/content.ts reads: content {lang:{front_fact,…}}, station_facts {lang:[3]},
 // quiz {th:{q,choices},en,zh,answer}, mascot_lines {lang:[…]}, game_assets {slot:url, items:[{id,label,image,category}]}.
 import { Router } from 'express';
 import { z } from 'zod';
-import type { AdminCardSummary, AdminGameItem, AdminQuiz, Lang, ReviewStatus, TranslatedLang } from '@bcq/shared';
+import type { AdminCardSummary, AdminGameItem, AdminQuiz, Lang, TranslatedLang } from '@bcq/shared';
 import {
   CONTENT_FIELDS,
   FRONT_FACT_MAX,
   GAME_ITEMS_MAX,
   LANGS,
+  missingByLang,
   MASCOT_IDS,
   QUIZ_CHOICES_MAX,
   QUIZ_CHOICES_MIN,
-  REVIEW_STATUSES,
   STATION_FACTS,
   textLength,
 } from '@bcq/shared';
 import { config } from '../../config';
 import { exec, getPool, json, q, tx, type Db } from '../../db';
 import { audit } from '../../lib/audit';
-import { ah, bad, conflict, forbidden } from '../../lib/errors';
+import { ah, bad, conflict } from '../../lib/errors';
 import { idParam, parse } from '../../lib/http';
 import { now } from '../../lib/time';
 import { staffSession } from '../admin/staff';
@@ -54,7 +53,6 @@ export const adminTemplatesRouter = Router();
 const listQuery = z.object({
   season: z.coerce.number().int().positive().optional(),
   kind: z.enum(['hero', 'explorer', 'knowledge', 'heritage', 'secret']).optional(),
-  review: z.enum(REVIEW_STATUSES).optional(),
   translation: z.enum(['pending', 'done', 'checked']).optional(),
   station: z.coerce.number().int().min(0).optional(),
 });
@@ -84,7 +82,6 @@ adminTemplatesRouter.get(
     );
     const out = rows
       .filter((r) => (f.kind ? r.kind === f.kind : true))
-      .filter((r) => (f.review ? r.review_status === f.review : true))
       .filter((r) =>
         f.station == null ? true : f.station === 0 ? r.station_id == null : Number(r.station_id) === f.station,
       )
@@ -162,9 +159,7 @@ const patchBody = z
       })
       .strict()
       .optional(),
-    botanist_reviewer: z.string().trim().max(100).nullable().optional(),
     translation_reviewer: z.string().trim().max(100).nullable().optional(),
-    review_note: z.string().trim().max(500).nullable().optional(),
   })
   .strict()
   .refine((b) => Object.keys(b).length > 0, { message: 'nothing to change' });
@@ -233,7 +228,6 @@ interface Applied {
   plantSets: Record<string, unknown>;
   before: Record<string, unknown>;
   after: Record<string, unknown>;
-  /** content changed (approval taken back) */
   content: boolean;
   /** languages whose text changed ('checked' translation flag drops) */
   langs: Set<Lang>;
@@ -383,14 +377,11 @@ async function applyPatch(conn: Db, t: TemplateDbRow, b: PatchBody): Promise<App
     );
     change('game_assets', cur, after, Object.keys(next).length ? JSON.stringify(next) : null, 'game_assets', itemLangs);
   }
-  // reviewer names and the note are not content: no approval reset
-  for (const k of ['botanist_reviewer', 'translation_reviewer', 'review_note'] as const) {
-    const v = b[k] === '' ? null : b[k];
-    if (v !== undefined && !same(t[k], v)) {
-      a.before[k] = t[k];
-      a.after[k] = v;
-      a.sets[k] = v;
-    }
+  const reviewer = b.translation_reviewer === '' ? null : b.translation_reviewer;
+  if (reviewer !== undefined && reviewer !== t.translation_reviewer) {
+    a.before.translation_reviewer = t.translation_reviewer;
+    a.after.translation_reviewer = reviewer;
+    a.sets.translation_reviewer = reviewer;
   }
   return a;
 }
@@ -399,7 +390,7 @@ async function applyPatch(conn: Db, t: TemplateDbRow, b: PatchBody): Promise<App
 async function refreshTranslation(conn: Db, id: number, langs: Set<Lang>) {
   const t = await requireTemplate(conn, id);
   const stored = storedTranslation(t.translation_status);
-  const missing = missingOf(t);
+  const missing = missingByLang(missingOf(t));
   const out: Record<TranslatedLang, string> = { en: 'pending', zh: 'pending' };
   for (const l of ['en', 'zh'] as const)
     out[l] = missing[l] > 0 ? 'pending' : stored[l] === 'checked' && !langs.has(l) ? 'checked' : 'done';
@@ -407,11 +398,7 @@ async function refreshTranslation(conn: Db, id: number, langs: Set<Lang>) {
     await exec(conn, 'UPDATE card_templates SET translation_status = ? WHERE id = ?', [JSON.stringify(out), id]);
 }
 
-/** Approval goes back to a draft when the content of an approved card changes. */
-const RESET_APPROVAL =
-  "review_status = IF(review_status = 'approved', 'draft', review_status), approved_at = NULL, approved_by = NULL";
-
-/** Shared by PATCH and the picture upload: write `sets`, take back the approval on content change, audit. */
+/** Shared by PATCH and the picture upload: write `sets`, refresh the translation state, audit. */
 export async function writeChange(
   conn: Db,
   staffId: number,
@@ -428,7 +415,6 @@ export async function writeChange(
   }
   const cols = Object.keys(a.sets);
   const parts = cols.map((c) => `${c} = ?`);
-  if (a.content) parts.push(RESET_APPROVAL);
   if (parts.length)
     await exec(conn, `UPDATE card_templates SET ${parts.join(', ')}, updated_at = ? WHERE id = ?`, [
       ...cols.map((c) => a.sets[c]),
@@ -436,13 +422,12 @@ export async function writeChange(
       t.id,
     ]);
   if (a.content) await refreshTranslation(conn, Number(t.id), a.langs);
-  const reset = a.content && t.review_status === 'approved';
   await audit(conn, {
     actorType: 'staff',
     actorId: staffId,
     action,
     target: `card_template:${t.id}`,
-    payload: { before: a.before, after: a.after, approval_reset: reset },
+    payload: { before: a.before, after: a.after },
   });
 }
 
@@ -464,130 +449,12 @@ adminTemplatesRouter.patch(
   }),
 );
 
-// ── review ────────────────────────────────────────────────────────────────────────────────────────────────
-
-function requireThai(t: TemplateDbRow) {
-  const missing = missingOf(t);
-  if (missing.th > 0) throw conflict('CONTENT_INCOMPLETE', 'Fill every Thai field first', { missing });
-}
-
-async function setReview(
-  conn: Db,
-  t: TemplateDbRow,
-  staffId: number,
-  status: ReviewStatus,
-  extra: Record<string, unknown>,
-  action: string,
-) {
-  const cols = Object.keys(extra);
-  await exec(
-    conn,
-    `UPDATE card_templates SET review_status = ?${cols.map((c) => `, ${c} = ?`).join('')}, updated_at = ? WHERE id = ?`,
-    [status, ...cols.map((c) => extra[c]), now(), t.id],
-  );
-  await audit(conn, {
-    actorType: 'staff',
-    actorId: staffId,
-    action,
-    target: `card_template:${t.id}`,
-    payload: {
-      before: { review_status: t.review_status, approved_at: t.approved_at, botanist_reviewer: t.botanist_reviewer },
-      after: { review_status: status, ...extra },
-    },
-  });
-}
+// ── translation check ─────────────────────────────────────────────────────────────────────────────────────
 
 async function respond(res: import('express').Response, id: number) {
   const db = getPool();
   res.json(await toTemplate(db, await requireTemplate(db, id)));
 }
-
-adminTemplatesRouter.post(
-  '/admin/card-templates/:id/submit',
-  ...staffSession(),
-  ah(async (req, res) => {
-    const { id } = parse(idParam, req.params);
-    await tx(async (conn) => {
-      const t = await requireTemplate(conn, id, true);
-      guardSeason(t.season_status, 'content');
-      if (t.review_status === 'approved') throw conflict('ALREADY_APPROVED', 'The card is approved');
-      if (t.review_status === 'review') return;
-      requireThai(t);
-      await setReview(conn, t, req.staff!.sub, 'review', {}, 'card_submit');
-    });
-    await respond(res, id);
-  }),
-);
-
-const approveBody = z
-  .object({
-    botanist_reviewer: z.string().trim().min(1).max(100).optional(),
-    translation_reviewer: z.string().trim().max(100).nullable().optional(),
-    note: z.string().trim().max(500).nullable().optional(),
-  })
-  .strict();
-
-adminTemplatesRouter.post(
-  '/admin/card-templates/:id/approve',
-  ...staffSession(),
-  ah(async (req, res) => {
-    if (req.staff!.role !== 'admin') throw forbidden('ADMIN_ONLY');
-    const { id } = parse(idParam, req.params);
-    const b = parse(approveBody, req.body ?? {});
-    await tx(async (conn) => {
-      const t = await requireTemplate(conn, id, true);
-      guardSeason(t.season_status, 'content');
-      if (t.review_status === 'approved' && t.approved_at) throw conflict('ALREADY_APPROVED', 'The card is approved');
-      const reviewer = b.botanist_reviewer ?? t.botanist_reviewer;
-      if (!reviewer) throw bad('REVIEWER_REQUIRED', 'Name the botanist who checked the card');
-      requireThai(t);
-      const extra: Record<string, unknown> = {
-        botanist_reviewer: reviewer,
-        approved_at: now(),
-        approved_by: req.staff!.sub,
-      };
-      if (b.translation_reviewer !== undefined) extra.translation_reviewer = b.translation_reviewer || null;
-      if (b.note !== undefined) extra.review_note = b.note || null;
-      await setReview(conn, t, req.staff!.sub, 'approved', extra, 'card_approve');
-      // a translation reviewer named at approval checks every complete language
-      const trReviewer = (extra.translation_reviewer as string | null | undefined) ?? t.translation_reviewer;
-      if (trReviewer) {
-        const tr = translationOf(t);
-        const out = {
-          en: tr.en === 'pending' ? 'pending' : 'checked',
-          zh: tr.zh === 'pending' ? 'pending' : 'checked',
-        };
-        await exec(conn, 'UPDATE card_templates SET translation_status = ? WHERE id = ?', [JSON.stringify(out), id]);
-      }
-    });
-    await respond(res, id);
-  }),
-);
-
-const returnBody = z.object({ note: z.string().trim().min(1).max(500) }).strict();
-
-adminTemplatesRouter.post(
-  '/admin/card-templates/:id/return',
-  ...staffSession(),
-  ah(async (req, res) => {
-    if (req.staff!.role !== 'admin') throw forbidden('ADMIN_ONLY');
-    const { id } = parse(idParam, req.params);
-    const b = parse(returnBody, req.body);
-    await tx(async (conn) => {
-      const t = await requireTemplate(conn, id, true);
-      guardSeason(t.season_status, 'content');
-      await setReview(
-        conn,
-        t,
-        req.staff!.sub,
-        'returned',
-        { review_note: b.note, approved_at: null, approved_by: null },
-        'card_return',
-      );
-    });
-    await respond(res, id);
-  }),
-);
 
 const translationBody = z
   .object({
@@ -606,7 +473,7 @@ adminTemplatesRouter.post(
     await tx(async (conn) => {
       const t = await requireTemplate(conn, id, true);
       guardSeason(t.season_status, 'content');
-      const missing = missingOf(t);
+      const missing = missingByLang(missingOf(t));
       if (b.checked && missing[b.lang] > 0)
         throw conflict('TRANSLATION_INCOMPLETE', `The ${b.lang} text is not complete`, { missing: missing[b.lang] });
       const before = translationOf(t, missing);

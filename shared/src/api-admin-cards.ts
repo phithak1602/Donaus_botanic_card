@@ -31,7 +31,13 @@ export const TRANSLATION_STATES = ['pending', 'done', 'checked'] as const;
 export type TranslationState = (typeof TRANSLATION_STATES)[number];
 export type TranslatedLang = 'en' | 'zh';
 
-export const CARD_KINDS = ['hero', 'explorer', 'knowledge', 'heritage', 'secret'] as const satisfies readonly CardKind[];
+export const CARD_KINDS = [
+  'hero',
+  'explorer',
+  'knowledge',
+  'heritage',
+  'secret',
+] as const satisfies readonly CardKind[];
 export const MASCOT_IDS = ['pruk', 'chompu', 'kulab', 'cattleya', 'bua'] as const satisfies readonly MascotId[];
 
 /** stations.plant_change (GDD v0.3 §8): staff = เปลี่ยนเองได้, needs_art = ต้องมีภาพครบชุด, fixed = คงที่ */
@@ -54,7 +60,11 @@ export const STATION_FACTS = 3;
 
 /** Length of a text as a reader counts it: Thai vowels/tone marks belong to their letter (grapheme clusters). */
 export function textLength(s: string): number {
-  const Seg = (Intl as unknown as { Segmenter?: new (l: string, o: { granularity: 'grapheme' }) => { segment(s: string): Iterable<unknown> } }).Segmenter;
+  const Seg = (
+    Intl as unknown as {
+      Segmenter?: new (l: string, o: { granularity: 'grapheme' }) => { segment(s: string): Iterable<unknown> };
+    }
+  ).Segmenter;
   if (!Seg) return [...s.replace(/[ัิ-ฺ็-๎]/g, '')].length;
   let n = 0;
   for (const _ of new Seg('th', { granularity: 'grapheme' }).segment(s)) n++;
@@ -158,7 +168,19 @@ export const GAME_ITEMS_MAX = 30;
  * Games whose own pictures are drawn by the graphics team and built into the game (GDD v0.3 §8 "ต้องมีภาพครบชุด" /
  * "คงที่"): nothing to upload here, the editor lists them so staff know what a plant change needs.
  */
-export const STUDIO_ASSET_GAMES: readonly GameId[] = ['pitcher', 'leafseeker', 'cottoncatch', 'pipes', 'rootmaze', 'pollinator', 'butterfly_ar', 'fb_camwater', 'fb_frog', 'fb_orchidmatch', 'fb_lotusload'];
+export const STUDIO_ASSET_GAMES: readonly GameId[] = [
+  'pitcher',
+  'leafseeker',
+  'cottoncatch',
+  'pipes',
+  'rootmaze',
+  'pollinator',
+  'butterfly_ar',
+  'fb_camwater',
+  'fb_frog',
+  'fb_orchidmatch',
+  'fb_lotusload',
+];
 
 export interface AdminPlant {
   id: number;
@@ -175,8 +197,33 @@ export interface AdminPlant {
   location_en: string | null;
   location_zh: string | null;
 }
-export type AdminPlantCreate = Omit<AdminPlant, 'id' | 'name_en' | 'name_zh' | 'family' | 'status_iucn' | 'cites' | 'element' | 'location_th' | 'location_en' | 'location_zh'> &
-  Partial<Pick<AdminPlant, 'name_en' | 'name_zh' | 'family' | 'status_iucn' | 'cites' | 'element' | 'location_th' | 'location_en' | 'location_zh'>>;
+export type AdminPlantCreate = Omit<
+  AdminPlant,
+  | 'id'
+  | 'name_en'
+  | 'name_zh'
+  | 'family'
+  | 'status_iucn'
+  | 'cites'
+  | 'element'
+  | 'location_th'
+  | 'location_en'
+  | 'location_zh'
+> &
+  Partial<
+    Pick<
+      AdminPlant,
+      | 'name_en'
+      | 'name_zh'
+      | 'family'
+      | 'status_iucn'
+      | 'cites'
+      | 'element'
+      | 'location_th'
+      | 'location_en'
+      | 'location_zh'
+    >
+  >;
 /** Plant columns editable from a card (they are shared by every season's cards of the plant). */
 export type AdminPlantPatch = Partial<Omit<AdminPlant, 'id' | 'default_role'>>;
 
@@ -267,7 +314,14 @@ export interface AdminSeasonStationPut {
 export interface AdminCardTemplate extends AdminCardSummary {
   season_status: SeasonStatus;
   plant: AdminPlant;
-  station: { id: number; house_name_th: string; game: GameId; fallback_game: GameId; fallback_options: GameId[]; plant_change: PlantChange } | null;
+  station: {
+    id: number;
+    house_name_th: string;
+    game: GameId;
+    fallback_game: GameId;
+    fallback_options: GameId[];
+    plant_change: PlantChange;
+  } | null;
   content: Record<Lang, AdminCardContent>;
   /** 3 lines per language (empty string = not written) */
   station_facts: Record<Lang, string[]>;

@@ -19,7 +19,15 @@ import type {
   TranslatedLang,
   TranslationState,
 } from '@bcq/shared';
-import { GAME_ASSET_NEEDS, GAME_ITEM_CATEGORIES, LANGS, STATION_FACTS, countMissing, zonedDate, zonedTimeToUtc } from '@bcq/shared';
+import {
+  GAME_ASSET_NEEDS,
+  GAME_ITEM_CATEGORIES,
+  LANGS,
+  STATION_FACTS,
+  countMissing,
+  zonedDate,
+  zonedTimeToUtc,
+} from '@bcq/shared';
 import { json, one, q, type Db } from '../../db';
 import { conflict, notFound } from '../../lib/errors';
 import { now } from '../../lib/time';
@@ -104,7 +112,12 @@ export function contentOf(v: unknown): Record<Lang, AdminCardContent> {
   const out = {} as Record<Lang, AdminCardContent>;
   for (const l of LANGS) {
     const c = raw && typeof raw === 'object' ? raw[l] : null;
-    out[l] = { front_fact: str(c?.front_fact), traits: str(c?.traits), significance: str(c?.significance), did_you_know: str(c?.did_you_know) };
+    out[l] = {
+      front_fact: str(c?.front_fact),
+      traits: str(c?.traits),
+      significance: str(c?.significance),
+      did_you_know: str(c?.did_you_know),
+    };
   }
   return out;
 }
@@ -123,7 +136,12 @@ export function linesOf(v: unknown, n: number | null): Record<Lang, string[]> {
 export function quizOf(v: unknown): AdminQuiz | null {
   const raw = json<any>(v, null);
   if (!raw || typeof raw !== 'object' || !raw.th || typeof raw.th.q !== 'string') return null;
-  const lang = (l: Lang) => ({ q: str(raw[l]?.q), choices: Array.isArray(raw[l]?.choices) ? (raw[l].choices as unknown[]).map((c) => (c == null ? '' : String(c))) : [] });
+  const lang = (l: Lang) => ({
+    q: str(raw[l]?.q),
+    choices: Array.isArray(raw[l]?.choices)
+      ? (raw[l].choices as unknown[]).map((c) => (c == null ? '' : String(c)))
+      : [],
+  });
   const answer = Number(raw.answer);
   return { th: lang('th'), en: lang('en'), zh: lang('zh'), answer: Number.isInteger(answer) ? answer : 0 };
 }
@@ -141,7 +159,12 @@ export function assetsOf(v: unknown): { slots: Record<string, string>; items: Ad
         const label = { th: '', en: '', zh: '' } as Record<Lang, string>;
         if (typeof lb === 'string') label.th = lb;
         else if (lb && typeof lb === 'object') for (const l of LANGS) label[l] = str(lb[l]);
-        items.push({ id: String(it.id ?? items.length), label, image: typeof it.image === 'string' && it.image ? it.image : null, category: str(it.category) });
+        items.push({
+          id: String(it.id ?? items.length),
+          label,
+          image: typeof it.image === 'string' && it.image ? it.image : null,
+          category: str(it.category),
+        });
       }
   }
   return { slots, items };
@@ -151,7 +174,8 @@ export function assetsOf(v: unknown): { slots: Record<string, string>; items: Ad
 export function storedTranslation(v: unknown): Partial<Record<TranslatedLang, TranslationState>> {
   const raw = json<any>(v, null);
   const out: Partial<Record<TranslatedLang, TranslationState>> = {};
-  if (raw && typeof raw === 'object') for (const l of ['en', 'zh'] as const) if (['pending', 'done', 'checked'].includes(raw[l])) out[l] = raw[l];
+  if (raw && typeof raw === 'object')
+    for (const l of ['en', 'zh'] as const) if (['pending', 'done', 'checked'].includes(raw[l])) out[l] = raw[l];
   return out;
 }
 
@@ -166,7 +190,14 @@ export function cardGames(t: Pick<TemplateDbRow, 'station_id' | 'kind' | 's_game
 
 /** Every game that may read the card (main + every allowed fallback): what the server accepts in game_assets. */
 export function allowedGames(t: Pick<TemplateDbRow, 'station_id' | 'kind' | 's_game' | 's_fallback'>): GameId[] {
-  if (t.station_id != null && t.s_game) return [...new Set([t.s_game, ...(fallbackOptions(Number(t.station_id)) as GameId[]), ...(t.s_fallback ? [t.s_fallback] : [])])];
+  if (t.station_id != null && t.s_game)
+    return [
+      ...new Set([
+        t.s_game,
+        ...(fallbackOptions(Number(t.station_id)) as GameId[]),
+        ...(t.s_fallback ? [t.s_fallback] : []),
+      ]),
+    ];
   return cardGames(t);
 }
 
@@ -213,7 +244,8 @@ export function missingOf(t: TemplateDbRow): Record<Lang, number> {
 
 export function translationOf(t: TemplateDbRow, missing = missingOf(t)): Record<TranslatedLang, TranslationState> {
   const stored = storedTranslation(t.translation_status);
-  const st = (l: TranslatedLang): TranslationState => (missing[l] > 0 ? 'pending' : stored[l] === 'checked' ? 'checked' : 'done');
+  const st = (l: TranslatedLang): TranslationState =>
+    missing[l] > 0 ? 'pending' : stored[l] === 'checked' ? 'checked' : 'done';
   return { en: st('en'), zh: st('zh') };
 }
 
@@ -242,7 +274,9 @@ export function toSummary(t: TemplateDbRow): AdminCardSummary {
 
 export async function toTemplate(db: Db, t: TemplateDbRow): Promise<AdminCardTemplate> {
   const plant = await one<AdminPlant>(db, 'SELECT * FROM plants WHERE id = ?', [t.plant_id]);
-  const approver = t.approved_by ? await one<{ display_name: string }>(db, 'SELECT display_name FROM staff_users WHERE id = ?', [t.approved_by]) : null;
+  const approver = t.approved_by
+    ? await one<{ display_name: string }>(db, 'SELECT display_name FROM staff_users WHERE id = ?', [t.approved_by])
+    : null;
   const games = cardGames(t);
   const sid = t.station_id == null ? null : Number(t.station_id);
   return {
@@ -251,7 +285,14 @@ export async function toTemplate(db: Db, t: TemplateDbRow): Promise<AdminCardTem
     plant: toPlant(plant!),
     station:
       sid != null && t.s_game
-        ? { id: sid, house_name_th: t.s_house_th ?? '', game: t.s_game, fallback_game: t.s_fallback!, fallback_options: fallbackOptions(sid) as GameId[], plant_change: t.s_plant_change! }
+        ? {
+            id: sid,
+            house_name_th: t.s_house_th ?? '',
+            game: t.s_game,
+            fallback_game: t.s_fallback!,
+            fallback_options: fallbackOptions(sid) as GameId[],
+            plant_change: t.s_plant_change!,
+          }
         : null,
     content: contentOf(t.content),
     station_facts: linesOf(t.station_facts, STATION_FACTS),
@@ -322,11 +363,16 @@ export async function requireSeason(db: Db, id: number, lock = false): Promise<S
 /** 409 when the season of a change is over (everything read-only) or, for structure changes, no longer a draft. */
 export function guardSeason(status: SeasonStatus, what: 'content' | 'structure') {
   if (status === 'ended') throw conflict('SEASON_ENDED', 'The season has ended: its cards are read-only');
-  if (what === 'structure' && status !== 'draft') throw conflict('SEASON_LIVE', 'Plants and card numbers are fixed once the season is live');
+  if (what === 'structure' && status !== 'draft')
+    throw conflict('SEASON_LIVE', 'Plants and card numbers are fixed once the season is live');
 }
 
 export async function seasonViews(db: Db, at: Date, onlyId?: number): Promise<AdminSeason[]> {
-  const seasons = await q<SeasonDbRow>(db, `SELECT * FROM seasons${onlyId ? ' WHERE id = ?' : ''} ORDER BY starts_at DESC, id DESC`, onlyId ? [onlyId] : []);
+  const seasons = await q<SeasonDbRow>(
+    db,
+    `SELECT * FROM seasons${onlyId ? ' WHERE id = ?' : ''} ORDER BY starts_at DESC, id DESC`,
+    onlyId ? [onlyId] : [],
+  );
   if (!seasons.length) return [];
   const ids = seasons.map((s) => Number(s.id));
   const cards = await q<{ season_id: number; total: number; approved: number }>(

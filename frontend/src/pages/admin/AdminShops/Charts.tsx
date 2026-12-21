@@ -22,19 +22,19 @@ function RewardBars({ rewards }: { rewards: AdminShopsStats['rewards'] }) {
   return (
     <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
       {rows.map((r) => (
-        <li key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 12, height: ROW, fontSize: T.md }}>
-          <span
-            title={r.name_th}
-            style={{
-              flex: '0 0 152px',
-              minWidth: 0,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-              color: C.ink,
-              lineHeight: 1.9,
-            }}
-          >
+        <li
+          key={r.id}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            minHeight: ROW,
+            padding: '4px 0',
+            boxSizing: 'border-box',
+            fontSize: T.md,
+          }}
+        >
+          <span style={{ flex: '0 0 52%', minWidth: 0, color: C.ink, lineHeight: 1.6, overflowWrap: 'anywhere' }}>
             {r.name_th}
           </span>
           <span

@@ -243,7 +243,7 @@ describe('the wallpaper file', () => {
     open();
     const box = await manage('วอลเปเปอร์/สติกเกอร์การ์ด (ดิจิทัล)', 'แก้ไข');
     pick(box, picture(400, 900));
-    expect(await within(box).findByText('เลือกรูปใหม่แล้ว กดบันทึกเพื่อใช้รูปนี้')).toBeTruthy();
+    expect(await within(box).findByText('เลือกแล้ว กดบันทึกเพื่อใช้รูปนี้')).toBeTruthy();
     press(box, 'บันทึกของรางวัล');
     await waitFor(() => expect(writes()).toEqual([['POST', '/admin/rewards/1/file', ['file']]]));
   });
@@ -260,7 +260,7 @@ describe('the wallpaper file', () => {
     expect(calls).toEqual([]);
 
     pick(box, picture(400, 900));
-    await within(box).findByText('เลือกรูปใหม่แล้ว กดบันทึกเพื่อใช้รูปนี้');
+    await within(box).findByText('เลือกแล้ว กดบันทึกเพื่อใช้รูปนี้');
     refuse = ({ path }) => (path.endsWith('/file') ? new ApiError('OFFLINE', 0) : null);
     press(box, 'บันทึกของรางวัล');
     expect(await within(box).findByText(/เชื่อมต่อเซิร์ฟเวอร์ไม่ได้/)).toBeTruthy();

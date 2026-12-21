@@ -97,7 +97,7 @@ export default function RewardDialog({ reward, onClose, onDone }: RewardDialogPr
   const note = wrong
     ? { text: wrong, color: C.danger }
     : picked
-      ? { text: 'เลือกรูปใหม่แล้ว กดบันทึกเพื่อใช้รูปนี้', color: C.green }
+      ? { text: 'เลือกแล้ว กดบันทึกเพื่อใช้รูปนี้', color: C.green }
       : asked && missing
         ? { text: 'เลือกไฟล์ที่ผู้เล่นจะได้ก่อน', color: C.danger }
         : { text: tall ? 'PNG หรือ JPG แนวตั้ง ไม่เกิน 5 MB' : 'PNG หรือ JPG ไม่เกิน 5 MB', color: C.muted };

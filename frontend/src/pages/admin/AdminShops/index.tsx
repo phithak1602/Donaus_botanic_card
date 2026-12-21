@@ -34,30 +34,28 @@ function Shops({ tab, setTab }: { tab: Tab; setTab: (tab: Tab) => void }) {
   return (
     <>
       <Charts stats={stats} dates={dates} />
-      <div>
-        <Tabs<Tab>
-          label="ร้านค้าและของรางวัล"
-          value={tab}
-          onChange={setTab}
-          tabs={[
-            { key: 'rewards', label: 'ของรางวัลแลกด้วย GP', count: rewards.data?.length },
-            { key: 'shops', label: 'ร้านค้า', count: shops.data?.shops.length },
-            { key: 'prizes', label: 'รางวัลอันดับ', count: prizesOf(settings.data)?.length },
-          ]}
+      <Tabs<Tab>
+        label="ร้านค้าและของรางวัล"
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { key: 'rewards', label: 'ของรางวัลแลกด้วย GP', count: rewards.data?.length },
+          { key: 'shops', label: 'ร้านค้า', count: shops.data?.shops.length },
+          { key: 'prizes', label: 'รางวัลอันดับ', count: prizesOf(settings.data)?.length },
+        ]}
+      />
+      {tab === 'rewards' ? (
+        <RewardsTab list={rewards} toast={toast} />
+      ) : tab === 'shops' ? (
+        <ShopsTab
+          list={shops}
+          stats={stats.isPlaceholderData ? undefined : stats.data}
+          range={dates.range}
+          toast={toast}
         />
-        {tab === 'rewards' ? (
-          <RewardsTab list={rewards} toast={toast} />
-        ) : tab === 'shops' ? (
-          <ShopsTab
-            list={shops}
-            stats={stats.isPlaceholderData ? undefined : stats.data}
-            range={dates.range}
-            toast={toast}
-          />
-        ) : (
-          <PrizesTab settings={settings} toast={toast} />
-        )}
-      </div>
+      ) : (
+        <PrizesTab settings={settings} toast={toast} />
+      )}
       <Toast msg={message} onClose={clear} />
     </>
   );

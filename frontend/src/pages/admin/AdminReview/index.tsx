@@ -6,9 +6,9 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { zonedDate, type AdminReviewName, type AdminReviewPlay, type GameId, type ReviewListStatus } from '@bcq/shared';
-import { useAdminReviewCounts, useDecideName, useDecidePlay, useReviewNames, useReviewPlays } from '@/api/adminReview';
+import { useDecideName, useDecidePlay, useReviewCounts, useReviewNames, useReviewPlays } from '@/api/adminReview';
 import { useStaffMe } from '@/api/walk';
-import { AdminShell, ErrorLine, useSessionExpired } from '../_shared/AdminShell';
+import { AdminShell, ErrorLine, useSessionExpired, useShellHead } from '../_shared/AdminShell';
 import { ConfirmDialog } from '../_shared/Dialog';
 import { Toast, useToast } from '../_shared/Toast';
 import { C, GAME_TH, NUM, T, W, errorText, thaiDate } from '../_shared/ui';
@@ -17,7 +17,6 @@ import {
   EmptyState,
   Field,
   LoadError,
-  PageHeader,
   SkeletonRows,
   TableWrap,
   Th,
@@ -51,11 +50,8 @@ const ZONE = 'Asia/Bangkok';
 const fmt = (n: number) => n.toLocaleString('en-US');
 
 export default function AdminReview() {
-  const me = useStaffMe();
-  const counts = useAdminReviewCounts(!!me.data);
-  const total = counts.data ? counts.data.plays + counts.data.names : undefined;
   return (
-    <AdminShell active="review" title="เรื่องที่ต้องตรวจ" reviewCount={total}>
+    <AdminShell active="review" title="เรื่องที่ต้องตรวจ">
       <Review />
     </AdminShell>
   );
@@ -155,11 +151,12 @@ function Review() {
   };
   const setPageNo = (p: number) => show({ page: p });
   const status: ReviewListStatus = history ? 'done' : 'pending';
-  const counts = useAdminReviewCounts();
+  const counts = useReviewCounts();
   const plays = useReviewPlays(status, pageNo, tab === 'score');
   const names = useReviewNames(status, pageNo, tab === 'name');
   const list = tab === 'score' ? plays : names;
   useSessionExpired(list.error ?? counts.error);
+  useShellHead({ updatedAt: list.dataUpdatedAt || undefined });
   const decidePlay = useDecidePlay();
   const decideName = useDecideName();
   /** names decided in this view: "user:12" → label */
@@ -276,7 +273,6 @@ function Review() {
 
   return (
     <>
-      <PageHeader title="เรื่องที่ต้องตรวจ" />
       <div role="tablist" aria-label="ประเภทงานตรวจ" style={{ display: 'flex', flexWrap: 'wrap', gap: 20 }}>
         {(Object.keys(TAB) as Tab[]).map((k) => {
           const on = k === tab;

@@ -23,10 +23,11 @@ import {
   type ReceiptSetting,
   type RedeemSettings,
 } from '@bcq/shared';
-import { useAdminSettings, useReviewBadge, useSaveSettings } from '@/api/adminFinance';
+import { useAdminSettings, useSaveSettings } from '@/api/adminFinance';
+import { useStaffMe } from '@/api/walk';
 import { useAdminRewards, usePatchReward } from '@/api/adminShops';
 import { isApiError } from '@/api/client';
-import { AdminShell, useSessionExpired } from '../_shared/AdminShell';
+import { AdminShell, useSessionExpired, useShellHead } from '../_shared/AdminShell';
 import { ConfirmDialog } from '../_shared/Dialog';
 import { Toast, useToast } from '../_shared/Toast';
 import Choice from '../_shared/Choice';
@@ -37,7 +38,7 @@ import {
   EmptyState,
   Field,
   LoadError,
-  PageHeader,
+  Panel,
   SkeletonRows,
   TableWrap,
   Th,
@@ -52,9 +53,8 @@ import { LegalReceiptSection } from './Legal';
 import { NumField, WarnSlot, cellBox, check, checkRow, formGrid, h3, note, numBox } from './fields';
 
 export default function AdminSettings() {
-  const badge = useReviewBadge();
   return (
-    <AdminShell active="settings" role="admin" title="ตั้งค่าระบบ" reviewCount={badge}>
+    <AdminShell active="settings" title="ตั้งค่าระบบ">
       <SettingsPage />
     </AdminShell>
   );
@@ -105,11 +105,13 @@ function saveError(e: unknown): string {
 
 const LANG_TH: Record<Lang, string> = { th: 'ไทย', en: 'English', zh: '中文' };
 const SUBTITLE = 'แก้แล้วกดเผยแพร่ มีผลทันที ผลเล่นและแต้มที่ได้ไปแล้วไม่เปลี่ยน';
+const PUBLISH = 'เผยแพร่การเปลี่ยนแปลง';
 const REWARD_FIELDS = ['cost_gp', 'stock', 'active'] as const;
 
 function SettingsPage() {
   const q = useAdminSettings();
   useSessionExpired(q.error);
+  useShellHead({ updatedAt: q.dataUpdatedAt || undefined });
   const rewardsQ = useAdminRewards();
   const save = useSaveSettings();
   const patchReward = usePatchReward();
@@ -123,6 +125,8 @@ function SettingsPage() {
   const [atkEdit, setAtkEdit] = useState(false);
   const [prizeAt, setPrizeAt] = useState<number | 'new' | null>(null);
   const [addReward, setAddReward] = useState(false);
+
+  const tester = useStaffMe().data?.role === 'admin';
 
   const values = q.data?.values;
   const dirtyKeys = values ? Object.keys(edits).filter((k) => canon(edits[k]) !== canon(values[k])) : [];
@@ -144,7 +148,7 @@ function SettingsPage() {
   if (!values) {
     return (
       <>
-        <PageHeader title="ตั้งค่าระบบ" subtitle={SUBTITLE} />
+        <Panel label={PUBLISH} note={SUBTITLE} style={{ minHeight: 100, justifyContent: 'center' }} />
         {q.isError ? (
           <LoadError error={q.error} onRetry={() => void q.refetch()} retrying={q.isFetching} />
         ) : (
@@ -206,14 +210,14 @@ function SettingsPage() {
     else showToast('ok', 'เผยแพร่แล้ว มีผลทันที');
   };
 
-  const prices = v<Prices>('prices');
+  const prices = v<Prices | undefined>('prices');
   const groups = v<GroupSizes | undefined>('group_sizes');
   const lang = v<Languages>('languages');
-  const rate = v<GpRate>('gp_rate');
-  const redeem = v<RedeemSettings>('redeem');
-  const gp = v<GpSources>('gp_sources');
+  const rate = v<GpRate | undefined>('gp_rate');
+  const redeem = v<RedeemSettings | undefined>('redeem');
+  const gp = v<GpSources | undefined>('gp_sources');
   const prizes = v<Prize[]>('rank_prizes') ?? [];
-  const atk = v<AtkTable>('atk_table');
+  const atk = v<AtkTable | undefined>('atk_table');
   const adminN = v<AdminNumbers | undefined>('admin');
   const payN = v<PaymentNumbers | undefined>('payment');
   const legal = v<LegalDocsSetting | undefined>('legal_docs');
@@ -222,9 +226,9 @@ function SettingsPage() {
 
   return (
     <>
-      <PageHeader
-        title="ตั้งค่าระบบ"
-        subtitle={SUBTITLE}
+      <Panel
+        label={PUBLISH}
+        note={SUBTITLE}
         actions={
           <>
             <Button
@@ -240,28 +244,33 @@ function SettingsPage() {
               ยกเลิกที่แก้
             </Button>
             <Button variant="accent" onClick={openPublish} style={{ ...NUM, minWidth: 220 }}>
-              เผยแพร่การเปลี่ยนแปลง{count ? ` (${count})` : ''}
+              {PUBLISH}
+              {count ? ` (${count})` : ''}
             </Button>
           </>
         }
       />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 20 }}>
-        <PricesCard prices={prices} groups={groups} onChange={(p) => put('prices', p)} />
+        {prices ? <PricesCard prices={prices} groups={groups} onChange={(p) => put('prices', p)} /> : null}
         <LanguagesCard lang={lang} onChange={(l) => put('languages', l)} />
-        <GpCard
-          rate={rate}
-          redeem={redeem}
-          onRate={(r) => put('gp_rate', r)}
-          onRedeem={(r) => put('redeem', r)}
-          estimate={estimate(atk, gp, rate, prices)}
-        />
+        {rate && redeem && atk && gp && prices ? (
+          <GpCard
+            rate={rate}
+            redeem={redeem}
+            onRate={(r) => put('gp_rate', r)}
+            onRedeem={(r) => put('redeem', r)}
+            estimate={estimate(atk, gp, rate, prices)}
+          />
+        ) : null}
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-start' }}>
-        <Card title="ที่มาของ GP" style={{ flex: '1 1 420px' }}>
-          <GpSourcesTable gp={gp} onChange={(g) => put('gp_sources', g)} />
-        </Card>
+        {gp ? (
+          <Card title="ที่มาของ GP" style={{ flex: '1 1 420px' }}>
+            <GpSourcesTable gp={gp} onChange={(g) => put('gp_sources', g)} />
+          </Card>
+        ) : null}
         <Card
           title="ของรางวัลแลกด้วย GP"
           style={{ flex: '1 1 420px' }}
@@ -428,16 +437,18 @@ function SettingsPage() {
         )}
       </Card>
 
-      <Card
-        title="ตาราง ATK ตามโหมดและขั้น"
-        actions={
-          <Button size="sm" onClick={() => setAtkEdit((e) => !e)} aria-pressed={atkEdit} style={{ minWidth: 110 }}>
-            {atkEdit ? 'เสร็จ' : 'แก้ไขตาราง'}
-          </Button>
-        }
-      >
-        <AtkEditor atk={atk} edit={atkEdit} onChange={(a) => put('atk_table', a)} />
-      </Card>
+      {atk ? (
+        <Card
+          title="ตาราง ATK ตามโหมดและขั้น"
+          actions={
+            <Button size="sm" onClick={() => setAtkEdit((e) => !e)} aria-pressed={atkEdit} style={{ minWidth: 110 }}>
+              {atkEdit ? 'เสร็จ' : 'แก้ไขตาราง'}
+            </Button>
+          }
+        >
+          <AtkEditor atk={atk} edit={atkEdit} onChange={(a) => put('atk_table', a)} />
+        </Card>
+      ) : null}
 
       <p style={{ margin: 0, fontSize: T.sm, lineHeight: 1.6, color: C.muted }}>
         ค่าความยากย้ายไปอยู่ในหน้าจัดการแต่ละด่าน <Link to="/admin/stations">ไปที่ตารางสถานี</Link>
@@ -448,6 +459,7 @@ function SettingsPage() {
         pay={payN}
         redeem={redeem}
         park={park}
+        tester={tester}
         onAdmin={(a) => put('admin', a)}
         onPay={(p) => put('payment', p)}
         onRedeem={(r) => put('redeem', r)}
@@ -519,14 +531,10 @@ function SettingsPage() {
 function SettingsSkeleton() {
   return (
     <>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 20 }}>
-        {['ราคาต่อคน (บาท)', 'ภาษา', 'แต้ม GP และส่วนลด'].map((t) => (
-          <Card key={t} title={t}>
-            <SkeletonRows rows={4} height={42} />
-          </Card>
-        ))}
-      </div>
-      <Card title="ที่มาของ GP">
+      <Card title="ภาษา">
+        <SkeletonRows rows={4} height={42} />
+      </Card>
+      <Card title="ประวัติการเปลี่ยนค่า">
         <SkeletonRows rows={8} />
       </Card>
     </>
@@ -810,11 +818,14 @@ function AtkEditor({ atk, edit, onChange }: { atk: AtkTable; edit: boolean; onCh
   );
 }
 
+const STAFF_ALERT_FIELDS: (keyof AdminNumbers)[] = ['busy_players', 'camera_issue_pct', 'camera_issue_min_plays'];
+
 function BackOffice({
   admin,
   pay,
   redeem,
   park,
+  tester,
   onAdmin,
   onPay,
   onRedeem,
@@ -822,8 +833,9 @@ function BackOffice({
 }: {
   admin: AdminNumbers | undefined;
   pay: PaymentNumbers | undefined;
-  redeem: RedeemSettings;
+  redeem: RedeemSettings | undefined;
   park: ParkHours | undefined;
+  tester: boolean;
   onAdmin: (a: AdminNumbers) => void;
   onPay: (p: PaymentNumbers) => void;
   onRedeem: (r: RedeemSettings) => void;
@@ -836,15 +848,16 @@ function BackOffice({
     ['camera_issue_min_plays', 'เตือนกล้องเมื่อเล่นวันนี้อย่างน้อย (ครั้ง)'],
     ['gp_adjust_max', 'ปรับ GP ด้วยมือได้ครั้งละไม่เกิน (GP)'],
   ];
+  const shownRows = tester ? adminRows : adminRows.filter(([k]) => STAFF_ALERT_FIELDS.includes(k));
   const payRows: [keyof PaymentNumbers, string][] = [
     ['promptpay_qr_minutes', 'QR PromptPay หมดอายุ (นาที)'],
     ['card_pending_minutes', 'รอผลชำระบัตรนานสุด (นาที)'],
   ];
   return (
-    <Card title="ค่าหลังบ้าน การชำระเงิน และการแลก">
+    <Card title={tester ? 'ค่าหลังบ้าน การชำระเงิน และการแลก' : 'การแจ้งเตือน'}>
       <div style={formGrid(260)}>
         {admin
-          ? adminRows.map(([k, label]) => (
+          ? shownRows.map(([k, label]) => (
               <Field key={k} label={label}>
                 <NumField
                   label={label}
@@ -867,25 +880,29 @@ function BackOffice({
               </Field>
             ))
           : null}
-        <Field label="แลกส่วนลดทีละ (GP)">
-          <NumField
-            label="แลกส่วนลดทีละ (GP)"
-            value={redeem.step_gp}
-            onChange={(n) => onRedeem({ ...redeem, step_gp: n ?? NaN })}
-            style={numBox}
-          />
-        </Field>
-        <Field label="โค้ดแลกส่วนลดหมดอายุ (นาที)">
-          <NumField
-            label="โค้ดแลกส่วนลดหมดอายุ (นาที)"
-            value={redeem.token_minutes}
-            onChange={(n) => onRedeem({ ...redeem, token_minutes: n ?? NaN })}
-            style={numBox}
-          />
-        </Field>
+        {redeem ? (
+          <>
+            <Field label="แลกส่วนลดทีละ (GP)">
+              <NumField
+                label="แลกส่วนลดทีละ (GP)"
+                value={redeem.step_gp}
+                onChange={(n) => onRedeem({ ...redeem, step_gp: n ?? NaN })}
+                style={numBox}
+              />
+            </Field>
+            <Field label="โค้ดแลกส่วนลดหมดอายุ (นาที)">
+              <NumField
+                label="โค้ดแลกส่วนลดหมดอายุ (นาที)"
+                value={redeem.token_minutes}
+                onChange={(n) => onRedeem({ ...redeem, token_minutes: n ?? NaN })}
+                style={numBox}
+              />
+            </Field>
+          </>
+        ) : null}
       </div>
       {park ? <ParkHoursRow park={park} onChange={onPark} /> : null}
-      <div style={note}>ค่าอื่น (ขนาดกลุ่ม การดวล ฯลฯ) แก้ผ่าน API ของผู้ดูแลระบบ ทุกการเปลี่ยนลงประวัติด้านล่าง</div>
+      <div style={note}>ทุกการเปลี่ยนลงประวัติด้านล่าง</div>
     </Card>
   );
 }

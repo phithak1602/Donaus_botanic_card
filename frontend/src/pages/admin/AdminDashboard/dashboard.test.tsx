@@ -90,10 +90,11 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('AdminDashboard', () => {
-  it('greets the staff member and shows today in numbers', async () => {
+  it('shows today in numbers under one page title, without a greeting', async () => {
     view();
-    expect(await screen.findByText('สวัสดี สมหญิง')).toBeTruthy();
     await screen.findByText('กำลังเล่นอยู่ 96 คน');
+    expect(screen.getByRole('heading', { level: 1, name: 'ภาพรวมวันนี้' })).toBeTruthy();
+    expect(screen.queryByText(/สวัสดี/)).toBeNull();
     const hero = screen.getByRole('region', { name: 'ผู้เล่นวันนี้' });
     expect(within(hero).getByText('412')).toBeTruthy();
     expect(within(hero).getByText('กำลังเล่นอยู่ 96 คน')).toBeTruthy();

@@ -26,9 +26,8 @@ import {
   useQrPrint,
   useRotateAllQr,
 } from '@/api/walk';
-import { useReviewBadge } from '@/api/adminFinance';
 import { useGameConfigList } from '@/api/adminGameConfig';
-import { AdminShell, ErrorLine, useSessionExpired } from '../_shared/AdminShell';
+import { AdminShell, ErrorLine, useSessionExpired, useShellHead } from '../_shared/AdminShell';
 import { ConfirmDialog } from '../_shared/Dialog';
 import { Toast, useToast } from '../_shared/Toast';
 import { C, GAME_TH, T, errorText, isLens, stationLabel } from '../_shared/ui';
@@ -36,14 +35,13 @@ import {
   Button,
   EmptyState,
   LoadError,
-  PageHeader,
+  Panel,
   Pill,
   Skeleton,
   SkeletonRows,
   TableWrap,
   Th,
   buttonStyle,
-  cardStyle,
   tdStyle,
 } from '../_shared/kit';
 import Switch from '../_shared/Switch';
@@ -59,7 +57,7 @@ const COLS = ['9%', '18.5%', '22%', '14.6%', '8.7%', '21.3%', '5.9%'];
 
 export default function AdminStations() {
   return (
-    <AdminShell active="stations" title="สถานีและเกม" reviewCount={useReviewBadge()}>
+    <AdminShell active="stations" title="สถานีและเกม">
       <Stations />
     </AdminShell>
   );
@@ -85,6 +83,7 @@ function Stations() {
     t === undefined ? undefined : configQ.data?.find((c) => c.target === t);
 
   const rows = list.data ?? [];
+  useShellHead({ updatedAt: list.dataUpdatedAt || undefined });
   const opened = openId == null ? undefined : rows.find((r) => r.id === openId);
 
   /** optimistic PATCH of one station; resolves true when the server accepted it */
@@ -144,9 +143,9 @@ function Stations() {
 
   return (
     <>
-      <PageHeader
-        title="สถานีและเกม"
-        subtitle={<>QR ถาวร พิมพ์ครั้งเดียวติดที่โรงเรือน รหัสเปลี่ยนเฉพาะเมื่อกด &quot;เปลี่ยนรหัสตอนนี้&quot;</>}
+      <Panel
+        label="สถานี"
+        note={<>QR ถาวร พิมพ์ครั้งเดียวติดที่โรงเรือน รหัสเปลี่ยนเฉพาะเมื่อกด &quot;เปลี่ยนรหัสตอนนี้&quot;</>}
         actions={
           <>
             <Button onClick={() => setAskRotateAll(true)}>เปลี่ยนรหัสตอนนี้</Button>
@@ -155,9 +154,7 @@ function Stations() {
             </Link>
           </>
         }
-      />
-
-      <section aria-label="สถานี" style={{ ...cardStyle, display: 'flex', flexDirection: 'column', gap: 14 }}>
+      >
         {list.isError ? (
           <LoadError error={list.error} onRetry={() => list.refetch()} retrying={list.isFetching} />
         ) : list.isPending ? (
@@ -228,7 +225,7 @@ function Stations() {
             </tbody>
           </TableWrap>
         )}
-      </section>
+      </Panel>
       <p style={{ margin: 0, fontSize: T.xs, lineHeight: 1.6, color: C.muted }}>
         ปิดสถานี = ผู้เล่นเห็นป้าย &quot;สถานีปิดชั่วคราว&quot; และระบบแนะนำสถานีที่ใกล้ที่สุดแทน จุดสำรวจกลางแจ้งใช้ตำแหน่ง ไม่ใช้ QR
       </p>

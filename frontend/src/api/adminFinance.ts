@@ -16,7 +16,6 @@ import type {
   AdminRefundResult,
   AdminRefundsPage,
   AdminReportedName,
-  AdminReviewCounts,
   AdminSettingsHistory,
   AdminSettingsResponse,
   AdminSettingsUpdate,
@@ -42,17 +41,6 @@ export const useAdminDashboard = () =>
     queryFn: () => api.get<AdminDashboard>('/admin/dashboard'),
     refetchInterval: 60_000,
   });
-
-/** Pending review items (badge of "ตรวจสอบ"): GET /admin/review/counts of AdminReview. */
-export const useReviewBadge = () => {
-  const q = useQuery({
-    queryKey: ['admin', 'review', 'counts'],
-    queryFn: () => api.get<AdminReviewCounts>('/admin/review/counts'),
-    refetchInterval: 120_000,
-    retry: false,
-  });
-  return q.data ? q.data.plays + q.data.names : undefined;
-};
 
 export const useTodayPlayers = () =>
   useInfiniteQuery({

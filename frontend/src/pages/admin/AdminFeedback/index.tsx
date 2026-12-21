@@ -1,17 +1,15 @@
 import { useSearchParams } from 'react-router';
 import type { AdminFeedbackComment, AdminFeedbackSummary, FeedbackDays, FeedbackFilter } from '@bcq/shared';
 import { useFeedbackComments, useFeedbackSummary } from '@/api/adminFeedback';
-import { useReviewBadge } from '@/api/adminFinance';
-import { AdminShell, ErrorLine, useSessionExpired } from '../_shared/AdminShell';
+import { AdminShell, ErrorLine, useSessionExpired, useShellHead } from '../_shared/AdminShell';
 import { Icon } from '../_shared/icons';
 import { C, GAME_TH, NUM, RADIUS, T, W, thaiDate } from '../_shared/ui';
-import { Button, Card, EmptyState, LoadError, PageHeader, Segmented, SkeletonRows } from '../_shared/kit';
+import { Button, Card, EmptyState, LoadError, Panel, Segmented, SkeletonRows } from '../_shared/kit';
 import { bkkDateTime, fmt } from '../AdminFinance/format';
 
 export default function AdminFeedback() {
-  const badge = useReviewBadge();
   return (
-    <AdminShell active="feedback" title="ความเห็นผู้เล่น" reviewCount={badge}>
+    <AdminShell active="feedback" title="ความเห็นผู้เล่น">
       <Feedback />
     </AdminShell>
   );
@@ -46,6 +44,7 @@ function Feedback() {
   const summary = useFeedbackSummary(days);
   useSessionExpired(summary.error);
   const s = summary.data;
+  useShellHead({ updatedAt: summary.dataUpdatedAt || undefined });
 
   function set(key: 'days' | 'filter', value: string) {
     const next = new URLSearchParams(params);
@@ -55,9 +54,9 @@ function Feedback() {
 
   return (
     <>
-      <PageHeader
-        title="ความเห็นผู้เล่น"
-        subtitle={s ? (s.from === s.to ? thaiDate(s.to) : `${thaiDate(s.from)} ถึง ${thaiDate(s.to)}`) : undefined}
+      <Panel
+        label="ช่วงเวลา"
+        note={s ? (s.from === s.to ? thaiDate(s.to) : `${thaiDate(s.from)} ถึง ${thaiDate(s.to)}`) : 'กำลังโหลดช่วงวันที่'}
         actions={<Segmented label="ช่วงเวลา" value={`${days}`} options={RANGES} onChange={(v) => set('days', v)} />}
       />
       {summary.isError ? (

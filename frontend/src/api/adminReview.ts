@@ -1,5 +1,5 @@
 // AdminReview hooks (contract: shared/src/api-admin-review.ts): flagged plays + reported names, decisions, and the
-// pending counts (badge of the "ตรวจสอบ" menu item — any admin page may use useAdminReviewCounts for it).
+// pending counts (red number of the menu entry เรื่องที่ต้องตรวจ, read by AdminShell with useReviewCounts).
 // A decision keeps its row in the pending list marked as decided (design: "✓ … แล้ว" until the next load), takes
 // the counts from the answer, refreshes the history and the player-facing leaderboard.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -24,8 +24,13 @@ const namesKey = (status: ReviewListStatus, page: number) => [...ADMIN_REVIEW_KE
 const qs = (status: ReviewListStatus, page: number) => `?status=${status}&page=${page}`;
 
 /** GET /admin/review/counts */
-export const useAdminReviewCounts = (enabled = true) =>
-  useQuery({ queryKey: COUNTS_KEY, queryFn: () => api.get<AdminReviewCounts>('/admin/review/counts'), enabled });
+export const useReviewCounts = (keepFresh = false) =>
+  useQuery({
+    queryKey: COUNTS_KEY,
+    queryFn: () => api.get<AdminReviewCounts>('/admin/review/counts'),
+    refetchInterval: keepFresh ? 120_000 : false,
+    retry: false,
+  });
 
 /** GET /admin/review/plays */
 export const useReviewPlays = (status: ReviewListStatus, page = 1, enabled = true) =>

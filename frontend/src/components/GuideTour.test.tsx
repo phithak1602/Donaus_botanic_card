@@ -126,4 +126,52 @@ describe('GuideTour', () => {
     expect(tourSeen('k1')).toBe(true);
     expect(tourSeen('k2')).toBe(false);
   });
+
+  it('finds a step by a CSS selector, and skips a selector that matches nothing', () => {
+    render(
+      <div>
+        <table>
+          <tbody>
+            <tr>
+              <td>แถวแรก</td>
+            </tr>
+          </tbody>
+        </table>
+        <GuideTour
+          steps={[
+            { selector: 'tbody tr:first-child', title: 'แถว', body: 'แถวบนสุด' },
+            { selector: '.nothing', title: 'หาย', body: 'ไม่มีบนหน้า' },
+          ]}
+          open
+          onClose={() => undefined}
+          theme={THEME}
+          labels={LABELS}
+        />
+      </div>,
+    );
+    expect(screen.getByText('ขั้น 1 จาก 1')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'แถว' })).toBeTruthy();
+  });
+
+  it('can put its close button in the corner and hide the back button on the first step', () => {
+    const onClose = vi.fn();
+    render(
+      <div>
+        <button data-tour="a">ก</button>
+        <button data-tour="b">ข</button>
+        <GuideTour
+          steps={STEPS}
+          open
+          onClose={onClose}
+          theme={{ ...THEME, corner: true }}
+          labels={{ ...LABELS, skip: 'ปิดทัวร์' }}
+        />
+      </div>,
+    );
+    expect(screen.getByText('ย้อนกลับ').style.visibility).toBe('hidden');
+    fireEvent.click(screen.getByRole('button', { name: 'ถัดไป' }));
+    expect(screen.getByText('ย้อนกลับ').style.visibility).toBe('visible');
+    fireEvent.click(screen.getByRole('button', { name: 'ปิดทัวร์' }));
+    expect(onClose).toHaveBeenCalledWith(false);
+  });
 });

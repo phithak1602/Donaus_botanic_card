@@ -14,9 +14,8 @@ import {
   useFinanceSummary,
   useRefundCandidates,
   useReportedNames,
-  useReviewBadge,
 } from '@/api/adminFinance';
-import { AdminShell, useSessionExpired } from '../_shared/AdminShell';
+import { AdminShell, useSessionExpired, useShellHead } from '../_shared/AdminShell';
 import { Toast, useToast } from '../_shared/Toast';
 import Choice from '../_shared/Choice';
 import { C, NUM, T, W } from '../_shared/ui';
@@ -25,7 +24,7 @@ import {
   Card,
   EmptyState,
   LoadError,
-  PageHeader,
+  Panel,
   Pill,
   SkeletonRows,
   StatTile,
@@ -42,9 +41,8 @@ import { OrderDialog, RefundDialog } from './OrderDialogs';
 import { PlayerPanel } from './PlayerPanel';
 
 export default function AdminFinance() {
-  const badge = useReviewBadge();
   return (
-    <AdminShell active="finance" role="admin" title="การเงิน" reviewCount={badge}>
+    <AdminShell active="finance" role="admin" title="การเงิน">
       <Finance />
     </AdminShell>
   );
@@ -140,6 +138,7 @@ function Finance() {
   }, [text, q, setFilters]);
 
   const s = summary.data;
+  useShellHead({ updatedAt: summary.dataUpdatedAt || undefined });
   const kpiLabel = PERIOD_LABEL[period][1];
   const csvType: AdminCsvType = tab === 'refunds' ? 'refunds' : 'orders';
 
@@ -161,8 +160,9 @@ function Finance() {
 
   return (
     <>
-      <PageHeader
-        title="การเงิน"
+      <Panel
+        label="ช่วงเวลา"
+        note="ยอดรวมด้านล่างและไฟล์ CSV ใช้ช่วงเวลานี้"
         actions={
           <>
             <Choice

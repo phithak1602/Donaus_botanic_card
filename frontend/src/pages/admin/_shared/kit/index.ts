@@ -1,5 +1,9 @@
 import '../admin.css';
 
+export { AdminShell, useShellHead } from '../AdminShell';
+export type { AdminSection, AdminShellProps, ShellHead } from '../AdminShell';
+export { TOURS } from '../tours';
+export type { TourPage } from '../tours';
 export { ArrowButton } from './ArrowButton';
 export type { ArrowButtonProps } from './ArrowButton';
 export { BarRow } from './BarRow';
@@ -27,8 +31,6 @@ export type { NumberStripProps, StripItem } from './NumberStrip';
 export { Pager } from './Pager';
 export type { PagerProps } from './Pager';
 export { pageWindow } from './pageWindow';
-export { PageHeader } from './PageHeader';
-export type { PageHeaderProps } from './PageHeader';
 export { Panel, panelStyle } from './Panel';
 export type { PanelProps } from './Panel';
 export { Pill } from './Pill';

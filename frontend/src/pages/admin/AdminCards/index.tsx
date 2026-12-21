@@ -26,8 +26,7 @@ import {
   useReviewCard,
   useSeasonStations,
 } from '@/api/adminCards';
-import { useReviewBadge } from '@/api/adminFinance';
-import { AdminShell, RequireStaff, useSessionExpired } from '../_shared/AdminShell';
+import { AdminShell, RequireStaff, useSessionExpired, useShellHead } from '../_shared/AdminShell';
 import { Toast, useToast } from '../_shared/Toast';
 import Choice, { type ChoiceOption } from '../_shared/Choice';
 import { C, NUM, RADIUS, T, W, thaiDate } from '../_shared/ui';
@@ -37,7 +36,7 @@ import {
   EmptyState,
   Field,
   LoadError,
-  PageHeader,
+  Panel,
   Pill,
   Skeleton,
   SkeletonRows,
@@ -77,7 +76,7 @@ const plantLink: CSSProperties = { color: C.ink, fontWeight: W.strong, textDecor
 
 export default function AdminCards() {
   return (
-    <AdminShell active="cards" title="การ์ดและฤดูกาล" reviewCount={useReviewBadge()}>
+    <AdminShell active="cards" title="การ์ดและฤดูกาล">
       <RequireStaff>{(me) => <Cards me={me} />}</RequireStaff>
     </AdminShell>
   );
@@ -94,6 +93,7 @@ function Cards({ me }: { me: StaffMe }) {
   const season = list.find((s) => s.id === seasonId) ?? list.at(-1);
   const stations = useSeasonStations(season?.id);
   useSessionExpired(seasons.error ?? stations.error);
+  useShellHead({ updatedAt: seasons.dataUpdatedAt || undefined });
   const [selected, setSelected] = useState<number | null>(null);
   const rows = stations.data ?? [];
   const row =
@@ -107,10 +107,11 @@ function Cards({ me }: { me: StaffMe }) {
 
   return (
     <>
-      <PageHeader
-        title="การ์ดและฤดูกาล"
-        actions={
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20 }} role="group" aria-label="ฤดูกาล">
+      <Panel
+        label="ฤดูกาล"
+        actions={<Button onClick={() => setCreating(true)}>+ สร้างฤดูกาล</Button>}
+        note={
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, minHeight: 44 }} role="group" aria-label="ฤดูกาล">
             {list.map((s) => {
               const on = s.id === season?.id;
               return (
@@ -125,7 +126,6 @@ function Cards({ me }: { me: StaffMe }) {
                 </button>
               );
             })}
-            <Button onClick={() => setCreating(true)}>+ สร้างฤดูกาล</Button>
           </div>
         }
       />

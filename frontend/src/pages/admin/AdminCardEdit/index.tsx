@@ -30,8 +30,7 @@ import {
   useRemoveCardImage,
   useReviewCard,
 } from '@/api/adminCards';
-import { useReviewBadge } from '@/api/adminFinance';
-import { AdminShell, ErrorLine, RequireStaff, useSessionExpired } from '../_shared/AdminShell';
+import { AdminShell, ErrorLine, RequireStaff, useSessionExpired, useShellHead } from '../_shared/AdminShell';
 import { Toast, useToast } from '../_shared/Toast';
 import Choice from '../_shared/Choice';
 import { C, NUM, RADIUS, SANS, T, W } from '../_shared/ui';
@@ -39,7 +38,7 @@ import {
   Button,
   Card,
   Field,
-  PageHeader,
+  Panel,
   Pill,
   Skeleton,
   SkeletonRows,
@@ -80,7 +79,7 @@ const backLink: CSSProperties = { alignSelf: 'flex-start', fontSize: T.sm, lineH
 
 export default function AdminCardEdit() {
   return (
-    <AdminShell active="cards" title="แก้ไขการ์ด" reviewCount={useReviewBadge()}>
+    <AdminShell active="cards" title="แก้ไขการ์ด" back={{ to: '/admin/cards', label: 'กลับไปการ์ดและฤดูกาล' }}>
       <RequireStaff>{(me) => <Editor me={me} />}</RequireStaff>
     </AdminShell>
   );
@@ -335,38 +334,38 @@ function Form({ t, me }: { t: AdminCardTemplate; me: StaffMe }) {
   }
 
   const title = t.station ? `สถานี ${t.station.id} ${t.plant.name_th}` : `${t.card_no} ${t.plant.name_th}`;
+  useShellHead({ title });
   const [pill, pillTone] = REVIEW_PILL[t.review_status];
   const canMark = tab !== 'th' && missing[tab] === 0 && !dirty;
 
   return (
     <>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <Link to="/admin/cards" style={backLink}>
-          ‹ การ์ดและฤดูกาล
-        </Link>
-        <PageHeader
-          title={title}
-          actions={
-            <>
-              <span style={{ minWidth: 170, display: 'inline-flex', justifyContent: 'flex-end' }}>
-                <Pill tone={pillTone}>{dirty ? `${pill} ยังไม่บันทึก` : pill}</Pill>
-              </span>
-              <Button busy={busy} disabled={locked} onClick={() => void save()}>
-                บันทึกร่าง
-              </Button>
-              <Button
-                variant="primary"
-                busy={busy}
-                disabled={locked || t.review_status === 'approved'}
-                onClick={() => void act('submit')}
-              >
-                ส่งให้ผู้ตรวจ
-              </Button>
-            </>
-          }
-        />
-      </div>
-      {locked ? <p style={{ ...note, color: C.danger, fontWeight: W.strong }}>ฤดูกาลนี้จบแล้ว การ์ดอ่านอย่างเดียว</p> : null}
+      <Panel
+        label="บันทึกและส่งตรวจ"
+        note={
+          <>
+            <span style={{ display: 'inline-flex', minWidth: 170 }}>
+              <Pill tone={pillTone}>{dirty ? `${pill} ยังไม่บันทึก` : pill}</Pill>
+            </span>
+            {locked ? <span style={{ color: C.danger, fontWeight: W.strong }}>ฤดูกาลนี้จบแล้ว การ์ดอ่านอย่างเดียว</span> : null}
+          </>
+        }
+        actions={
+          <>
+            <Button busy={busy} disabled={locked} onClick={() => void save()}>
+              บันทึกร่าง
+            </Button>
+            <Button
+              variant="primary"
+              busy={busy}
+              disabled={locked || t.review_status === 'approved'}
+              onClick={() => void act('submit')}
+            >
+              ส่งให้ผู้ตรวจ
+            </Button>
+          </>
+        }
+      />
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-start' }}>
         <div style={{ flex: '3 1 560px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 20 }}>

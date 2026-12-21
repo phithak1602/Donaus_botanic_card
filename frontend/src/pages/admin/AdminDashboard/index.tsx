@@ -2,17 +2,17 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import type { AdminDashStation, AdminDashboard as Dash, AdminTodayStatus, StaffMe } from '@bcq/shared';
-import { csvUrl, useAdminDashboard, useReviewBadge, useTodayPlayers } from '@/api/adminFinance';
+import { csvUrl, useAdminDashboard, useTodayPlayers } from '@/api/adminFinance';
 import { usePatchStation, useStaffMe } from '@/api/walk';
-import { AdminShell, ErrorLine, useSessionExpired } from '../_shared/AdminShell';
+import { AdminShell, ErrorLine, useSessionExpired, useShellHead } from '../_shared/AdminShell';
 import { Toast, useToast } from '../_shared/Toast';
+import { TOURS } from '../_shared/tours';
 import { C, NUM, T, W, errorText } from '../_shared/ui';
 import {
   Button,
   Card,
   EmptyState,
   LoadError,
-  PageHeader,
   Pill,
   SkeletonRows,
   TableWrap,
@@ -26,9 +26,8 @@ import { KIND_TH, bkkTime, fmt, money } from '../AdminFinance/format';
 import { Donut, HourlyChart } from './charts';
 
 export default function AdminDashboard() {
-  const badge = useReviewBadge();
   return (
-    <AdminShell active="dashboard" title="ภาพรวม" reviewCount={badge}>
+    <AdminShell active="dashboard" title="ภาพรวมวันนี้" tour={TOURS.main} autoTour>
       <Dashboard />
     </AdminShell>
   );
@@ -62,6 +61,7 @@ function Dashboard() {
   const data = d.data;
   const isAdmin = me?.role === 'admin';
   const stamp = data?.generated_at;
+  useShellHead({ updatedAt: stamp ? Date.parse(stamp) : undefined });
   const seen = useRef<string | undefined>(undefined);
 
   useEffect(() => {
@@ -83,14 +83,8 @@ function Dashboard() {
     );
   }
 
-  const first = me?.display_name.trim().split(/\s+/)[0];
   return (
     <>
-      <PageHeader
-        title="ภาพรวมวันนี้"
-        subtitle={first ? `สวัสดี ${first}` : undefined}
-        status={data ? `อัปเดต ${bkkTime(data.generated_at)} น.` : undefined}
-      />
       {d.isError ? <LoadError error={d.error} onRetry={() => d.refetch()} retrying={d.isFetching} /> : null}
       {data ? (
         <div className="admin-dash">

@@ -4,7 +4,6 @@ import { isApiError } from '@/api/client';
 import { phoneDigits } from '@/app/phoneInput';
 import type { AdminPinResetResponse, AdminPlayerLookup } from '@bcq/shared';
 import { useAdminPinReset, useAdminPlayerLookup } from '@/api/adminPlayers';
-import { useReviewBadge } from '@/api/adminFinance';
 import { AdminShell, ErrorLine, useSessionExpired } from '../_shared/AdminShell';
 import { ConfirmDialog } from '../_shared/Dialog';
 import { Toast, useToast } from '../_shared/Toast';
@@ -14,7 +13,6 @@ import {
   Card,
   EmptyState,
   Field,
-  PageHeader,
   Pill,
   Skeleton,
   TableWrap,
@@ -45,7 +43,7 @@ const bodyText: CSSProperties = { margin: 0, fontSize: T.md, lineHeight: 1.6, co
 export default function AdminPlayers() {
   const [params] = useSearchParams();
   return (
-    <AdminShell active="players" title="ผู้เล่นและ PIN" reviewCount={useReviewBadge()}>
+    <AdminShell active="players" title="ผู้เล่น">
       <Players key={params.get('phone') ?? ''} />
     </AdminShell>
   );
@@ -104,8 +102,6 @@ function Players() {
 
   return (
     <>
-      <PageHeader title="ผู้เล่นและ PIN" subtitle="ค้นหาด้วยเบอร์โทร แล้วออกรหัสชั่วคราวให้ผู้เล่นที่ลืม PIN" />
-
       <Card title="ค้นหาผู้เล่น">
         <form onSubmit={submit} style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end' }}>
           <Field label="เบอร์โทรผู้เล่น" style={{ flex: '1 1 260px', maxWidth: 360 }}>

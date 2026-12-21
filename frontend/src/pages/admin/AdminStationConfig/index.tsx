@@ -12,7 +12,6 @@ import type {
   GameId,
 } from '@bcq/shared';
 import { isApiError } from '@/api/client';
-import { useReviewBadge } from '@/api/adminFinance';
 import {
   ADMIN_GAME_CONFIG_KEY,
   useCancelVersion,
@@ -22,7 +21,7 @@ import {
 } from '@/api/adminGameConfig';
 import { useAdminStations, usePatchStation, useQrPrint } from '@/api/walk';
 import { P } from '@/app/paths';
-import { AdminShell, useSessionExpired } from '../_shared/AdminShell';
+import { AdminShell, useSessionExpired, useShellHead } from '../_shared/AdminShell';
 import { ConfirmDialog } from '../_shared/Dialog';
 import Switch from '../_shared/Switch';
 import { Toast, useToast } from '../_shared/Toast';
@@ -32,9 +31,7 @@ import {
   Card,
   EmptyState,
   LoadError,
-  PageHeader,
   Pill,
-  Skeleton,
   SkeletonRows,
   TableWrap,
   Th,
@@ -61,13 +58,12 @@ import {
 } from './format';
 
 const STATIONS_KEY = ['admin', 'stations'] as const;
-const backLink: CSSProperties = { alignSelf: 'flex-start', fontSize: T.sm, lineHeight: 1.6, color: C.green };
 const muted: CSSProperties = { fontSize: T.sm, color: C.muted, lineHeight: 1.6 };
 const h3: CSSProperties = { margin: 0, fontWeight: W.black, fontSize: T.md, lineHeight: 1.6, color: C.ink };
 
 export default function AdminStationConfig() {
   return (
-    <AdminShell active="stations" title="ตั้งค่าเกมของด่าน" reviewCount={useReviewBadge()}>
+    <AdminShell active="stations" title="ตั้งค่าเกมของด่าน" back={{ to: '/admin/stations', label: 'กลับไปสถานีและเกม' }}>
       <StationConfig />
     </AdminShell>
   );
@@ -80,58 +76,38 @@ function StationConfig() {
   return <Loaded key={target} target={target} />;
 }
 
-function Back() {
-  return (
-    <Link to="/admin/stations" style={backLink}>
-      ‹ สถานีและเกม
-    </Link>
-  );
-}
-
 function NotFound() {
   return (
-    <>
-      <Back />
-      <PageHeader title="ตั้งค่าเกมของด่าน" />
-      <Card>
-        <EmptyState
-          title="ไม่พบด่านนี้"
-          hint="ลิงก์นี้อาจพิมพ์ผิดหรือด่านถูกลบไปแล้ว เลือกด่านจากตารางในหน้าสถานีและเกม"
-          action={
-            <Link to="/admin/stations" style={buttonStyle('secondary', 'sm')}>
-              กลับไปหน้าสถานีและเกม
-            </Link>
-          }
-        />
-      </Card>
-    </>
+    <Card>
+      <EmptyState
+        title="ไม่พบด่านนี้"
+        hint="ลิงก์นี้อาจพิมพ์ผิดหรือด่านถูกลบไปแล้ว เลือกด่านจากตารางในหน้าสถานีและเกม"
+        action={
+          <Link to="/admin/stations" style={buttonStyle('secondary', 'sm')}>
+            กลับไปหน้าสถานีและเกม
+          </Link>
+        }
+      />
+    </Card>
   );
 }
 
 function Loaded({ target }: { target: ConfigTarget }) {
   const q = useGameConfig(target);
   useSessionExpired(q.error);
+  useShellHead({ title: q.data?.name_th, updatedAt: q.dataUpdatedAt || undefined });
   const [toast, showToast, clearToast] = useToast();
   if (isApiError(q.error, 'TARGET_NOT_FOUND')) return <NotFound />;
   if (q.isError)
     return (
-      <>
-        <Back />
-        <PageHeader title="ตั้งค่าเกมของด่าน" />
-        <Card>
-          <LoadError error={q.error} onRetry={() => void q.refetch()} retrying={q.isFetching} />
-        </Card>
-      </>
+      <Card>
+        <LoadError error={q.error} onRetry={() => void q.refetch()} retrying={q.isFetching} />
+      </Card>
     );
   if (q.isPending) return <PageSkeleton />;
   const detail = q.data;
   return (
     <>
-      <Back />
-      <PageHeader
-        title={detail.name_th}
-        subtitle={`เกมหลัก ${GAME_TH[detail.live.config.game]} แก้ค่าเกมในร่าง แล้วเผยแพร่เป็นฉบับใหม่`}
-      />
       <OpsCard target={target} detail={detail} notify={showToast} />
       <LiveCard detail={detail} />
       {detail.pending ? <PendingCard target={target} detail={detail} notify={showToast} /> : null}
@@ -147,8 +123,6 @@ function Loaded({ target }: { target: ConfigTarget }) {
 function PageSkeleton() {
   return (
     <>
-      <Back />
-      <PageHeader title={<Skeleton width={280} height={38} />} subtitle={<Skeleton width={420} height={22} />} />
       <Card title="สถานะการใช้งาน">
         <SkeletonRows rows={2} height={36} label="กำลังโหลดหน้าด่าน" />
       </Card>

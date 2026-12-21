@@ -1,26 +1,28 @@
 import '@fontsource/sarabun/400.css';
 import '@fontsource/sarabun/700.css';
 import '@fontsource/sarabun/800.css';
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import './admin.css';
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import type { StaffMe } from '@bcq/shared';
+import { zonedDate, type StaffMe } from '@bcq/shared';
 import { isApiError } from '@/api/client';
+import { useReviewCounts } from '@/api/adminReview';
 import { useStaffLogout, useStaffMe } from '@/api/walk';
-import { C, RADIUS, ROLE_TH, SANS, T, W, errorText } from './ui';
-import { Button } from './kit';
+import type { TourStep } from '@/components/GuideTour';
+import { C, NUM, RADIUS, ROLE_TH, SANS, T, W, clockText, errorText, thaiDate } from './ui';
+import { Button } from './kit/Button';
 import { Icon, type IconName } from './icons';
-import AdminTour from './AdminTour';
+import AdminTour, { useTourReady } from './AdminTour';
 
 export type AdminSection =
-  'dashboard' | 'cards' | 'stations' | 'shops' | 'players' | 'finance' | 'review' | 'feedback' | 'settings';
+  'dashboard' | 'stats' | 'players' | 'review' | 'feedback' | 'stations' | 'cards' | 'shops' | 'finance' | 'settings';
 
 interface MenuItem {
   key: AdminSection;
   label: string;
   to: string;
   icon: IconName;
-  adminOnly?: boolean;
 }
 
 const MENU: { heading: string; items: MenuItem[] }[] = [
@@ -28,10 +30,10 @@ const MENU: { heading: string; items: MenuItem[] }[] = [
     heading: 'งานประจำวัน',
     items: [
       { key: 'dashboard', label: 'ภาพรวม', to: '/admin', icon: 'home' },
-      { key: 'players', label: 'ผู้เล่นและ PIN', to: '/admin/pins', icon: 'users' },
+      { key: 'stats', label: 'สถิติ', to: '/admin/stats', icon: 'chart' },
+      { key: 'players', label: 'ผู้เล่น', to: '/admin/pins', icon: 'users' },
       { key: 'review', label: 'เรื่องที่ต้องตรวจ', to: '/admin/review', icon: 'alert' },
       { key: 'feedback', label: 'ความเห็นผู้เล่น', to: '/admin/feedback', icon: 'chat' },
-      { key: 'finance', label: 'การเงิน', to: '/admin/finance', icon: 'wallet', adminOnly: true },
     ],
   },
   {
@@ -39,11 +41,29 @@ const MENU: { heading: string; items: MenuItem[] }[] = [
     items: [
       { key: 'stations', label: 'สถานีและเกม', to: '/admin/stations', icon: 'map' },
       { key: 'cards', label: 'การ์ดและฤดูกาล', to: '/admin/cards', icon: 'cards' },
-      { key: 'shops', label: 'ร้านค้า', to: '/admin/shops', icon: 'store' },
-      { key: 'settings', label: 'ตั้งค่าระบบ', to: '/admin/settings', icon: 'gear', adminOnly: true },
+      { key: 'shops', label: 'ร้านค้าและของรางวัล', to: '/admin/shops', icon: 'store' },
+      { key: 'settings', label: 'ตั้งค่าระบบ', to: '/admin/settings', icon: 'sliders' },
     ],
   },
 ];
+
+export interface ShellHead {
+  title?: string;
+  updatedAt?: number;
+  back?: { to: string; label: string };
+}
+
+const HeadContext = createContext<(head: ShellHead) => void>(() => undefined);
+
+export function useShellHead({ title, updatedAt, back }: ShellHead) {
+  const set = useContext(HeadContext);
+  const to = back?.to;
+  const label = back?.label;
+  useEffect(() => {
+    set({ title, updatedAt, back: to && label ? { to, label } : undefined });
+    return () => set({});
+  }, [set, title, updatedAt, to, label]);
+}
 
 export function useStaffBody() {
   useEffect(() => {
@@ -64,8 +84,11 @@ const item: CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   gap: 12,
+  flex: 'none',
+  height: 'var(--menu-item)',
+  padding: '0 12px',
+  boxSizing: 'border-box',
   lineHeight: 1.6,
-  padding: 'var(--menu-pad) 12px',
   whiteSpace: 'nowrap',
   borderRadius: RADIUS.md,
   color: C.menuText,
@@ -75,24 +98,6 @@ const item: CSSProperties = {
   transition: 'background-color 150ms, color 150ms',
 };
 const itemOn: CSSProperties = { ...item, background: C.menuOnBg, color: C.menuOnText };
-
-const sideBtn: CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: 12,
-  width: '100%',
-  height: 'var(--menu-btn)',
-  padding: '0 12px',
-  borderRadius: RADIUS.md,
-  border: 'none',
-  background: 'transparent',
-  color: C.menuText,
-  fontWeight: W.regular,
-  fontSize: T.md,
-  lineHeight: 1.6,
-  textAlign: 'left',
-  transition: 'background-color 150ms, color 150ms',
-};
 
 const LEADING_VOWELS = new Set(['เ', 'แ', 'โ', 'ใ', 'ไ']);
 
@@ -113,7 +118,8 @@ function Badge({ n, label }: { n: number; label: string }) {
       aria-label={label}
       style={{
         marginLeft: 'auto',
-        minWidth: 24,
+        minWidth: 28,
+        boxSizing: 'border-box',
         padding: '0 8px',
         borderRadius: RADIUS.pill,
         background: C.danger,
@@ -130,22 +136,14 @@ function Badge({ n, label }: { n: number; label: string }) {
   );
 }
 
-function Menu({
-  me,
-  active,
-  reviewCount,
-  onTour,
-}: {
-  me: StaffMe;
-  active: AdminSection;
-  reviewCount?: number;
-  onTour: () => void;
-}) {
+function Menu({ me, active }: { me: StaffMe; active: AdminSection }) {
   const nav = useNavigate();
   const logout = useStaffLogout();
+  const counts = useReviewCounts(true).data;
+  const waiting = counts ? counts.plays + counts.names : 0;
   return (
     <nav aria-label="เมนูหลังบ้าน" className="admin-menu" style={{ background: C.menuBg, color: C.menuText }}>
-      <div style={{ padding: 'var(--menu-top) 20px var(--menu-gap)', display: 'flex', alignItems: 'center', gap: 12 }}>
+      <div style={{ padding: 'var(--menu-top) 24px var(--menu-gap)', display: 'flex', alignItems: 'center', gap: 12 }}>
         <span
           aria-hidden="true"
           style={{
@@ -163,68 +161,56 @@ function Menu({
           <Icon name="leaf" size={22} />
         </span>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontWeight: W.black, fontSize: T.md, lineHeight: 1.6, color: C.ink, whiteSpace: 'nowrap' }}>
+          <div style={{ fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6, color: C.ink, whiteSpace: 'nowrap' }}>
             Botanic Card Quest
           </div>
-          <div style={{ fontSize: T.sm, lineHeight: 1.6, color: C.muted, whiteSpace: 'nowrap' }}>หลังบ้านพนักงาน</div>
+          <div style={{ fontSize: T.sm, lineHeight: 1.6, color: C.muted, whiteSpace: 'nowrap' }}>สำหรับพนักงาน</div>
         </div>
       </div>
       <div className="admin-menu-list">
-        {MENU.map((g) => {
-          const items = g.items.filter((m) => !m.adminOnly || me.role === 'admin');
-          if (!items.length) return null;
-          return (
-            <div key={g.heading} style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <div style={{ padding: '0 12px 4px', fontSize: T.sm, lineHeight: 1.6, color: C.muted }}>{g.heading}</div>
-              {items.map((m) => {
-                const on = m.key === active;
-                return (
-                  <Link
-                    key={m.key}
-                    to={m.to}
-                    data-tour={`menu-${m.key}`}
-                    className={on ? undefined : 'admin-menu-item'}
-                    aria-current={on ? 'page' : undefined}
-                    style={on ? itemOn : item}
-                  >
-                    <Icon name={m.icon} />
-                    <span>{m.label}</span>
-                    {m.key === 'review' && reviewCount ? (
-                      <Badge n={reviewCount} label={`ค้าง ${reviewCount} รายการ`} />
-                    ) : null}
-                  </Link>
-                );
-              })}
+        {MENU.map((g, i) => (
+          <div key={g.heading} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <div
+              style={{
+                padding: i ? 'var(--menu-gap) 12px 4px' : '0 12px 4px',
+                fontSize: T.tab,
+                fontWeight: W.black,
+                lineHeight: 1.6,
+                color: C.ink,
+              }}
+            >
+              {g.heading}
             </div>
-          );
-        })}
+            {g.items.map((m) => {
+              const on = m.key === active;
+              return (
+                <Link
+                  key={m.key}
+                  to={m.to}
+                  className={on ? undefined : 'admin-menu-item'}
+                  aria-current={on ? 'page' : undefined}
+                  style={on ? itemOn : item}
+                >
+                  <Icon name={m.icon} />
+                  <span>{m.label}</span>
+                  {m.key === 'review' && waiting > 0 ? <Badge n={waiting} label={`ค้าง ${waiting} รายการ`} /> : null}
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </div>
-      <div
-        style={{
-          padding: '8px 16px var(--menu-gap)',
-          borderTop: `1px solid ${C.menuLine}`,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 4,
-        }}
-      >
-        <button type="button" data-tour="admin-tour" className="admin-side-btn" onClick={onTour} style={sideBtn}>
-          <Icon name="help" />
-          แนะนำการใช้งาน
-        </button>
-        <div
-          data-tour="admin-account"
-          style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '4px 12px', minWidth: 0 }}
-        >
+      <div style={{ padding: '8px 28px var(--menu-top)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
           <span
             aria-hidden="true"
             style={{
-              width: 40,
-              height: 40,
+              width: 36,
+              height: 36,
               borderRadius: RADIUS.pill,
-              background: C.okBgActive,
-              color: C.okFg,
-              fontWeight: W.black,
+              background: C.softBg,
+              color: C.softFg,
+              fontWeight: W.strong,
               fontSize: T.sm,
               display: 'flex',
               alignItems: 'center',
@@ -234,29 +220,39 @@ function Menu({
           >
             {initials(me.display_name)}
           </span>
-          <div style={{ lineHeight: 1.6, minWidth: 0 }}>
+          <div style={{ flex: 1, lineHeight: 1.6, minWidth: 0 }}>
             <div style={{ color: C.ink, fontSize: T.md, overflowWrap: 'anywhere' }}>{me.display_name}</div>
             <div style={{ fontSize: T.sm, color: C.muted }}>{ROLE_TH[me.role] ?? me.role}</div>
           </div>
+          <button
+            type="button"
+            className="admin-signout"
+            aria-label="ออกจากระบบ"
+            title="ออกจากระบบ"
+            disabled={logout.isPending}
+            aria-busy={logout.isPending || undefined}
+            onClick={() => logout.mutate(undefined, { onSuccess: () => nav('/admin/login', { replace: true }) })}
+            style={{
+              flex: 'none',
+              width: 44,
+              height: 44,
+              padding: 0,
+              border: 0,
+              borderRadius: RADIUS.pill,
+              background: C.danger,
+              color: C.white,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: logout.isPending ? 'not-allowed' : 'pointer',
+              opacity: logout.isPending ? 0.5 : 1,
+              transition: 'background-color 150ms, opacity 150ms',
+            }}
+          >
+            <Icon name="logout" />
+          </button>
         </div>
-        <button
-          type="button"
-          className="admin-side-btn"
-          disabled={logout.isPending}
-          onClick={() => logout.mutate(undefined, { onSuccess: () => nav('/admin/login', { replace: true }) })}
-          style={{
-            ...sideBtn,
-            cursor: logout.isPending ? 'not-allowed' : 'pointer',
-            opacity: logout.isPending ? 0.5 : 1,
-          }}
-        >
-          <Icon name="logout" />
-          ออกจากระบบ
-        </button>
-        <div
-          role={logout.error ? 'alert' : undefined}
-          style={{ color: C.menuError, fontSize: T.sm, lineHeight: 1.6, padding: logout.error ? '0 12px' : 0 }}
-        >
+        <div role={logout.error ? 'alert' : undefined} style={{ color: C.menuError, fontSize: T.sm, lineHeight: 1.6 }}>
           {logout.error ? errorText(logout.error) : null}
         </div>
       </div>
@@ -264,44 +260,59 @@ function Menu({
   );
 }
 
-function TopBar({ reviewCount }: { reviewCount?: number }) {
-  const nav = useNavigate();
-  const [text, setText] = useState('');
-  const n = reviewCount ?? 0;
+const round: CSSProperties = {
+  flex: 'none',
+  width: 44,
+  height: 44,
+  padding: 0,
+  border: 0,
+  borderRadius: RADIUS.pill,
+  background: C.white,
+  color: C.label,
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  cursor: 'pointer',
+  transition: 'background-color 150ms, color 150ms',
+};
+
+function Header({ title, updatedAt, back, help, onHelp }: ShellHead & { help: boolean; onHelp: () => void }) {
   return (
-    <div className="admin-top">
-      <form
-        role="search"
-        className="admin-search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const digits = text.replace(/\D/g, '');
-          if (digits) nav(`/admin/pins?phone=${digits}`);
-        }}
-      >
-        <span style={{ color: C.muted, display: 'flex' }}>
-          <Icon name="search" />
+    <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: '16px 24px' }}>
+      <div style={{ flex: '1 1 260px', minWidth: 0, display: 'flex', alignItems: 'flex-start', gap: 16 }}>
+        {back ? (
+          <Link
+            to={back.to}
+            aria-label={back.label}
+            title={back.label}
+            className="admin-round"
+            style={{ ...round, marginTop: 4 }}
+          >
+            <Icon name="chevronLeft" size={22} />
+          </Link>
+        ) : null}
+        <h1 className="admin-title" style={{ minWidth: 0, fontWeight: W.black, color: C.ink }}>
+          {title}
+        </h1>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginLeft: 'auto', paddingTop: 4 }}>
+        <span style={{ ...NUM, fontSize: T.md, lineHeight: 1.6, color: C.mutedOnGrey }}>
+          {thaiDate(zonedDate(new Date()))}
+          {updatedAt ? ` อัปเดต ${clockText(updatedAt)} น.` : ''}
         </span>
-        <input
-          type="search"
-          inputMode="numeric"
-          aria-label="ค้นหาผู้เล่นด้วยเบอร์โทร"
-          placeholder="ค้นหาผู้เล่นด้วยเบอร์โทร"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-        />
-      </form>
-      <Link
-        to="/admin/review"
-        className="admin-bell"
-        aria-label={n ? `เรื่องที่ต้องตรวจ ${n} รายการ` : 'เรื่องที่ต้องตรวจ ไม่มีค้าง'}
-      >
-        <Icon name="bell" />
-        <span aria-hidden="true" className="admin-bell-n" style={{ visibility: n ? 'visible' : 'hidden' }}>
-          {n > 99 ? '99+' : n}
-        </span>
-      </Link>
-    </div>
+        <button
+          type="button"
+          data-tour="help"
+          className="admin-round"
+          aria-label="พาดูวิธีใช้หน้านี้"
+          title="พาดูวิธีใช้หน้านี้"
+          onClick={onHelp}
+          style={{ ...round, visibility: help ? 'visible' : 'hidden' }}
+        >
+          <Icon name="help" size={22} />
+        </button>
+      </div>
+    </header>
   );
 }
 
@@ -358,43 +369,81 @@ export function RequireStaff({ role, children }: { role?: 'admin'; children: (me
   return <>{children(me.data)}</>;
 }
 
+export interface AdminShellProps {
+  active: AdminSection;
+  title: string;
+  updatedAt?: number;
+  back?: { to: string; label: string };
+  tour?: TourStep[];
+  autoTour?: boolean;
+  role?: 'admin';
+  children: ReactNode;
+}
+
 export function AdminShell({
   active,
-  role,
-  reviewCount,
   title,
+  updatedAt,
+  back,
+  tour,
+  autoTour = false,
+  role,
   children,
-}: {
-  active: AdminSection;
-  role?: 'admin';
-  reviewCount?: number;
-  title: string;
-  children: ReactNode;
-}) {
-  const [tour, setTour] = useState(false);
+}: AdminShellProps) {
+  const [head, setHead] = useState<ShellHead>({});
+  const shown = head.title ?? title;
   useEffect(() => {
     const prev = document.title;
-    document.title = `${title} Botanic Card Quest`;
+    document.title = `${shown} Botanic Card Quest`;
     return () => {
       document.title = prev;
     };
-  }, [title]);
+  }, [shown]);
   return (
     <RequireStaff role={role}>
       {(me) => (
-        <div
-          className="admin-root"
-          style={{ background: C.bg, fontFamily: SANS, fontWeight: W.regular, color: C.label }}
+        <Frame
+          me={me}
+          active={active}
+          head={{ title: shown, updatedAt: head.updatedAt ?? updatedAt, back: head.back ?? back }}
+          tour={tour}
+          autoTour={autoTour}
         >
-          <Menu me={me} active={active} reviewCount={reviewCount} onTour={() => setTour(true)} />
-          <main className="admin-main">
-            <TopBar reviewCount={reviewCount} />
-            {children}
-          </main>
-          <AdminTour staffId={me.id} open={tour} onOpenChange={setTour} />
-        </div>
+          <HeadContext.Provider value={setHead}>{children}</HeadContext.Provider>
+        </Frame>
       )}
     </RequireStaff>
+  );
+}
+
+interface FrameProps {
+  me: StaffMe;
+  active: AdminSection;
+  head: ShellHead;
+  tour?: TourStep[];
+  autoTour: boolean;
+  children: ReactNode;
+}
+
+function Frame({ me, active, head, tour, autoTour, children }: FrameProps) {
+  const [touring, setTouring] = useState(false);
+  const main = useRef<HTMLElement>(null);
+  const ready = useTourReady(main, tour);
+  return (
+    <div className="admin-root" style={{ background: C.bg, fontFamily: SANS, fontWeight: W.regular, color: C.label }}>
+      <Menu me={me} active={active} />
+      <main ref={main} className="admin-main">
+        <Header {...head} help={ready.any} onHelp={() => setTouring(true)} />
+        {children}
+      </main>
+      <AdminTour
+        staffId={me.id}
+        steps={tour}
+        auto={autoTour && ready.any && ready.loaded}
+        open={touring}
+        onOpenChange={setTouring}
+      />
+    </div>
   );
 }
 

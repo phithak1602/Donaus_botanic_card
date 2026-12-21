@@ -1,7 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const server = { role: 'admin', plays: 2, names: 1 };
 
 vi.mock('@/api/client', async (importOriginal) => {
   const real = await importOriginal<typeof import('@/api/client')>();
@@ -10,37 +13,35 @@ vi.mock('@/api/client', async (importOriginal) => {
     api: {
       ...real.api,
       get: vi.fn(async (path: string) => {
-        if (path === '/admin/me') return { id: 1, username: 'somying', display_name: 'สมหญิง ใจดี', role: 'admin' };
+        if (path === '/admin/me') return { id: 1, username: 'somying', display_name: 'สมหญิง ใจดี', role: server.role };
+        if (path === '/admin/review/counts') return { plays: server.plays, names: server.names };
         throw new real.ApiError('NOT_FOUND', 404);
       }),
     },
   };
 });
 
-const { AdminShell, initials } = await import('./AdminShell');
-const { markTourSeen } = await import('@/components/GuideTour');
+const { AdminShell, initials, useShellHead } = await import('./AdminShell');
+const { tourSeen } = await import('@/components/GuideTour');
 const { adminTourKey } = await import('./AdminTour');
+
+const STEPS = [
+  { target: 'here', title: 'จุดนี้', body: 'คำอธิบาย' },
+  { target: 'help', title: 'ดูซ้ำได้ทุกเมื่อ', body: 'ทุกหน้ามีปุ่มนี้' },
+];
 
 function Where() {
   const loc = useLocation();
   return <div data-testid="where">{loc.pathname + loc.search}</div>;
 }
 
-function view() {
-  markTourSeen(adminTourKey(1));
+function view(element: ReactNode) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
       <MemoryRouter initialEntries={['/admin']}>
         <Routes>
-          <Route
-            path="/admin"
-            element={
-              <AdminShell active="dashboard" title="ภาพรวม" reviewCount={3}>
-                <p>เนื้อหา</p>
-              </AdminShell>
-            }
-          />
+          <Route path="/admin" element={element} />
           <Route path="*" element={<Where />} />
         </Routes>
       </MemoryRouter>
@@ -48,35 +49,172 @@ function view() {
   );
 }
 
-afterEach(cleanup);
+const plain = (
+  <AdminShell active="dashboard" title="ภาพรวมวันนี้">
+    <p>เนื้อหา</p>
+  </AdminShell>
+);
 
-describe('AdminShell', () => {
-  it('groups the menu into daily work and game settings', async () => {
-    view();
-    expect(await screen.findByText('งานประจำวัน')).toBeTruthy();
-    expect(screen.getByText('ตั้งค่าเกม')).toBeTruthy();
-    expect(screen.getByRole('link', { name: /ความเห็นผู้เล่น/ }).getAttribute('href')).toBe('/admin/feedback');
-    expect(screen.getByRole('link', { name: /ภาพรวม/ }).getAttribute('aria-current')).toBe('page');
+beforeAll(() => {
+  Element.prototype.scrollIntoView = vi.fn();
+});
+beforeEach(() => {
+  Object.assign(server, { role: 'admin', plays: 2, names: 1 });
+});
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+});
+
+describe('AdminShell menu', () => {
+  it('has the same doors for staff and for the tester, without finance', async () => {
+    for (const role of ['admin', 'staff']) {
+      server.role = role;
+      view(plain);
+      const nav = await screen.findByRole('navigation', { name: 'เมนูหลังบ้าน' });
+      const links = within(nav)
+        .getAllByRole('link')
+        .map((a) => a.getAttribute('href'));
+      expect(links).toEqual([
+        '/admin',
+        '/admin/stats',
+        '/admin/pins',
+        '/admin/review',
+        '/admin/feedback',
+        '/admin/stations',
+        '/admin/cards',
+        '/admin/shops',
+        '/admin/settings',
+      ]);
+      cleanup();
+    }
   });
 
-  it('always shows the sign-out button and the signed-in name', async () => {
-    view();
+  it('groups the menu into daily work and game settings and marks the open page', async () => {
+    view(plain);
+    expect(await screen.findByText('งานประจำวัน')).toBeTruthy();
+    expect(screen.getByText('ตั้งค่าเกม')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'ผู้เล่น' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'ร้านค้าและของรางวัล' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'ภาพรวม' }).getAttribute('aria-current')).toBe('page');
+  });
+
+  it('reads the number of things to review by itself and hides it at zero', async () => {
+    view(plain);
+    expect((await screen.findByLabelText('ค้าง 3 รายการ')).textContent).toBe('3');
+    cleanup();
+    Object.assign(server, { plays: 0, names: 0 });
+    view(plain);
+    await screen.findByText('เนื้อหา');
+    await waitFor(() => expect(screen.queryByLabelText(/^ค้าง/)).toBeNull());
+  });
+
+  it('always shows the signed-in name next to a red sign-out button', async () => {
+    view(plain);
     expect(await screen.findByRole('button', { name: 'ออกจากระบบ' })).toBeTruthy();
     expect(screen.getByText('สมหญิง ใจดี')).toBeTruthy();
   });
 
-  it('searches a phone number from the top bar on the players page', async () => {
-    view();
-    const box = await screen.findByRole('searchbox', { name: 'ค้นหาผู้เล่นด้วยเบอร์โทร' });
-    fireEvent.change(box, { target: { value: '081-234-4521' } });
-    fireEvent.submit(box.closest('form') as HTMLFormElement);
-    expect((await screen.findByTestId('where')).textContent).toBe('/admin/pins?phone=0812344521');
+  it('no longer has a search box or a bell above every page', async () => {
+    view(plain);
+    await screen.findByText('เนื้อหา');
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    expect(screen.queryByRole('link', { name: /เรื่องที่ต้องตรวจ 3 รายการ/ })).toBeNull();
+  });
+});
+
+describe('AdminShell header', () => {
+  it('shows one page title, today and the time of the last update', async () => {
+    view(
+      <AdminShell active="dashboard" title="ภาพรวมวันนี้" updatedAt={Date.parse('2026-12-21T04:22:00Z')}>
+        <p>เนื้อหา</p>
+      </AdminShell>,
+    );
+    expect(await screen.findByRole('heading', { level: 1, name: 'ภาพรวมวันนี้' })).toBeTruthy();
+    expect(screen.getByText(/อัปเดต 11:22 น\./)).toBeTruthy();
+    expect(document.title).toBe('ภาพรวมวันนี้ Botanic Card Quest');
   });
 
-  it('links the bell to the review queue with its count', async () => {
-    view();
-    const bell = await screen.findByRole('link', { name: 'เรื่องที่ต้องตรวจ 3 รายการ' });
-    expect(bell.getAttribute('href')).toBe('/admin/review');
+  it('goes back with a round button next to the title', async () => {
+    view(
+      <AdminShell active="stations" title="กล้วยไม้" back={{ to: '/admin/stations', label: 'กลับไปสถานีและเกม' }}>
+        <p>เนื้อหา</p>
+      </AdminShell>,
+    );
+    fireEvent.click(await screen.findByRole('link', { name: 'กลับไปสถานีและเกม' }));
+    expect(screen.getByTestId('where').textContent).toBe('/admin/stations');
+  });
+
+  it('takes the title and the time from the page once its data is there', async () => {
+    function Inner() {
+      useShellHead({ title: 'สถานี 9 กล้วยไม้', updatedAt: Date.parse('2026-12-21T04:05:00Z') });
+      return <p>เนื้อหา</p>;
+    }
+    view(
+      <AdminShell active="stations" title="สถานีและเกม">
+        <Inner />
+      </AdminShell>,
+    );
+    expect(await screen.findByRole('heading', { level: 1, name: 'สถานี 9 กล้วยไม้' })).toBeTruthy();
+    expect(screen.getByText(/อัปเดต 11:05 น\./)).toBeTruthy();
+    expect(document.title).toBe('สถานี 9 กล้วยไม้ Botanic Card Quest');
+  });
+});
+
+describe('AdminShell guide', () => {
+  const page = (body: ReactNode, autoTour = false) => (
+    <AdminShell active="dashboard" title="ภาพรวมวันนี้" tour={STEPS} autoTour={autoTour}>
+      {body}
+    </AdminShell>
+  );
+  const help = () => screen.getByLabelText('พาดูวิธีใช้หน้านี้');
+
+  it('offers help only when the page has something to point at, and keeps its place either way', async () => {
+    view(page(<p>เนื้อหา</p>));
+    await screen.findByText('เนื้อหา');
+    expect(help().style.visibility).toBe('hidden');
+    cleanup();
+    view(page(<p data-tour="here">เนื้อหา</p>));
+    await screen.findByText('เนื้อหา');
+    await waitFor(() => expect(help().style.visibility).toBe('visible'));
+    fireEvent.click(help());
+    expect(await screen.findByRole('dialog', { name: 'จุดนี้' })).toBeTruthy();
+    expect(screen.getByText('1 จาก 2')).toBeTruthy();
+  });
+
+  it('opens by itself the first time only, for each person', async () => {
+    const { unmount } = view(page(<p data-tour="here">เนื้อหา</p>, true));
+    expect(await screen.findByRole('dialog', { name: 'จุดนี้' })).toBeTruthy();
+    expect(tourSeen(adminTourKey(1))).toBe(true);
+    expect(tourSeen(adminTourKey(2))).toBe(false);
+    unmount();
+    view(page(<p data-tour="here">เนื้อหา</p>, true));
+    await screen.findByText('เนื้อหา');
+    await waitFor(() => expect(help().style.visibility).toBe('visible'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('waits for the page to finish loading before it opens by itself', async () => {
+    const { container } = view(
+      page(
+        <p data-tour="here">
+          <span className="bcq-skeleton" />
+          เนื้อหา
+        </p>,
+        true,
+      ),
+    );
+    await screen.findByText('เนื้อหา');
+    await waitFor(() => expect(help().style.visibility).toBe('visible'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    act(() => container.querySelector('.bcq-skeleton')?.remove());
+    expect(await screen.findByRole('dialog', { name: 'จุดนี้' })).toBeTruthy();
+  });
+
+  it('never opens by itself on a page that did not ask for it', async () => {
+    view(page(<p data-tour="here">เนื้อหา</p>));
+    await waitFor(() => expect(help().style.visibility).toBe('visible'));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 

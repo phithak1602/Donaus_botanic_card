@@ -123,6 +123,12 @@ export function thaiDate(ymd: string, withYear = true): string {
   return withYear ? `${s} ${Number(m[1]) + 543}` : s;
 }
 
+const CLOCK = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' });
+
+export function clockText(at: number | string | Date): string {
+  return CLOCK.format(new Date(at));
+}
+
 /** 'YYYY-MM-DD' + n days (calendar arithmetic, no time zone involved). */
 export function addDays(ymd: string, n: number): string {
   const [y, m, d] = ymd.split('-').map(Number);

@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { Link, MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AdminPinResetResponse, AdminPlayerLookup } from '@bcq/shared';
 
@@ -47,6 +47,7 @@ function view(phone = '0812344521') {
   return render(
     <QueryClientProvider client={qc}>
       <MemoryRouter initialEntries={[`/admin/phone-pins?phone=${phone}`]}>
+        <Link to="/admin/phone-pins?phone=0899998888">อีกเบอร์</Link>
         <AdminPlayers />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -117,7 +118,7 @@ describe('AdminPlayers', () => {
     expect(screen.getByText(/ให้ผู้เล่นใส่รหัสนี้ในช่อง PIN/)).toBeTruthy();
   });
 
-  it('drops the shown code and the old phone when the top bar searches another phone', async () => {
+  it('drops the shown code and the old phone when a link opens the page with another phone', async () => {
     lookup = async () => found;
     view();
     fireEvent.click(await screen.findByRole('button', { name: 'ออกรหัสชั่วคราว' }));
@@ -126,9 +127,7 @@ describe('AdminPlayers', () => {
     const confirm = Array.from(dialog.querySelectorAll('button')).find((b) => b.textContent === 'ออกรหัสชั่วคราว');
     fireEvent.click(confirm as HTMLButtonElement);
     expect(await screen.findByText('730591')).toBeTruthy();
-    const top = screen.getByRole('searchbox', { name: 'ค้นหาผู้เล่นด้วยเบอร์โทร' });
-    fireEvent.change(top, { target: { value: '0899998888' } });
-    fireEvent.submit(top.closest('form') as HTMLFormElement);
+    fireEvent.click(screen.getByRole('link', { name: 'อีกเบอร์' }));
     await waitFor(() => expect(screen.queryByText('730591')).toBeNull());
     expect((screen.getByLabelText('เบอร์โทรผู้เล่น') as HTMLInputElement).value).toBe('0899998888');
   });

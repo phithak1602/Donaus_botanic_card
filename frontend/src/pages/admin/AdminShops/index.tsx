@@ -16,9 +16,8 @@ import {
   usePatchShop,
   useResetShopStaffPassword,
 } from '@/api/adminShops';
-import { useReviewBadge } from '@/api/adminFinance';
 import { useStaffMe } from '@/api/walk';
-import { AdminShell, useSessionExpired } from '../_shared/AdminShell';
+import { AdminShell, useSessionExpired, useShellHead } from '../_shared/AdminShell';
 import { ConfirmDialog } from '../_shared/Dialog';
 import { Toast, useToast } from '../_shared/Toast';
 import Choice from '../_shared/Choice';
@@ -29,7 +28,6 @@ import {
   EmptyState,
   Field,
   LoadError,
-  PageHeader,
   Pill,
   Skeleton,
   SkeletonRows,
@@ -55,7 +53,7 @@ import { KIND_OPTIONS, KIND_TH, ROLE_TH, baht, count, monthTh, shopErrorText } f
 
 export default function AdminShops() {
   return (
-    <AdminShell active="shops" title="ร้านค้า" reviewCount={useReviewBadge()}>
+    <AdminShell active="shops" title="ร้านค้าและของรางวัล">
       <Shops />
     </AdminShell>
   );
@@ -87,6 +85,7 @@ function Shops() {
   const [password, setPassword] = useState<PasswordShown | null>(null);
 
   const data = list.data;
+  useShellHead({ updatedAt: list.dataUpdatedAt || undefined });
   const shops = data?.shops ?? [];
   const current = shops.find((s) => s.id === selected) ?? shops[0];
   const isAdmin = me.data?.role === 'admin';
@@ -122,34 +121,26 @@ function Shops() {
 
   return (
     <>
-      <PageHeader
-        title="ร้านค้า"
-        actions={
-          <>
-            <Button onClick={() => setDialog('rewards')} aria-haspopup="dialog">
-              ของรางวัลแลก GP
-            </Button>
-            <a
-              href={adminShopsCsvUrl(data?.month)}
-              download={`shops-${data?.month ?? 'report'}.csv`}
-              style={buttonStyle('secondary')}
-            >
-              ส่งออกรายงาน CSV
-            </a>
-            <Button variant="primary" onClick={() => setDialog('new')} aria-haspopup="dialog">
-              + เพิ่มร้าน
-            </Button>
-          </>
-        }
-      />
-
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-start' }}>
         <Card
           title="ร้านทั้งหมด"
+          subtitle={data ? `ยอดส่วนลดเดือน ${monthTh(data.month)}` : 'กำลังโหลดยอดส่วนลด'}
           actions={
-            <span style={{ fontSize: T.sm, lineHeight: 1.6, color: C.muted, minHeight: 22 }}>
-              {data ? `ยอดส่วนลดเดือน ${monthTh(data.month)}` : ''}
-            </span>
+            <>
+              <Button onClick={() => setDialog('rewards')} aria-haspopup="dialog">
+                ของรางวัลแลก GP
+              </Button>
+              <a
+                href={adminShopsCsvUrl(data?.month)}
+                download={`shops-${data?.month ?? 'report'}.csv`}
+                style={buttonStyle('secondary')}
+              >
+                ส่งออกรายงาน CSV
+              </a>
+              <Button variant="primary" onClick={() => setDialog('new')} aria-haspopup="dialog">
+                + เพิ่มร้าน
+              </Button>
+            </>
           }
           style={{ flex: '3 1 560px' }}
         >

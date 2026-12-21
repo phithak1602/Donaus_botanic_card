@@ -200,16 +200,19 @@ function Menu({ me, active }: { me: StaffMe; active: AdminSection }) {
           </div>
         ))}
       </div>
-      <div style={{ padding: '8px 28px var(--menu-top)' }}>
+      <div className="admin-account">
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
           <span
             aria-hidden="true"
             style={{
-              width: 36,
-              height: 36,
+              width: 44,
+              height: 44,
+              boxSizing: 'border-box',
               borderRadius: RADIUS.pill,
-              background: C.softBg,
+              border: `2px solid ${C.focus}`,
+              background: C.white,
               color: C.softFg,
+              boxShadow: '0 2px 6px rgba(15, 23, 42, 0.12)',
               fontWeight: W.strong,
               fontSize: T.sm,
               display: 'flex',
@@ -221,8 +224,10 @@ function Menu({ me, active }: { me: StaffMe; active: AdminSection }) {
             {initials(me.display_name)}
           </span>
           <div style={{ flex: 1, lineHeight: 1.6, minWidth: 0 }}>
-            <div style={{ color: C.ink, fontSize: T.md, overflowWrap: 'anywhere' }}>{me.display_name}</div>
-            <div style={{ fontSize: T.sm, color: C.muted }}>{ROLE_TH[me.role] ?? me.role}</div>
+            <div style={{ color: C.ink, fontSize: T.md, fontWeight: W.strong, overflowWrap: 'anywhere' }}>
+              {me.display_name}
+            </div>
+            <div style={{ fontSize: T.sm, color: C.green }}>{ROLE_TH[me.role] ?? me.role}</div>
           </div>
           <button
             type="button"

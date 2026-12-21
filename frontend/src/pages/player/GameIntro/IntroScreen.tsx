@@ -160,6 +160,7 @@ export default function IntroScreen({
               }}
             >
               <GameImage
+                key={r.src}
                 src={r.src}
                 fallback={r.fallback}
                 alt=""

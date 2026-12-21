@@ -6,10 +6,10 @@ import { Dialog, DialogActions } from '../_shared/Dialog';
 import { C, NUM, T, W } from '../_shared/ui';
 import {
   Button,
-  Card,
   EmptyState,
   Field,
   LoadError,
+  Panel,
   Pill,
   SkeletonRows,
   TableWrap,
@@ -24,17 +24,18 @@ import { EFFECTIVE_OPTIONS, configErrorText, effectiveText, whenText, type Effec
 export interface HistoryProps {
   target: ConfigTarget;
   detail: AdminGameConfigDetail;
+  name: string;
   notify: Notify;
 }
 
 const COLS = 5;
 const muted = { fontSize: T.xs, color: C.muted, lineHeight: 1.6 } as const;
 
-export default function History({ target, detail, notify }: HistoryProps) {
+export default function History({ target, detail, name, notify }: HistoryProps) {
   const [pages, setPages] = useState<(number | undefined)[]>([undefined]);
   const [reuse, setReuse] = useState<AdminConfigVersion | null>(null);
   return (
-    <Card title="ประวัติ" subtitle="ทุกฉบับที่เคยเผยแพร่ ฉบับเก่าไม่ถูกแก้ ย้อนกลับคือเผยแพร่ฉบับใหม่ที่ค่าเท่ากับฉบับเก่า">
+    <Panel title="ประวัติความยาก" note="ทุกฉบับที่เคยเผยแพร่ การใช้ฉบับเก่าอีกครั้งคือเผยแพร่ฉบับใหม่ที่ค่าเท่ากัน">
       <TableWrap label="ประวัติฉบับ" minWidth={760} maxHeight="none">
         <colgroup>
           {['22%', '22%', '16%', '24%', '16%'].map((w, i) => (
@@ -69,7 +70,7 @@ export default function History({ target, detail, notify }: HistoryProps) {
         <ReuseDialog
           key={reuse.version_no}
           target={target}
-          name={detail.name_th}
+          name={name}
           version={reuse}
           onClose={() => setReuse(null)}
           onDone={(v) => {
@@ -81,7 +82,7 @@ export default function History({ target, detail, notify }: HistoryProps) {
           }}
         />
       ) : null}
-    </Card>
+    </Panel>
   );
 }
 

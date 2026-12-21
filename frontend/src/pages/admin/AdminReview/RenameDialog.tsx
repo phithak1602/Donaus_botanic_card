@@ -11,9 +11,14 @@ interface RenameDialogProps {
   onDone: (name: AdminReviewName, result: AdminReviewNameResult) => void;
 }
 
-function whyText(x: AdminReviewName): string {
-  if (!x.reasons.length) return `ชื่อเดิม ${x.name} ถูกรายงานโดยไม่ระบุเหตุผล`;
-  return `ชื่อเดิม ${x.name} ถูกรายงานว่า${x.reasons.join(' ')}`;
+function Why({ name }: { name: AdminReviewName }) {
+  if (!name.reasons.length) return `ชื่อเดิม ${name.name} ถูกรายงานโดยไม่ระบุเหตุผล`;
+  return (
+    <>
+      {`ชื่อเดิม ${name.name} `}
+      <span style={{ display: 'inline-block' }}>{`ถูกรายงานว่า${name.reasons.join(' ')}`}</span>
+    </>
+  );
 }
 
 export default function RenameDialog({ name, onClose, onDone }: RenameDialogProps) {
@@ -38,7 +43,7 @@ export default function RenameDialog({ name, onClose, onDone }: RenameDialogProp
     <Dialog
       open={name !== null}
       title="เปลี่ยนเป็นชื่อสุ่ม"
-      sub={name ? whyText(name) : null}
+      sub={name ? <Why name={name} /> : null}
       busy={decide.isPending}
       onClose={close}
       labelledBy="review-rename-title"

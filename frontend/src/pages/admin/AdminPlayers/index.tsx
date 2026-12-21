@@ -250,7 +250,8 @@ interface PlayerTableProps {
   onGp: (player: AdminPlayerListRow) => void;
 }
 
-const checkCell = { ...tdStyle(), width: 56, padding: '6px 12px' };
+const checkCell = { ...tdStyle(), width: 56, padding: '6px 0' };
+const nameCell = { ...cellKey(), paddingLeft: 0 };
 
 function PlayerTable({ rows, chosen, onToggle, onAll, onPin, onGp }: PlayerTableProps) {
   const all = chosen.length === rows.length;
@@ -265,10 +266,10 @@ function PlayerTable({ rows, chosen, onToggle, onAll, onPin, onGp }: PlayerTable
       </colgroup>
       <thead>
         <tr>
-          <Th style={{ padding: '0 12px' }}>
+          <Th style={{ padding: 0 }}>
             <CheckBox checked={all} some={chosen.length > 0} label="เลือกทั้งหน้า" onChange={onAll} />
           </Th>
-          <Th>ผู้เล่น</Th>
+          <Th style={{ paddingLeft: 0 }}>ผู้เล่น</Th>
           <Th>เล่นล่าสุด</Th>
           <Th align="right">GP</Th>
           <Th align="right" className="admin-cell-end">
@@ -284,7 +285,7 @@ function PlayerTable({ rows, chosen, onToggle, onAll, onPin, onGp }: PlayerTable
               <td style={checkCell}>
                 <CheckBox checked={on} label={`เลือก ${p.nickname}`} onChange={(v) => onToggle(p.id, v)} />
               </td>
-              <td style={cellKey()}>
+              <td style={nameCell}>
                 <div>{p.nickname}</div>
                 <div style={{ fontSize: T.sm, fontWeight: W.regular, color: C.muted }}>
                   {AGE_TH[p.age_group]} <span style={{ ...NUM, whiteSpace: 'nowrap' }}>{p.phone_masked}</span>

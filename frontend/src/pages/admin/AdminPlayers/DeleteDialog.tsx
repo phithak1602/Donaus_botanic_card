@@ -82,7 +82,8 @@ function DeleteForm({ players, busy, error, onCancel, onDelete }: DeleteFormProp
   return (
     <form noValidate onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <p style={{ ...NUM, margin: 0, color: C.ink }}>
-        {`ชื่อ เบอร์โทร PIN และความเห็นจะถูกลบ ผู้เล่นใช้การ์ด${gp ? `และ GP ${num(gp)} แต้มที่เหลือ` : 'ที่สะสมไว้'}ไม่ได้อีก และกู้คืนไม่ได้`}
+        {`ชื่อ เบอร์โทร PIN และความเห็นจะถูกลบ ผู้เล่นใช้การ์ด${gp ? `และ GP ${num(gp)} แต้มที่เหลือ` : 'ที่สะสมไว้'}ไม่ได้อีก `}
+        <span style={{ display: 'inline-block' }}>และกู้คืนไม่ได้</span>
       </p>
       <p style={{ margin: 0 }}>ผลการเล่นยังนับในสถิติ แต่ไม่ขึ้นชื่อ ถ้าอยากเล่นอีก สมัครใหม่ด้วยเบอร์เดิมได้</p>
       <Field label="เหตุผล" error={checked ? reasonError : null} reserveError style={{ gap: 4 }}>

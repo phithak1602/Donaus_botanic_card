@@ -294,7 +294,7 @@ describe('AdminPlayers delete', () => {
     const d = await dialog();
     expect(d.getByRole('heading', { name: 'ลบผู้เล่น 2 คน' })).toBeTruthy();
     expect(d.getByText('น้ำฝน และไออุ่น')).toBeTruthy();
-    expect(d.getByText(/GP 1,450 แต้มที่เหลือไม่ได้อีก และกู้คืนไม่ได้/)).toBeTruthy();
+    expect(d.getByText(/GP 1,450 แต้มที่เหลือไม่ได้อีก/).textContent).toMatch(/ไม่ได้อีก และกู้คืนไม่ได้$/);
     const go = d.getByRole('button', { name: 'ลบ 2 คน' });
     fireEvent.click(go);
     expect(d.getByText('ใส่เหตุผลอย่างน้อย 3 ตัวอักษร')).toBeTruthy();

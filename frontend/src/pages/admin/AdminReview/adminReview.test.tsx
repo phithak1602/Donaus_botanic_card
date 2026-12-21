@@ -197,7 +197,7 @@ describe('AdminReview names', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'เปลี่ยนเป็นชื่อสุ่ม' }));
     const d = await dialog();
     expect(await d.findByText('นักสำรวจใบไม้42')).toBeTruthy();
-    expect(d.getByText('ชื่อเดิม นนท์ ถูกรายงานว่าชื่อไม่สุภาพ')).toBeTruthy();
+    expect(d.getByText('ชื่อเดิม นนท์').textContent).toBe('ชื่อเดิม นนท์ ถูกรายงานว่าชื่อไม่สุภาพ');
     expect(d.getByText(extra.rename_title[0])).toBeTruthy();
     expect(d.getByText(extra.rename_body[0])).toBeTruthy();
     expect(d.getByText('ไม่บอกผู้เล่นว่าใครเป็นคนรายงาน')).toBeTruthy();

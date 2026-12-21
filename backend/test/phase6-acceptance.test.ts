@@ -276,8 +276,12 @@ describe('settings: legal_docs and receipt (AdminSettings)', () => {
       receipt.footer_note,
     );
 
-    // the staff role cannot change settings
-    await staff.put('/api/admin/settings').send({ changes: { receipt } }).expect(403);
+    // the staff role changes these texts, never the prices
+    await staff.put('/api/admin/settings').send({ changes: { receipt } }).expect(200);
+    await staff
+      .put('/api/admin/settings')
+      .send({ changes: { receipt, prices: {} } })
+      .expect(403);
 
     // a new version date (text stays the placeholder) and a VAT-registered issuer: saved, history, the player sees it
     const terms = { ...legal.terms, version: '0.1-placeholder', effective_date: '2027-01-10' };

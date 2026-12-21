@@ -76,7 +76,7 @@ afterAll(async () => {
 const orderOf = (id: number) => one<any>(getPool(), 'SELECT * FROM orders WHERE id = ?', [id]);
 
 describe('roles', () => {
-  it('no session → 401; staff sees the dashboard without money, never finance or settings', async () => {
+  it('no session → 401; staff sees the dashboard without money, never finance', async () => {
     for (const p of [
       '/api/admin/dashboard',
       '/api/admin/orders',
@@ -93,17 +93,13 @@ describe('roles', () => {
     for (const p of [
       '/api/admin/orders',
       '/api/admin/orders/1',
-      '/api/admin/settings',
-      '/api/admin/settings/history',
       '/api/admin/finance/summary',
-      '/api/admin/players?q=08',
       '/api/admin/refunds',
       '/api/admin/export/orders.csv',
     ]) {
       expect((await staff.get(p).expect(403)).body.error.code).toBe('ADMIN_ONLY');
     }
     await staff.post('/api/admin/orders/1/refund').send({ kind: 'full', reason: 'ทดสอบ' }).expect(403);
-    await staff.post('/api/admin/players/1/gp-adjust').send({ delta: 10, reason: 'ทดสอบ' }).expect(403);
     await staff
       .put('/api/admin/settings')
       .send({ changes: { prices: {} } })

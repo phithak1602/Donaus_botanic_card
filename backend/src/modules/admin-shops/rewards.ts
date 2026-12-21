@@ -1,5 +1,5 @@
 // Reward items bought with GP (rewards table; docs/08 AdminSettings "ของรางวัลแลกด้วย GP (ราคา สต็อก เปิดแลก)"),
-// managed from AdminShops: list (admin + staff), create / change / picture (admin only: GP prices are game settings).
+// managed from AdminShops: list, create, change and picture for all staff.
 // stock null = unlimited. Pictures go to UPLOAD_DIR/rewards/ and are served under UPLOAD_PUBLIC_URL (app.ts).
 import { Router, type RequestHandler } from 'express';
 import multer from 'multer';
@@ -109,7 +109,7 @@ const PATCH_COLS = ['name_th', 'name_en', 'name_zh', 'cost_gp', 'stock', 'kind',
 
 adminRewardsRouter.post(
   '/admin/rewards',
-  ...staffSession('admin'),
+  ...staffSession(),
   ah(async (req, res) => {
     const b = parse(createBody, req.body);
     const id = await tx(async (conn) => {
@@ -148,7 +148,7 @@ adminRewardsRouter.post(
 
 adminRewardsRouter.patch(
   '/admin/rewards/:id',
-  ...staffSession('admin'),
+  ...staffSession(),
   ah(async (req, res) => {
     const { id } = parse(idParam, req.params);
     const b = parse(patchBody, req.body);
@@ -237,7 +237,7 @@ async function removeOld(url: string | null) {
 
 adminRewardsRouter.post(
   '/admin/rewards/:id/image',
-  ...staffSession('admin'),
+  ...staffSession(),
   upload,
   ah(async (req, res) => {
     const { id } = parse(idParam, req.params);
@@ -289,7 +289,7 @@ adminRewardsRouter.post(
 
 adminRewardsRouter.delete(
   '/admin/rewards/:id/image',
-  ...staffSession('admin'),
+  ...staffSession(),
   ah(async (req, res) => {
     const { id } = parse(idParam, req.params);
     const before = await one<{ image_url: string | null }>(getPool(), 'SELECT image_url FROM rewards WHERE id = ?', [

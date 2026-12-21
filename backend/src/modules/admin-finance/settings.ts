@@ -1,5 +1,5 @@
 // AdminSettings (docs/08, 04 ⚙): read every settings row, change several at once ("เผยแพร่การเปลี่ยนแปลง"), history.
-// Admin only. A new value must fit the shape of its key — zod for the keys the game reads, and for any other key the
+// Staff read and change STAFF_KEYS only. A new value must fit the shape of its key — zod for the keys the game reads, and for any other key the
 // shape of the stored value (same fields, same types) — so a typo can never stop the game from loading its settings.
 // One transaction: settings rows + settings_history (old/new/who) + audit_log; then the settings cache is reloaded.
 import { Router } from 'express';
@@ -8,12 +8,12 @@ import type { AdminSettingMeta, AdminSettingsHistory, AdminSettingsResponse } fr
 import { DUEL_TIERS, LANGS, TIERS } from '@bcq/shared';
 import { exec, getPool, json, one, q, tx, type Db } from '../../db';
 import { audit } from '../../lib/audit';
-import { AppError, ah, bad, notFound } from '../../lib/errors';
+import { AppError, ah, bad, forbidden, notFound } from '../../lib/errors';
 import { parse } from '../../lib/http';
 import { log } from '../../lib/log';
 import { now } from '../../lib/time';
 import { reloadSettings } from '../../settings';
-import { staffSession } from '../admin/staff';
+import { isTester, staffSession } from '../admin/staff';
 import { ADMIN_DEFAULTS, PAYMENT_DEFAULTS, iso } from './service';
 
 export const settingsRouter = Router();
@@ -290,7 +290,19 @@ function canonical(v: unknown): string {
 
 // ── routes ──────────────────────────────────────────────────────────────────────────────────
 
-async function settingsResponse(db: Db): Promise<AdminSettingsResponse> {
+const STAFF_KEYS = ['languages', 'legal_docs', 'receipt', 'rank_prizes', 'admin'];
+const STAFF_ALERT_FIELDS = ['busy_players', 'camera_issue_pct', 'camera_issue_min_plays'];
+
+function onlyAlertsDiffer(old: unknown, val: unknown): boolean {
+  const rest = (v: unknown) =>
+    v && typeof v === 'object' && !Array.isArray(v)
+      ? canonical(Object.fromEntries(Object.entries(v).filter(([k]) => !STAFF_ALERT_FIELDS.includes(k))))
+      : null;
+  const before = rest(old);
+  return before !== null && before === rest(val);
+}
+
+async function settingsResponse(db: Db, tester: boolean): Promise<AdminSettingsResponse> {
   const rows = await q<{
     setting_key: string;
     setting_value: unknown;
@@ -305,6 +317,7 @@ async function settingsResponse(db: Db): Promise<AdminSettingsResponse> {
   const values: Record<string, unknown> = {};
   const meta: AdminSettingMeta[] = [];
   for (const r of rows) {
+    if (!tester && !STAFF_KEYS.includes(r.setting_key)) continue;
     values[r.setting_key] = json(r.setting_value, null);
     meta.push({
       key: r.setting_key,
@@ -319,10 +332,10 @@ async function settingsResponse(db: Db): Promise<AdminSettingsResponse> {
 
 settingsRouter.get(
   '/admin/settings',
-  ...staffSession('admin'),
-  ah(async (_req, res) => {
+  ...staffSession(),
+  ah(async (req, res) => {
     res.set('Cache-Control', 'no-store');
-    res.json(await settingsResponse(getPool()));
+    res.json(await settingsResponse(getPool(), isTester(req)));
   }),
 );
 
@@ -337,9 +350,11 @@ const updateBody = z
 
 settingsRouter.put(
   '/admin/settings',
-  ...staffSession('admin'),
+  ...staffSession(),
   ah(async (req, res) => {
     const body = parse(updateBody, req.body);
+    const tester = isTester(req);
+    if (!tester && Object.keys(body.changes).some((k) => !STAFF_KEYS.includes(k))) throw forbidden('ADMIN_ONLY');
     if ('difficulty' in body.changes || 'step_rules' in body.changes) {
       throw bad('SETTINGS_KEY_MOVED', 'Difficulty and step rules are now changed on each station config page');
     }
@@ -353,6 +368,8 @@ settingsRouter.put(
       );
       const old = new Map(rows.map((r) => [r.setting_key, json(r.setting_value, null)]));
       for (const k of keys) if (!old.has(k)) throw notFound('SETTING_NOT_FOUND', `no setting ${k}`);
+      if (!tester && 'admin' in body.changes && !onlyAlertsDiffer(old.get('admin'), body.changes.admin))
+        throw forbidden('ADMIN_ONLY');
       for (const k of keys) {
         const issues = validateSetting(k, old.get(k), body.changes[k]);
         if (issues.length)
@@ -396,7 +413,7 @@ settingsRouter.put(
         log.error({ err, keys: changed }, 'settings reload after an admin edit failed');
       }
     }
-    res.json(await settingsResponse(getPool()));
+    res.json(await settingsResponse(getPool(), tester));
   }),
 );
 
@@ -408,12 +425,14 @@ const historyQuery = z.object({
 
 settingsRouter.get(
   '/admin/settings/history',
-  ...staffSession('admin'),
+  ...staffSession(),
   ah(async (req, res) => {
     const hq = parse(historyQuery, req.query);
     const db = getPool();
-    const where = hq.key ? 'h.setting_key = ?' : '1 = 1';
-    const params = hq.key ? [hq.key] : [];
+    const tester = isTester(req);
+    if (!tester && hq.key && !STAFF_KEYS.includes(hq.key)) throw forbidden('ADMIN_ONLY');
+    const where = hq.key ? 'h.setting_key = ?' : tester ? '1 = 1' : 'h.setting_key IN (?)';
+    const params = hq.key ? [hq.key] : tester ? [] : [STAFF_KEYS];
     const rows = await q<{
       id: number;
       setting_key: string;

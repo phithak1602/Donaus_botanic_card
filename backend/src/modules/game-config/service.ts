@@ -11,7 +11,7 @@ import type { ConfigIssue, ConfigTarget, GameConfig, GameId, GameReference, Sett
 import type { PoolConnection } from 'mysql2/promise';
 import { exec, getPool, json, one, q, tx, type Db } from '../../db';
 import { audit } from '../../lib/audit';
-import { bad, conflict, notFound } from '../../lib/errors';
+import { bad, conflict, forbidden, notFound } from '../../lib/errors';
 import { now } from '../../lib/time';
 import { loadSettings } from '../../settings';
 import { fallbackOptions } from '../stations/service';
@@ -351,6 +351,28 @@ async function prepare(
   return prepared;
 }
 
+function canonicalJson(v: unknown): string {
+  return JSON.stringify(v, (_k, x) =>
+    x && typeof x === 'object' && !Array.isArray(x)
+      ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1)))
+      : x,
+  );
+}
+
+async function mustKeepRules(db: Db, target: ConfigTarget, cfg: GameConfig, base: GameConfig, at: Date): Promise<void> {
+  const games = GAME_IDS.filter((g) => cfg.step_rules[g]);
+  const ref = await referenceBlocks(
+    db,
+    target,
+    games.filter((g) => !base.step_rules[g]),
+    at,
+  );
+  for (const g of games) {
+    const usual = base.step_rules[g] ?? ref[g]?.step_rule;
+    if (canonicalJson(cfg.step_rules[g]) !== canonicalJson(usual)) throw forbidden('ADMIN_ONLY');
+  }
+}
+
 async function lockTarget(conn: PoolConnection, target: ConfigTarget, at: Date): Promise<Locked> {
   const first = await one<{ id: number }>(
     conn,
@@ -439,6 +461,7 @@ export async function saveDraft(
   revision: number | null,
   staffId: number,
   at: Date,
+  keepRules = false,
 ): Promise<DraftRow> {
   return write(target, async (conn) => {
     const { latest } = await lockTarget(conn, target, at);
@@ -448,6 +471,7 @@ export async function saveDraft(
     const baseNo = current ? current.base_version_no : latest.version_no;
     const base = baseNo === latest.version_no ? latest : ((await versionByNo(conn, target, baseNo)) ?? latest);
     const prepared = await prepare(conn, target, cfg, base.config, latest.config.game, at);
+    if (keepRules) await mustKeepRules(conn, target, prepared, base.config, at);
     if (current) {
       await exec(
         conn,
@@ -477,6 +501,7 @@ export async function publishDraft(
   note: string | null,
   staffId: number,
   at: Date,
+  keepRules = false,
 ): Promise<ConfigVersion> {
   return write(target, async (conn) => {
     const { latest, nextNo, pending } = await lockTarget(conn, target, at);
@@ -492,6 +517,7 @@ export async function publishDraft(
       throw conflict('DRAFT_CHANGED', 'The draft was changed by someone else', { draft });
     if (pending) throw pendingExists(pending);
     const config = await prepare(conn, target, draft.config, latest.config, latest.config.game, at);
+    if (keepRules) await mustKeepRules(conn, target, config, latest.config, at);
     const when = effectiveAt(effective, at);
     const id = await insertVersion(conn, {
       target,
@@ -522,6 +548,7 @@ export async function reuseVersion(
   note: string | null,
   staffId: number,
   at: Date,
+  keepRules = false,
 ): Promise<ConfigVersion> {
   return write(target, async (conn) => {
     const { latest, nextNo, pending } = await lockTarget(conn, target, at);
@@ -529,6 +556,7 @@ export async function reuseVersion(
     if (!source) throw notFound('VERSION_NOT_FOUND');
     if (pending) throw pendingExists(pending);
     await prepare(conn, target, source.config, source.config, latest.config.game, at);
+    if (keepRules) await mustKeepRules(conn, target, source.config, latest.config, at);
     const when = effectiveAt(effective, at);
     const id = await insertVersion(conn, {
       target,
@@ -556,6 +584,7 @@ export async function cancelVersion(
   versionNo: number,
   staffId: number,
   at: Date,
+  keepRules = false,
 ): Promise<ConfigVersion> {
   return write(target, async (conn) => {
     await lockTarget(conn, target, at);
@@ -565,6 +594,10 @@ export async function cancelVersion(
       throw conflict('NOT_PENDING', 'Only a version that has not taken effect yet can be cancelled', {
         version_no: v.version_no,
       });
+    if (keepRules) {
+      const live = await liveConfig(conn, target, at);
+      await mustKeepRules(conn, target, v.config, live.config, at);
+    }
     await exec(conn, 'UPDATE game_config_versions SET cancelled_at = ?, cancelled_by = ? WHERE id = ?', [
       at,
       staffId,

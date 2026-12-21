@@ -1,6 +1,6 @@
 // REST contract, back office AdminDashboard (/admin), AdminFinance (/admin/finance), AdminSettings (/admin/settings).
 // docs/02 rows AdminDashboard / AdminFinance / AdminSettings, docs/08, 04 §5 §7. Thai only (back office).
-// Staff session (bcq_staff). Dashboard: admin + staff (money fields null for staff). Finance + settings: admin only
+// Staff session (bcq_staff). Dashboard, players, settings: admin + staff (staff: no money, own settings keys). Finance: admin only
 // (403 ADMIN_ONLY for staff). Money in THB, dates YYYY-MM-DD = Bangkok calendar days, times ISO UTC.
 // Phone numbers never leave the server unmasked (09 PDPA): "08x-xxx-4521".
 import type { AgeGroup, GameId, Mode, OrderKind } from './types';
@@ -273,7 +273,7 @@ export interface AdminPlayerDetail extends AdminPlayerRow {
 }
 
 /**
- * POST /admin/players/:id/gp-adjust {delta, reason} (admin) → AdminGpAdjustResult
+ * POST /admin/players/:id/gp-adjust {delta, reason} → AdminGpAdjustResult
  * delta: non-zero integer, |delta| ≤ settings.admin.gp_adjust_max; reason required (3–255 chars).
  * One gp_ledger row (staff_adjust, staff_id, note = reason) + audit_log in one transaction.
  * 409 GP_NOT_ENOUGH when a minus would take the balance below 0; 404 PLAYER_NOT_FOUND (deleted too).
@@ -316,14 +316,14 @@ export interface AdminSettingMeta {
   editable: boolean;
 }
 
-/** GET /admin/settings (admin) */
+/** GET /admin/settings (staff: only the keys of their page) */
 export interface AdminSettingsResponse {
   values: Record<string, unknown>;
   meta: AdminSettingMeta[];
 }
 
 /**
- * PUT /admin/settings (admin) {changes: {key: value}, note?} → AdminSettingsResponse
+ * PUT /admin/settings (staff: only the keys of their page) {changes: {key: value}, note?} → AdminSettingsResponse
  * Every value is checked against the shape of its key (zod for the known keys; others must keep the shape of the
  * stored value). All or nothing in one transaction: settings + one settings_history row per changed key + audit_log,
  * then the server's settings cache is reloaded. 400 SETTINGS_INVALID {key, issues} · 404 SETTING_NOT_FOUND.

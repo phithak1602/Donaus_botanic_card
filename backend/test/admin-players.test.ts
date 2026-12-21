@@ -121,12 +121,14 @@ describe('POST /admin/phone-pins/reset', () => {
 });
 
 describe('the finance player search keeps its own path', () => {
-  it('GET /admin/players?q= is still the admin-only search, not the PIN lookup', async () => {
+  it('GET /admin/players?q= is the player search for all staff, not the PIN lookup', async () => {
     const { phone } = await signUp(app, { nickname: 'ค้นเจอ' });
     const staff = await staffAgent(app, 'test_desk7', 'staff');
-    await staff.get('/api/admin/players').query({ q: phone }).expect(403);
     const admin = await staffAgent(app, 'test_boss2', 'admin');
-    const r = await admin.get('/api/admin/players').query({ q: phone }).expect(200);
-    expect(Array.isArray(r.body.rows)).toBe(true);
+    for (const agent of [staff, admin]) {
+      const r = await agent.get('/api/admin/players').query({ q: phone }).expect(200);
+      expect(r.body.rows).toEqual([expect.objectContaining({ nickname: 'ค้นเจอ', phone_masked: expect.any(String) })]);
+      expect(JSON.stringify(r.body.rows)).not.toContain(phone);
+    }
   });
 });

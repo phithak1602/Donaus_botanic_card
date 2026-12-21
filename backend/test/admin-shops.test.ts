@@ -386,7 +386,7 @@ describe('shop login by code', () => {
 });
 
 describe('rewards', () => {
-  it('list for staff; create / patch admin only; stock null = unlimited; audited', async () => {
+  it('list, create and patch for all staff; stock null = unlimited; audited', async () => {
     const list = await staff.get('/api/admin/rewards').expect(200);
     expect(list.body.length).toBeGreaterThan(0);
     expect(list.body[0]).toEqual(
@@ -398,9 +398,7 @@ describe('rewards', () => {
       }),
     );
 
-    expect(
-      (await staff.post('/api/admin/rewards').send({ name_th: 'ทดสอบ ของ', cost_gp: 100 }).expect(403)).body.error.code,
-    ).toBe('ADMIN_ONLY');
+    await staff.post('/api/admin/rewards').send({ name_th: 'ทดสอบ ของ', cost_gp: 100 }).expect(201);
     const c = await admin
       .post('/api/admin/rewards')
       .send({ name_th: 'ทดสอบ เข็มกลัด', name_en: 'Pin', cost_gp: 700, kind: 'card' })
@@ -429,7 +427,7 @@ describe('rewards', () => {
     });
     const back = await admin.patch(`/api/admin/rewards/${c.body.id}`).send({ stock: null, active: true }).expect(200);
     expect(back.body.stock).toBeNull();
-    await staff.patch(`/api/admin/rewards/${c.body.id}`).send({ stock: 1 }).expect(403);
+    expect((await staff.patch(`/api/admin/rewards/${c.body.id}`).send({ stock: 1 }).expect(200)).body.stock).toBe(1);
 
     await admin.post('/api/admin/rewards').send({ name_th: 'ทดสอบ', cost_gp: 0 }).expect(400);
     await admin.post('/api/admin/rewards').send({ name_th: 'ทดสอบ', cost_gp: 10, stock: -1 }).expect(400);
@@ -458,14 +456,15 @@ describe('rewards', () => {
     });
   });
 
-  it('image upload: admin only, sniffed type, stored under UPLOAD_DIR/rewards, replace + delete, audited', async () => {
+  it('image upload: all staff, sniffed type, stored under UPLOAD_DIR/rewards, replace + delete, audited', async () => {
     const c = (await admin.post('/api/admin/rewards').send({ name_th: 'ทดสอบ ภาพ', cost_gp: 50 }).expect(201)).body;
     // 1×1 PNG
     const png = Buffer.from(
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
       'base64',
     );
-    await staff.post(`/api/admin/rewards/${c.id}/image`).attach('image', png, 'a.png').expect(403);
+    await staff.post(`/api/admin/rewards/${c.id}/image`).attach('image', png, 'a.png').expect(200);
+    await staff.delete(`/api/admin/rewards/${c.id}/image`).expect(200);
     expect(
       (
         await admin

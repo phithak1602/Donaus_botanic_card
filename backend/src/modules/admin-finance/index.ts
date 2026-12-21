@@ -1,6 +1,6 @@
 // Back office: AdminDashboard (/admin/dashboard), AdminFinance (/admin/finance/*, /admin/orders*, /admin/refunds*,
 // /admin/players*, /admin/names/reported, /admin/export/*.csv) and AdminSettings (/admin/settings*).
-// Contract: shared/src/api-admin-finance.ts. Dashboard: admin + staff; everything else admin only (docs/08).
+// Contract: shared/src/api-admin-finance.ts. Dashboard, players and settings: admin + staff; orders, refunds, summary, exports: admin only.
 import { Router } from 'express';
 import { registerJob } from '../../jobs';
 import { expireOrdersJob } from '../../jobs/expire-orders';

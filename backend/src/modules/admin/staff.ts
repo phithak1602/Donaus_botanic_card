@@ -56,6 +56,8 @@ export function staffSession(role?: 'admin') {
   ];
 }
 
+export const isTester = (req: Request) => req.staff?.role === 'admin';
+
 // a real bcrypt hash so an unknown login costs the same time as a wrong password
 let dummyHash: string | null = null;
 const dummy = () => (dummyHash ??= bcrypt.hashSync('not-a-real-password-bcq', 10));

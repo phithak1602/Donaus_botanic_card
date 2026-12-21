@@ -1,6 +1,6 @@
 // AdminFinance players: search by phone / nickname (masked phone only, 09 PDPA), detail, manual GP change
 // (04 §5 "ปรับโดยพนักงาน ± ต้องมีเหตุผล": one gp_ledger row staff_adjust with the staff id + audit, one transaction),
-// and the pending name reports (the decision itself is made in AdminReview). Admin only.
+// and the pending name reports (the decision itself is made in AdminReview). Orders of a player are for the tester only.
 import { Router } from 'express';
 import { z } from 'zod';
 import type { AdminLedgerLine, AdminPlayerDetail, AdminPlayerRow, AdminReportedName } from '@bcq/shared';
@@ -11,7 +11,7 @@ import { idParam, parse } from '../../lib/http';
 import { addGp, balance, lockUser } from '../../lib/ledger';
 import { maskPhone } from '../../lib/phone';
 import { settings } from '../../settings';
-import { staffSession } from '../admin/staff';
+import { isTester, staffSession } from '../admin/staff';
 import { ORDER_SELECT, adminCfg, iso, phoneTail, toOrderRow, type OrderDbRow } from './service';
 
 export const playersRouter = Router();
@@ -49,7 +49,7 @@ const searchQuery = z.object({ q: z.string().trim().min(1).max(60) });
 
 playersRouter.get(
   '/admin/players',
-  ...staffSession('admin'),
+  ...staffSession(),
   ah(async (req, res) => {
     const { q: text } = parse(searchQuery, req.query);
     const tail = phoneTail(text);
@@ -67,7 +67,7 @@ playersRouter.get(
   }),
 );
 
-async function playerDetail(db: Db, id: number): Promise<AdminPlayerDetail> {
+async function playerDetail(db: Db, id: number, withOrders: boolean): Promise<AdminPlayerDetail> {
   const r = await one<PlayerDbRow>(db, `${PLAYER_SELECT} WHERE u.id = ?`, [id]);
   if (!r) throw notFound('PLAYER_NOT_FOUND');
   const s = await settings();
@@ -85,7 +85,9 @@ async function playerDetail(db: Db, id: number): Promise<AdminPlayerDetail> {
       WHERE l.user_id = ? ORDER BY l.id DESC LIMIT 20`,
     [id],
   );
-  const orders = await q<OrderDbRow>(db, `${ORDER_SELECT} WHERE o.buyer_user_id = ? ORDER BY o.id DESC LIMIT 20`, [id]);
+  const orders = withOrders
+    ? await q<OrderDbRow>(db, `${ORDER_SELECT} WHERE o.buyer_user_id = ? ORDER BY o.id DESC LIMIT 20`, [id])
+    : [];
   return {
     ...toPlayer(r),
     deleted: !!r.deleted_at,
@@ -103,11 +105,11 @@ async function playerDetail(db: Db, id: number): Promise<AdminPlayerDetail> {
 
 playersRouter.get(
   '/admin/players/:id',
-  ...staffSession('admin'),
+  ...staffSession(),
   ah(async (req, res) => {
     const { id } = parse(idParam, req.params);
     res.set('Cache-Control', 'no-store');
-    res.json(await playerDetail(getPool(), id));
+    res.json(await playerDetail(getPool(), id, isTester(req)));
   }),
 );
 
@@ -123,7 +125,7 @@ const adjustBody = z
 
 playersRouter.post(
   '/admin/players/:id/gp-adjust',
-  ...staffSession('admin'),
+  ...staffSession(),
   ah(async (req, res) => {
     const { id } = parse(idParam, req.params);
     const body = parse(adjustBody, req.body);
@@ -178,7 +180,7 @@ playersRouter.post(
 
 playersRouter.get(
   '/admin/names/reported',
-  ...staffSession('admin'),
+  ...staffSession(),
   ah(async (_req, res) => {
     const rows = await q<{
       kind: 'user' | 'group';

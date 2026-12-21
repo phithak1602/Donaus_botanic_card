@@ -43,7 +43,7 @@ export const rankPageStyle: CSSProperties = {
   padding: '16px 16px 20px',
   gap: 14,
   position: 'relative',
-  overflow: 'hidden',
+  overflow: 'clip',
 };
 
 export const rankChip = (on: boolean, height: number): CSSProperties => ({
@@ -455,30 +455,41 @@ interface RankMineBarProps {
 export function RankMineBar({ rank, name, value, note, aria }: RankMineBarProps) {
   return (
     <div
-      aria-label={aria}
       style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 10,
-        background: gold,
-        color: INK,
-        border: `3px solid ${cream}`,
-        boxShadow: `0 5px 0 ${goldDeep}`,
-        borderRadius: 20,
-        padding: '10px 14px',
-        lineHeight: '27px',
-        animation: 'lb-glow 2s ease-in-out infinite',
+        position: 'sticky',
+        bottom: 0,
+        zIndex: 1,
+        margin: '-12px -16px -20px',
+        padding: '12px 16px 20px',
+        background: `linear-gradient(to top, ${forest} 60%, ${forestA(0)})`,
       }}
     >
-      <span style={{ fontWeight: 800, fontSize: 22, width: 52, fontVariantNumeric: 'tabular-nums' }}>{rank}</span>
-      <span style={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: 17, overflowWrap: 'anywhere' }}>{name}</span>
-      {note ? (
-        <span style={{ fontWeight: 800, fontSize: 16 }}>{note}</span>
-      ) : (
-        <span style={{ fontWeight: 800, fontSize: 20, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-          {value}
-        </span>
-      )}
+      <div
+        aria-label={aria}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10,
+          background: gold,
+          color: INK,
+          border: `3px solid ${cream}`,
+          boxShadow: `0 5px 0 ${goldDeep}`,
+          borderRadius: 20,
+          padding: '10px 14px',
+          lineHeight: '27px',
+          animation: 'lb-glow 2s ease-in-out infinite',
+        }}
+      >
+        <span style={{ fontWeight: 800, fontSize: 22, width: 52, fontVariantNumeric: 'tabular-nums' }}>{rank}</span>
+        <span style={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: 17, overflowWrap: 'anywhere' }}>{name}</span>
+        {note ? (
+          <span style={{ fontWeight: 800, fontSize: 16 }}>{note}</span>
+        ) : (
+          <span style={{ fontWeight: 800, fontSize: 20, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+            {value}
+          </span>
+        )}
+      </div>
     </div>
   );
 }

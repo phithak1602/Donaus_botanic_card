@@ -68,3 +68,15 @@ The owner chose to host the video on the game server (2026-12-15). If monthly tr
 | `GET /admin/dashboard` | Gains three queries: today's run totals by status, today's review count and average, starts per hour. All filter `play_date` with an equality on `ix_runs_date`. |
 | Player reads | `/run/complete` adds one `GET /me/runs/:id/review` to decide whether to show the review button. `/err/run-expired` adds `GET /me/runs` plus that one review read. Neither polls. |
 | Polling | No new timer. The overview keeps its 60 s poll (1,440 calls a day per open staff screen). The today's-players list refetches only when that poll returns a new `generated_at`, so in practice once a minute while the overview is open: 1,440 more calls a day per screen, 2 queries each. The feedback page loads on open and on range or filter change only. |
+
+## Duel ranking (`GET /leaderboard/duel`, migration 021)
+
+| Item | Value |
+|---|---|
+| Source | `matches` and `match_turns`, computed when asked. No new table, no new personal data. |
+| Growth assumed | 1,000 players a day with 2 duels each against people: 1,000 matches a day, 365,000 a year. |
+| Query | One query per board: finished friend and random matches (`ix_match_board (status, match_mode, ended_at)`), an `EXISTS` on the `match_turns` primary key, at most 3 wins per pair and Bangkok day. The season board reads the season's date range only; the all-time board reads every counted match. |
+| Cache | 60 s in memory per board (season, all): at most 2 queries a minute whatever the number of players. Dropped when a name is reported or reviewed. |
+| Response | Top 50 rows plus the player's own row: nickname, wins, losses. |
+| Polling | None. The page loads on open, on a period change and when the player comes back to it after 60 s. |
+| When to change it | If the all-time query takes over 1 s, keep a running total per player instead. |

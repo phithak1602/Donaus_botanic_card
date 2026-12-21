@@ -88,7 +88,17 @@ export default function DuelRanking() {
         ))}
       </div>
 
-      <p style={{ margin: 0, textAlign: 'center', fontWeight: 700, fontSize: 15, lineHeight: 1.6, color: creamA(0.9) }}>
+      <p
+        style={{
+          margin: 0,
+          textAlign: 'center',
+          whiteSpace: 'pre-line',
+          fontWeight: 700,
+          fontSize: 16,
+          lineHeight: 1.6,
+          color: creamA(0.9),
+        }}
+      >
         {t('duelrank_rule', { max: DUEL_BOARD_PAIR_WINS_PER_DAY })}
       </p>
 

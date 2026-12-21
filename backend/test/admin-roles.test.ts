@@ -27,6 +27,7 @@ const ACCESS: Record<string, Access> = {
   'POST /admin/auth/logout': 'public',
   'GET /admin/me': 'everyone',
   'GET /admin/dashboard': 'everyone',
+  'GET /admin/stats': 'everyone',
   'GET /admin/today-players': 'everyone',
 
   'GET /admin/players': 'everyone',

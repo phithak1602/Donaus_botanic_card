@@ -13,6 +13,7 @@ import { idParam, parse } from '../../lib/http';
 import { now, today } from '../../lib/time';
 import { settings } from '../../settings';
 import { spotRadius } from '../explore/service';
+import { completeCardIds } from '../admin-cards/service';
 import { contentSeason } from '../stations/content';
 import { staffSession } from './staff';
 
@@ -30,7 +31,6 @@ interface SpotDbRow {
   scientific: string;
   template_id: number | null;
   card_no: string | null;
-  review_status: NonNullable<AdminExploreSpot['card']>['review_status'];
   art_url: string | null;
 }
 
@@ -41,7 +41,7 @@ async function spotViews(db: Db, s: Settings, at: Date, onlyId?: number): Promis
   const rows = await q<SpotDbRow>(
     db,
     `SELECT e.id, e.code, e.plant_id, e.lat, e.lng, e.radius_m, e.active, p.name_th, p.scientific,
-            t.id AS template_id, t.card_no, t.review_status, t.art_url
+            t.id AS template_id, t.card_no, t.art_url
        FROM explore_spots e
        JOIN plants p ON p.id = e.plant_id
        LEFT JOIN card_templates t ON t.plant_id = e.plant_id AND t.season_id = ? AND t.kind = 'explorer'
@@ -67,6 +67,10 @@ async function spotViews(db: Db, s: Settings, at: Date, onlyId?: number): Promis
   const nowBy = new Map(recent.filter((r) => r.spot_id != null).map((r) => [Number(r.spot_id), Number(r.players)]));
   const nowAll = Number(recent.find((r) => r.spot_id == null)?.players ?? 0);
   const by = new Map(counts.map((c) => [Number(c.spot_id), c]));
+  const complete = await completeCardIds(
+    db,
+    rows.filter((r) => r.template_id != null).map((r) => Number(r.template_id)),
+  );
   const spots: AdminExploreSpot[] = rows.map((r) => ({
     id: Number(r.id),
     code: r.code,
@@ -79,7 +83,7 @@ async function spotViews(db: Db, s: Settings, at: Date, onlyId?: number): Promis
     card:
       r.template_id == null
         ? null
-        : { template_id: Number(r.template_id), card_no: r.card_no ?? '', review_status: r.review_status, art: r.art_url },
+        : { template_id: Number(r.template_id), card_no: r.card_no ?? '', complete: complete.has(Number(r.template_id)), art: r.art_url },
     plays_today: Number(by.get(Number(r.id))?.n ?? 0),
     players_today: Number(by.get(Number(r.id))?.players ?? 0),
     players_now: nowBy.get(Number(r.id)) ?? 0,

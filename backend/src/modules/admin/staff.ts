@@ -21,10 +21,19 @@ interface StaffRow {
   active: number;
 }
 
-export const toStaffMe = (r: StaffRow): StaffMe => ({ id: Number(r.id), username: r.login, display_name: r.display_name, role: r.role });
+export const toStaffMe = (r: StaffRow): StaffMe => ({
+  id: Number(r.id),
+  username: r.login,
+  display_name: r.display_name,
+  role: r.role,
+});
 
 export const activeStaffById = (db: Db, id: number) =>
-  one<StaffRow>(db, 'SELECT id, display_name, login, password_hash, role, active FROM staff_users WHERE id = ? AND active = 1', [id]);
+  one<StaffRow>(
+    db,
+    'SELECT id, display_name, login, password_hash, role, active FROM staff_users WHERE id = ? AND active = 1',
+    [id],
+  );
 
 /**
  * requireStaff() + the account must still exist and be active (a disabled account loses access at once,
@@ -47,6 +56,8 @@ export function staffSession(role?: 'admin') {
   ];
 }
 
+export const isTester = (req: Request) => req.staff?.role === 'admin';
+
 // a real bcrypt hash so an unknown login costs the same time as a wrong password
 let dummyHash: string | null = null;
 const dummy = () => (dummyHash ??= bcrypt.hashSync('not-a-real-password-bcq', 10));
@@ -59,7 +70,11 @@ staffRouter.post(
   ah(async (req, res) => {
     const { username, password } = parse(loginBody, req.body);
     const db = getPool();
-    const row = await one<StaffRow>(db, 'SELECT id, display_name, login, password_hash, role, active FROM staff_users WHERE login = ?', [username]);
+    const row = await one<StaffRow>(
+      db,
+      'SELECT id, display_name, login, password_hash, role, active FROM staff_users WHERE login = ?',
+      [username],
+    );
     const ok = await bcrypt.compare(password, row?.password_hash ?? dummy());
     if (!row || !ok || !Number(row.active)) {
       await audit(db, {
@@ -72,7 +87,13 @@ staffRouter.post(
       throw unauthorized('LOGIN_FAILED');
     }
     await exec(db, 'UPDATE staff_users SET last_login_at = ? WHERE id = ?', [now(), row.id]);
-    await audit(db, { actorType: 'staff', actorId: Number(row.id), action: 'staff_login', target: `staff:${row.login}`, payload: { ip: req.ip } });
+    await audit(db, {
+      actorType: 'staff',
+      actorId: Number(row.id),
+      action: 'staff_login',
+      target: `staff:${row.login}`,
+      payload: { ip: req.ip },
+    });
     setSession(res, { aud: 'staff', sub: Number(row.id), role: row.role });
     res.json(toStaffMe(row));
   }),
@@ -83,7 +104,8 @@ staffRouter.post(
   ah(async (req, res) => {
     const t = req.cookies?.[COOKIE.staff];
     const c = t ? verify<StaffClaims>(t, 'staff') : null;
-    if (c) await audit(getPool(), { actorType: 'staff', actorId: c.sub, action: 'staff_logout', target: `staff:${c.sub}` });
+    if (c)
+      await audit(getPool(), { actorType: 'staff', actorId: c.sub, action: 'staff_logout', target: `staff:${c.sub}` });
     clearSession(res, 'staff');
     res.json({ ok: true });
   }),

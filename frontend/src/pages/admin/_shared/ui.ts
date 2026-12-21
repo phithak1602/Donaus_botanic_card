@@ -10,14 +10,17 @@ export const C = {
   white: '#FFFFFF',
   dangerLine: '#FECACA',
   qrCut: '#CBD5E1',
-  ink: '#1E293B',
+  ink: '#0F172A',
   label: '#334155',
   muted: '#64748B',
+  mutedOnGrey: '#475569',
   line: '#E2E8F0',
-  rowLine: '#F1F5F9',
+  rowLine: '#E2E8F0',
+  headLine: '#CBD5E1',
+  fill: '#F1F5F9',
   field: '#CBD5E1',
   menuBg: '#FFFFFF',
-  menuText: '#475569',
+  menuText: '#334155',
   menuLine: '#E2E8F0',
   menuOnBg: '#ECFDF5',
   menuOnText: '#047857',
@@ -32,31 +35,32 @@ export const C = {
   okBg: '#ECFDF5',
   okBgActive: '#D1FAE5',
   okFg: '#047857',
+  softBg: '#D1FAE5',
+  softFg: '#065F46',
+  softDangerBg: '#FEE2E2',
+  softDangerFg: '#991B1B',
   offBg: '#FEF2F2',
   offFg: '#B91C1C',
   offRow: '#F8FAFC',
   switchOff: '#CBD5E1',
   subtle: '#F8FAFC',
   dangerBg: '#FEF2F2',
-  warnBg: '#FFFBEB',
-  warnFg: '#B45309',
+  warnBg: '#F1F5F9',
+  warnFg: '#475569',
   infoBg: '#EFF6FF',
   infoFg: '#1D4ED8',
   focus: '#10B981',
-  chartLine: '#059669',
-  chartFill: '#10B981',
-  chartDone: '#047857',
-  chartPlaying: '#2563EB',
-  chartStopped: '#64748B',
+  column: '#6EE7B7',
+  columnHot: '#047857',
   tooltipBg: '#0F172A',
+  disabled: '#94A3B8',
 } as const;
 
-export const T = { xs: 14, sm: 14, md: 16, lg: 18, xl: 24, num: 30 } as const;
-export const W = { regular: 700, strong: 700, black: 800 } as const;
-export const RADIUS = { sm: 8, md: 12, lg: 24, pill: 999 } as const;
-export const POP_SHADOW = '0 10px 15px -3px rgba(15, 23, 42, 0.1), 0 4px 6px -4px rgba(15, 23, 42, 0.1)';
-export const CARD_SHADOW = '0 1px 2px 0 rgba(15, 23, 42, 0.04)';
-export const SEG_SHADOW = '0 1px 2px 0 rgba(15, 23, 42, 0.08)';
+export const T = { xs: 14, sm: 14, md: 16, tab: 18, num: 20, lg: 22, xl: 36, hero: 60 } as const;
+export const W = { regular: 400, strong: 700, black: 800 } as const;
+export const RADIUS = { sm: 8, md: 12, lg: 20, pill: 999 } as const;
+export const POP_SHADOW = '0 8px 28px rgba(15, 23, 42, 0.2)';
+export const LAYER_SHADOW = '0 16px 48px rgba(15, 23, 42, 0.22)';
 export const NUM: CSSProperties = { fontVariantNumeric: 'tabular-nums' };
 
 /** One font for the whole back office: Sarabun, as in the owner's other back offices. */
@@ -70,7 +74,7 @@ export const field: CSSProperties = {
   border: `1px solid ${C.field}`,
   background: '#FFFFFF',
   fontSize: 16,
-  fontWeight: 700,
+  fontWeight: W.regular,
   color: C.ink,
   boxSizing: 'border-box',
   width: '100%',
@@ -102,9 +106,9 @@ export const GAME_TH: Record<GameId, string> = {
 
 export const MODE_TH: Record<Mode, string> = { easy: 'ง่าย', medium: 'ปานกลาง', hard: 'ยาก' };
 
-export const ROLE_TH = { admin: 'ผู้ดูแลระบบ', staff: 'พนักงาน' } as const;
+export const ROLE_TH = { admin: 'tester', staff: 'พนักงาน' } as const;
 
-const MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+export const MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 
 /** 'YYYY-MM-DD' (a Bangkok calendar date from the server) → '4 ธ.ค. 2569'. */
 export function thaiDate(ymd: string, withYear = true): string {
@@ -112,6 +116,12 @@ export function thaiDate(ymd: string, withYear = true): string {
   if (!m) return ymd ?? '';
   const s = `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]}`;
   return withYear ? `${s} ${Number(m[1]) + 543}` : s;
+}
+
+const CLOCK = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' });
+
+export function clockText(at: number | string | Date): string {
+  return CLOCK.format(new Date(at));
 }
 
 /** 'YYYY-MM-DD' + n days (calendar arithmetic, no time zone involved). */
@@ -140,7 +150,5 @@ export function errorText(e: unknown): string {
 
 /** The outdoor magnifier ("แว่นขยาย", docs/08 "ตาราง 10 สถานี + แว่นขยาย") is listed like a station but has no QR. */
 export const isLens = (s: { game: GameId }) => s.game === 'explorer_lens';
-/** "3" or "◇" (first column of the station tables) */
-export const stationNo = (s: { id: number; game: GameId }) => (isLens(s) ? '◇' : String(s.id));
 /** "สถานี 3" or "แว่นขยาย" (messages) */
 export const stationLabel = (s: { id: number; game: GameId }) => (isLens(s) ? 'แว่นขยาย' : `สถานี ${s.id}`);

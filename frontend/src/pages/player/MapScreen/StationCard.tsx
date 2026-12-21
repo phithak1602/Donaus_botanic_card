@@ -12,7 +12,7 @@ import { IMG, cardArt, type ImageName } from '@/assets/manifest';
 import { GameImage } from '@/components/GameImage';
 import { P } from '@/app/paths';
 import { fmtNum } from '@/i18n';
-import { contentFor } from '../Station/stationContent';
+import { contentFor, gameTitle } from '../Station/stationContent';
 import { pickText } from './mapGeo';
 import { buttonGreen, cream, forest, forestA, gold, goldDeep, lime, lineOnCream, mutedOnCream, saleRed } from '@/theme/themeA';
 import { canOpen, roundDistance, type MapStation } from './stations';
@@ -37,7 +37,7 @@ export interface StationCardProps {
 export function StationCard({ s, lang, distance, bearing, onClose, arrived = false, onMockScan, mockBusy }: StationCardProps) {
   const { t } = useTranslation();
   const v = s.view;
-  const game = v ? t(`gameintro_${contentFor(v.game).s}_title`) : '';
+  const game = v ? gameTitle((k) => t(k), lang, v.game, v.title) : '';
   const plant = v ? pickText(v.plant.name, lang) : '';
   const house = v ? pickText(v.name, lang) : '';
   const dist = distance != null ? roundDistance(distance) : null;

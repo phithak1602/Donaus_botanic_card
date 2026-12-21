@@ -22,7 +22,7 @@ import {
   saleRed,
   secondaryButton,
 } from '@/theme/themeA';
-import { contentFor } from '../Station/stationContent';
+import { gameTitle } from '../Station/stationContent';
 
 const FONT = "Prompt, 'Noto Sans SC', sans-serif";
 const MAX = 500;
@@ -282,7 +282,7 @@ function ReviewForm({ runId, s }: { runId: number; s: RunReviewState }) {
                     transition: 'background-color 150ms, color 150ms, border-color 150ms',
                   }}
                 >
-                  {t(`gameintro_${contentFor(st.game).s}_title`)}
+                  {gameTitle((k) => t(k), lang, st.game, st.title)}
                 </button>
               );
             })}

@@ -1,18 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import {
-  Button,
-  Card,
-  EmptyState,
-  Field,
-  LoadError,
-  PageHeader,
-  Pill,
-  Segmented,
-  StatTile,
-  TableWrap,
-  Th,
-} from './index';
+import { Button, Card, EmptyState, Field, LoadError, Pill, Segmented, StatTile, TableWrap, Th } from './index';
 
 afterEach(cleanup);
 
@@ -41,14 +29,6 @@ describe('Card', () => {
   it('names the section by its title', () => {
     render(<Card title="ร้านค้าที่ร่วมรายการ">x</Card>);
     expect(screen.getByRole('region', { name: 'ร้านค้าที่ร่วมรายการ' })).toBeTruthy();
-  });
-});
-
-describe('PageHeader', () => {
-  it('renders one page heading and announces the status line', () => {
-    render(<PageHeader title="ภาพรวมวันนี้" status="อัปเดต 10:00 น." />);
-    expect(screen.getByRole('heading', { level: 1, name: 'ภาพรวมวันนี้' })).toBeTruthy();
-    expect(screen.getByText('อัปเดต 10:00 น.').getAttribute('aria-live')).toBe('polite');
   });
 });
 

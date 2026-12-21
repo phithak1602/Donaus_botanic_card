@@ -10,11 +10,12 @@ import type {
   StationView,
 } from '@bcq/shared';
 import { playsLeft, targetOfStation } from '@bcq/shared';
-import { one, q, type Db } from '../../db';
+import { json, one, q, type Db } from '../../db';
 import { conflict } from '../../lib/errors';
 import { today } from '../../lib/time';
 import { liveConfig } from '../game-config/service';
 import { i18n } from './content';
+import { textsOf } from './intro';
 
 export type FallbackGame = (typeof FALLBACK_GAMES)[number];
 
@@ -34,7 +35,9 @@ export const STATION_FALLBACKS: Record<number, readonly FallbackGame[]> = {
   9: ['fb_quiz', 'fb_spotdiff', 'fb_orchidmatch'],
   10: ['fb_quiz', 'fb_frog', 'fb_lotusload'],
 };
-export const fallbackOptions = (stationId: number): FallbackGame[] => [...(STATION_FALLBACKS[stationId] ?? ['fb_quiz'])];
+export const fallbackOptions = (stationId: number): FallbackGame[] => [
+  ...(STATION_FALLBACKS[stationId] ?? ['fb_quiz']),
+];
 
 export interface StationRow {
   id: number;
@@ -57,6 +60,7 @@ export interface StationRow {
   scientific: string | null;
   art_url: string | null;
   template_id: number | null;
+  intro_title: unknown;
 }
 
 const STATION_SQL = `
@@ -64,8 +68,10 @@ const STATION_SQL = `
          s.force_fallback, s.plant_change, s.active, s.closed_reason, s.updated_at,
          ss.plant_id, COALESCE(ss.host_mascot, t.host_mascot) AS host_mascot,
          p.name_th AS plant_th, p.name_en AS plant_en, p.name_zh AS plant_zh, p.scientific,
-         COALESCE(t.art_url, t2.art_url) AS art_url, COALESCE(t.id, t2.id) AS template_id
+         COALESCE(t.art_url, t2.art_url) AS art_url, COALESCE(t.id, t2.id) AS template_id,
+         JSON_EXTRACT(si.content, '$.title') AS intro_title
     FROM stations s
+    LEFT JOIN station_intro si ON si.station_id = s.id
     LEFT JOIN season_stations ss ON ss.station_id = s.id AND ss.season_id = ?
     LEFT JOIN plants p ON p.id = ss.plant_id
     LEFT JOIN card_templates t ON t.id = ss.card_template_id
@@ -73,7 +79,8 @@ const STATION_SQL = `
                                AND t2.plant_id = ss.plant_id AND t2.station_id = s.id`;
 
 export const stationRows = (db: Db, seasonId: number) => q<StationRow>(db, `${STATION_SQL} ORDER BY s.id`, [seasonId]);
-export const stationRow = (db: Db, seasonId: number, id: number) => one<StationRow>(db, `${STATION_SQL} WHERE s.id = ?`, [seasonId, id]);
+export const stationRow = (db: Db, seasonId: number, id: number) =>
+  one<StationRow>(db, `${STATION_SQL} WHERE s.id = ?`, [seasonId, id]);
 
 const num = (v: unknown) => (v == null ? null : Number(v));
 
@@ -93,9 +100,11 @@ export async function withLiveFallback<T extends { id: number }>(
 }
 
 export function toStationView(r: StationRow & { fallback_game: GameId }): StationView {
+  const title = textsOf(json<unknown>(r.intro_title, null));
   return {
     id: Number(r.id),
     name: i18n(r.house_name_th, r.house_name_en, r.house_name_zh),
+    ...(title && Object.keys(title).length ? { title } : null),
     lat: num(r.lat),
     lng: num(r.lng),
     active: !!Number(r.active),
@@ -126,7 +135,10 @@ export function distanceM(a: { lat: number; lng: number }, b: { lat: number; lng
 
 /** Nearest other active station by coordinates; null when this station or every open one has no coordinates. */
 export async function nearestOpen(db: Db, stationId: number): Promise<number | null> {
-  const rows = await q<{ id: number; lat: number | null; lng: number | null; active: number }>(db, 'SELECT id, lat, lng, active FROM stations');
+  const rows = await q<{ id: number; lat: number | null; lng: number | null; active: number }>(
+    db,
+    'SELECT id, lat, lng, active FROM stations',
+  );
   const me = rows.find((r) => Number(r.id) === stationId);
   if (!me || me.lat == null || me.lng == null) return null;
   const from = { lat: Number(me.lat), lng: Number(me.lng) };
@@ -140,7 +152,10 @@ export async function nearestOpen(db: Db, stationId: number): Promise<number | n
 }
 
 export const stationClosed = async (db: Db, stationId: number) =>
-  conflict('STATION_CLOSED', 'Station is closed', { station_id: stationId, nearest_open: await nearestOpen(db, stationId) });
+  conflict('STATION_CLOSED', 'Station is closed', {
+    station_id: stationId,
+    nearest_open: await nearestOpen(db, stationId),
+  });
 
 /** Plays of the user per station on the Bangkok day (all runs: 3 per station per day, 04 §4). Voided plays still count. */
 export async function playsTodayByStation(db: Db, userId: number, s: Settings, at: Date): Promise<Map<number, number>> {
@@ -167,7 +182,11 @@ export async function runProgress(
   at: Date,
   onlyStation?: number,
 ): Promise<RunStationProgress[]> {
-  const stations = await q<{ id: number }>(db, onlyStation ? 'SELECT id FROM stations WHERE id = ?' : 'SELECT id FROM stations ORDER BY id', onlyStation ? [onlyStation] : []);
+  const stations = await q<{ id: number }>(
+    db,
+    onlyStation ? 'SELECT id FROM stations WHERE id = ?' : 'SELECT id FROM stations ORDER BY id',
+    onlyStation ? [onlyStation] : [],
+  );
   const best = await q<{ station_id: number; best: number }>(
     db,
     `SELECT station_id, MAX(step) AS best FROM plays
@@ -192,6 +211,13 @@ export async function runProgress(
     const tok = tokenBy.get(sid) ?? null;
     const state: StationState = b != null ? (b >= 10 ? 'perfect' : 'passed') : tok ? 'ready' : 'locked';
     const n = played.get(sid) ?? 0;
-    return { station_id: sid, state, best_step: b, plays_today: n, plays_left: playsLeft(n, s.replays_per_day), checkin: tok };
+    return {
+      station_id: sid,
+      state,
+      best_step: b,
+      plays_today: n,
+      plays_left: playsLeft(n, s.replays_per_day),
+      checkin: tok,
+    };
   });
 }

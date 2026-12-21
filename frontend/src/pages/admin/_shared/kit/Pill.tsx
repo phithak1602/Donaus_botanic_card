@@ -8,7 +8,7 @@ const TONE: Record<PillTone, CSSProperties> = {
   warn: { background: C.warnBg, color: C.warnFg },
   danger: { background: C.offBg, color: C.offFg },
   info: { background: C.infoBg, color: C.infoFg },
-  neutral: { background: C.rowLine, color: C.label },
+  neutral: { background: C.fill, color: C.label },
 };
 
 export interface PillProps {
@@ -30,7 +30,7 @@ export function Pill({ tone = 'neutral', title, style, children }: PillProps) {
         padding: '0 12px',
         borderRadius: RADIUS.pill,
         fontSize: T.sm,
-        fontWeight: W.strong,
+        fontWeight: tone === 'neutral' ? W.regular : W.strong,
         lineHeight: 1.6,
         whiteSpace: 'nowrap',
         ...style,

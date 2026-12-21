@@ -1,13 +1,13 @@
 // Seasons (draft → live → ended), plants per station (GDD v0.3 §8 plant_change: staff / needs_art / fixed) and the
-// plant list. Publishing and ending a season are admin only; a season goes live only when every card is approved,
+// plant list. Every garden staff account publishes and ends seasons; a season goes live only when every card is complete,
 // and only one season is live at a time. Every change is audited in the same transaction.
 import { Router } from 'express';
 import { z } from 'zod';
-import type { AdminSeasonStation, CardKind, GameId, MascotId, PlantChange } from '@bcq/shared';
+import type { AdminSeasonStation, CardKind, GameId, MascotId, PlantChange, SeasonNotReady } from '@bcq/shared';
 import { MASCOT_IDS, zonedDate } from '@bcq/shared';
 import { exec, getPool, one, q, tx, type Db } from '../../db';
 import { audit } from '../../lib/audit';
-import { ah, bad, conflict, forbidden, notFound } from '../../lib/errors';
+import { ah, bad, conflict, notFound } from '../../lib/errors';
 import { idParam, parse } from '../../lib/http';
 import { now } from '../../lib/time';
 import { staffSession } from '../admin/staff';
@@ -19,7 +19,9 @@ import {
   dayStart,
   guardSeason,
   requireSeason,
+  seasonStates,
   seasonViews,
+  stationCard,
   toPlant,
   toSummary,
   withStationFallback,
@@ -60,7 +62,7 @@ const createBody = z
   .strict()
   .refine((b) => b.start_date <= b.end_date, { message: 'start_date after end_date', path: ['end_date'] });
 
-/** Copy the station plants and every card of `from` into `to` (content and pictures; approval starts over). */
+/** Copy the station plants and every card of `from` into `to` (content and pictures). */
 async function copySeason(conn: Db, from: number, to: number) {
   const tpls = await q<any>(conn, 'SELECT * FROM card_templates WHERE season_id = ? ORDER BY id', [from]);
   const map = new Map<number, number>();
@@ -79,8 +81,8 @@ async function copySeason(conn: Db, from: number, to: number) {
     const r = await exec(
       conn,
       `INSERT INTO card_templates (season_id, plant_id, station_id, kind, card_no, art_url, game_assets, content, station_facts, quiz,
-                                   host_mascot, mascot_lines, review_status, botanist_reviewer, translation_reviewer, translation_status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', NULL, NULL, ?)`,
+                                   host_mascot, mascot_lines, translation_status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         to,
         t.plant_id,
@@ -164,7 +166,6 @@ adminSeasonsRouter.patch(
   ah(async (req, res) => {
     const { id } = parse(idParam, req.params);
     const b = parse(patchBody, req.body);
-    if (b.status && req.staff!.role !== 'admin') throw forbidden('ADMIN_ONLY');
     const at = now();
     await tx(async (conn) => {
       const s = await requireSeason(conn, id, true);
@@ -197,16 +198,16 @@ adminSeasonsRouter.patch(
       if (b.status && b.status !== s.status) {
         if (b.status === 'live') {
           if (s.status !== 'draft') throw conflict('BAD_TRANSITION', `${s.status} → live`);
-          const [view] = await seasonViews(conn, at, id);
+          const [{ season: view, incomplete }] = await seasonStates(conn, at, id);
           // end date as changed by this same request
           const blockers = view.blockers.filter((x) => x !== 'ENDED_IN_PAST');
           if (end.getTime() <= at.getTime()) blockers.push('ENDED_IN_PAST');
           if (blockers.length)
-            throw conflict('SEASON_NOT_READY', 'Every card must be approved and every station needs a plant', {
+            throw conflict('SEASON_NOT_READY', 'Every card must be complete and every station needs a plant', {
               blockers,
-              stations: view.stations,
-              cards: view.cards,
-            });
+              stations: view.stations.without_card,
+              cards: incomplete,
+            } satisfies SeasonNotReady);
           const live = await one<{ id: number }>(
             conn,
             "SELECT id FROM seasons WHERE status = 'live' AND id <> ? FOR UPDATE",
@@ -325,11 +326,14 @@ async function seasonStations(db: Db, seasonId: number, onlyStation?: number): P
     ))
       prevPlant.set(Number(r.station_id), Number(r.plant_id));
   const by = new Map(ss.map((r) => [Number(r.station_id), r]));
+  const cards = await q<TemplateDbRow>(db, `${TEMPLATE_SQL} WHERE t.season_id = ? AND t.station_id IS NOT NULL`, [
+    seasonId,
+  ]);
   const out: AdminSeasonStation[] = [];
   for (const st of stations) {
     if (onlyStation != null && Number(st.id) !== onlyStation) continue;
     const r = by.get(Number(st.id));
-    const tpl = r ? await stationTemplate(db, seasonId, r) : null;
+    const card = r ? stationCard(cards, r) : undefined;
     out.push({
       station_id: Number(st.id),
       house_name_th: st.house_name_th,
@@ -339,7 +343,7 @@ async function seasonStations(db: Db, seasonId: number, onlyStation?: number): P
       plant: r ? { id: Number(r.plant_id), name_th: r.name_th, scientific: r.scientific } : null,
       plant_is_new: !!r && prevPlant.has(Number(st.id)) && prevPlant.get(Number(st.id)) !== Number(r.plant_id),
       host_mascot: r?.host_mascot ?? null,
-      template: tpl ? toSummary(tpl) : null,
+      template: card ? toSummary({ ...card, s_fallback: st.fallback_game }) : null,
     });
   }
   return out;
@@ -444,8 +448,8 @@ adminSeasonsRouter.put(
         } else {
           const r = await exec(
             conn,
-            `INSERT INTO card_templates (season_id, plant_id, station_id, kind, card_no, host_mascot, review_status, translation_status)
-             VALUES (?, ?, ?, ?, ?, ?, 'draft', '{"en":"pending","zh":"pending"}')`,
+            `INSERT INTO card_templates (season_id, plant_id, station_id, kind, card_no, host_mascot, translation_status)
+             VALUES (?, ?, ?, ?, ?, ?, '{"en":"pending","zh":"pending"}')`,
             [id, b.plant_id, stationId, kind, cardNo, mascot],
           );
           newId = Number(r.insertId);

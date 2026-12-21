@@ -1,9 +1,9 @@
-import { useCallback, useEffect } from 'react';
-import GuideTour, { markTourSeen, tourSeen, type TourStep, type TourTheme } from '@/components/GuideTour';
+import { useCallback, useEffect, useState, type RefObject } from 'react';
+import GuideTour, { markTourSeen, tourSeen, tourTarget, type TourStep, type TourTheme } from '@/components/GuideTour';
 import { FIXTURE_MODE, VISUAL_MODE } from '@/app/env';
 import { C, RADIUS, SANS, T, W } from './ui';
 
-export const adminTourKey = (staffId: number) => `bcq.tour.admin.v1:${staffId}`;
+export const adminTourKey = (staffId: number) => `bcq.tour.admin.v2:${staffId}`;
 
 const THEME: TourTheme = {
   font: SANS,
@@ -14,59 +14,76 @@ const THEME: TourTheme = {
   accentText: C.white,
   line: C.field,
   scrim: 'rgba(15, 23, 42, 0.6)',
-  ring: C.focus,
-  radius: RADIUS.md,
-  border: `1px solid ${C.line}`,
-  shadow: '0 10px 30px rgba(15, 23, 42, 0.25)',
-  buttonRadius: RADIUS.sm,
+  ring: '#34D399',
+  radius: 16,
+  border: 'none',
+  shadow: '0 16px 48px rgba(15, 23, 42, 0.3)',
+  buttonRadius: RADIUS.pill,
   buttonHeight: 44,
-  titleSize: T.lg,
+  titleSize: T.num,
   bodySize: T.md,
-  weight: W.strong,
+  weight: W.regular,
   titleWeight: W.black,
-  prefer: ['right', 'below', 'above', 'left'],
+  prefer: ['below', 'above', 'right', 'left'],
   className: 'admin-tour-root',
+  corner: true,
 };
-
-const STEPS: TourStep[] = [
-  { target: 'menu-dashboard', title: 'ภาพรวม', body: 'วันนี้มีผู้เล่นกี่คน เล่นจบกี่รอบ และรายชื่อพร้อมคะแนน ดูได้ที่หน้านี้' },
-  { target: 'menu-players', title: 'ผู้เล่นและ PIN', body: 'ค้นหาผู้เล่นด้วยเบอร์โทร และออกรหัสชั่วคราวเมื่อผู้เล่นลืม PIN' },
-  {
-    target: 'menu-review',
-    title: 'เรื่องที่ต้องตรวจ',
-    body: 'ผลเกมที่ระบบสงสัยและชื่อที่ถูกแจ้งจะรอให้คนตรวจที่นี่ ตัวเลขสีแดงคือจำนวนที่ค้างอยู่',
-  },
-  { target: 'menu-feedback', title: 'ความเห็นผู้เล่น', body: 'คะแนนดาวและข้อความจากแบบรีวิวที่ผู้เล่นตอบหลังจบรอบ' },
-  { target: 'menu-stations', title: 'สถานีและเกม', body: 'เปิดปิดโรงเรือน เลือกเกมของแต่ละจุด ตั้งพิกัด และพิมพ์ป้าย QR' },
-  { target: 'menu-cards', title: 'การ์ดและฤดูกาล', body: 'แก้ข้อมูลการ์ดพืชของฤดูกาล ตรวจคำแปล แล้วอนุมัติก่อนการ์ดขึ้นในเกม' },
-  { target: 'menu-shops', title: 'ร้านค้า', body: 'เพิ่มร้านในสวน แก้ข้อมูลร้าน และตั้งรหัสให้พนักงานร้านที่รับส่วนลด' },
-  { target: 'admin-account', title: 'บัญชีของคุณ', body: 'ชื่อของบัญชีนี้ ปุ่มออกจากระบบอยู่ตรงนี้ทุกหน้า' },
-  { target: 'admin-tour', title: 'ดูคำแนะนำนี้อีกครั้ง', body: 'กดปุ่มนี้เมื่อไรก็ได้ เพื่อเปิดคำแนะนำการใช้งานนี้ซ้ำ' },
-];
 
 const LABELS = {
   next: 'ถัดไป',
   back: 'ย้อนกลับ',
-  skip: 'ข้าม',
-  done: 'เริ่มใช้งาน',
-  stepOf: (n: number, total: number) => `ขั้น ${n} จาก ${total}`,
+  skip: 'ปิดทัวร์',
+  done: 'เข้าใจแล้ว',
+  stepOf: (n: number, total: number) => `${n} จาก ${total}`,
 };
 
-interface AdminTourProps {
+const NO_STEPS: TourStep[] = [];
+
+export function useTourReady(
+  main: RefObject<HTMLElement | null>,
+  steps: TourStep[] = NO_STEPS,
+): { any: boolean; loaded: boolean } {
+  const [state, setState] = useState({ any: false, loaded: false });
+  useEffect(() => {
+    const el = main.current;
+    if (!el) return;
+    let frame = 0;
+    const read = () => {
+      const any = steps.some((s) => s.target !== 'help' && tourTarget(s) !== null);
+      const loaded = !el.querySelector('.bcq-skeleton');
+      setState((was) => (was.any === any && was.loaded === loaded ? was : { any, loaded }));
+    };
+    read();
+    if (!steps.length) return;
+    const watch = new MutationObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(read);
+    });
+    watch.observe(el, { childList: true, subtree: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      watch.disconnect();
+    };
+  }, [main, steps]);
+  return state;
+}
+
+export interface AdminTourProps {
   staffId: number;
+  steps?: TourStep[];
+  auto: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export default function AdminTour({ staffId, open, onOpenChange }: AdminTourProps) {
+export default function AdminTour({ staffId, steps = NO_STEPS, auto, open, onOpenChange }: AdminTourProps) {
   useEffect(() => {
-    if (!FIXTURE_MODE && !VISUAL_MODE && !tourSeen(adminTourKey(staffId))) onOpenChange(true);
-  }, [staffId, onOpenChange]);
-
-  const close = useCallback(() => {
+    if (!auto || FIXTURE_MODE || VISUAL_MODE || tourSeen(adminTourKey(staffId))) return;
     markTourSeen(adminTourKey(staffId));
-    onOpenChange(false);
-  }, [staffId, onOpenChange]);
+    onOpenChange(true);
+  }, [auto, staffId, onOpenChange]);
 
-  return <GuideTour steps={STEPS} open={open} onClose={close} theme={THEME} labels={LABELS} />;
+  const close = useCallback(() => onOpenChange(false), [onOpenChange]);
+
+  return <GuideTour steps={steps} open={open} onClose={close} theme={THEME} labels={LABELS} />;
 }

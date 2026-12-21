@@ -1,478 +1,600 @@
-// AdminCards (/admin/cards), design: handoff/design/screens/AdminCards.dc.html (docs/02, docs/08, GDD v0.3 §8).
-// Header: one button per season (live "เปิดใช้ถึง …", draft "ฉบับร่าง", ended "จบแล้ว") + create a season.
-// Left: the 10 stations of the chosen season (game, plant_change group, plant (link to AdminCardEdit; "(ใหม่)" =
-// changed since the season before), translation chips EN/中 (green = checked), review status) + the season's other
-// cards (explorer / knowledge / heritage / secret) with filters. Right: quick edit of the selected station card
-// (names, status, element, front fact, pictures its game needs, card preview, save / send to the botanist) and the
-// plant change of the station (draft seasons, by plant_change group).
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { Link } from 'react-router';
-import type { AdminCardSummary, AdminCardTemplate, AdminSeason, AdminSeasonStation, CardKind, Element, ReviewStatus, StaffMe } from '@bcq/shared';
-import { PlantCard } from '@/components/PlantCard';
-import { useAdminSeasons, useCardTemplate, useCardTemplates, usePatchCard, useReviewCard, useSeasonStations } from '@/api/adminCards';
-import { useReviewBadge } from '@/api/adminFinance';
-import { AdminShell, RequireStaff, useSessionExpired } from '../_shared/AdminShell';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router';
+import type { AdminCardSummary, AdminSeason, AdminSeasonStation, CardKind, SeasonMissingCard } from '@bcq/shared';
+import { useAdminSeasons, useCardTemplate, useCardTemplates, useSeasonStations } from '@/api/adminCards';
+import { useSessionExpired } from '../_shared/AdminShell';
 import { Toast, useToast } from '../_shared/Toast';
-import Choice, { type ChoiceOption } from '../_shared/Choice';
-import { C, NUM, RADIUS, T, W, thaiDate } from '../_shared/ui';
+import Choice from '../_shared/Choice';
+import { C, NUM, T, W, thaiDate } from '../_shared/ui';
 import {
+  AdminShell,
   Button,
-  Card,
   EmptyState,
-  Field,
   LoadError,
-  PageHeader,
+  ManageMenu,
+  Panel,
   Pill,
-  Skeleton,
   SkeletonRows,
+  TOURS,
   TableWrap,
+  Tabs,
   Th,
-  cardStyle,
-  h2Style,
-  inputStyle,
-  labelTextStyle,
-  tableStyle,
+  cellKey,
   tdStyle,
+  useShellHead,
 } from '../_shared/kit';
+import type { ManageItem } from '../_shared/kit';
 import {
   CHANGE_LABEL,
-  ELEMENT_TH,
   KIND_TH,
-  REVIEW_LABEL,
-  TR_SHORT,
-  cardErrorText,
-  distinctNeeds,
-  gameName,
-  needFilled,
-  needLabel,
-  parseStatus,
-  previewProps,
-  seasonButtonLabel,
-  statusText,
-  trTone,
-  useLocaleReady,
+  gameLabel,
+  rowName,
+  seasonLabel,
+  splitName,
+  statusPill,
+  translationGap,
 } from './cardUi';
-import { CreateSeasonDialog, ManageSeasonDialog, PlantDialog } from './SeasonDialogs';
+import CardForm, { type QuickEdits } from './CardForm';
+import {
+  CreateSeasonDialog,
+  EditSeasonDialog,
+  EndSeasonDialog,
+  MissingDialog,
+  PlantDialog,
+  PublishDialog,
+} from './SeasonDialogs';
+import { useStacked } from './useStacked';
 
-const muted: CSSProperties = { margin: 0, fontSize: T.sm, color: C.muted, lineHeight: 1.6 };
-const plantLink: CSSProperties = { color: C.ink, textDecoration: 'underline' };
+const TABS = ['station', 'other'] as const;
+type CardTab = (typeof TABS)[number];
+type DialogName = 'create' | 'edit' | 'publish' | 'end' | 'missing';
+type StateFilter = '' | 'ready' | 'waiting';
+const KINDS: CardKind[] = ['explorer', 'knowledge', 'heritage', 'secret'];
+const caption: CSSProperties = { fontSize: T.sm, color: C.muted, lineHeight: 1.6 };
 
 export default function AdminCards() {
   return (
-    <AdminShell active="cards" title="การ์ดและฤดูกาล" reviewCount={useReviewBadge()}>
-      <RequireStaff>{(me) => <Cards me={me} />}</RequireStaff>
+    <AdminShell active="cards" title="การ์ดและฤดูกาล" tour={TOURS.cards}>
+      <Cards />
     </AdminShell>
   );
 }
 
-function Cards({ me }: { me: StaffMe }) {
+function useCardsUrl() {
+  const [params, setParams] = useSearchParams();
+  const asked = params.get('tab');
+  const set = (changes: Record<string, string>) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const [key, value] of Object.entries(changes)) {
+          if (value) next.set(key, value);
+          else next.delete(key);
+        }
+        return next;
+      },
+      { replace: true, preventScrollReset: true },
+    );
+  return {
+    seasonId: Number(params.get('season')) || null,
+    tab: TABS.find((t) => t === asked) ?? ('station' as CardTab),
+    card: params.get('card') ?? '',
+    kind: KINDS.find((k) => k === params.get('kind')) ?? ('' as const),
+    state: (['ready', 'waiting'] as const).find((s) => s === params.get('state')) ?? ('' as const),
+    set,
+  };
+}
+
+const stationKey = (row: AdminSeasonStation) => (row.template ? String(row.template.id) : `s${row.station_id}`);
+
+function Cards() {
+  const url = useCardsUrl();
   const seasons = useAdminSeasons();
-  const [seasonId, setSeasonId] = useState<number | null>(null);
-  const list = useMemo(() => [...(seasons.data ?? [])].sort((a, b) => a.start_date.localeCompare(b.start_date) || a.id - b.id), [seasons.data]);
-  // default: the newest season (the one being prepared)
-  const season = list.find((s) => s.id === seasonId) ?? list.at(-1);
+  const list = useMemo(
+    () => [...(seasons.data ?? [])].sort((a, b) => b.start_date.localeCompare(a.start_date) || b.id - a.id),
+    [seasons.data],
+  );
+  const season = list.find((s) => s.id === url.seasonId) ?? list[0];
+  const live = list.find((s) => s.status === 'live' && s.id !== season?.id);
   const stations = useSeasonStations(season?.id);
-  useSessionExpired(seasons.error ?? stations.error);
-  const [selected, setSelected] = useState<number | null>(null);
-  const rows = stations.data ?? [];
-  const row = rows.find((r) => r.station_id === selected) ?? rows.find((r) => r.template?.review_status === 'review') ?? rows.find((r) => r.template);
-  const [creating, setCreating] = useState(false);
-  const [managing, setManaging] = useState(false);
-  const [plantFor, setPlantFor] = useState<AdminSeasonStation | null>(null);
+  const others = useCardTemplates({ season: season?.id, station: 0 }, Boolean(season) && url.tab === 'other');
+  useSessionExpired(seasons.error ?? stations.error ?? others.error);
+  useShellHead({ updatedAt: seasons.dataUpdatedAt || undefined });
+
+  const stacked = useStacked();
+  const form = useRef<HTMLDivElement>(null);
+  const [edits, setEdits] = useState<Record<number, QuickEdits>>({});
+  const [dialog, setDialog] = useState<DialogName | null>(null);
+  const [plantRow, setPlantRow] = useState<AdminSeasonStation | null>(null);
   const [toast, showToast, clearToast] = useToast();
+  const unsaved = Object.keys(edits).length > 0;
+
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [unsaved]);
+
+  const stationRows = stations.data ?? [];
+  const otherRows = (others.data ?? []).filter(
+    (card) =>
+      (!url.kind || card.kind === url.kind) && (!url.state || (url.state === 'ready') === (card.missing.length === 0)),
+  );
+  const pickedStation = stationRows.find((row) => stationKey(row) === url.card) ?? stationRows[0];
+  const pickedOther = others.data?.find((card) => String(card.id) === url.card) ?? otherRows[0];
+  const onStations = url.tab === 'station';
+  const picked = onStations ? pickedStation?.template : pickedOther;
+  const query = onStations ? stations : others;
+
+  const showForm = () => {
+    if (!stacked) return;
+    requestAnimationFrame(() => {
+      const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      form.current?.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+    });
+  };
+  const pick = (key: string) => {
+    url.set({ card: key });
+    showForm();
+  };
+  const pickMissing = (card: SeasonMissingCard) => {
+    setDialog(null);
+    url.set({ tab: card.station_id == null ? 'other' : '', card: String(card.id), kind: '', state: '' });
+    showForm();
+  };
+  const finish = (text: string) => {
+    setDialog(null);
+    setPlantRow(null);
+    showToast('ok', text);
+  };
+  const keepEdits = (id: number, next: QuickEdits) =>
+    setEdits((all) => {
+      const rest = { ...all };
+      delete rest[id];
+      return Object.keys(next).length ? { ...rest, [id]: next } : rest;
+    });
+
+  if (seasons.isError && !seasons.data)
+    return (
+      <Panel label="ฤดูกาล">
+        <LoadError error={seasons.error} onRetry={() => void seasons.refetch()} retrying={seasons.isFetching} />
+      </Panel>
+    );
+
+  const create = dialog === 'create' && (
+    <CreateSeasonDialog
+      seasons={list}
+      onClose={() => setDialog(null)}
+      onCreated={(s) => {
+        url.set({ season: String(s.id), card: '' });
+        finish(`สร้าง${s.name_th} แล้ว`);
+      }}
+    />
+  );
+
+  if (seasons.data && !season)
+    return (
+      <>
+        <Panel label="ฤดูกาล">
+          <EmptyState
+            title="ยังไม่มีฤดูกาล"
+            hint="สร้างฤดูกาลแรกเพื่อเลือกพืชและทำการ์ดของแต่ละสถานี"
+            action={
+              <Button variant="primary" onClick={() => setDialog('create')}>
+                สร้างฤดูกาล
+              </Button>
+            }
+          />
+        </Panel>
+        {create}
+        <Toast msg={toast} onClose={clearToast} />
+      </>
+    );
+
+  const withCard = season ? season.stations.total - season.stations.without_card.length : 0;
+  const manage: ManageItem[] = [
+    { label: 'แก้ชื่อและวัน', icon: 'pencil', onSelect: () => setDialog('edit') },
+    ...(season?.status === 'live'
+      ? [{ label: 'ปิดฤดูกาล', icon: 'close' as const, danger: true, onSelect: () => setDialog('end') }]
+      : []),
+  ];
 
   return (
     <>
-      <PageHeader
-        title="การ์ดและฤดูกาล"
-        actions={
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }} role="group" aria-label="ฤดูกาล">
-            {list.map((s) => {
-              const on = s.id === season?.id;
-              return (
-                <Button key={s.id} variant={on ? 'primary' : 'secondary'} aria-pressed={on} onClick={() => (setSeasonId(s.id), setSelected(null))}>
-                  {seasonButtonLabel(s)}
-                </Button>
-              );
-            })}
-            <Button onClick={() => setCreating(true)}>
-              + สร้างฤดูกาล
-            </Button>
-          </div>
-        }
+      <Tabs<CardTab>
+        label="การ์ดของฤดูกาล"
+        value={url.tab}
+        onChange={(tab) => url.set({ tab: tab === 'station' ? '' : tab, card: '', kind: '', state: '' })}
+        tabs={[
+          { key: 'station', label: 'การ์ดสถานี', count: season?.stations.total },
+          { key: 'other', label: 'การ์ดอื่น', count: season ? season.cards.total - withCard : undefined },
+        ]}
       />
-      {seasons.isError ? <LoadError error={seasons.error} onRetry={() => void seasons.refetch()} retrying={seasons.isFetching} /> : null}
-      {seasons.isPending ? <CardsSkeleton /> : null}
-      {seasons.data && !list.length ? (
-        <Card>
-          <EmptyState title="ยังไม่มีฤดูกาล" hint='กด "+ สร้างฤดูกาล" เพื่อเริ่ม' />
-        </Card>
-      ) : null}
-
-      {season ? (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-start' }}>
-          <Card
-            title={`${season.name_th} ${season.status === 'ended' ? `จบ ${thaiDate(season.end_date)}` : `เริ่ม ${thaiDate(season.start_date)}`}`}
-            actions={
-              <>
-                <span style={{ ...muted, ...NUM }}>
-                  <SeasonProgress s={season} />
-                </span>
-                <Button variant="ghost" size="sm" onClick={() => setManaging(true)} aria-haspopup="dialog" data-visual-mask>
-                  จัดการ
-                </Button>
-              </>
-            }
-            style={{ flex: '3 1 860px' }}
-          >
-            {stations.isError ? (
-              <LoadError error={stations.error} onRetry={() => void stations.refetch()} retrying={stations.isFetching} />
-            ) : stations.isPending ? (
-              <SkeletonRows rows={10} />
-            ) : !rows.length ? (
-              <EmptyState title="ฤดูกาลนี้ยังไม่มีสถานี" hint="ลองโหลดหน้านี้ใหม่ ถ้ายังว่างอยู่ให้แจ้งผู้ดูแลระบบ" />
-            ) : (
-              <TableWrap label={`สถานีของ${season.name_th}`} minWidth={800} maxHeight="none">
-                <thead>
-                  <tr>
-                    <Th>สถานี</Th>
-                    <Th>เกม</Th>
-                    <Th>เปลี่ยนพืช</Th>
-                    <Th>พืชฤดูกาลนี้</Th>
-                    <Th>คำแปล</Th>
-                    <Th>ตรวจ</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((r) => (
-                    <StationRow key={r.station_id} r={r} on={r.station_id === row?.station_id} onSelect={() => setSelected(r.station_id)} />
-                  ))}
-                </tbody>
-              </TableWrap>
-            )}
-            <p style={{ ...muted, fontSize: T.xs }}>
-              เปลี่ยนเองได้ = อัปโหลดภาพและข้อมูลได้เลย ต้องมีภาพครบชุด = ทีมกราฟิกเตรียมภาพเฉพาะก่อน คงที่ = เกมสร้างจากพืชชนิดนั้น ถ้าเปลี่ยนต้องให้นักพัฒนาทำเกมใหม่
-            </p>
-            <OtherCards seasonId={season.id} total={season.cards.total} />
-          </Card>
-          <section aria-label="แก้ไขการ์ดของสถานี" style={{ ...cardStyle, flex: '1 1 380px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-            {row?.template ? (
-              <QuickEdit
-                key={row.template.id}
-                row={row}
-                season={season}
-                onPlant={() => setPlantFor(row)}
-                onDone={(t) => showToast('ok', t)}
-                onError={(t) => showToast('err', t)}
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: stacked ? 'column' : 'row',
+          alignItems: stacked ? 'stretch' : 'flex-start',
+          gap: 24,
+        }}
+      >
+        <Panel
+          attached
+          label={onStations ? 'การ์ดสถานี' : 'การ์ดอื่น'}
+          note={`เลือกการ์ดเพื่อ${season?.status === 'ended' ? 'ดู' : 'แก้'}ด้าน${stacked ? 'ล่าง' : 'ขวา'}`}
+          actions={
+            <>
+              <Choice
+                label="ฤดูกาล"
+                value={season ? String(season.id) : ''}
+                disabled={!season}
+                onChange={(id) => url.set({ season: id, card: '' })}
+                options={list.map((s) => ({ value: String(s.id), label: seasonLabel(s) }))}
+                style={{ width: 208 }}
               />
-            ) : row ? (
-              <>
-                <h2 style={h2Style}>สถานี {row.station_id} ยังไม่มีพืช</h2>
-                <Button onClick={() => setPlantFor(row)} style={{ alignSelf: 'flex-start' }}>
-                  เลือกพืชของสถานีนี้
-                </Button>
-              </>
-            ) : stations.isPending ? (
-              <SkeletonRows rows={6} height={42} label="กำลังโหลดการ์ดของสถานี" />
-            ) : (
-              <p style={muted}>เลือกสถานีจากตาราง</p>
-            )}
-          </section>
-        </div>
-      ) : null}
+              <Button disabled={!season} onClick={() => setDialog('create')}>
+                สร้างฤดูกาล
+              </Button>
+              <span style={{ width: 44, height: 44 }}>
+                {season && season.status !== 'ended' ? <ManageMenu label="จัดการฤดูกาล" items={manage} /> : null}
+              </span>
+            </>
+          }
+          style={{ flex: '1 1 0', minWidth: 0 }}
+        >
+          {onStations ? null : (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <Choice<CardKind | ''>
+                label="ประเภทการ์ด"
+                value={url.kind}
+                onChange={(kind) => url.set({ kind, card: '' })}
+                options={[
+                  { value: '', label: 'ทุกประเภท' },
+                  ...KINDS.map((kind) => ({ value: kind, label: KIND_TH[kind] })),
+                ]}
+                style={{ width: 176 }}
+              />
+              <Choice<StateFilter>
+                label="สถานะข้อมูล"
+                value={url.state}
+                onChange={(state) => url.set({ state, card: '' })}
+                options={[
+                  { value: '', label: 'ทุกสถานะ' },
+                  { value: 'waiting', label: 'รอข้อมูล' },
+                  { value: 'ready', label: 'ข้อมูลครบ' },
+                ]}
+                style={{ width: 176 }}
+              />
+            </div>
+          )}
+          {query.isError && !query.data ? (
+            <LoadError error={query.error} onRetry={() => void query.refetch()} retrying={query.isFetching} />
+          ) : !query.data ? (
+            <SkeletonRows rows={10} height={62} label="กำลังโหลดการ์ด" />
+          ) : onStations ? (
+            <StationTable rows={stationRows} picked={pickedStation} edits={edits} onPick={pick} />
+          ) : otherRows.length ? (
+            <OtherTable rows={otherRows} picked={pickedOther} edits={edits} onPick={pick} />
+          ) : (
+            <EmptyState
+              title={others.data?.length ? 'ไม่มีการ์ดตามที่เลือก' : 'ฤดูกาลนี้ยังไม่มีการ์ดอื่น'}
+              hint={others.data?.length ? 'เปลี่ยนประเภทหรือสถานะด้านบน' : 'มีเฉพาะการ์ดของแต่ละสถานี'}
+            />
+          )}
+          {season ? (
+            <SeasonFooter
+              season={season}
+              onMissing={() => setDialog('missing')}
+              onPublish={() => setDialog('publish')}
+            />
+          ) : null}
+        </Panel>
 
-      <CreateSeasonDialog open={creating} seasons={list} onClose={() => setCreating(false)} onCreated={(s) => (setSeasonId(s.id), setCreating(false), showToast('ok', `สร้าง${s.name_th}แล้ว (ฉบับร่าง)`))} />
-      {season && managing ? (
-        <ManageSeasonDialog season={season} seasons={list} isAdmin={me.role === 'admin'} onClose={() => setManaging(false)} onDone={(t) => (setManaging(false), showToast('ok', t))} />
+        <div ref={form} style={{ flex: stacked ? 'none' : '0 0 384px', minWidth: 0, scrollMarginTop: 16 }}>
+          <Panel label="แก้การ์ดที่เลือก">
+            {picked ? (
+              <PickedCard
+                key={picked.id}
+                card={picked}
+                edits={edits[picked.id] ?? {}}
+                onEdits={(next) => keepEdits(picked.id, next)}
+                onPlant={
+                  onStations && season?.status === 'draft' && pickedStation && pickedStation.plant_change !== 'fixed'
+                    ? () => setPlantRow(pickedStation)
+                    : undefined
+                }
+                onDone={(text) => showToast('ok', text)}
+                onError={(text) => showToast('err', text)}
+              />
+            ) : onStations && pickedStation ? (
+              <EmptyState
+                title={`สถานี ${pickedStation.station_id} ยังไม่มีพืช`}
+                hint={gameLabel(pickedStation.game)}
+                action={
+                  season?.status === 'draft' ? (
+                    <Button variant="primary" onClick={() => setPlantRow(pickedStation)}>
+                      เลือกพืช
+                    </Button>
+                  ) : undefined
+                }
+              />
+            ) : query.data ? (
+              <EmptyState title="ยังไม่ได้เลือกการ์ด" hint="กดชื่อการ์ดในตาราง" />
+            ) : query.isError ? (
+              <EmptyState title="ยังแสดงการ์ดไม่ได้" hint="โหลดรายการการ์ดอีกครั้งก่อน" />
+            ) : (
+              <SkeletonRows rows={9} height={62} label="กำลังโหลดการ์ดที่เลือก" />
+            )}
+          </Panel>
+        </div>
+      </div>
+
+      {create}
+      {season && dialog === 'edit' ? (
+        <EditSeasonDialog season={season} onClose={() => setDialog(null)} onDone={finish} />
       ) : null}
-      {season && plantFor ? <PlantDialog season={season} row={plantFor} onClose={() => setPlantFor(null)} onDone={(t) => (setPlantFor(null), showToast('ok', t))} /> : null}
+      {season && dialog === 'publish' ? (
+        <PublishDialog
+          season={season}
+          live={live}
+          onClose={() => setDialog(null)}
+          onDone={finish}
+          onPick={pickMissing}
+        />
+      ) : null}
+      {season && dialog === 'end' ? (
+        <EndSeasonDialog season={season} onClose={() => setDialog(null)} onDone={finish} />
+      ) : null}
+      {season && dialog === 'missing' ? (
+        <MissingDialog season={season} onClose={() => setDialog(null)} onPick={pickMissing} />
+      ) : null}
+      {season && plantRow ? (
+        <PlantDialog
+          season={season}
+          row={plantRow}
+          onClose={() => setPlantRow(null)}
+          onDone={(text) => {
+            if (plantRow.template) keepEdits(plantRow.template.id, {});
+            finish(text);
+          }}
+        />
+      ) : null}
       <Toast msg={toast} onClose={clearToast} />
     </>
   );
 }
 
-function CardsSkeleton() {
-  return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-start' }}>
-      <Card title="สถานี" style={{ flex: '3 1 860px' }}>
-        <SkeletonRows rows={10} />
-      </Card>
-      <section aria-hidden="true" style={{ ...cardStyle, flex: '1 1 380px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <Skeleton height={28} width="60%" />
-        <SkeletonRows rows={6} height={42} label="กำลังโหลดการ์ดของสถานี" />
-      </section>
-    </div>
-  );
+interface PickRowProps {
+  on: boolean;
+  name: string;
+  sub: string;
+  onPick: () => void;
+  children: ReactNode;
 }
 
-function SeasonProgress({ s }: { s: AdminSeason }) {
-  if (s.status === 'ended') return <>จบแล้ว การ์ดอ่านอย่างเดียว</>;
-  const head = `อนุมัติแล้ว ${s.stations.approved}/${s.stations.total}`;
-  const others = s.cards.total - s.stations.total;
-  const othersOk = s.cards.approved - s.stations.approved;
-  const extra = others > 0 && othersOk < others ? ` การ์ดอื่น ${othersOk}/${others}` : '';
-  if (s.status === 'live') return <>{`${head}${extra} เผยแพร่แล้ว`}</>;
-  return <>{`${head}${extra} ${s.blockers.length ? 'เผยแพร่ได้เมื่อครบ' : 'พร้อมเผยแพร่'}`}</>;
-}
-
-function TrChips({ tr }: { tr: AdminCardSummary['translation'] }) {
+function PickRow({ on, name, sub, onPick, children }: PickRowProps) {
   return (
-    <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
-      <Pill tone={trTone(tr.en)}>EN {TR_SHORT[tr.en]}</Pill>
-      <Pill tone={trTone(tr.zh)}>
-        <span lang="zh-Hans">中文</span>&nbsp;{TR_SHORT[tr.zh]}
-      </Pill>
-    </span>
-  );
-}
-
-function StationRow({ r, on, onSelect }: { r: AdminSeasonStation; on: boolean; onSelect: () => void }) {
-  const [kind, kindTone] = CHANGE_LABEL[r.plant_change];
-  const t = r.template;
-  const st = t ? REVIEW_LABEL[t.review_status] : null;
-  return (
-    <tr onClick={onSelect} aria-selected={on} style={{ background: on ? C.okBg : C.card, cursor: 'pointer' }}>
-      <td style={{ ...tdStyle(), fontWeight: W.strong }}>
-        <button type="button" onClick={onSelect} aria-label={`เลือกสถานี ${r.station_id}`} style={{ border: 0, padding: 0, background: 'none', font: 'inherit', color: 'inherit', cursor: 'pointer' }}>
-          {r.station_id}
+    <tr data-picked={on || undefined} onClick={onPick} style={{ cursor: 'pointer' }}>
+      <td style={{ ...cellKey(), ...(on ? { boxShadow: `-12px 0 0 ${C.okBg}` } : null) }}>
+        <button
+          type="button"
+          aria-current={on || undefined}
+          style={{
+            display: 'block',
+            width: '100%',
+            minHeight: 48,
+            padding: 0,
+            border: 0,
+            background: 'none',
+            textAlign: 'left',
+            fontSize: 'inherit',
+            lineHeight: 1.6,
+            cursor: 'pointer',
+          }}
+        >
+          <span style={{ display: 'block', fontWeight: W.strong, color: on ? C.green : C.ink }}>{name}</span>
+          <span style={{ ...caption, display: 'block', fontWeight: W.regular }}>{sub}</span>
         </button>
       </td>
-      <td style={tdStyle()}>{gameName(r.game)}</td>
-      <td style={tdStyle()}>
-        <Pill tone={kindTone}>{kind}</Pill>
-      </td>
-      <td style={tdStyle()}>
-        {t && r.plant ? (
-          <Link to={`/admin/cards/${t.id}`} style={plantLink} onClick={(e) => e.stopPropagation()}>
-            {r.plant.name_th}
-            {r.plant_is_new ? ' (ใหม่)' : ''}
-          </Link>
-        ) : (
-          <span style={{ color: C.muted }}>ยังไม่เลือก</span>
-        )}
-      </td>
-      <td style={tdStyle()}>{t ? <TrChips tr={t.translation} /> : null}</td>
-      <td style={tdStyle()}>{st ? <Pill tone={st[1]}>{st[0]}</Pill> : null}</td>
+      {children}
     </tr>
   );
 }
 
-const KIND_FILTER: (CardKind | '')[] = ['', 'explorer', 'knowledge', 'heritage', 'secret'];
-const REVIEW_FILTER: (ReviewStatus | '')[] = ['', 'draft', 'review', 'returned', 'approved'];
-const TR_FILTER: ChoiceOption<'' | 'pending' | 'done' | 'checked'>[] = [
-  { value: '', label: 'ทุกสถานะคำแปล' },
-  { value: 'pending', label: 'ยังแปลไม่ครบ' },
-  { value: 'done', label: 'แปลครบ รอตรวจ' },
-  { value: 'checked', label: 'ตรวจคำแปลแล้ว' },
-];
-
-/** Cards of the season that are not at a station (explorer, knowledge, heritage of signs, secret). */
-function OtherCards({ seasonId, total }: { seasonId: number; total: number }) {
-  const [open, setOpen] = useState(false);
-  const [kind, setKind] = useState<CardKind | ''>('');
-  const [review, setReview] = useState<ReviewStatus | ''>('');
-  const [tr, setTr] = useState<'' | 'pending' | 'done' | 'checked'>('');
-  const list = useCardTemplates({ season: seasonId, station: 0, kind: kind || undefined, review: review || undefined, translation: tr || undefined }, open);
-  const sel: CSSProperties = { height: 34, borderRadius: RADIUS.sm, fontSize: T.sm, padding: '0 10px', width: 'auto', minWidth: 150 };
+function StatusCell({ on, complete }: { on: boolean; complete: boolean | null }) {
+  const [text, tone] = statusPill(complete === true);
   return (
-    <details onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)} style={{ borderTop: `1px solid ${C.rowLine}`, paddingTop: 12 }} data-visual-mask>
-      <summary style={{ cursor: 'pointer', fontSize: T.sm, color: C.green, lineHeight: 1.6 }}>การ์ดอื่นของฤดูกาล ({Math.max(0, total - 10)} ใบ: สำรวจ, ความรู้, เฉลิมพระเกียรติ, ลับ)</summary>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, margin: '12px 0' }}>
-        <Choice label="ประเภทการ์ด" value={kind} onChange={setKind} style={sel} options={KIND_FILTER.map((k) => ({ value: k, label: k ? KIND_TH[k] : 'ทุกประเภท' }))} />
-        <Choice label="สถานะตรวจ" value={review} onChange={setReview} style={sel} options={REVIEW_FILTER.map((k) => ({ value: k, label: k ? REVIEW_LABEL[k][0] : 'ทุกสถานะตรวจ' }))} />
-        <Choice label="สถานะคำแปล" value={tr} onChange={setTr} style={sel} options={TR_FILTER} />
-      </div>
-      {list.isError ? (
-        <LoadError error={list.error} onRetry={() => void list.refetch()} retrying={list.isFetching} />
-      ) : !list.data ? (
-        open ? <SkeletonRows rows={3} label="กำลังโหลดการ์ดอื่นของฤดูกาล" /> : null
-      ) : !list.data.length ? (
-        <EmptyState title="ไม่มีการ์ดตามตัวกรองนี้" hint="เปลี่ยนตัวกรองด้านบนเพื่อดูการ์ดอื่นของฤดูกาล" />
-      ) : (
-        <table aria-label="การ์ดอื่นของฤดูกาล" style={tableStyle}>
-          <tbody>
-            {list.data.map((t) => (
-              <tr key={t.id}>
-                <td style={{ ...tdStyle(), fontWeight: W.strong, width: 70 }}>{t.card_no}</td>
-                <td style={tdStyle()}>
-                  <Link to={`/admin/cards/${t.id}`} style={plantLink}>
-                    {t.plant_name_th}
-                  </Link>
-                </td>
-                <td style={{ ...tdStyle(), color: C.muted }}>{KIND_TH[t.kind]}</td>
-                <td style={tdStyle()}>
-                  <TrChips tr={t.translation} />
-                </td>
-                <td style={tdStyle()}>
-                  <Pill tone={REVIEW_LABEL[t.review_status][1]}>{REVIEW_LABEL[t.review_status][0]}</Pill>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </details>
+    <td style={{ ...tdStyle('right'), ...(on ? { boxShadow: `12px 0 0 ${C.okBg}` } : null) }}>
+      <Pill tone={complete === null ? 'neutral' : tone}>{complete === null ? 'ยังไม่มีพืช' : text}</Pill>
+    </td>
   );
 }
 
-/** Right panel: the station card's Thai name, scientific name, status, element, front fact, pictures, preview. */
-function QuickEdit({
-  row,
-  season,
-  onPlant,
-  onDone,
-  onError,
-}: {
-  row: AdminSeasonStation;
+const plain: CSSProperties = { ...tdStyle(), whiteSpace: 'nowrap' };
+
+interface StationTableProps {
+  rows: readonly AdminSeasonStation[];
+  picked: AdminSeasonStation | undefined;
+  edits: Record<number, QuickEdits>;
+  onPick: (key: string) => void;
+}
+
+function StationTable({ rows, picked, edits, onPick }: StationTableProps) {
+  return (
+    <TableWrap label="การ์ดของแต่ละสถานี" minWidth={600} maxHeight="none">
+      <thead>
+        <tr>
+          <Th style={{ width: '38%' }}>พืชและเกม</Th>
+          <Th style={{ width: '24%' }}>เปลี่ยนพืช</Th>
+          <Th style={{ width: '21%' }}>คำแปล</Th>
+          <Th align="right" style={{ width: '17%' }}>
+            สถานะ
+          </Th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => {
+          const on = row === picked;
+          const card = row.template;
+          return (
+            <PickRow
+              key={row.station_id}
+              on={on}
+              name={`${row.station_id} ${row.plant ? rowName(row.plant.name_th) : 'ยังไม่เลือกพืช'}${row.plant_is_new ? ' (ใหม่)' : ''}`}
+              sub={`${gameLabel(row.game)}${card && edits[card.id] ? ' ยังไม่บันทึก' : ''}`}
+              onPick={() => onPick(stationKey(row))}
+            >
+              <td style={plain}>{CHANGE_LABEL[row.plant_change]}</td>
+              <td style={plain}>{card ? translationGap(card.missing) : ''}</td>
+              <StatusCell on={on} complete={card ? card.missing.length === 0 : null} />
+            </PickRow>
+          );
+        })}
+      </tbody>
+    </TableWrap>
+  );
+}
+
+interface OtherTableProps {
+  rows: readonly AdminCardSummary[];
+  picked: AdminCardSummary | undefined;
+  edits: Record<number, QuickEdits>;
+  onPick: (key: string) => void;
+}
+
+function OtherTable({ rows, picked, edits, onPick }: OtherTableProps) {
+  return (
+    <TableWrap label="การ์ดอื่นของฤดูกาล" minWidth={600} maxHeight="none">
+      <thead>
+        <tr>
+          <Th style={{ width: '38%' }}>การ์ด</Th>
+          <Th style={{ width: '24%' }}>ประเภท</Th>
+          <Th style={{ width: '21%' }}>คำแปล</Th>
+          <Th align="right" style={{ width: '17%' }}>
+            สถานะ
+          </Th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((card) => {
+          const on = card.id === picked?.id;
+          return (
+            <PickRow
+              key={card.id}
+              on={on}
+              name={rowName(card.plant_name_th)}
+              sub={`${card.card_no}${edits[card.id] ? ' ยังไม่บันทึก' : ''}`}
+              onPick={() => onPick(String(card.id))}
+            >
+              <td style={plain}>{KIND_TH[card.kind]}</td>
+              <td style={plain}>{translationGap(card.missing)}</td>
+              <StatusCell on={on} complete={card.missing.length === 0} />
+            </PickRow>
+          );
+        })}
+      </tbody>
+    </TableWrap>
+  );
+}
+
+function progressText(season: AdminSeason): string {
+  const { total, complete } = season.cards;
+  const empty = season.stations.without_card;
+  if (season.status === 'ended') return 'ฤดูกาลนี้จบแล้ว ดูได้อย่างเดียว';
+  if (season.status === 'live') return `ผู้เล่นใช้การ์ดชุดนี้อยู่ ${total} ใบ`;
+  if (complete !== total) return `ข้อมูลครบแล้ว ${complete ?? 0} จาก ${total} ใบ ครบทุกใบจึงเผยแพร่ได้`;
+  if (empty.length) return `สถานี ${empty.join(', ')} ยังไม่มีพืช เลือกพืชก่อนจึงเผยแพร่ได้`;
+  if (season.blockers.length) return 'วันจบผ่านไปแล้ว แก้วันจบก่อนจึงเผยแพร่ได้';
+  return `ข้อมูลครบทั้ง ${total} ใบ พร้อมเผยแพร่`;
+}
+
+function dateText(season: AdminSeason): string {
+  if (season.status === 'ended') return `จบ ${thaiDate(season.end_date)}`;
+  if (season.status === 'live') return `เปิดใช้ถึง ${thaiDate(season.end_date)}`;
+  return `เริ่มฤดูกาล ${thaiDate(season.start_date)}`;
+}
+
+interface SeasonFooterProps {
   season: AdminSeason;
-  onPlant: () => void;
-  onDone: (t: string) => void;
-  onError: (t: string) => void;
-}) {
-  const q = useCardTemplate(row.template!.id);
-  const t = q.data;
+  onMissing: () => void;
+  onPublish: () => void;
+}
+
+function SeasonFooter({ season, onMissing, onPublish }: SeasonFooterProps) {
+  const incomplete =
+    season.status !== 'ended' &&
+    (season.cards.complete !== season.cards.total || season.stations.without_card.length > 0);
+  return (
+    <div
+      style={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 12,
+        paddingTop: 20,
+        borderTop: `1px solid ${C.rowLine}`,
+      }}
+    >
+      <div style={{ ...NUM, flex: '1 1 260px', minWidth: 0 }}>
+        <div>{progressText(season)}</div>
+        <div style={caption}>{dateText(season)}</div>
+      </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        {incomplete ? <Button onClick={onMissing}>ดูที่ยังขาด</Button> : null}
+        {season.status === 'draft' ? (
+          <Button
+            variant="primary"
+            data-tour="publish-season"
+            disabled={season.blockers.length > 0}
+            onClick={onPublish}
+          >
+            เผยแพร่ฤดูกาล
+          </Button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+interface PickedCardProps {
+  card: AdminCardSummary;
+  edits: QuickEdits;
+  onEdits: (edits: QuickEdits) => void;
+  onPlant?: () => void;
+  onDone: (text: string) => void;
+  onError: (text: string) => void;
+}
+
+function PickedCard({ card, edits, onEdits, onPlant, onDone, onError }: PickedCardProps) {
+  const query = useCardTemplate(card.id);
+  const { main, alias } = splitName(card.plant_name_th);
+  const locked = query.data?.locked.content;
+  const doing = locked ? 'ดูการ์ด' : 'กำลังแก้';
   return (
     <>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-        <h2 style={h2Style}>
-          แก้ไข: สถานี {row.station_id} {row.plant?.name_th}
-        </h2>
-        {season.status === 'draft' && row.plant_change !== 'fixed' ? (
-          <Button variant="ghost" size="sm" onClick={onPlant} aria-haspopup="dialog">
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ ...caption, ...NUM }}>
+            {doing} {card.station_id == null ? card.card_no : `สถานี ${card.station_id}`}
+          </div>
+          <h2 style={{ margin: 0, fontSize: T.lg, fontWeight: W.black, lineHeight: 1.6, color: C.ink }}>{main}</h2>
+          <div>{alias || card.scientific}</div>
+        </div>
+        {onPlant ? (
+          <Button size="sm" onClick={onPlant}>
             เปลี่ยนพืช
           </Button>
         ) : null}
       </div>
-      {q.isError ? <LoadError error={q.error} onRetry={() => void q.refetch()} retrying={q.isFetching} /> : null}
-      {t ? (
-        <QuickForm key={`${t.id}:${t.updated_at}`} t={t} onDone={onDone} onError={onError} />
-      ) : q.isPending ? (
-        <SkeletonRows rows={6} height={42} label="กำลังโหลดการ์ดของสถานี" />
-      ) : null}
+      {query.isError && !query.data ? (
+        <LoadError error={query.error} onRetry={() => void query.refetch()} retrying={query.isFetching} />
+      ) : query.data ? (
+        <CardForm card={query.data} edits={edits} onEdits={onEdits} onDone={onDone} onError={onError} />
+      ) : (
+        <SkeletonRows rows={8} height={62} label="กำลังโหลดการ์ดที่เลือก" />
+      )}
     </>
   );
-}
-
-function QuickForm({ t, onDone, onError }: { t: AdminCardTemplate; onDone: (t: string) => void; onError: (t: string) => void }) {
-  const [name, setName] = useState(t.plant.name_th);
-  const [sci, setSci] = useState(t.plant.scientific);
-  const [status, setStatus] = useState(t.plant.status_iucn ?? '');
-  const [element, setElement] = useState<Element | ''>(t.plant.element ?? '');
-  const [fact, setFact] = useState(t.content.th.front_fact);
-  const patch = usePatchCard();
-  const review = useReviewCard();
-  const ready = useLocaleReady('th');
-  const locked = t.locked.content;
-  const busy = patch.isPending || review.isPending;
-  const games = t.station ? [t.station.game] : t.games;
-  const needs = distinctNeeds(t.needs, games);
-
-  useEffect(() => {
-    if (patch.error) onError(cardErrorText(patch.error));
-  }, [patch.error, onError]);
-
-  async function save(): Promise<boolean> {
-    try {
-      await patch.mutateAsync({
-        id: t.id,
-        patch: { plant: { name_th: name.trim(), scientific: sci.trim(), status_iucn: status.trim() || null, element: element || null }, content: { th: { front_fact: fact.trim() } } },
-      });
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  const preview = previewProps(
-    t,
-    {
-      names: { th: name, en: t.plant.name_en ?? '', zh: t.plant.name_zh ?? '' },
-      places: { th: t.plant.location_th ?? '', en: t.plant.location_en ?? '', zh: t.plant.location_zh ?? '' },
-      content: { ...t.content, th: { ...t.content.th, front_fact: fact } },
-      sci,
-      status: { ...parseStatus(statusText({ status_iucn: status || null, cites: t.plant.cites })) },
-      element: element || null,
-    },
-    'th',
-    'epic',
-  );
-
-  return (
-    <>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
-        <Field label="ชื่อไทย">
-          <input value={name} disabled={locked} onChange={(e) => setName(e.target.value)} style={inputStyle} />
-        </Field>
-        <Field label="ชื่อวิทยาศาสตร์">
-          <input value={sci} disabled={locked} onChange={(e) => setSci(e.target.value)} style={{ ...inputStyle, fontStyle: 'italic' }} />
-        </Field>
-        <Field label="สถานภาพ">
-          <input value={status} disabled={locked} onChange={(e) => setStatus(e.target.value)} style={inputStyle} />
-        </Field>
-        <Field label="ธาตุ">
-          <Choice<Element | ''>
-            label="ธาตุ"
-            value={element}
-            disabled={locked}
-            onChange={setElement}
-            options={[{ value: '', label: 'ไม่ใช้ดวล' }, ...(Object.keys(ELEMENT_TH) as Element[]).map((k) => ({ value: k, label: ELEMENT_TH[k] }))]}
-          />
-        </Field>
-      </div>
-      <Field label="ข้อเท็จจริงหน้าการ์ด (ไม่เกิน 60 ตัวอักษร)">
-        <textarea
-          rows={2}
-          value={fact}
-          disabled={locked}
-          onChange={(e) => setFact(e.target.value)}
-          style={{ ...inputStyle, height: 84, minHeight: 84, padding: '10px 12px', resize: 'vertical' }}
-        />
-      </Field>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <span style={labelTextStyle}>{t.station ? `ภาพที่เกมสถานี ${t.station.id} ต้องใช้` : 'ภาพที่ต้องใช้'}</span>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          <NeedChip label="ภาพวาดการ์ด" ok={!!t.art_url} />
-          {needs.map((n) => (
-            <NeedChip key={n.slots[0]} label={needLabel(n)[0]} ok={needFilled(n, t.game_assets.slots)} />
-          ))}
-          {t.station && !needs.length ? <Pill tone="neutral">{gameName(t.station.game)} ภาพในตัวเกม</Pill> : null}
-        </div>
-      </div>
-      <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-        <div style={{ width: 240, height: 336 }}>{ready ? <PlantCard {...preview} width={240} effects={false} /> : <Skeleton width={240} height={336} radius={RADIUS.md} />}</div>
-        <div style={{ flex: '1 1 120px', fontSize: T.xs, color: C.muted, lineHeight: 1.6 }}>
-          ตัวอย่างการ์ดระดับบานสะพรั่ง ATK สลับตามระดับได้ตอนแสดงผลจริง
-          <br />
-          <br />
-          <b style={{ color: C.ink, fontWeight: W.strong }}>ผู้ตรวจ:</b> {t.review.botanist_reviewer ?? 'รอนักพฤกษศาสตร์'}
-        </div>
-      </div>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <Button
-          busy={busy}
-          disabled={locked}
-          onClick={async () => {
-            if (await save()) onDone('บันทึกร่างแล้ว');
-          }}
-        >
-          บันทึกร่าง
-        </Button>
-        <Button
-          variant="accent"
-          busy={busy}
-          disabled={locked || t.review_status === 'approved'}
-          onClick={async () => {
-            if (!(await save())) return;
-            review.mutate({ id: t.id, action: 'submit' }, { onSuccess: () => onDone('ส่งให้นักพฤกษศาสตร์ตรวจแล้ว'), onError: (e) => onError(cardErrorText(e)) });
-          }}
-        >
-          ส่งให้นักพฤกษศาสตร์ตรวจ
-        </Button>
-      </div>
-    </>
-  );
-}
-
-function NeedChip({ label: l, ok }: { label: string; ok: boolean }) {
-  return <Pill tone={ok ? 'ok' : 'danger'}>{ok ? `${l} มีแล้ว` : `${l} ยังไม่มี`}</Pill>;
 }

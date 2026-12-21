@@ -14,9 +14,8 @@ import {
   useFinanceSummary,
   useRefundCandidates,
   useReportedNames,
-  useReviewBadge,
 } from '@/api/adminFinance';
-import { AdminShell, useSessionExpired } from '../_shared/AdminShell';
+import { AdminShell, useSessionExpired, useShellHead } from '../_shared/AdminShell';
 import { Toast, useToast } from '../_shared/Toast';
 import Choice from '../_shared/Choice';
 import { C, NUM, T, W } from '../_shared/ui';
@@ -25,7 +24,7 @@ import {
   Card,
   EmptyState,
   LoadError,
-  PageHeader,
+  Panel,
   Pill,
   SkeletonRows,
   StatTile,
@@ -35,15 +34,15 @@ import {
   cardStyle,
   inputStyle,
   tdStyle,
+  tabStyle,
 } from '../_shared/kit';
 import { METHOD_TH, STATUS_PILL, bkkDate, bkkDateTime, buyerName, fmt, money, orderKind } from './format';
 import { OrderDialog, RefundDialog } from './OrderDialogs';
 import { PlayerPanel } from './PlayerPanel';
 
 export default function AdminFinance() {
-  const badge = useReviewBadge();
   return (
-    <AdminShell active="finance" role="admin" title="การเงิน" reviewCount={badge}>
+    <AdminShell active="finance" role="admin" title="การเงิน">
       <Finance />
     </AdminShell>
   );
@@ -139,6 +138,7 @@ function Finance() {
   }, [text, q, setFilters]);
 
   const s = summary.data;
+  useShellHead({ updatedAt: summary.dataUpdatedAt || undefined });
   const kpiLabel = PERIOD_LABEL[period][1];
   const csvType: AdminCsvType = tab === 'refunds' ? 'refunds' : 'orders';
 
@@ -160,15 +160,16 @@ function Finance() {
 
   return (
     <>
-      <PageHeader
-        title="การเงิน"
+      <Panel
+        label="ช่วงเวลา"
+        note="ยอดรวมด้านล่างและไฟล์ CSV ใช้ช่วงเวลานี้"
         actions={
           <>
             <Choice
               label="ช่วงเวลา"
               value={period}
               onChange={setPeriod}
-              style={{ width: 160, fontSize: T.sm }}
+              style={{ width: 160 }}
               options={(Object.keys(PERIOD_LABEL) as Period[]).map((p) => ({ value: p, label: PERIOD_LABEL[p][0] }))}
             />
             <a
@@ -202,7 +203,7 @@ function Finance() {
           <div
             role="tablist"
             aria-label="มุมมอง"
-            style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}
+            style={{ display: 'flex', gap: 20, alignItems: 'center', flexWrap: 'wrap' }}
           >
             {(
               [
@@ -217,7 +218,7 @@ function Finance() {
                 role="tab"
                 aria-selected={tab === k}
                 onClick={() => setTab(k)}
-                style={buttonStyle(tab === k ? 'primary' : 'secondary')}
+                style={tabStyle(tab === k)}
               >
                 {label}
               </button>
@@ -238,7 +239,7 @@ function Finance() {
                   label="สถานะคำสั่งซื้อ"
                   value={status}
                   onChange={setStatus}
-                  style={{ width: 150, fontSize: T.sm }}
+                  style={{ width: 150 }}
                   options={(Object.keys(FILTER_LABEL) as OrderFilter[]).map((f) => ({
                     value: f,
                     label: FILTER_LABEL[f],
@@ -309,7 +310,6 @@ function OrderTable({
         <tr>
           <Th>วันที่ เวลา</Th>
           <Th>ผู้ซื้อ</Th>
-          <Th>ประเภท</Th>
           <Th align="right">ยอด</Th>
           <Th>ช่องทาง</Th>
           <Th>สถานะ</Th>
@@ -327,12 +327,14 @@ function OrderTable({
                 type="button"
                 onClick={() => onOpen(o.id)}
                 aria-label={`ดูคำสั่งซื้อ ${o.order_code} ของ ${buyerName(o)}`}
-                style={{ ...linkBtn, fontWeight: W.strong, color: C.green }}
+                style={{ ...linkBtn, minWidth: 96, fontWeight: W.strong, color: C.green }}
               >
                 {buyerName(o)}
               </button>
+              <span style={{ display: 'block', color: C.muted, fontSize: T.sm, whiteSpace: 'nowrap' }}>
+                {orderKind(o)}
+              </span>
             </td>
-            <td style={tdStyle()}>{orderKind(o)}</td>
             <td style={{ ...tdStyle('right'), whiteSpace: 'nowrap' }}>
               <span style={{ fontWeight: W.strong }}>{money(o.amount)} บาท</span>
               {o.refunded_amount > 0 && o.status === 'partially_refunded' ? (

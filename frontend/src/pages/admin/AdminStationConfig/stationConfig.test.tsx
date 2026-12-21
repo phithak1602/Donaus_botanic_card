@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultGameBlock } from '@bcq/shared';
@@ -8,7 +8,6 @@ import type {
   AdminConfigVersion,
   AdminConfigVersionsPage,
   AdminGameConfigDetail,
-  AdminStationRow,
   GameConfig,
 } from '@bcq/shared';
 
@@ -41,8 +40,6 @@ vi.mock('@/api/client', async (importOriginal) => {
 
 const { ApiError } = await import('@/api/client');
 const { default: AdminStationConfig } = await import('./index');
-const { markTourSeen } = await import('@/components/GuideTour');
-const { adminTourKey } = await import('../_shared/AdminTour');
 
 const pitcher = defaultGameBlock('pitcher');
 const quiz = defaultGameBlock('fb_quiz');
@@ -93,44 +90,30 @@ function detailOf(patch: Partial<AdminGameConfigDetail> = {}): AdminGameConfigDe
     specs: {},
     fallback_options: ['fb_quiz', 'fb_spotdiff'],
     stats: { 2: {} },
-    card: { template_id: 101, plant_name_th: 'ต้นกาบหอยแครง', review_status: 'approved' },
+    card: { template_id: 101, plant_name_th: 'ต้นกาบหอยแครง', complete: true },
     ...patch,
   };
 }
 
-const station: AdminStationRow = {
-  id: 1,
-  name: { th: 'ไม้กินแมลง', en: 'Carnivorous', zh: '食虫' },
-  game: 'pitcher',
-  fallback_game: 'fb_quiz',
-  force_fallback: false,
-  active: true,
-  closed_reason: null,
-  lat: null,
-  lng: null,
-  plant_change: 'fixed',
-  checkins_today: 4,
-  updated_at: '2026-12-17T03:00:00.000Z',
-  active_now: 2,
-} as unknown as AdminStationRow;
-
+let role: 'staff' | 'admin' = 'staff';
 let detail: AdminGameConfigDetail = detailOf();
 let history: AdminConfigVersionsPage = { versions: [], has_more: false };
 
 function defaultGet(path: string): Promise<unknown> {
-  if (path === '/admin/me') return Promise.resolve({ id: 1, username: 'somsri', display_name: 'สมศรี', role: 'staff' });
-  if (path === '/admin/stations') return Promise.resolve([station]);
+  if (path === '/admin/me') return Promise.resolve({ id: 1, username: 'somsri', display_name: 'สมศรี', role });
   if (path === '/admin/reviews/badge' || path.startsWith('/admin/review')) return Promise.resolve({ count: 0 });
   if (path.startsWith('/admin/game-config/station-1/versions')) return Promise.resolve(history);
   if (path === '/admin/game-config/station-1') return Promise.resolve(detail);
   return Promise.reject(new ApiError('NOT_FOUND', 404));
 }
 
+let client: QueryClient;
+
 function view(target = 'station-1') {
-  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <QueryClientProvider client={qc}>
-      <MemoryRouter initialEntries={[`/admin/stations/${target}`]}>
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[`/admin/stations/${target}?tab=level`]}>
         <Routes>
           <Route path="/admin/stations/:target" element={<AdminStationConfig />} />
         </Routes>
@@ -139,12 +122,12 @@ function view(target = 'station-1') {
   );
 }
 
-const draftCard = () => screen.getByRole('region', { name: /^ร่าง/ });
-const secondsEasy = () => within(draftCard()).getByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' });
+const card = () => screen.getByRole('region', { name: 'ความยาก' });
+const secondsEasy = () => within(card()).getByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' });
 
 beforeEach(() => {
   calls.length = 0;
-  markTourSeen(adminTourKey(1));
+  role = 'staff';
   Element.prototype.scrollIntoView = vi.fn();
   detail = detailOf();
   history = {
@@ -169,10 +152,10 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('station game config page', () => {
-  it('renders four states', async () => {
+  it('shows a skeleton, then an error with a retry, then the values, and says so for an unknown station', async () => {
     getReply = (path) => (path.startsWith('/admin/game-config') ? new Promise(() => undefined) : defaultGet(path));
     view();
-    expect(await screen.findByRole('status', { name: 'กำลังโหลดหน้าด่าน' })).toBeTruthy();
+    expect(await screen.findByRole('status', { name: 'กำลังโหลดความยาก' })).toBeTruthy();
     cleanup();
 
     let fail = true;
@@ -184,25 +167,141 @@ describe('station game config page', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('ระบบขัดข้อง');
     fail = false;
     fireEvent.click(screen.getByRole('button', { name: 'ลองโหลดอีกครั้ง' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'จุดที่ 1 ต้นไม้กินแมลง' })).toBeTruthy();
-    expect(screen.getByText('ฉบับที่ 2 ยังไม่มีผลเล่น')).toBeTruthy();
-    expect(screen.getByRole('region', { name: 'ใช้อยู่: ฉบับที่ 2' })).toBeTruthy();
+    expect(await screen.findByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' })).toHaveProperty('value', '75');
+    expect(screen.getByRole('table', { name: 'ค่าของเกมควิซพฤกษ์' })).toBeTruthy();
     cleanup();
 
     view('station-99');
-    expect(await screen.findByText('ไม่พบด่านนี้')).toBeTruthy();
+    expect(await screen.findByText('ไม่พบสถานีนี้')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'กลับไปหน้าสถานีและเกม' })).toBeTruthy();
   });
 
-  it('creating a draft copies the live values', async () => {
+  it('starts from the live values without saving anything, and the first save makes the draft', async () => {
     view();
-    fireEvent.click(await screen.findByRole('button', { name: 'แก้ค่าเกม' }));
+    const input = await screen.findByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' });
+    expect(calls).toEqual([]);
+    expect((screen.getByRole('button', { name: 'บันทึกร่าง' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'เผยแพร่' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(input, { target: { value: '90' } });
+    fireEvent.click(screen.getByRole('button', { name: 'บันทึกร่าง' }));
     await waitFor(() => expect(calls).toHaveLength(1));
+    const config = baseConfig();
+    config.difficulty.pitcher!.easy.seconds = 90;
     expect(calls[0]).toEqual({
       method: 'PUT',
       path: '/admin/game-config/station-1/draft',
-      body: { config: detail.live.config, revision: null },
+      body: { config, revision: null },
     });
+  });
+
+  it('staff read the score steps as plain numbers and cannot type in them', async () => {
+    view();
+    const steps = await screen.findByRole('table', { name: 'คะแนนแต่ละขั้นของเกมตีแมลงลงหม้อ' });
+    expect(within(steps).queryAllByRole('textbox')).toHaveLength(0);
+    expect(screen.getAllByText(/แก้ได้เฉพาะทีม tester/).length).toBeGreaterThan(0);
+    const row = within(steps).getByText('ง่าย').closest('tr') as HTMLElement;
+    const rule = baseConfig().step_rules.pitcher;
+    expect(
+      within(row)
+        .getAllByRole('cell')
+        .slice(1)
+        .map((c) => c.textContent),
+    ).toEqual(rule?.type === 'thresholds' ? rule.thresholds.easy.map((n) => n.toLocaleString('en-US')) : []);
+  });
+
+  it('the tester team can change a score step, and steps out of order are refused under the table', async () => {
+    role = 'admin';
+    view();
+    const first = await screen.findByRole('textbox', { name: 'คะแนนขั้น 1 ง่าย ตีแมลงลงหม้อ' });
+    fireEvent.change(first, { target: { value: '99999' } });
+    fireEvent.blur(first);
+    expect(screen.getByText('ง่าย: เกณฑ์คะแนนต้องมากกว่า 0 และเรียงจากน้อยไปมาก')).toBeTruthy();
+    fireEvent.change(first, { target: { value: '150' } });
+    fireEvent.click(screen.getByRole('button', { name: 'บันทึกร่าง' }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    const rule = (calls[0].body as { config: GameConfig }).config.step_rules.pitcher;
+    expect(rule?.type === 'thresholds' ? rule.thresholds.easy[0] : null).toBe(150);
+  });
+
+  it('staff cannot publish a draft in which the tester team changed the score steps, but can drop it', async () => {
+    const cfg = baseConfig();
+    const rule = cfg.step_rules.pitcher;
+    if (rule?.type === 'thresholds') rule.thresholds.easy[0] = 1;
+    detail = detailOf({ draft: draftOf(cfg) });
+    view();
+    await screen.findByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' });
+    expect(within(card()).getByText(/ให้ทีม tester เป็นคนเผยแพร่/)).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'เผยแพร่' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'ทิ้งร่าง' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('keeps what was typed when loading the values again fails', async () => {
+    view();
+    fireEvent.change(await screen.findByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' }), { target: { value: '80' } });
+    getReply = (path) =>
+      path === '/admin/game-config/station-1' ? Promise.reject(new ApiError('OFFLINE', 0)) : defaultGet(path);
+    await act(async () => {
+      await client.refetchQueries({ queryKey: ['admin', 'game-config', 'station-1'], exact: true });
+      await new Promise((shown) => setTimeout(shown, 20));
+    });
+    expect(secondsEasy()).toHaveProperty('value', '80');
+    expect(within(card()).queryByRole('button', { name: 'ลองโหลดอีกครั้ง' })).toBeNull();
+  });
+
+  it('does not show a dropped draft again when the latest values cannot be loaded', async () => {
+    const config = baseConfig();
+    config.difficulty.pitcher!.easy.seconds = 80;
+    detail = detailOf({ draft: draftOf(config) });
+    view();
+    await screen.findByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' });
+    delReply = async () => {
+      getReply = (path) =>
+        path === '/admin/game-config/station-1' ? Promise.reject(new ApiError('OFFLINE', 0)) : defaultGet(path);
+      return { ok: true };
+    };
+    fireEvent.click(screen.getByRole('button', { name: 'ทิ้งร่าง' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'ทิ้งร่าง' }));
+    const retry = await within(card()).findByRole('button', { name: 'ลองโหลดอีกครั้ง' });
+    detail = detailOf();
+    getReply = defaultGet;
+    fireEvent.click(retry);
+    await waitFor(() => expect(secondsEasy()).toHaveProperty('value', '75'));
+  });
+
+  it('dropping a draft asks first, then shows the live values again', async () => {
+    const cfg = baseConfig();
+    cfg.difficulty.pitcher!.easy.seconds = 80;
+    detail = detailOf({ draft: draftOf(cfg) });
+    delReply = async () => {
+      detail = detailOf();
+      return { ok: true };
+    };
+    view();
+    await screen.findByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' });
+    fireEvent.click(screen.getByRole('button', { name: 'ทิ้งร่าง' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.textContent).toContain('1 ช่องที่ต่างจากค่าที่ใช้อยู่');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'ทิ้งร่าง' }));
+    await waitFor(() => expect(secondsEasy()).toHaveProperty('value', '75'));
+    expect(calls.map((c) => c.method)).toEqual(['DELETE']);
+  });
+
+  it('after publishing, the form follows the published version and has nothing left to publish', async () => {
+    postReply = async (_path) => {
+      const cfg = baseConfig();
+      cfg.difficulty.pitcher!.easy.seconds = 90;
+      const v = version(3, cfg);
+      detail = detailOf({ live: v });
+      return v;
+    };
+    view();
+    const input = await screen.findByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' });
+    fireEvent.change(input, { target: { value: '90' } });
+    fireEvent.click(screen.getByRole('button', { name: 'เผยแพร่' }));
+    expect(await within(card()).findByText('ตรงกับค่าที่ใช้อยู่ตอนนี้')).toBeTruthy();
+    expect(secondsEasy()).toHaveProperty('value', '90');
+    expect((screen.getByRole('button', { name: 'เผยแพร่' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(within(card()).queryByText(/ร่างนี้จึงเผยแพร่ไม่ได้/)).toBeNull();
   });
 
   it('changed field shows the old value', async () => {
@@ -213,8 +312,8 @@ describe('station game config page', () => {
     expect(((await screen.findByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' })) as HTMLInputElement).value).toBe(
       '80',
     );
-    expect(within(draftCard()).getByText('เดิม 75 วินาที')).toBeTruthy();
-    expect(within(draftCard()).queryAllByText(/^เดิม /)).toHaveLength(1);
+    expect(within(card()).getByText('เดิม 75 วินาที')).toBeTruthy();
+    expect(within(card()).queryAllByText(/^เดิม /)).toHaveLength(1);
   });
 
   it('out-of-range change shows the reason under the field and blocks publish', async () => {
@@ -222,10 +321,10 @@ describe('station game config page', () => {
     view();
     const input = await screen.findByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' });
     fireEvent.change(input, { target: { value: '5' } });
-    expect(within(draftCard()).queryByText('เวลา อยู่นอกช่วงที่กำหนด')).toBeNull();
+    expect(within(card()).queryByText('ใส่ 15 ถึง 300')).toBeNull();
     fireEvent.blur(input);
-    expect(within(draftCard()).getByText('เวลา อยู่นอกช่วงที่กำหนด')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'เผยแพร่ฉบับนี้' }));
+    expect(within(card()).getByText('ใส่ 15 ถึง 300')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'เผยแพร่' }));
     fireEvent.click(screen.getByRole('button', { name: 'บันทึกร่าง' }));
     await new Promise((r) => setTimeout(r, 20));
     expect(calls).toEqual([]);
@@ -238,8 +337,8 @@ describe('station game config page', () => {
     detail = detailOf({ live: version(2, old), draft: draftOf(structuredClone(old)) });
     view();
     await screen.findByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' });
-    expect(within(draftCard()).getByText('เวลา อยู่นอกช่วงที่กำหนด (ค่าเดิม ใช้ต่อได้)')).toBeTruthy();
-    const medium = within(draftCard()).getByRole('textbox', { name: 'เวลา ปานกลาง ตีแมลงลงหม้อ' });
+    expect(within(card()).getByText('นอกช่วง 15 ถึง 300 ใช้ต่อได้')).toBeTruthy();
+    const medium = within(card()).getByRole('textbox', { name: 'เวลา ปานกลาง ตีแมลงลงหม้อ' });
     fireEvent.change(medium, { target: { value: '65' } });
     fireEvent.blur(medium);
     fireEvent.click(screen.getByRole('button', { name: 'บันทึกร่าง' }));
@@ -264,12 +363,11 @@ describe('station game config page', () => {
   it('publish now asks for confirmation', async () => {
     detail = detailOf({ draft: draftOf(baseConfig()) });
     view();
-    fireEvent.click(await screen.findByRole('combobox', { name: 'เวลามีผล: เที่ยงคืนนี้ (แนะนำ)' }));
-    fireEvent.click(screen.getByRole('option', { name: 'ทันที' }));
-    fireEvent.click(screen.getByRole('button', { name: 'เผยแพร่ฉบับนี้' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'ทันที' }));
+    fireEvent.click(screen.getByRole('button', { name: 'เผยแพร่' }));
     const dialog = await screen.findByRole('dialog');
-    expect(dialog.textContent).toContain('จุดที่ 1 ต้นไม้กินแมลง');
-    expect(dialog.textContent).toContain('ผู้เล่นที่สแกนด่านไปแล้วยังเล่นด้วยค่าเดิม');
+    expect(dialog.textContent).toContain('สถานี 1');
+    expect(dialog.textContent).toContain('ผู้เล่นที่สแกนสถานีไปแล้วยังเล่นด้วยค่าเดิม');
     expect(calls).toEqual([]);
     fireEvent.click(within(dialog).getByRole('button', { name: 'เผยแพร่ทันที' }));
     await waitFor(() => expect(calls).toHaveLength(1));
@@ -286,7 +384,7 @@ describe('station game config page', () => {
     const input = await screen.findByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' });
     fireEvent.change(input, { target: { value: '90' } });
     fireEvent.blur(input);
-    fireEvent.click(screen.getByRole('button', { name: 'เผยแพร่ฉบับนี้' }));
+    fireEvent.click(screen.getByRole('button', { name: 'เผยแพร่' }));
     await waitFor(() => expect(calls.map((c) => c.method)).toEqual(['PUT', 'POST']));
     expect(calls[1].body).toEqual({ base_version_no: 2, revision: 5, effective: 'midnight' });
   });
@@ -300,13 +398,13 @@ describe('station game config page', () => {
     const input = await screen.findByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' });
     fireEvent.change(input, { target: { value: '90' } });
     fireEvent.blur(input);
-    fireEvent.click(screen.getByRole('button', { name: 'เผยแพร่ฉบับนี้' }));
+    fireEvent.click(screen.getByRole('button', { name: 'เผยแพร่' }));
     expect(
-      await within(draftCard()).findByText('มีคนเผยแพร่ฉบับใหม่ไปก่อนแล้ว ร่างนี้สร้างจากฉบับเก่า เริ่มร่างใหม่จากฉบับล่าสุด'),
+      await within(card()).findByText('มีคนเผยแพร่ฉบับใหม่ไปก่อนแล้ว ร่างนี้สร้างจากฉบับเก่า เริ่มร่างใหม่จากฉบับล่าสุด'),
     ).toBeTruthy();
     expect(calls.map((c) => c.method)).toEqual(['PUT', 'POST']);
     expect(secondsEasy()).toHaveProperty('value', '90');
-    expect(within(draftCard()).getByRole('button', { name: 'เริ่มร่างใหม่จากฉบับล่าสุด' })).toBeTruthy();
+    expect(within(card()).getByRole('button', { name: 'เริ่มใหม่จากฉบับล่าสุด' })).toBeTruthy();
   });
 
   it('a draft changed by someone else loads the latest draft and says so', async () => {
@@ -320,9 +418,7 @@ describe('station game config page', () => {
     const input = await screen.findByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' });
     fireEvent.change(input, { target: { value: '90' } });
     fireEvent.click(screen.getByRole('button', { name: 'บันทึกร่าง' }));
-    expect(
-      await within(draftCard()).findByText('มีคนบันทึกร่างนี้ไปก่อนแล้ว โหลดร่างล่าสุดมาให้แล้ว ตรวจแล้วบันทึกอีกครั้ง'),
-    ).toBeTruthy();
+    expect(await within(card()).findByText('มีคนบันทึกร่างนี้ไปก่อนแล้ว โหลดร่างล่าสุดมาให้แล้ว ตรวจแล้วบันทึกอีกครั้ง')).toBeTruthy();
     expect(secondsEasy()).toHaveProperty('value', '70');
   });
 
@@ -338,20 +434,20 @@ describe('station game config page', () => {
     fireEvent.blur(input);
     fireEvent.click(screen.getByRole('button', { name: 'บันทึกร่าง' }));
     expect(
-      await within(draftCard()).findByText(
-        'มีคนเผยแพร่ฉบับที่ 3 หลังจากร่างนี้สร้างจากฉบับที่ 2 ร่างนี้จึงเผยแพร่ไม่ได้ กดเริ่มร่างใหม่จากฉบับล่าสุดแล้วแก้ค่าอีกครั้ง',
+      await within(card()).findByText(
+        'มีคนเผยแพร่ฉบับที่ 3 หลังจากร่างนี้สร้างจากฉบับที่ 2 ร่างนี้จึงเผยแพร่ไม่ได้ กดเริ่มใหม่จากฉบับล่าสุดแล้วแก้ค่าอีกครั้ง',
       ),
     ).toBeTruthy();
-    expect(within(draftCard()).queryByText(/มีคนทิ้งร่างนี้ไปแล้ว/)).toBeNull();
-    expect(within(draftCard()).getByRole('button', { name: 'เริ่มร่างใหม่จากฉบับล่าสุด' })).toBeTruthy();
-    expect(within(draftCard()).queryByRole('button', { name: 'เผยแพร่ฉบับนี้' })).toBeNull();
+    expect(within(card()).queryByText(/มีคนทิ้งร่างนี้ไปแล้ว/)).toBeNull();
+    expect(within(card()).getByRole('button', { name: 'เริ่มใหม่จากฉบับล่าสุด' })).toBeTruthy();
+    expect(within(card()).queryByRole('button', { name: 'เผยแพร่' })).toBeNull();
     expect(secondsEasy()).toHaveProperty('value', '90');
-    fireEvent.click(within(draftCard()).getByRole('button', { name: 'บันทึกร่าง' }));
+    fireEvent.click(within(card()).getByRole('button', { name: 'บันทึกร่าง' }));
     await waitFor(() => expect(calls).toHaveLength(2));
     expect((calls[1].body as { revision: number | null }).revision).toBe(4);
   });
 
-  it('starting over after the draft was published away loads a fresh draft from the newer version', async () => {
+  it('starting over after the draft was published away shows the values of the newer version', async () => {
     detail = detailOf({ draft: draftOf(baseConfig()) });
     const v3 = baseConfig();
     v3.difficulty.pitcher!.easy.seconds = 100;
@@ -363,17 +459,11 @@ describe('station game config page', () => {
     const input = await screen.findByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' });
     fireEvent.change(input, { target: { value: '90' } });
     fireEvent.click(screen.getByRole('button', { name: 'บันทึกร่าง' }));
-    const restart = await within(draftCard()).findByRole('button', { name: 'เริ่มร่างใหม่จากฉบับล่าสุด' });
-    putReply = async (_path, body) => {
-      const d = draftOf((body as { config: GameConfig }).config, { base_version_no: 3, revision: 1 });
-      detail = detailOf({ live: version(3, v3), stats: { 3: {} }, draft: d });
-      return d;
-    };
+    const restart = await within(card()).findByRole('button', { name: 'เริ่มใหม่จากฉบับล่าสุด' });
     fireEvent.click(restart);
-    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'ทิ้งร่างนี้แล้วเริ่มใหม่' }));
-    await waitFor(() => expect(calls.map((c) => c.method)).toEqual(['PUT', 'DELETE', 'PUT']));
-    expect(calls[2].body).toEqual({ config: v3, revision: null });
-    expect(await within(draftCard()).findByRole('button', { name: 'เผยแพร่ฉบับนี้' })).toBeTruthy();
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'ทิ้งค่าที่แก้แล้วเริ่มใหม่' }));
+    expect(await within(card()).findByRole('button', { name: 'เผยแพร่' })).toBeTruthy();
+    expect(calls.map((c) => c.method)).toEqual(['PUT', 'DELETE']);
     expect(secondsEasy()).toHaveProperty('value', '100');
   });
 
@@ -388,10 +478,10 @@ describe('station game config page', () => {
     fireEvent.change(input, { target: { value: '90' } });
     fireEvent.blur(input);
     fireEvent.click(screen.getByRole('button', { name: 'บันทึกร่าง' }));
-    expect(await within(draftCard()).findByText('มีคนทิ้งร่างนี้ไปแล้ว กดบันทึกร่างเพื่อเริ่มร่างใหม่จากค่าที่กรอกไว้')).toBeTruthy();
+    expect(await within(card()).findByText('มีคนทิ้งร่างนี้ไปแล้ว กดบันทึกร่างเพื่อเริ่มร่างใหม่จากค่าที่กรอกไว้')).toBeTruthy();
     expect(secondsEasy()).toHaveProperty('value', '90');
     putReply = async (_path, body) => draftOf((body as { config: GameConfig }).config, { revision: 1 });
-    fireEvent.click(within(draftCard()).getByRole('button', { name: 'บันทึกร่าง' }));
+    fireEvent.click(within(card()).getByRole('button', { name: 'บันทึกร่าง' }));
     await waitFor(() => expect(calls).toHaveLength(2));
     expect((calls[1].body as { revision: number | null }).revision).toBeNull();
   });
@@ -413,6 +503,13 @@ describe('station game config page', () => {
     });
   });
 
+  it('values copied from a waiting version are not called the values in use', async () => {
+    detail = detailOf({ pending: version(3, baseConfig(), { effective_at: '2026-12-18T00:00:00+07:00' }) });
+    view();
+    expect(await screen.findByText('ตรงกับฉบับที่รอมีผล')).toBeTruthy();
+    expect(within(card()).queryByText('ตรงกับค่าที่ใช้อยู่ตอนนี้')).toBeNull();
+  });
+
   it('a draft copied from a pending version says to wait, then explains the dead end once that version is cancelled', async () => {
     const draft = draftOf(baseConfig(), { base_version_no: 3 });
     detail = detailOf({ pending: version(3, baseConfig(), { effective_at: '2026-12-18T00:00:00+07:00' }), draft });
@@ -422,19 +519,18 @@ describe('station game config page', () => {
     };
     view();
     await screen.findByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' });
-    expect(within(draftCard()).getByText(/เผยแพร่ร่างนี้ได้หลังฉบับที่ 3 มีผล/)).toBeTruthy();
-    expect(within(draftCard()).queryByText(/ยกเลิกฉบับนั้นก่อน/)).toBeNull();
+    expect(within(card()).getByText(/^ฉบับที่ 3 รอมีผล .* เผยแพร่ค่าใหม่ได้หลังจากนั้น/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'ยกเลิกฉบับที่รอมีผล' }));
     const dialog = await screen.findByRole('dialog');
     expect(dialog.textContent).toContain('ร่างที่คัดลอกจากฉบับที่ 3 จะเผยแพร่ไม่ได้');
     fireEvent.click(within(dialog).getByRole('button', { name: 'ยกเลิกฉบับที่รอมีผล' }));
     expect(
-      await within(draftCard()).findByText(
-        'ฉบับที่ 3 ที่ร่างนี้คัดลอกมาถูกยกเลิกแล้ว ร่างนี้จึงเผยแพร่ไม่ได้ กดเริ่มร่างใหม่จากฉบับล่าสุด (ฉบับที่ 2) แล้วแก้ค่าอีกครั้ง',
+      await within(card()).findByText(
+        'ฉบับที่ 3 ที่ร่างนี้คัดลอกมาถูกยกเลิกแล้ว ร่างนี้จึงเผยแพร่ไม่ได้ กดเริ่มใหม่จากฉบับล่าสุด (ฉบับที่ 2) แล้วแก้ค่าอีกครั้ง',
       ),
     ).toBeTruthy();
-    expect(within(draftCard()).getByRole('button', { name: 'เริ่มร่างใหม่จากฉบับล่าสุด' })).toBeTruthy();
-    expect(within(draftCard()).queryByRole('button', { name: 'เผยแพร่ฉบับนี้' })).toBeNull();
+    expect(within(card()).getByRole('button', { name: 'เริ่มใหม่จากฉบับล่าสุด' })).toBeTruthy();
+    expect(within(card()).queryByRole('button', { name: 'เผยแพร่' })).toBeNull();
   });
 
   it('a draft from an older version explains why it cannot be published as soon as the page opens', async () => {
@@ -442,13 +538,13 @@ describe('station game config page', () => {
     view();
     await screen.findByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' });
     expect(
-      within(draftCard()).getByText(
-        'มีคนเผยแพร่ฉบับที่ 3 หลังจากร่างนี้สร้างจากฉบับที่ 2 ร่างนี้จึงเผยแพร่ไม่ได้ กดเริ่มร่างใหม่จากฉบับล่าสุดแล้วแก้ค่าอีกครั้ง',
+      within(card()).getByText(
+        'มีคนเผยแพร่ฉบับที่ 3 หลังจากร่างนี้สร้างจากฉบับที่ 2 ร่างนี้จึงเผยแพร่ไม่ได้ กดเริ่มใหม่จากฉบับล่าสุดแล้วแก้ค่าอีกครั้ง',
       ),
     ).toBeTruthy();
     const input = secondsEasy();
     fireEvent.change(input, { target: { value: '90' } });
-    expect(within(draftCard()).getByText(/มีคนเผยแพร่ฉบับที่ 3/)).toBeTruthy();
+    expect(within(card()).getByText(/มีคนเผยแพร่ฉบับที่ 3/)).toBeTruthy();
   });
 
   it('starting over asks first and names how many edits are lost', async () => {
@@ -460,21 +556,16 @@ describe('station game config page', () => {
       detail = detailOf({ live: version(3, baseConfig()), stats: { 3: {} } });
       return { ok: true };
     };
-    putReply = async (_path, body) => {
-      const d = draftOf((body as { config: GameConfig }).config, { base_version_no: 3, revision: 1 });
-      detail = detailOf({ live: version(3, baseConfig()), stats: { 3: {} }, draft: d });
-      return d;
-    };
     view();
     await screen.findByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' });
-    fireEvent.click(within(draftCard()).getByRole('button', { name: 'เริ่มร่างใหม่จากฉบับล่าสุด' }));
+    fireEvent.click(within(card()).getByRole('button', { name: 'เริ่มใหม่จากฉบับล่าสุด' }));
     const dialog = await screen.findByRole('dialog');
     expect(dialog.textContent).toContain('2 ช่องที่ต่างจากฉบับที่ 3');
     await new Promise((r) => setTimeout(r, 20));
     expect(calls).toEqual([]);
-    fireEvent.click(within(dialog).getByRole('button', { name: 'ทิ้งร่างนี้แล้วเริ่มใหม่' }));
-    await waitFor(() => expect(calls.map((c) => c.method)).toEqual(['DELETE', 'PUT']));
-    expect(calls[1].body).toEqual({ config: baseConfig(), revision: null });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'ทิ้งค่าที่แก้แล้วเริ่มใหม่' }));
+    await waitFor(() => expect(secondsEasy()).toHaveProperty('value', '75'));
+    expect(calls.map((c) => c.method)).toEqual(['DELETE']);
   });
 
   it('a new fallback checked against the server reference can be saved and published', async () => {
@@ -498,10 +589,10 @@ describe('station game config page', () => {
     const input = await screen.findByRole('textbox', { name: 'เวลา ง่าย ตีแมลงลงหม้อ' });
     fireEvent.change(input, { target: { value: '90' } });
     fireEvent.blur(input);
-    fireEvent.click(screen.getByRole('button', { name: 'เผยแพร่ฉบับนี้' }));
+    fireEvent.click(screen.getByRole('button', { name: 'เผยแพร่' }));
     await waitFor(() => expect(calls.map((c) => c.method)).toEqual(['PUT', 'POST']));
-    expect(within(draftCard()).queryByText(/^จุดต่าง ผูกกับกติกาคะแนน/)).toBeNull();
-    expect(within(draftCard()).queryByText('กติกาการให้ขั้นของเกมนี้แก้ไม่ได้')).toBeNull();
+    expect(within(card()).queryByText(/^จุดต่าง ผูกกับกติกาคะแนน/)).toBeNull();
+    expect(within(card()).queryByText('กติกาการให้ขั้นของเกมนี้แก้ไม่ได้')).toBeNull();
   });
 
   it('version 1 from before the versioning system shows that instead of a made-up date', async () => {
@@ -513,9 +604,6 @@ describe('station game config page', () => {
     detail = detailOf({ live: boot, stats: { 1: {} } });
     history = { versions: [boot], has_more: false };
     view();
-    const live = await screen.findByRole('region', { name: 'ใช้อยู่: ฉบับที่ 1' });
-    expect(live.textContent).toContain('ค่าเดิมก่อนมีระบบฉบับ');
-    expect(live.textContent).not.toContain('2543');
     const row = (await screen.findByText('ฉบับที่ 1', { selector: 'td *, td' })).closest('tr') as HTMLElement;
     expect(row.textContent).toContain('ค่าเดิมก่อนมีระบบฉบับ');
     expect(row.textContent).not.toContain('2543');
@@ -530,7 +618,7 @@ describe('station game config page', () => {
     const save = screen.getByRole('button', { name: 'บันทึกร่าง' });
     fireEvent.click(save);
     await waitFor(() => expect((save as HTMLButtonElement).disabled).toBe(true));
-    expect((screen.getByRole('button', { name: 'เผยแพร่ฉบับนี้' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'เผยแพร่' }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole('button', { name: 'ทิ้งร่าง' }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(save);
     expect(calls).toHaveLength(1);

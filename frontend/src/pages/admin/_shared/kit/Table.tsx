@@ -5,19 +5,23 @@ export const tableStyle: CSSProperties = {
   width: '100%',
   borderCollapse: 'separate',
   borderSpacing: 0,
-  fontSize: T.sm,
+  fontSize: T.md,
   lineHeight: 1.6,
   fontVariantNumeric: 'tabular-nums',
 };
 
 export function tdStyle(align: 'left' | 'right' | 'center' = 'left'): CSSProperties {
   return {
-    padding: '12px 16px',
+    padding: '14px 12px',
     borderBottom: `1px solid ${C.rowLine}`,
     textAlign: align,
     verticalAlign: 'middle',
     color: C.label,
   };
+}
+
+export function cellKey(align: 'left' | 'right' | 'center' = 'left'): CSSProperties {
+  return { ...tdStyle(align), fontWeight: W.strong, color: C.ink };
 }
 
 export interface TableWrapProps {
@@ -29,7 +33,13 @@ export interface TableWrapProps {
 
 export function TableWrap({ minWidth = 640, maxHeight = '70vh', label, children }: TableWrapProps) {
   return (
-    <div style={{ overflow: 'auto', maxHeight, margin: '0 -24px', padding: '0 24px' }}>
+    <div
+      className="admin-table"
+      tabIndex={0}
+      role="group"
+      aria-label={label}
+      style={{ maxHeight, margin: '0 -28px', padding: '0 28px' }}
+    >
       <table aria-label={label} style={{ ...tableStyle, minWidth }}>
         {children}
       </table>
@@ -51,11 +61,11 @@ export function Th({ align = 'left', style, children, ...rest }: ThProps) {
         top: 0,
         zIndex: 1,
         background: C.white,
-        padding: '12px 16px',
-        borderBottom: `1px solid ${C.line}`,
+        padding: '8px 12px',
+        borderBottom: `1px solid ${C.headLine}`,
         textAlign: align,
         fontSize: T.sm,
-        fontWeight: W.strong,
+        fontWeight: W.regular,
         color: C.muted,
         lineHeight: 1.6,
         whiteSpace: 'nowrap',

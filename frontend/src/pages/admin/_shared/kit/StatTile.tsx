@@ -17,11 +17,11 @@ export function StatTile({ label, value, sub, loading = false }: StatTileProps) 
         className={loading ? 'bcq-skeleton' : undefined}
         style={{
           fontWeight: W.black,
-          fontSize: T.num,
+          fontSize: T.xl,
           lineHeight: 1.6,
           fontVariantNumeric: 'tabular-nums',
           color: loading ? 'transparent' : C.ink,
-          background: loading ? C.rowLine : undefined,
+          background: loading ? C.fill : undefined,
           borderRadius: loading ? 8 : undefined,
         }}
       >

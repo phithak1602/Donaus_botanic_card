@@ -105,6 +105,17 @@ export function useUpdateMe() {
   });
 }
 
+export function useAckRenameNotice() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<{ ok: true }>('/me/rename-notice/ack'),
+    onMutate: async () => {
+      await qc.cancelQueries({ queryKey: ['me'] });
+      qc.setQueryData<Me | null>(['me'], (me) => (me ? { ...me, rename_notice: false } : me));
+    },
+  });
+}
+
 export function useLogout() {
   const qc = useQueryClient();
   return useMutation({
@@ -126,8 +137,10 @@ export const useOrder = (id: number | null | undefined) =>
   });
 
 // ── groups ──
-export const groupByCode = (code: string) => api.get<GroupByCode>(`/groups/by-code/${encodeURIComponent(code.toUpperCase())}`);
-export const joinGroup = (groupId: number, code: string) => api.post<JoinGroupResponse>(`/groups/${groupId}/join`, { code });
+export const groupByCode = (code: string) =>
+  api.get<GroupByCode>(`/groups/by-code/${encodeURIComponent(code.toUpperCase())}`);
+export const joinGroup = (groupId: number, code: string) =>
+  api.post<JoinGroupResponse>(`/groups/${groupId}/join`, { code });
 
 export function useJoinGroup() {
   const qc = useQueryClient();
@@ -137,4 +150,9 @@ export function useJoinGroup() {
   });
 }
 export const useGroup = (id: number | null | undefined) =>
-  useQuery({ queryKey: ['group', id], queryFn: () => api.get<GroupView>(`/groups/${id}`), enabled: !!id, refetchInterval: 10_000 });
+  useQuery({
+    queryKey: ['group', id],
+    queryFn: () => api.get<GroupView>(`/groups/${id}`),
+    enabled: !!id,
+    refetchInterval: 10_000,
+  });

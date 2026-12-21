@@ -124,6 +124,7 @@ const shop: [string, string][] = [
 const admin: [string, string][] = [
   ['/admin/login', 'admin/AdminLogin'],
   ['/admin', 'admin/AdminDashboard'],
+  ['/admin/stats', 'admin/AdminStats'],
   ['/admin/cards', 'admin/AdminCards'],
   ['/admin/cards/:id', 'admin/AdminCardEdit'],
   ['/admin/stations', 'admin/AdminStations'],

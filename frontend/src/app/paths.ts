@@ -84,6 +84,7 @@ export const R = {
   // 9 back office
   AdminLogin: '/admin/login',
   AdminDashboard: '/admin',
+  AdminStats: '/admin/stats',
   AdminCards: '/admin/cards',
   AdminCardEdit: '/admin/cards',
   AdminStations: '/admin/stations',

@@ -14,7 +14,7 @@ export function Skeleton({ width = '100%', height = 16, radius = RADIUS.sm, styl
     <span
       aria-hidden="true"
       className="bcq-skeleton"
-      style={{ display: 'block', width, height, borderRadius: radius, background: C.rowLine, ...style }}
+      style={{ display: 'block', width, height, borderRadius: radius, background: C.fill, ...style }}
     />
   );
 }

@@ -1,4 +1,4 @@
-import type { I18nText } from '@bcq/shared';
+import { zonedDate, type I18nText } from '@bcq/shared';
 import { one, type Db } from '../../db';
 import { notFound } from '../../lib/errors';
 import { now } from '../../lib/time';
@@ -42,4 +42,9 @@ export async function resolveSeason(db: Db, requested?: number): Promise<BoardSe
   if (s.name_en) name.en = s.name_en;
   if (s.name_zh) name.zh = s.name_zh;
   return { id: Number(s.id), name, startsAt: s.starts_at, endsAt: s.ends_at };
+}
+
+export async function seasonStartDay(db: Db): Promise<string | null> {
+  const season = await resolveSeason(db);
+  return season ? zonedDate(season.startsAt) : null;
 }

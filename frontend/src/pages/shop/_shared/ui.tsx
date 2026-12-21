@@ -81,7 +81,17 @@ export const HitArea = ({ y = 0, x = 0 }: { y?: number; x?: number }) => (
 );
 
 /** Header of the inner pages: back square (44 px drawn, 48 px touch area) + title. */
-export function BackHeader({ to, title, icon = 22, children }: { to: string; title: string; icon?: 20 | 22; children?: ReactNode }) {
+export function BackHeader({
+  to,
+  title,
+  icon = 22,
+  children,
+}: {
+  to: string;
+  title: string;
+  icon?: 20 | 22;
+  children?: ReactNode;
+}) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
       <Link
@@ -103,7 +113,16 @@ export function BackHeader({ to, title, icon = 22, children }: { to: string; tit
           flexShrink: 0,
         }}
       >
-        <svg width={icon} height={icon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={icon === 20 ? 2 : 2.4} strokeLinecap="round" aria-hidden="true">
+        <svg
+          width={icon}
+          height={icon}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={icon === 20 ? 2 : 2.4}
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
           <path d="M15 5l-7 7 7 7" />
         </svg>
       </Link>
@@ -123,12 +142,19 @@ export function thaiDay(ymd: string): string {
 
 /** ISO UTC → 'HH:MM' in Bangkok. */
 export function bkkTime(iso: string): string {
-  return new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso));
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: TZ,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(new Date(iso));
 }
 
 /** Today's Bangkok date 'YYYY-MM-DD'. */
 export function bkkToday(now = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(
+    now,
+  );
 }
 
 /** 1500 → '1,500'; GP, counts and stock. */

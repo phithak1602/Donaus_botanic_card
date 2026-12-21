@@ -2,6 +2,7 @@
 // Staff account (staff_users, role admin/staff): username + password → POST /admin/auth/login → ?next= (an /admin
 // path only) or /admin. The design's "รหัสยืนยัน 6 หลักจากแอป" field is not built: the server has no 2FA yet
 // (DECISIONS.md), and a field that is not checked would look like protection that is not there.
+import '@fontsource/sarabun/400.css';
 import '@fontsource/sarabun/700.css';
 import '@fontsource/sarabun/800.css';
 import { useEffect, useState, type FormEvent } from 'react';
@@ -71,7 +72,7 @@ export default function AdminLogin() {
         minHeight: '100dvh',
         background: C.bg,
         fontFamily: SANS,
-        fontWeight: W.strong,
+        fontWeight: W.regular,
         color: C.label,
         display: 'flex',
         alignItems: 'center',
@@ -97,7 +98,9 @@ export default function AdminLogin() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <img src={IMG.mascot_pruk} alt="" height={64} style={{ height: 64 }} />
           <div>
-            <h1 style={{ margin: 0, fontWeight: W.black, fontSize: T.lg, lineHeight: 1.6, color: C.ink }}>Botanic Card Quest</h1>
+            <h1 style={{ margin: 0, fontWeight: W.black, fontSize: T.lg, lineHeight: 1.6, color: C.ink }}>
+              Botanic Card Quest
+            </h1>
             <div style={{ fontSize: T.sm, color: C.muted, lineHeight: 1.6 }}>หลังบ้านพนักงานสวน</div>
           </div>
         </div>
@@ -123,15 +126,23 @@ export default function AdminLogin() {
             style={inputStyle}
           />
         </Field>
-        <div role="alert" style={{ minHeight: 22, margin: '-6px 0', color: C.danger, fontSize: T.sm, fontWeight: W.strong, lineHeight: 1.6 }}>
+        <div
+          role="alert"
+          style={{
+            minHeight: 22,
+            margin: '-6px 0',
+            color: C.danger,
+            fontSize: T.sm,
+            fontWeight: W.strong,
+            lineHeight: 1.6,
+          }}
+        >
           {error}
         </div>
         <Button type="submit" variant="primary" busy={login.isPending} style={{ height: 48, fontSize: T.md }}>
           เข้าสู่ระบบ
         </Button>
-        <p style={{ margin: 0, fontSize: T.sm, color: C.muted, lineHeight: 1.6 }}>
-          ลืมรหัสผ่าน ติดต่อผู้ดูแลระบบ
-        </p>
+        <p style={{ margin: 0, fontSize: T.sm, color: C.muted, lineHeight: 1.6 }}>ลืมรหัสผ่าน ติดต่อผู้ดูแลระบบ</p>
         <p style={{ margin: 0, fontSize: T.sm, color: C.muted, lineHeight: 1.6 }}>
           พนักงานร้านค้า{' '}
           <Link to={R.ShopLogin} style={{ color: C.green, fontWeight: W.strong }}>

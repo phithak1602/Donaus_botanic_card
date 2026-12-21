@@ -68,7 +68,7 @@ describe('GET /admin/feedback', () => {
     const quiet = await paidSolo(app);
     await getPool().query("UPDATE runs SET status = 'expired' WHERE id = ?", [quiet.runId]);
 
-    const today = (await admin.get('/api/admin/feedback?days=1').expect(200)).body;
+    const today = (await admin.get('/api/admin/feedback?from=2027-01-15&to=2027-01-15').expect(200)).body;
     expect(today).toMatchObject({ from: '2027-01-15', to: '2027-01-15', reviews: 3, finished_runs: 4 });
     expect(today.avg_stars).toBe(3.3);
     expect(today.stars).toEqual([1, 0, 0, 1, 1]);
@@ -77,98 +77,99 @@ describe('GET /admin/feedback', () => {
       { station_id: 3, game: await gameOf(3), n: 1 },
     ]);
 
-    const week = (await admin.get('/api/admin/feedback?days=7').expect(200)).body;
-    expect(week).toMatchObject({ from: '2027-01-09', to: '2027-01-15', reviews: 4 });
+    const week = (await admin.get('/api/admin/feedback').expect(200)).body;
+    expect(week).toMatchObject({ from: '2027-01-09', to: '2027-01-15', reviews: 4, season_start: '2026-12-01' });
+    const older = (await admin.get('/api/admin/feedback?from=2027-01-10&to=2027-01-14').expect(200)).body;
+    expect(older).toMatchObject({ reviews: 1, finished_runs: 1, avg_stars: 5 });
   });
 
-  it('accepts only 1, 7 or 30 days', async () => {
-    await admin.get('/api/admin/feedback?days=5').expect(400);
-    await request(app).get('/api/admin/feedback?days=1').expect(401);
+  it('answers with zeros for days nobody played', async () => {
+    const r = (await admin.get('/api/admin/feedback?from=2026-02-01&to=2026-02-03').expect(200)).body;
+    expect(r).toMatchObject({ reviews: 0, finished_runs: 0, avg_stars: null, stars: [0, 0, 0, 0, 0], fav: [] });
+  });
+
+  it('refuses a wrong or endless range and people who are not signed in', async () => {
+    await admin.get('/api/admin/feedback?from=2027-01-15&to=2027-01-01').expect(400);
+    await admin.get('/api/admin/feedback?from=2020-01-01&to=2027-01-15').expect(400);
+    await admin.get('/api/admin/feedback/comments?from=2027-13-01&to=2027-13-02').expect(400);
+    await request(app).get('/api/admin/feedback').expect(401);
   });
 });
 
+const DAY = 'from=2027-01-15&to=2027-01-15';
+
+async function comments(query = ''): Promise<AdminFeedbackComments> {
+  return (await admin.get(`/api/admin/feedback/comments?${DAY}${query}`).expect(200)).body;
+}
+const runsOf = (r: AdminFeedbackComments) => r.rows.map((x) => x.run_id);
+
 describe('GET /admin/feedback/comments', () => {
-  it('filters to written or low-star reviews and pages newest first', async () => {
+  it('filters to one star count or to written reviews, newest first', async () => {
     await resetPlayerData();
     const a = await reviewed(5, { comment: 'สนุกมาก' });
     const b = await reviewed(2);
     const c = await reviewed(1, { comment: 'ร้อนมาก' });
+    const yesterday = await reviewed(1, { playDate: '2027-01-14' });
+    await reviewedAt(yesterday.runId, 40);
     await reviewedAt(a.runId, 30);
     await reviewedAt(b.runId, 20);
     await reviewedAt(c.runId, 10);
 
-    const all = (await admin.get('/api/admin/feedback/comments?days=1&limit=2').expect(200)).body;
-    expect(all.counts).toEqual({ all: 3, text: 2, low: 2 });
-    expect(all.rows.map((r: { run_id: number }) => r.run_id)).toEqual([c.runId, b.runId]);
-    expect(all.rows[0]).toMatchObject({
+    const all = await comments();
+    expect(runsOf(all)).toEqual([c.runId, b.runId, a.runId]);
+    expect(all).toMatchObject({ total: 3, page: 1 });
+    expect(all.rows[0]).toEqual({
+      run_id: c.runId,
       nickname: c.me.nickname,
       stars: 1,
-      stations: 2,
       fav_game: await gameOf(8),
       comment: 'ร้อนมาก',
+      created_at: expect.any(String),
     });
-    expect(typeof all.next).toBe('string');
-    const rest = (await admin.get(`/api/admin/feedback/comments?days=1&limit=2&before=${all.next}`).expect(200)).body;
-    expect(rest.rows.map((r: { run_id: number }) => r.run_id)).toEqual([a.runId]);
-    expect(rest.next).toBeNull();
-
-    const text = (await admin.get('/api/admin/feedback/comments?days=1&filter=text').expect(200)).body;
-    expect(text.rows.map((r: { run_id: number }) => r.run_id)).toEqual([c.runId, a.runId]);
-    const low = (await admin.get('/api/admin/feedback/comments?days=1&filter=low').expect(200)).body;
-    expect(low.rows.map((r: { run_id: number }) => r.run_id)).toEqual([c.runId, b.runId]);
+    expect(runsOf(await comments('&text=1'))).toEqual([c.runId, a.runId]);
+    expect(runsOf(await comments('&stars=2'))).toEqual([b.runId]);
+    expect(runsOf(await comments('&stars=5&text=1'))).toEqual([a.runId]);
+    expect(await comments('&stars=4')).toMatchObject({ rows: [], total: 0, page: 1 });
   });
 
-  it('puts a late review of an earlier run above earlier reviews of later runs', async () => {
+  it('sorts the lowest stars first and keeps the order over the pages', async () => {
     await resetPlayerData();
-    const early = await reviewed(4, { comment: 'มาเขียนทีหลัง' });
-    const later = await reviewed(5);
-    const last = await reviewed(3);
-    await reviewedAt(later.runId, 50);
-    await reviewedAt(last.runId, 40);
-    await reviewedAt(early.runId, 5);
+    const good = await reviewed(5);
+    const bad = await reviewed(1);
+    const middle = await reviewed(3);
+    const badToo = await reviewed(1);
+    await reviewedAt(good.runId, 5);
+    await reviewedAt(bad.runId, 40);
+    await reviewedAt(middle.runId, 10);
+    await reviewedAt(badToo.runId, 30);
 
-    const page1 = (await admin.get('/api/admin/feedback/comments?days=1&limit=1').expect(200)).body;
-    expect(page1.rows.map((r: { run_id: number }) => r.run_id)).toEqual([early.runId]);
-    const page2 = (await admin.get(`/api/admin/feedback/comments?days=1&limit=1&before=${page1.next}`).expect(200))
-      .body;
-    expect(page2.rows.map((r: { run_id: number }) => r.run_id)).toEqual([last.runId]);
-    const page3 = (await admin.get(`/api/admin/feedback/comments?days=1&limit=1&before=${page2.next}`).expect(200))
-      .body;
-    expect(page3.rows.map((r: { run_id: number }) => r.run_id)).toEqual([later.runId]);
-    expect(page3.next).not.toBeNull();
-    const page4 = (await admin.get(`/api/admin/feedback/comments?days=1&limit=1&before=${page3.next}`).expect(200))
-      .body;
-    expect(page4.rows).toEqual([]);
-    expect(page4.next).toBeNull();
+    const first = await comments('&sort=low&per_page=3');
+    expect(runsOf(first)).toEqual([badToo.runId, bad.runId, middle.runId]);
+    expect(first).toMatchObject({ total: 4, page: 1, per_page: 3 });
+    expect(runsOf(await comments('&sort=low&per_page=3&page=2'))).toEqual([good.runId]);
+    expect(runsOf(await comments('&per_page=3'))).toEqual([good.runId, middle.runId, badToo.runId]);
+  });
+
+  it('answers a page after the last one with the last page', async () => {
+    const r = await comments('&per_page=3&page=99');
+    expect(r.page).toBe(2);
+    expect(r.rows).toHaveLength(1);
   });
 
   it('pages reviews written in the same millisecond without skipping or repeating any', async () => {
     await resetPlayerData();
-    const a = await reviewed(5);
-    const b = await reviewed(4);
-    const c = await reviewed(3);
-    await getPool().query('UPDATE run_reviews SET created_at = ? WHERE run_id IN (?, ?, ?)', [
-      addMinutes(now(), -15),
-      a.runId,
-      b.runId,
-      c.runId,
-    ]);
-    const seen: number[] = [];
-    let cursor: string | null = null;
-    for (let i = 0; i < 4; i++) {
-      const url: string = `/api/admin/feedback/comments?days=1&limit=1${cursor ? `&before=${cursor}` : ''}`;
-      const page: AdminFeedbackComments = (await admin.get(url).expect(200)).body;
-      seen.push(...page.rows.map((r) => r.run_id));
-      cursor = page.next;
-      if (!cursor) break;
+    const made = [await reviewed(5), await reviewed(5), await reviewed(5)].map((r) => r.runId);
+    await getPool().query('UPDATE run_reviews SET created_at = ? WHERE run_id IN (?)', [addMinutes(now(), -15), made]);
+    for (const sort of ['new', 'low']) {
+      const seen: number[] = [];
+      for (const page of [1, 2, 3]) seen.push(...runsOf(await comments(`&sort=${sort}&per_page=1&page=${page}`)));
+      expect(seen).toEqual([...made].reverse());
     }
-    expect(seen).toEqual([c.runId, b.runId, a.runId]);
   });
 
-  it('rejects a cursor it did not hand out', async () => {
-    await admin.get('/api/admin/feedback/comments?days=1&before=abc').expect(400);
-    await admin.get('/api/admin/feedback/comments?days=1&before=12').expect(400);
-    await admin.get('/api/admin/feedback/comments?days=1&before=999999999999999_1').expect(400);
+  it('refuses stars, orders and pages that do not exist', async () => {
+    for (const wrong of ['stars=0', 'stars=6', 'stars=x', 'sort=name', 'page=0', 'per_page=51', 'text=yes'])
+      await admin.get(`/api/admin/feedback/comments?${DAY}&${wrong}`).expect(400);
   });
 });
 

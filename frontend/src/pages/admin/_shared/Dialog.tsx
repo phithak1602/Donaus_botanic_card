@@ -1,24 +1,31 @@
-// Modal dialog of the back office (native <dialog>: focus trap, Esc to close, top layer).
-// Used for confirmations (rotate QR codes, close a station) and small forms.
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Button } from './kit';
-import { C, POP_SHADOW, RADIUS, SANS, T, W } from './ui';
+import { Icon } from './icons';
+import { Button } from './kit/Button';
+import { C, LAYER_SHADOW, RADIUS, SANS, T, W } from './ui';
 
-const BACKDROP_CSS = '.admin-dialog::backdrop{background:rgba(15,23,42,.5)}';
+export interface DialogProps {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  sub?: ReactNode;
+  width?: number;
+  busy?: boolean;
+  children: ReactNode;
+  labelledBy?: string;
+}
+
+const TOP = 'min(96px, 8vh)';
 
 export function Dialog({
   open,
   onClose,
   title,
+  sub,
+  width = 480,
+  busy = false,
   children,
   labelledBy = 'admin-dialog-title',
-}: {
-  open: boolean;
-  onClose: () => void;
-  title: string;
-  children: ReactNode;
-  labelledBy?: string;
-}) {
+}: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
@@ -33,26 +40,64 @@ export function Dialog({
       aria-labelledby={labelledBy}
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        if (!busy) onClose();
       }}
       style={{
         border: 'none',
         borderRadius: RADIUS.lg,
-        padding: 24,
-        width: 'min(440px, calc(100vw - 48px))',
+        padding: 28,
+        margin: `${TOP} auto auto`,
+        width: `min(${width}px, calc(100vw - 32px))`,
+        maxWidth: 'none',
+        maxHeight: `calc(100dvh - ${TOP} - 24px)`,
         boxSizing: 'border-box',
         background: C.card,
-        color: C.ink,
+        color: C.label,
         fontFamily: SANS,
-        boxShadow: POP_SHADOW,
+        fontSize: T.md,
+        fontWeight: W.regular,
+        lineHeight: 1.6,
+        boxShadow: LAYER_SHADOW,
       }}
     >
-      <style>{BACKDROP_CSS}</style>
       {open ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <h2 id={labelledBy} style={{ margin: 0, fontWeight: W.strong, fontSize: T.lg, lineHeight: 1.6 }}>
-            {title}
-          </h2>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+            <div style={{ flex: 1, minWidth: 0, paddingTop: 4 }}>
+              <h2
+                id={labelledBy}
+                style={{ margin: 0, fontWeight: W.black, fontSize: T.lg, lineHeight: 1.6, color: C.ink }}
+              >
+                {title}
+              </h2>
+              {sub ? <div style={{ fontSize: T.md, lineHeight: 1.6, color: C.muted }}>{sub}</div> : null}
+            </div>
+            <button
+              type="button"
+              className="admin-close"
+              aria-label="ปิด"
+              title="ปิด"
+              disabled={busy}
+              onClick={onClose}
+              style={{
+                flex: 'none',
+                width: 44,
+                height: 44,
+                padding: 0,
+                border: 0,
+                borderRadius: RADIUS.pill,
+                background: C.fill,
+                color: C.label,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: busy ? 'not-allowed' : 'pointer',
+                opacity: busy ? 0.5 : 1,
+              }}
+            >
+              <Icon name="close" />
+            </button>
+          </div>
           {children}
         </div>
       ) : null}
@@ -60,20 +105,10 @@ export function Dialog({
   );
 }
 
-/** Yes/no confirmation; `danger` paints the confirm button red. */
-export function ConfirmDialog({
-  open,
-  title,
-  body,
-  confirmLabel,
-  busy,
-  danger,
-  error,
-  onConfirm,
-  onClose,
-}: {
+export interface ConfirmDialogProps {
   open: boolean;
   title: string;
+  sub?: ReactNode;
   body: ReactNode;
   confirmLabel: string;
   busy?: boolean;
@@ -81,9 +116,22 @@ export function ConfirmDialog({
   error?: ReactNode;
   onConfirm: () => void;
   onClose: () => void;
-}) {
+}
+
+export function ConfirmDialog({
+  open,
+  title,
+  sub,
+  body,
+  confirmLabel,
+  busy,
+  danger,
+  error,
+  onConfirm,
+  onClose,
+}: ConfirmDialogProps) {
   return (
-    <Dialog open={open} onClose={onClose} title={title}>
+    <Dialog open={open} onClose={onClose} title={title} sub={sub} busy={busy}>
       <div style={{ fontSize: T.md, lineHeight: 1.6, color: C.label }}>{body}</div>
       {error}
       <DialogActions>

@@ -20,6 +20,8 @@ uploads/
 backend/logs/
 backend/uploads/
 backend/uploads-test/
+backend/private-files/
+backend/private-files-test/
 frontend/dev-dist/
 test-results/
 playwright-report/

@@ -22,8 +22,20 @@ function refundError(e: unknown): string {
 }
 
 const sub: CSSProperties = { margin: 0, fontWeight: W.strong, fontSize: T.md, lineHeight: 1.6, color: C.ink };
-const group: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 6, borderTop: `1px solid ${C.rowLine}`, paddingTop: 10 };
-const errLine: CSSProperties = { minHeight: 23, color: C.danger, fontSize: T.sm, fontWeight: W.strong, lineHeight: 1.6 };
+const group: CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 6,
+  borderTop: `1px solid ${C.rowLine}`,
+  paddingTop: 10,
+};
+const errLine: CSSProperties = {
+  minHeight: 23,
+  color: C.danger,
+  fontSize: T.sm,
+  fontWeight: W.strong,
+  lineHeight: 1.6,
+};
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -53,10 +65,18 @@ export function OrderDialog({
     paid.reset();
   }, [id]);
   const o = q.data;
-  const canRefund = o && (o.status === 'paid' || o.status === 'partially_refunded') && (o.can_refund_full || o.refundable_seats > 0 || o.refunded_amount < o.amount);
+  const canRefund =
+    o &&
+    (o.status === 'paid' || o.status === 'partially_refunded') &&
+    (o.can_refund_full || o.refundable_seats > 0 || o.refunded_amount < o.amount);
 
   return (
-    <Dialog open={id != null} onClose={onClose} title={o ? `คำสั่งซื้อ ${o.order_code}` : 'คำสั่งซื้อ'} labelledBy="fin-order-title">
+    <Dialog
+      open={id != null}
+      onClose={onClose}
+      title={o ? `คำสั่งซื้อ ${o.order_code}` : 'คำสั่งซื้อ'}
+      labelledBy="fin-order-title"
+    >
       {!o ? (
         q.isError ? (
           <LoadError error={q.error} onRetry={() => q.refetch()} retrying={q.isFetching} />
@@ -112,7 +132,13 @@ export function OrderDialog({
               {o.status === 'invoiced' ? (
                 <>
                   <Field label="เลขอ้างอิงการรับเงิน (ถ้ามี)" style={{ marginTop: 4 }}>
-                    <input aria-label="เลขอ้างอิงการรับเงิน (ถ้ามี)" value={ref} maxLength={100} onChange={(e) => setRef(e.target.value)} style={inputStyle} />
+                    <input
+                      aria-label="เลขอ้างอิงการรับเงิน (ถ้ามี)"
+                      value={ref}
+                      maxLength={100}
+                      onChange={(e) => setRef(e.target.value)}
+                      style={inputStyle}
+                    />
                   </Field>
                   <div role={paid.isError ? 'alert' : undefined} style={errLine}>
                     {paid.isError ? refundError(paid.error) : null}
@@ -153,7 +179,8 @@ export function OrderDialog({
               <ul style={{ margin: 0, paddingLeft: 18, fontSize: T.sm, lineHeight: 1.6, ...NUM }}>
                 {o.refunds.map((f) => (
                   <li key={f.id}>
-                    {thaiDate(bkkDate(f.created_at), false)} {bkkTime(f.created_at)} {f.kind === 'full' ? 'เต็มจำนวน' : `${f.seats} ที่นั่ง`} {money(f.amount)} บาท
+                    {thaiDate(bkkDate(f.created_at), false)} {bkkTime(f.created_at)}{' '}
+                    {f.kind === 'full' ? 'เต็มจำนวน' : `${f.seats} ที่นั่ง`} {money(f.amount)} บาท
                     {f.gp_reversed ? ` หัก ${fmt(f.gp_reversed)} GP` : ''} {f.reason} {f.staff_name}
                   </li>
                 ))}
@@ -174,7 +201,15 @@ export function OrderDialog({
   );
 }
 
-export function RefundDialog({ order, onClose, onDone }: { order: AdminOrderRow | null; onClose: () => void; onDone: (text: string) => void }) {
+export function RefundDialog({
+  order,
+  onClose,
+  onDone,
+}: {
+  order: AdminOrderRow | null;
+  onClose: () => void;
+  onDone: (text: string) => void;
+}) {
   const refund = useRefund();
   const [kind, setKind] = useState<'full' | 'seats'>('full');
   const [seats, setSeats] = useState(1);
@@ -202,25 +237,52 @@ export function RefundDialog({ order, onClose, onDone }: { order: AdminOrderRow 
   const submit = () => {
     if (reason.trim().length < 3) return setProblem('ต้องใส่เหตุผล (อย่างน้อย 3 ตัวอักษร)');
     if (needsOutage && !outage) return setProblem('มีผู้เล่นเช็กอินแล้ว คืนเต็มจำนวนได้เฉพาะกรณีระบบล่ม');
-    if (kind === 'seats' && (seats < 1 || seats > order.refundable_seats)) return setProblem(`คืนได้ 1–${order.refundable_seats} ที่นั่ง`);
+    if (kind === 'seats' && (seats < 1 || seats > order.refundable_seats))
+      return setProblem(`คืนได้ 1–${order.refundable_seats} ที่นั่ง`);
     setProblem('');
     refund.mutate(
       {
         id: order.id,
-        body: { kind, seats: kind === 'seats' ? seats : undefined, reason: reason.trim(), outage: outage || undefined, reference: manual ? reference.trim() || undefined : undefined },
+        body: {
+          kind,
+          seats: kind === 'seats' ? seats : undefined,
+          reason: reason.trim(),
+          outage: outage || undefined,
+          reference: manual ? reference.trim() || undefined : undefined,
+        },
       },
       {
         onSuccess: (r) => {
           onClose();
-          onDone(`คืนเงิน ${money(r.refund.amount)} บาท ให้ ${buyerName(order)} แล้ว${r.refund.gp_reversed ? ` หัก ${fmt(r.refund.gp_reversed)} GP` : ''}`);
+          onDone(
+            `คืนเงิน ${money(r.refund.amount)} บาท ให้ ${buyerName(order)} แล้ว${r.refund.gp_reversed ? ` หัก ${fmt(r.refund.gp_reversed)} GP` : ''}`,
+          );
         },
       },
     );
   };
 
   const radio = (k: 'full' | 'seats', label: string, disabled: boolean) => (
-    <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 36, fontSize: T.sm, lineHeight: 1.6, opacity: disabled ? 0.5 : 1, cursor: disabled ? 'not-allowed' : 'pointer' }}>
-      <input type="radio" name="refund-kind" checked={kind === k} disabled={disabled} onChange={() => setKind(k)} style={{ width: 18, height: 18, accentColor: C.green }} />
+    <label
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 8,
+        minHeight: 36,
+        fontSize: T.sm,
+        lineHeight: 1.6,
+        opacity: disabled ? 0.5 : 1,
+        cursor: disabled ? 'not-allowed' : 'pointer',
+      }}
+    >
+      <input
+        type="radio"
+        name="refund-kind"
+        checked={kind === k}
+        disabled={disabled}
+        onChange={() => setKind(k)}
+        style={{ width: 18, height: 18, accentColor: C.green }}
+      />
       {label}
     </label>
   );
@@ -248,8 +310,22 @@ export function RefundDialog({ order, onClose, onDone }: { order: AdminOrderRow 
             />
           </Field>
         ) : (
-          <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: T.sm, lineHeight: 1.6, cursor: 'pointer' }}>
-            <input type="checkbox" checked={outage} onChange={(e) => setOutage(e.target.checked)} style={{ width: 18, height: 18, marginTop: 2, accentColor: C.green }} />
+          <label
+            style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: 8,
+              fontSize: T.sm,
+              lineHeight: 1.6,
+              cursor: 'pointer',
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={outage}
+              onChange={(e) => setOutage(e.target.checked)}
+              style={{ width: 18, height: 18, marginTop: 2, accentColor: C.green }}
+            />
             <span>
               ระบบล่มจนเล่นไม่ได้
               {needsOutage ? <span style={{ color: C.danger }}> จำเป็น เพราะมีผู้เล่นเช็กอินแล้ว</span> : null}
@@ -268,7 +344,13 @@ export function RefundDialog({ order, onClose, onDone }: { order: AdminOrderRow 
       </Field>
       {manual ? (
         <Field label="เลขอ้างอิงการโอนคืน (ถ้ามี)">
-          <input aria-label="เลขอ้างอิงการโอนคืน (ถ้ามี)" value={reference} maxLength={100} onChange={(e) => setReference(e.target.value)} style={inputStyle} />
+          <input
+            aria-label="เลขอ้างอิงการโอนคืน (ถ้ามี)"
+            value={reference}
+            maxLength={100}
+            onChange={(e) => setReference(e.target.value)}
+            style={inputStyle}
+          />
         </Field>
       ) : null}
       <div style={{ fontSize: T.sm, lineHeight: 1.6, color: C.muted }}>

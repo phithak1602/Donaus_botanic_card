@@ -10,13 +10,12 @@ import type {
   AdminOrderDetail,
   AdminOrdersPage,
   AdminPlayerDetail,
-  AdminPlayerSearch,
+  AdminPlayersPage,
   AdminRefundCandidate,
   AdminRefundRequest,
   AdminRefundResult,
   AdminRefundsPage,
   AdminReportedName,
-  AdminReviewCounts,
   AdminSettingsHistory,
   AdminSettingsResponse,
   AdminSettingsUpdate,
@@ -42,17 +41,6 @@ export const useAdminDashboard = () =>
     queryFn: () => api.get<AdminDashboard>('/admin/dashboard'),
     refetchInterval: 60_000,
   });
-
-/** Pending review items (badge of "ตรวจสอบ"): GET /admin/review/counts of AdminReview. */
-export const useReviewBadge = () => {
-  const q = useQuery({
-    queryKey: ['admin', 'review', 'counts'],
-    queryFn: () => api.get<AdminReviewCounts>('/admin/review/counts'),
-    refetchInterval: 120_000,
-    retry: false,
-  });
-  return q.data ? q.data.plays + q.data.names : undefined;
-};
 
 export const useTodayPlayers = () =>
   useInfiniteQuery({
@@ -142,7 +130,7 @@ export const csvUrl = (type: AdminCsvType, r: Partial<FinanceRange>) =>
 export const usePlayerSearch = (q: string) =>
   useQuery({
     queryKey: ['admin', 'player', 'search', q],
-    queryFn: () => api.get<AdminPlayerSearch>(`/admin/players${qs({ q })}`),
+    queryFn: () => api.get<AdminPlayersPage>(`/admin/players${qs({ q })}`),
     enabled: q.trim().length >= 2,
     placeholderData: (prev) => prev,
   });
@@ -159,7 +147,9 @@ export function useGpAdjust() {
   return useMutation({
     mutationFn: ({ id, body }: { id: number; body: AdminGpAdjustRequest }) =>
       api.post<AdminGpAdjustResult>(`/admin/players/${id}/gp-adjust`, body),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ['admin', 'player'] }),
+    onSuccess: () => {
+      for (const key of ['player', 'players']) void qc.invalidateQueries({ queryKey: ['admin', key] });
+    },
   });
 }
 

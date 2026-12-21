@@ -1,554 +1,376 @@
-// AdminReview (/admin/review) · design: handoff/design/screens/AdminReview.dc.html (docs/02, docs/08, 04 §6 §10).
-// Two queues in tabs: held scores (flagged plays: ยืนยันคะแนน / ตัดคะแนน) and reported names (ชื่อนี้ใช้ได้ /
-// เปลี่ยนเป็นชื่อสุ่ม). Void and replace ask first (what happens + an optional reviewer note). A decided row stays
-// in the list marked "✓ … แล้ว" like the design until the next load. "ประวัติ" in the footer opens the decided
-// items (who and when). The tab counts and the menu badge come from the server.
 import { useState, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router';
-import { zonedDate, type AdminReviewName, type AdminReviewPlay, type GameId, type ReviewListStatus } from '@bcq/shared';
-import { useAdminReviewCounts, useDecideName, useDecidePlay, useReviewNames, useReviewPlays } from '@/api/adminReview';
-import { useStaffMe } from '@/api/walk';
-import { AdminShell, ErrorLine, useSessionExpired } from '../_shared/AdminShell';
-import { ConfirmDialog } from '../_shared/Dialog';
-import { Toast, useToast } from '../_shared/Toast';
-import { C, GAME_TH, NUM, T, W, errorText, thaiDate } from '../_shared/ui';
+import { useSearchParams } from 'react-router';
+import type { AdminReviewDoneItem, AdminReviewName, AdminReviewPlay } from '@bcq/shared';
 import {
+  useDecideName,
+  useDecidePlay,
+  useReloadWaiting,
+  useReviewCounts,
+  useReviewDone,
+  useReviewNames,
+  useReviewPlays,
+  useReviewSummary,
+} from '@/api/adminReview';
+import { useSessionExpired } from '../_shared/AdminShell';
+import { nameInText } from '../_shared/nameInText';
+import { Toast, useToast } from '../_shared/Toast';
+import { C, T, W } from '../_shared/ui';
+import {
+  AdminShell,
   Button,
   EmptyState,
-  Field,
   LoadError,
-  PageHeader,
+  NumberStrip,
+  Pager,
+  Panel,
   SkeletonRows,
+  TOURS,
   TableWrap,
+  Tabs,
   Th,
-  buttonStyle,
-  cardStyle,
-  inputStyle,
+  cellKey,
   tdStyle,
+  useShellHead,
+  useTab,
 } from '../_shared/kit';
+import RenameDialog from './RenameDialog';
+import VoidDialog from './VoidDialog';
+import { NO_REASON, doneText, flagText, groupWord, num, reviewError, stationText, waitText, whenText } from './text';
 
-type Tab = 'score' | 'name';
-
-const TAB = {
-  score: {
-    label: 'คะแนนผิดปกติ',
-    cols: ['ผู้เล่น', 'สถานี', 'คะแนน', 'สิ่งที่ระบบพบ', 'เวลา'],
-    ok: 'ยืนยันคะแนน',
-    no: 'ตัดคะแนน',
-    hint: 'คะแนนที่พักไว้จะยังไม่ขึ้นกระดานจนกว่าจะตรวจ',
-  },
-  name: {
-    label: 'ชื่อถูกรายงาน',
-    cols: ['ชื่อเล่น', 'รายงานโดย', 'จำนวนรายงาน', 'เหตุผล', 'เวลา'],
-    ok: 'ชื่อนี้ใช้ได้',
-    no: 'เปลี่ยนเป็นชื่อสุ่ม',
-    hint: 'ชื่อที่ถูกรายงานจะซ่อนจากกระดานระหว่างตรวจ',
-  },
-} as const;
-
-const ZONE = 'Asia/Bangkok';
-const fmt = (n: number) => n.toLocaleString('en-US');
+type Tab = 'score' | 'name' | 'done';
+const KEYS = ['score', 'name', 'done'] as const;
+const TOUR = { score: TOURS.review, name: TOURS.reviewNames, done: TOURS.review.slice(0, 1) };
 
 export default function AdminReview() {
-  const me = useStaffMe();
-  const counts = useAdminReviewCounts(!!me.data);
-  const total = counts.data ? counts.data.plays + counts.data.names : undefined;
+  const [tab, setTab] = useTab<Tab>(KEYS, 'score');
   return (
-    <AdminShell active="review" title="เรื่องที่ต้องตรวจ" reviewCount={total}>
-      <Review />
+    <AdminShell active="review" title="เรื่องที่ต้องตรวจ" tour={TOUR[tab]}>
+      <Review tab={tab} setTab={setTab} />
     </AdminShell>
   );
 }
 
-// ── texts ──────────────────────────────────────────────────────────────────────────────────
-
-const secs = (ms: number) => {
-  const s = ms / 1000;
-  return s < 10 ? String(Math.round(s * 10) / 10) : String(Math.round(s));
-};
-
-/** "สิ่งที่ระบบพบ": the plausibility flags (shared plausibilityFlags) in words, with the numbers that tripped them. */
-function flagText(p: AdminReviewPlay): string {
-  const out = p.flags.map((f) => {
-    if (f === 'too_fast') return `จบใน ${secs(p.duration_ms)} วิ`;
-    if (f === 'too_long') return `เล่นนาน ${Math.max(1, Math.round(p.duration_ms / 60_000))} นาที`;
-    if (f === 'tap_rate') {
-      const n = p.digest.maxTapsPerSecond ?? p.digest.max_taps_per_second;
-      return n ? `แตะ ${Math.round(n)} ครั้ง/วิ` : 'แตะถี่ผิดปกติ';
-    }
-    if (f === 'over_max') {
-      const m = p.theoretical_max;
-      if (!m) return 'คะแนนเกินเพดาน';
-      const r = p.raw_score / m;
-      return r >= 2 ? `สูงกว่าเพดาน ${Math.floor(r)} เท่า` : `คะแนนเกินเพดาน (${fmt(p.raw_score)}/${fmt(m)})`;
-    }
-    return f;
-  });
-  return out.join(', ') || 'ผิดปกติ';
+function Summary() {
+  const summary = useReviewSummary();
+  const s = summary.data;
+  const oldest = s?.oldest;
+  return (
+    <NumberStrip
+      label="รอตรวจ"
+      value={num(s?.waiting ?? 0)}
+      unit="เรื่อง"
+      loading={!s}
+      extra={
+        summary.isError ? (
+          <LoadError error={summary.error} onRetry={() => void summary.refetch()} retrying={summary.isFetching} />
+        ) : null
+      }
+      items={[
+        {
+          label: 'รอนานที่สุด',
+          value: oldest ? waitText(oldest.at) : 'ไม่มีเรื่องรอ',
+          sub: oldest ? `${oldest.kind === 'play' ? 'คะแนนของ' : 'ชื่อ '}${nameInText(oldest.name).trim()}` : null,
+        },
+        {
+          label: 'ตรวจแล้ววันนี้',
+          value: `${num(s?.done_today ?? 0)} เรื่อง`,
+          sub: 'ทุกครั้งบันทึกชื่อผู้ตรวจและเวลา',
+        },
+      ]}
+    />
+  );
 }
 
-const stationText = (p: AdminReviewPlay) => {
-  const game = GAME_TH[p.game_type as GameId] ?? p.game_type;
-  if (p.station_id != null) return `${p.station_id} ${game}`;
-  return `แว่นขยาย${p.spot?.code ? ` ${p.spot.code}` : ''} ${game}`;
-};
+type Ask = { kind: 'void'; play: AdminReviewPlay } | { kind: 'rename'; name: AdminReviewName } | null;
 
-const when = (date: string, time: string, today: string) =>
-  date === today ? time : `${thaiDate(date, false)} ${time}`;
-
-const reviewedAt = (iso: string) => {
-  const d = new Date(iso);
-  const t = new Intl.DateTimeFormat('en-GB', {
-    timeZone: ZONE,
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).format(d);
-  return `${thaiDate(zonedDate(d, ZONE), false)} ${t}`;
-};
-
-function playTitle(p: AdminReviewPlay) {
-  const parts = [
-    `ขั้น ${p.step}`,
-    p.atk != null ? `ATK ${fmt(p.atk)}` : null,
-    `${fmt(p.gp_awarded)} GP`,
-    `เล่น ${secs(p.duration_ms)} วิ${p.limit_seconds ? ` (เวลาเกม ${p.limit_seconds} วิ)` : ''}`,
-    `คะแนนดิบ ${fmt(p.raw_score)}${p.theoretical_max != null ? `/${fmt(p.theoretical_max)}` : ''}`,
-    p.is_fallback ? 'เกมสำรอง' : null,
-    p.run.group ? `${p.run.group.kind === 'school' ? 'โรงเรียน' : 'ทีม'} ${p.run.group.name}` : null,
-    p.player.age_group === 'under15' ? 'อายุต่ำกว่า 15 ปี' : null,
-  ];
-  return parts.filter(Boolean).join(', ');
+interface ReviewProps {
+  tab: Tab;
+  setTab: (tab: Tab) => void;
 }
 
-// ── page ───────────────────────────────────────────────────────────────────────────────────
-
-type Ask = { kind: 'void'; play: AdminReviewPlay } | { kind: 'replace'; name: AdminReviewName } | null;
-
-interface Row {
-  key: string;
-  cells: [string, string, string, string, string];
-  title?: string;
-  /** null = waiting; else the decided label */
-  done: string | null;
-  doneBy?: string;
-  onOk?: () => void;
-  onNo?: () => void;
-}
-
-function Review() {
-  const me = useStaffMe();
+function Review({ tab, setTab }: ReviewProps) {
   const [params, setParams] = useSearchParams();
-  const tab: Tab = params.get('tab') === 'name' ? 'name' : 'score';
-  const history = params.get('view') === 'done';
-  const pageNo = Math.max(1, Math.floor(Number(params.get('page'))) || 1);
-  const show = (next: { tab?: Tab; history?: boolean; page?: number }) => {
-    const t = next.tab ?? tab;
-    const h = next.history ?? history;
-    const p = next.page ?? 1;
-    const out: Record<string, string> = {};
-    if (t === 'name') out.tab = 'name';
-    if (h) out.view = 'done';
-    if (p > 1) out.page = String(p);
-    setParams(out, { replace: true });
-  };
-  const setPageNo = (p: number) => show({ page: p });
-  const status: ReviewListStatus = history ? 'done' : 'pending';
-  const counts = useAdminReviewCounts();
-  const plays = useReviewPlays(status, pageNo, tab === 'score');
-  const names = useReviewNames(status, pageNo, tab === 'name');
-  const list = tab === 'score' ? plays : names;
-  useSessionExpired(list.error ?? counts.error);
+  const page = Math.max(1, Math.floor(Number(params.get('page'))) || 1);
+  const counts = useReviewCounts();
+  const plays = useReviewPlays(page, tab === 'score');
+  const names = useReviewNames(page, tab === 'name');
+  const finished = useReviewDone(page, tab === 'done');
+  const list = { score: plays, name: names, done: finished }[tab];
   const decidePlay = useDecidePlay();
   const decideName = useDecideName();
-  /** names decided in this view: "user:12" → label */
-  const [nameDone, setNameDone] = useState<Record<string, string>>({});
-  const [ask, setAsk] = useState<Ask>(null);
-  const [note, setNote] = useState('');
-  const [toast, showToast, clearToast] = useToast();
+  const reload = useReloadWaiting();
+  const [decided, setDecided] = useState<Readonly<Record<string, string>>>({});
   const [busy, setBusy] = useState<string | null>(null);
+  const [ask, setAsk] = useState<Ask>(null);
+  const [toast, showToast, clearToast] = useToast();
+  useSessionExpired(list.error ?? counts.error);
+  useShellHead({ updatedAt: list.dataUpdatedAt || undefined });
 
-  const cur = TAB[tab];
-  const today = zonedDate(new Date(), ZONE);
-  const n = counts.data ?? list.data?.counts;
+  const setPage = (p: number) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (p > 1) next.set('page', String(p));
+        else next.delete('page');
+        return next;
+      },
+      { replace: true, preventScrollReset: true },
+    );
 
-  function pick(k: Tab) {
-    show({ tab: k });
-  }
+  const playKey = (p: AdminReviewPlay) => `play:${p.id}:${p.created_at}`;
+  const nameKey = (x: AdminReviewName) => `${x.kind}:${x.id}:${x.last_report_at}`;
 
-  async function onPlay(p: AdminReviewPlay, decision: 'ok' | 'void', reviewerNote?: string) {
-    setBusy(`p${p.id}`);
-    try {
-      const r = await decidePlay.mutateAsync({ id: p.id, body: { decision, note: reviewerNote?.trim() || null } });
-      setAsk(null);
-      if (decision === 'ok') showToast('ok', `ยืนยันคะแนนของ ${p.player.nickname} แล้ว ขึ้นกระดานได้`);
-      else {
-        const gp = r.gp_reversed ? ` คืน ${fmt(r.gp_reversed)} GP` : '';
-        const left = r.gp_uncollected ? ` (เก็บคืนไม่ได้ ${fmt(r.gp_uncollected)} GP ยอดไม่พอ)` : '';
-        showToast('ok', `ตัดคะแนนของ ${p.player.nickname} แล้ว คะแนนรอบเหลือ ${fmt(r.run_score)}${gp}${left}`);
-      }
-    } catch (e) {
-      if (decision === 'ok' || !ask) showToast('err', `${p.player.nickname}: ${errorText(e)}`);
-    } finally {
-      setBusy(null);
-    }
-  }
+  const mark = (key: string, text: string, keys: string[], left: number) => {
+    const next = { ...decided, [key]: text };
+    setDecided(next);
+    if (left === 0 || !keys.every((k) => next[k])) return;
+    reload();
+    setPage(1);
+  };
 
-  async function onName(x: AdminReviewName, decision: 'keep' | 'replace', reviewerNote?: string) {
-    setBusy(`n${x.kind}${x.id}`);
-    try {
-      const r = await decideName.mutateAsync({
-        kind: x.kind,
-        id: x.id,
-        body: { decision, note: reviewerNote?.trim() || null },
-      });
-      setAsk(null);
-      setNameDone((d) => ({
-        ...d,
-        [`${x.kind}:${x.id}`]: decision === 'keep' ? `✓ ${TAB.name.ok}แล้ว` : `✓ ${TAB.name.no}แล้ว → ${r.name}`,
-      }));
-      showToast(
-        'ok',
-        decision === 'keep' ? `แสดงชื่อ ${x.name} บนกระดานอีกครั้งแล้ว` : `เปลี่ยนชื่อ ${x.name} เป็น ${r.name} แล้ว`,
-      );
-    } catch (e) {
-      if (decision === 'keep' || !ask) showToast('err', `${x.name}: ${errorText(e)}`);
-    } finally {
-      setBusy(null);
-    }
-  }
+  const confirmPlay = (p: AdminReviewPlay) => {
+    const about = `คะแนนของ${nameInText(p.player.nickname)}`;
+    setBusy(playKey(p));
+    decidePlay.mutate(
+      { id: p.id, body: { decision: 'ok', note: null } },
+      {
+        onSuccess: (r) => {
+          showToast('ok', `ยืนยัน${about}แล้ว ขึ้นอันดับได้`);
+          mark(playKey(p), 'ยืนยันคะแนนแล้ว', (plays.data?.items ?? []).map(playKey), r.counts.plays);
+        },
+        onError: (e) => showToast('err', reviewError(e, about)),
+        onSettled: () => setBusy(null),
+      },
+    );
+  };
 
-  const rows: Row[] =
-    tab === 'score'
-      ? (plays.data?.items ?? []).map((p) => ({
-          key: `p${p.id}`,
-          cells: [
-            p.player.nickname,
-            stationText(p),
-            fmt(p.run.run_score),
-            flagText(p),
-            when(p.created_date, p.created_time, today),
-          ],
-          title: playTitle(p),
-          done: p.status === 'pending' ? null : `✓ ${p.status === 'confirmed' ? TAB.score.ok : TAB.score.no}แล้ว`,
-          doneBy: p.reviewed
-            ? `${p.reviewed.by ?? '—'} ${reviewedAt(p.reviewed.at)}${p.reviewed.note ? ` ${p.reviewed.note}` : ''}`
-            : undefined,
-          onOk: () => void onPlay(p, 'ok'),
-          onNo: () => {
-            setNote('');
-            decidePlay.reset();
-            setAsk({ kind: 'void', play: p });
-          },
-        }))
-      : (names.data?.items ?? []).map((x) => {
-          const kindTh = x.kind === 'group' ? (x.group_kind === 'school' ? ' (โรงเรียน)' : ' (ทีม)') : '';
-          const local = nameDone[`${x.kind}:${x.id}`];
-          const rv = x.reviewed;
-          return {
-            key: `n${x.kind}${x.id}${rv?.at ?? ''}`,
-            cells: [
-              `${rv?.old_name ?? x.name}${kindTh}`,
-              `ผู้เล่น ${x.reporters} คน`,
-              String(x.reports),
-              x.reasons.join(', ') || 'ไม่ระบุเหตุผล',
-              when(x.last_report_date, x.last_report_time, today),
-            ],
-            title: x.age_group === 'under15' ? 'ผู้เล่นอายุต่ำกว่า 15 ปี' : undefined,
-            done: rv
-              ? rv.decision === 'keep'
-                ? `✓ ${TAB.name.ok}แล้ว`
-                : `✓ ${TAB.name.no}แล้ว → ${x.name}`
-              : (local ?? null),
-            doneBy: rv ? `${rv.by ?? '—'} ${reviewedAt(rv.at)}${rv.note ? ` ${rv.note}` : ''}` : undefined,
-            onOk: () => void onName(x, 'keep'),
-            onNo: () => {
-              setNote('');
-              decideName.reset();
-              setAsk({ kind: 'replace', name: x });
-            },
-          };
-        });
+  const keepName = (x: AdminReviewName) => {
+    const about = `ชื่อ ${x.name} `;
+    setBusy(nameKey(x));
+    decideName.mutate(
+      { kind: x.kind, id: x.id, body: { decision: 'keep', note: null } },
+      {
+        onSuccess: (r) => {
+          showToast('ok', `${about}กลับไปขึ้นอันดับแล้ว`);
+          mark(nameKey(x), 'ให้ใช้ชื่อนี้ต่อแล้ว', (names.data?.items ?? []).map(nameKey), r.counts.names);
+        },
+        onError: (e) => showToast('err', reviewError(e, about)),
+        onSettled: () => setBusy(null),
+      },
+    );
+  };
 
   const paging = list.data?.paging;
   const pages = paging ? Math.max(1, Math.ceil(paging.total / paging.per_page)) : 1;
 
+  const decision = (key: string, ok: string, no: string, onOk: () => void, onNo: () => void): ReactNode => (
+    <div style={{ minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 8 }}>
+      {decided[key] ? (
+        <span style={{ fontWeight: W.strong, color: C.muted }}>{decided[key]}</span>
+      ) : (
+        <>
+          <Button tone="soft" busy={busy === key} disabled={busy !== null} onClick={onOk}>
+            {ok}
+          </Button>
+          <Button tone="softDanger" aria-haspopup="dialog" disabled={busy !== null} onClick={onNo}>
+            {no}
+          </Button>
+        </>
+      )}
+    </div>
+  );
+
+  let body: ReactNode;
+  if (!list.data) body = list.isError ? null : <SkeletonRows rows={5} height={60} label="กำลังโหลดเรื่องที่ต้องตรวจ" />;
+  else if (tab === 'score')
+    body = plays.data?.items.length ? (
+      <TableWrap label="คะแนนผิดปกติ" minWidth={820} maxHeight="none">
+        <Columns widths={['14%', '24%', '20%', '14%']} />
+        <Heads labels={['ชื่อเล่น', 'สถานี', 'เหตุผล']} />
+        <tbody>
+          {plays.data.items.map((p) => (
+            <tr key={playKey(p)}>
+              <td style={cellKey()}>{p.player.nickname}</td>
+              <td style={tdStyle()}>{stationText(p)}</td>
+              <Reason>{flagText(p)}</Reason>
+              <When at={p.created_at} />
+              <td style={tdStyle('right')}>
+                {decision(
+                  playKey(p),
+                  'ยืนยันคะแนน',
+                  'ตัดคะแนน',
+                  () => confirmPlay(p),
+                  () => setAsk({ kind: 'void', play: p }),
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </TableWrap>
+    ) : (
+      <EmptyState title="ไม่มีคะแนนที่รอตรวจ" hint="เมื่อระบบเจอผลเล่นที่เร็ว นาน หรือสูงผิดปกติ จะพักไว้ที่นี่ให้ตรวจ ตอนนี้ยังไม่ต้องทำอะไร" />
+    );
+  else if (tab === 'name')
+    body = names.data?.items.length ? (
+      <TableWrap label="ชื่อที่ถูกรายงาน" minWidth={820} maxHeight="none">
+        <Columns widths={['18%', '20%', '16%', '14%']} />
+        <Heads labels={['ชื่อเล่น', 'เหตุผล', 'รายงานโดย']} />
+        <tbody>
+          {names.data.items.map((x) => (
+            <tr key={nameKey(x)}>
+              <td style={cellKey()}>
+                <div>{x.name}</div>
+                {x.kind === 'group' ? (
+                  <div style={{ fontSize: T.sm, fontWeight: W.regular, color: C.muted }}>ชื่อ{groupWord(x)}</div>
+                ) : null}
+              </td>
+              <Reason>{x.reasons.join(' ') || NO_REASON}</Reason>
+              <td style={tdStyle()}>{`ผู้เล่น ${num(x.reporters)} คน`}</td>
+              <When at={x.last_report_at} />
+              <td style={tdStyle('right')}>
+                {decision(
+                  nameKey(x),
+                  'ชื่อนี้ใช้ได้',
+                  'เปลี่ยนเป็นชื่อสุ่ม',
+                  () => keepName(x),
+                  () => setAsk({ kind: 'rename', name: x }),
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </TableWrap>
+    ) : (
+      <EmptyState title="ไม่มีชื่อที่รอตรวจ" hint="เมื่อผู้เล่นรายงานชื่อที่ไม่เหมาะสม ชื่อจะขึ้นที่นี่ให้ตรวจ ตอนนี้ยังไม่ต้องทำอะไร" />
+    );
+  else
+    body = finished.data?.items.length ? (
+      <DoneTable items={finished.data.items} />
+    ) : (
+      <EmptyState title="ยังไม่มีเรื่องที่ตรวจแล้ว" hint="เมื่อตัดสินคะแนนหรือชื่อ ผลจะขึ้นที่นี่พร้อมชื่อผู้ตรวจและเวลา" />
+    );
+
   return (
     <>
-      <PageHeader title="เรื่องที่ต้องตรวจ" />
-      <div role="tablist" aria-label="ประเภทงานตรวจ" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-        {(Object.keys(TAB) as Tab[]).map((k) => {
-          const on = k === tab;
-          const c = k === 'score' ? n?.plays : n?.names;
-          return (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={on}
-              onClick={() => pick(k)}
-              style={buttonStyle(on ? 'primary' : 'secondary')}
-            >
-              {TAB[k].label}{' '}
-              <span style={{ display: 'inline-block', minWidth: '3.5ch', textAlign: 'center', ...NUM }}>
-                ({c ?? '…'})
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
-      <section
-        role="tabpanel"
-        aria-label={TAB[tab].label}
-        style={{ ...cardStyle, display: 'flex', flexDirection: 'column', gap: 14 }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 8,
-            minHeight: 34,
-          }}
-        >
-          <p style={{ margin: 0, fontSize: T.sm, lineHeight: 1.6, color: C.muted }}>
-            {history ? `ประวัติการตรวจ${tab === 'score' ? 'คะแนน' : 'ชื่อ'} ล่าสุดก่อน` : cur.hint}
-          </p>
-          {history ? (
-            <Button
-              size="sm"
-              onClick={() => {
-                show({ history: false });
-              }}
-            >
-              ‹ กลับไปรายการค้าง
-            </Button>
-          ) : null}
-        </div>
-        {list.isError ? (
-          <LoadError error={list.error} onRetry={() => list.refetch()} retrying={list.isFetching} />
-        ) : null}
-        {rows.length ? (
-          <TableWrap label={TAB[tab].label} minWidth={760} maxHeight="none">
-            {tab === 'score' ? (
-              <colgroup>
-                {['12.6%', '18.7%', '8.5%', '18.3%', '7.5%', '34.4%'].map((w, i) => (
-                  <col key={i} style={{ width: w }} />
-                ))}
-              </colgroup>
-            ) : null}
-            <thead>
-              <tr>
-                {cur.cols.map((c, i) => (
-                  <Th key={c} align={i === 2 ? 'right' : 'left'}>
-                    {c}
-                  </Th>
-                ))}
-                <Th>{history ? 'ผลการตรวจ' : 'จัดการ'}</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr
-                  key={r.key}
-                  title={r.title}
-                  aria-busy={busy === r.key || undefined}
-                  style={{ background: r.done && !history ? C.subtle : 'transparent' }}
-                >
-                  <td style={{ ...tdStyle(), fontWeight: W.strong }}>{r.cells[0]}</td>
-                  <td style={tdStyle()}>{r.cells[1]}</td>
-                  <td style={tdStyle('right')}>{r.cells[2]}</td>
-                  <td style={{ ...tdStyle(), color: C.danger }}>{r.cells[3]}</td>
-                  <td style={{ ...tdStyle(), whiteSpace: 'nowrap' }}>{r.cells[4]}</td>
-                  <td style={tdStyle()}>
-                    <div style={{ minHeight: 42, display: 'flex', alignItems: 'center' }}>
-                      {r.done ? (
-                        <span style={{ fontWeight: W.strong, fontSize: T.xs, lineHeight: 1.6, color: C.muted }}>
-                          {r.done}
-                          {r.doneBy ? (
-                            <span style={{ display: 'block', fontWeight: W.regular }}>{r.doneBy}</span>
-                          ) : null}
-                        </span>
-                      ) : (
-                        <div style={{ display: 'flex', gap: 6 }}>
-                          <Button variant="primary" size="sm" busy={busy === r.key} onClick={r.onOk}>
-                            {cur.ok}
-                          </Button>
-                          <Button
-                            size="sm"
-                            disabled={busy === r.key}
-                            onClick={r.onNo}
-                            aria-haspopup="dialog"
-                            style={{ color: C.danger, borderColor: C.issue }}
-                          >
-                            {cur.no}
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </TableWrap>
-        ) : list.isPending ? (
-          <SkeletonRows rows={5} height={28} />
-        ) : list.isError ? null : history ? (
-          <EmptyState title="ยังไม่มีรายการที่ตรวจแล้ว" hint="รายการที่ตัดสินแล้วจะขึ้นที่นี่ พร้อมชื่อผู้ตรวจและเวลา" />
-        ) : (
-          <EmptyState
-            title="ไม่มีรายการค้าง"
-            hint={
-              tab === 'score'
-                ? 'คะแนนที่ระบบพักไว้จะขึ้นที่นี่ให้ตรวจ ตอนนี้ยังไม่ต้องทำอะไร'
-                : 'ชื่อที่ผู้เล่นรายงานจะขึ้นที่นี่ให้ตรวจ ตอนนี้ยังไม่ต้องทำอะไร'
-            }
-          />
-        )}
-        {pages > 1 ? <Pager page={pageNo} pages={pages} onPage={setPageNo} /> : null}
-      </section>
-      <p style={{ margin: 0, fontSize: T.sm, lineHeight: 1.6, color: C.muted }}>
-        ทุกการตัดสินบันทึกชื่อผู้ตรวจและเวลาไว้ใน
-        <button
-          type="button"
-          onClick={() => {
-            show({ history: true });
-          }}
-          aria-pressed={history}
-          style={{
-            border: 0,
-            padding: 0,
-            background: 'none',
-            color: C.green,
-            fontWeight: W.strong,
-            fontSize: 'inherit',
-            fontFamily: 'inherit',
-            lineHeight: 'inherit',
-            cursor: 'pointer',
-          }}
-        >
-          ประวัติ
-        </button>{' '}
-        คำขอคืนเงินอยู่ที่{' '}
-        {me.data?.role === 'admin' ? (
-          <Link to="/admin/finance" style={{ color: C.green, fontWeight: W.strong }}>
-            หน้าการเงิน
-          </Link>
-        ) : (
-          <span style={{ fontWeight: W.strong }}>หน้าการเงิน (ผู้ดูแลระบบ)</span>
-        )}
-      </p>
-
-      <ConfirmDialog
-        open={ask?.kind === 'void'}
-        title={ask?.kind === 'void' ? `ตัดคะแนนของ ${ask.play.player.nickname}?` : ''}
-        body={ask?.kind === 'void' ? <VoidBody p={ask.play} note={note} onNote={setNote} /> : null}
-        confirmLabel={TAB.score.no}
-        danger
-        busy={decidePlay.isPending}
-        error={<ReservedError error={decidePlay.error} />}
-        onClose={() => setAsk(null)}
-        onConfirm={() => ask?.kind === 'void' && void onPlay(ask.play, 'void', note)}
+      <Summary />
+      <Tabs<Tab>
+        label="เรื่องที่ต้องตรวจ"
+        tabs={[
+          { key: 'score', label: 'คะแนนผิดปกติ', count: counts.data?.plays },
+          { key: 'name', label: 'ชื่อที่ถูกรายงาน', count: counts.data?.names },
+          { key: 'done', label: 'ตรวจแล้ว' },
+        ]}
+        value={tab}
+        onChange={setTab}
       />
-      <ConfirmDialog
-        open={ask?.kind === 'replace'}
-        title={ask?.kind === 'replace' ? `เปลี่ยนชื่อ ${ask.name.name} เป็นชื่อสุ่ม?` : ''}
-        body={ask?.kind === 'replace' ? <ReplaceBody x={ask.name} note={note} onNote={setNote} /> : null}
-        confirmLabel={TAB.name.no}
-        danger
-        busy={decideName.isPending}
-        error={<ReservedError error={decideName.error} />}
+      <Panel attached label={{ score: 'คะแนนผิดปกติ', name: 'ชื่อที่ถูกรายงาน', done: 'ตรวจแล้ว' }[tab]} note={NOTE[tab]}>
+        {list.isError ? (
+          <LoadError error={list.error} onRetry={() => void list.refetch()} retrying={list.isFetching} />
+        ) : null}
+        {body}
+        {paging && (pages > 1 || page > 1) ? (
+          <Pager
+            page={page}
+            pages={pages}
+            onPage={setPage}
+            total={paging.total}
+            perPage={paging.per_page}
+            unit="เรื่อง"
+          />
+        ) : null}
+      </Panel>
+      <VoidDialog
+        play={ask?.kind === 'void' ? ask.play : null}
         onClose={() => setAsk(null)}
-        onConfirm={() => ask?.kind === 'replace' && void onName(ask.name, 'replace', note)}
+        onDone={(p, r, text) => {
+          showToast('ok', text);
+          mark(playKey(p), 'ตัดคะแนนแล้ว', (plays.data?.items ?? []).map(playKey), r.counts.plays);
+        }}
+      />
+      <RenameDialog
+        name={ask?.kind === 'rename' ? ask.name : null}
+        onClose={() => setAsk(null)}
+        onDone={(x, r) => {
+          showToast('ok', `เปลี่ยนชื่อ ${x.name} เป็น ${r.name} แล้ว`);
+          mark(nameKey(x), `เปลี่ยนเป็น ${r.name} แล้ว`, (names.data?.items ?? []).map(nameKey), r.counts.names);
+        }}
       />
       <Toast msg={toast} onClose={clearToast} />
     </>
   );
 }
 
-function ReservedError({ error }: { error: unknown }) {
+const NOTE: Record<Tab, string> = {
+  score: 'คะแนนที่พักไว้จะยังไม่ขึ้นอันดับจนกว่าจะตรวจ',
+  name: 'ชื่อจะซ่อนจากอันดับระหว่างตรวจ ถ้าเปลี่ยนชื่อ ผู้เล่นจะได้รับแจ้งในเกม',
+  done: 'เรื่องที่ตรวจล่าสุดอยู่บน',
+};
+
+function Columns({ widths }: { widths: string[] }) {
   return (
-    <div style={{ minHeight: 23 }}>
-      <ErrorLine error={error} />
-    </div>
+    <colgroup>
+      {widths.map((width, i) => (
+        <col key={i} style={{ width }} />
+      ))}
+      <col />
+    </colgroup>
   );
 }
 
-function NoteField({ note, onNote }: { note: string; onNote: (v: string) => void }) {
+function Heads({ labels }: { labels: string[] }) {
   return (
-    <Field label="บันทึกของผู้ตรวจ (ไม่บังคับ)" style={{ marginTop: 10 }}>
-      <textarea
-        value={note}
-        maxLength={255}
-        rows={2}
-        onChange={(e) => onNote(e.target.value)}
-        style={{ ...inputStyle, height: 'auto', padding: '8px 12px', resize: 'vertical' }}
-      />
-    </Field>
+    <thead>
+      <tr>
+        {labels.map((label) => (
+          <Th key={label}>{label}</Th>
+        ))}
+        <Th align="right">เวลา</Th>
+        <Th align="right">
+          <span className="sr-only">ตัดสิน</span>
+        </Th>
+      </tr>
+    </thead>
   );
 }
 
-function VoidBody({ p, note, onNote }: { p: AdminReviewPlay; note: string; onNote: (v: string) => void }): ReactNode {
-  return (
-    <>
-      <div>
-        สถานี {stationText(p)} {flagText(p)}
-      </div>
-      <ul style={{ margin: '8px 0 0', paddingLeft: 20 }}>
-        <li>
-          ผลนี้ไม่นับขึ้นกระดาน คะแนนรอบ {fmt(p.run.run_score)} → {fmt(p.run.run_score_without)}
-        </li>
-        <li>คืน GP ที่ได้จากผลนี้ {fmt(p.gp_awarded)} GP และโบนัสรอบที่ไม่ครบเงื่อนไขแล้ว (ยอดไม่ติดลบ)</li>
-        <li>การ์ดกลับไปเป็นผลที่ดีที่สุดครั้งก่อน (ไม่มี = ขั้น 0)</li>
-      </ul>
-      <NoteField note={note} onNote={onNote} />
-    </>
-  );
+function Reason({ children }: { children: ReactNode }) {
+  return <td style={{ ...tdStyle(), fontWeight: W.strong, color: C.offFg }}>{children}</td>;
 }
 
-function ReplaceBody({
-  x,
-  note,
-  onNote,
-}: {
-  x: AdminReviewName;
-  note: string;
-  onNote: (v: string) => void;
-}): ReactNode {
-  return (
-    <>
-      <div>
-        ระบบจะตั้ง{x.kind === 'group' ? 'ชื่อกลุ่ม' : 'ชื่อเล่น'}ใหม่แบบสุ่มที่สุภาพ (เช่น {x.kind === 'group' ? 'ทีม' : ''}
-        นักสำรวจใบไม้42) แทนที่ชื่อเดิมทันที และแสดงบนกระดานอีกครั้ง
-      </div>
-      <NoteField note={note} onNote={onNote} />
-    </>
-  );
+function When({ at }: { at: string }) {
+  return <td style={{ ...tdStyle('right'), whiteSpace: 'nowrap' }}>{whenText(at)}</td>;
 }
 
-function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (p: number) => void }) {
+function DoneTable({ items }: { items: AdminReviewDoneItem[] }) {
   return (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'flex-end',
-        gap: 8,
-        fontSize: T.sm,
-        lineHeight: 1.6,
-        color: C.muted,
-        ...NUM,
-      }}
-    >
-      <Button size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
-        ‹ ก่อนหน้า
-      </Button>
-      หน้า {page}/{pages}
-      <Button size="sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>
-        ถัดไป ›
-      </Button>
-    </div>
+    <TableWrap label="เรื่องที่ตรวจแล้ว" minWidth={820} maxHeight="none">
+      <Columns widths={['18%', '16%', '34%', '14%']} />
+      <thead>
+        <tr>
+          <Th>ชื่อ</Th>
+          <Th>เรื่อง</Th>
+          <Th>ผลการตรวจ</Th>
+          <Th>ผู้ตรวจ</Th>
+          <Th align="right">เวลา</Th>
+        </tr>
+      </thead>
+      <tbody>
+        {items.map((x) => {
+          const { subject, result, detail } = doneText(x);
+          return (
+            <tr key={x.id}>
+              <td style={cellKey()}>{x.old_name ?? x.name}</td>
+              <td style={tdStyle()}>{subject}</td>
+              <td style={tdStyle()}>
+                <div style={{ fontWeight: W.strong, color: C.ink }}>{result}</div>
+                {detail ? <div style={{ fontSize: T.sm, color: C.muted }}>{detail}</div> : null}
+              </td>
+              <td style={tdStyle()}>{x.by ?? 'ไม่ทราบชื่อ'}</td>
+              <When at={x.at} />
+            </tr>
+          );
+        })}
+      </tbody>
+    </TableWrap>
   );
 }

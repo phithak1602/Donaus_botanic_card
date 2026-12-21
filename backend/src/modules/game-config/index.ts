@@ -27,7 +27,8 @@ import { AppError, ah, forbidden, notFound } from '../../lib/errors';
 import { parse } from '../../lib/http';
 import { now } from '../../lib/time';
 import { fallbackOptions } from '../stations/service';
-import { staffSession } from '../admin/staff';
+import { isTester, staffSession } from '../admin/staff';
+import { completeCardIds } from '../admin-cards/service';
 import * as self from './index';
 import {
   cancelVersion,
@@ -291,9 +292,9 @@ async function statsFor(db: Db, live: ConfigVersion): Promise<AdminGameConfigDet
 
 async function cardFor(db: Db, stationId: number | null): Promise<AdminGameConfigCard | null> {
   if (stationId === null) return null;
-  const r = await one<{ template_id: number | null; review_status: string | null; plant_name_th: string }>(
+  const r = await one<{ template_id: number | null; plant_name_th: string }>(
     db,
-    `SELECT t.id AS template_id, t.review_status, p.name_th AS plant_name_th
+    `SELECT t.id AS template_id, p.name_th AS plant_name_th
        FROM season_stations ss
        JOIN plants p ON p.id = ss.plant_id
        LEFT JOIN card_templates t ON t.id = COALESCE(ss.card_template_id,
@@ -302,8 +303,9 @@ async function cardFor(db: Db, stationId: number | null): Promise<AdminGameConfi
       WHERE ss.station_id = ? AND ss.season_id = (SELECT id FROM seasons ORDER BY starts_at DESC, id DESC LIMIT 1)`,
     [stationId],
   );
-  if (!r || r.template_id === null || r.review_status === null) return null;
-  return { template_id: Number(r.template_id), plant_name_th: r.plant_name_th, review_status: r.review_status };
+  if (!r || r.template_id === null) return null;
+  const id = Number(r.template_id);
+  return { template_id: id, plant_name_th: r.plant_name_th, complete: (await completeCardIds(db, [id])).has(id) };
 }
 
 gameConfigRouter.get(
@@ -361,7 +363,7 @@ gameConfigRouter.put(
     const body = parse(draftBody, req.body);
     const db = getPool();
     const saved = await withDraftDetails(db, target, () =>
-      saveDraft(target, asGameConfig(body.config), body.revision, req.staff!.sub, now()),
+      saveDraft(target, asGameConfig(body.config), body.revision, req.staff!.sub, now(), !isTester(req)),
     );
     res.json(await draftOut(db, target, saved));
   }),
@@ -384,7 +386,16 @@ gameConfigRouter.post(
     const body = parse(publishBody, req.body);
     const db = getPool();
     const made = await withDraftDetails(db, target, () =>
-      publishDraft(target, body.base_version_no, body.revision, body.effective, body.note, req.staff!.sub, now()),
+      publishDraft(
+        target,
+        body.base_version_no,
+        body.revision,
+        body.effective,
+        body.note,
+        req.staff!.sub,
+        now(),
+        !isTester(req),
+      ),
     );
     res.json((await versionsOut(db, [made]))[0]);
   }),
@@ -396,7 +407,7 @@ gameConfigRouter.post(
     const p = parse(versionParams, req.params);
     const target = targetOf(p.target);
     const body = parse(reuseBody, req.body);
-    const made = await reuseVersion(target, p.no, body.effective, body.note, req.staff!.sub, now());
+    const made = await reuseVersion(target, p.no, body.effective, body.note, req.staff!.sub, now(), !isTester(req));
     res.json((await versionsOut(getPool(), [made]))[0]);
   }),
 );
@@ -406,7 +417,7 @@ gameConfigRouter.post(
   ah(async (req, res) => {
     const p = parse(versionParams, req.params);
     const target = targetOf(p.target);
-    const done = await cancelVersion(target, p.no, req.staff!.sub, now());
+    const done = await cancelVersion(target, p.no, req.staff!.sub, now(), !isTester(req));
     res.json((await versionsOut(getPool(), [done]))[0]);
   }),
 );

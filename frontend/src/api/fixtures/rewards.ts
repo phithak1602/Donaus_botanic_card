@@ -10,12 +10,16 @@ import type {
   I18nText,
   LedgerItem,
   LedgerPage,
+  OwnedWallpaper,
   RedemptionHistoryItem,
   RedemptionStatus,
   RewardsResponse,
   ShopView,
+  WallpaperRedemptionRequest,
+  WallpaperRedemptionResponse,
 } from '@bcq/shared';
 import { gpToBaht, redeemOptions } from '@bcq/shared';
+import { IMG } from '@/assets/manifest';
 import { ApiError } from '../client';
 import type { FixtureRoute } from './index';
 
@@ -45,10 +49,20 @@ const SHOP_NAMES: Record<number, I18nText> = {
 };
 
 const SHOPS: (ShopView & { location: I18nText })[] = [
-  { id: 1, name: SHOP_NAMES[1], kind: 'drink', location: { th: 'หน้าโรงเรือน 7', en: 'In front of Greenhouse 7', zh: '7 号温室前' } },
+  {
+    id: 1,
+    name: SHOP_NAMES[1],
+    kind: 'drink',
+    location: { th: 'หน้าโรงเรือน 7', en: 'In front of Greenhouse 7', zh: '7 号温室前' },
+  },
   { id: 2, name: SHOP_NAMES[2], kind: 'food', location: { th: 'ลานจอดรถ', en: 'Car park', zh: '停车场' } },
   { id: 3, name: SHOP_NAMES[3], kind: 'souvenir', location: { th: 'ทางเข้า', en: 'Entrance', zh: '入口' } },
-  { id: 4, name: SHOP_NAMES[4], kind: 'plants', location: { th: 'ข้างโรงเรือน 9', en: 'Next to Greenhouse 9', zh: '9 号温室旁' } },
+  {
+    id: 4,
+    name: SHOP_NAMES[4],
+    kind: 'plants',
+    location: { th: 'ข้างโรงเรือน 9', en: 'Next to Greenhouse 9', zh: '9 号温室旁' },
+  },
 ];
 
 const RATE = { gp: 100, baht: 2 };
@@ -59,19 +73,65 @@ function recent(): RedemptionHistoryItem[] {
   const cafe = bkkToday(14, 32);
   const plants = nov12();
   return [
-    { token: 'R'.repeat(43), short_code: 'RRRRRRRR', kind: 'discount', status: 'redeemed', gp: 1500, baht: 30, reward: null, shop: { id: 1, name: SHOP_NAMES[1] }, created_at: cafe, redeemed_at: cafe },
-    { token: 'S'.repeat(43), short_code: 'SSSSSSSS', kind: 'discount', status: 'redeemed', gp: 2200, baht: 44, reward: null, shop: { id: 4, name: SHOP_NAMES[4] }, created_at: plants, redeemed_at: plants },
+    {
+      token: 'R'.repeat(43),
+      short_code: 'RRRRRRRR',
+      kind: 'discount',
+      status: 'redeemed',
+      gp: 1500,
+      baht: 30,
+      reward: null,
+      shop: { id: 1, name: SHOP_NAMES[1] },
+      created_at: cafe,
+      redeemed_at: cafe,
+    },
+    {
+      token: 'S'.repeat(43),
+      short_code: 'SSSSSSSS',
+      kind: 'discount',
+      status: 'redeemed',
+      gp: 2200,
+      baht: 44,
+      reward: null,
+      shop: { id: 4, name: SHOP_NAMES[4] },
+      created_at: plants,
+      redeemed_at: plants,
+    },
   ];
 }
 
 const ITEMS = [
-  { id: 1, name: { th: 'วอลเปเปอร์/สติกเกอร์การ์ด (ดิจิทัล)', en: 'Card wallpaper / stickers (digital)', zh: '卡牌壁纸/贴纸（数字）' }, cost_gp: 400, stock: null },
-  { id: 3, name: { th: 'เครื่องดื่ม 1 แก้ว หรือส่วนลด 15%', en: 'One drink or 15% off', zh: '饮料一杯或八五折' }, cost_gp: 1300, stock: 150 },
-  { id: 5, name: { th: 'ชุดเมล็ดพันธุ์ / ต้นไม้เล็ก', en: 'Seed kit / small plant', zh: '种子包/小盆栽' }, cost_gp: 2600, stock: 112 },
+  {
+    id: 1,
+    name: {
+      th: 'วอลเปเปอร์/สติกเกอร์การ์ด (ดิจิทัล)',
+      en: 'Card wallpaper / stickers (digital)',
+      zh: '卡牌壁纸/贴纸（数字）',
+    },
+    cost_gp: 400,
+    stock: null,
+    kind: 'wallpaper' as const,
+    image: IMG.bg_greenhouse,
+  },
+  {
+    id: 3,
+    name: { th: 'เครื่องดื่ม 1 แก้ว หรือส่วนลด 15%', en: 'One drink or 15% off', zh: '饮料一杯或八五折' },
+    cost_gp: 1300,
+    stock: 150,
+  },
+  {
+    id: 5,
+    name: { th: 'ชุดเมล็ดพันธุ์ / ต้นไม้เล็ก', en: 'Seed kit / small plant', zh: '种子包/小盆栽' },
+    cost_gp: 2600,
+    stock: 112,
+  },
 ];
 
 // QRs made in this tab (POST /redemptions), by token
 const made = new Map<string, RedemptionStatus>();
+
+const wallpapers: OwnedWallpaper[] = [];
+let spent = 0;
 
 function designQr(): RedemptionStatus {
   return {
@@ -97,20 +157,44 @@ function reserved(): number {
 
 function rewards(): RewardsResponse {
   const held = reserved();
-  const available = Math.max(0, BALANCE - held);
+  const balance = BALANCE - spent;
+  const available = Math.max(0, balance - held);
   return {
-    gp_balance: BALANCE,
+    gp_balance: balance,
     reserved: held,
     available,
     available_baht: gpToBaht(available, RATE),
     rate: RATE,
     rules: RULES,
-    options: redeemOptions(available, { min_gp: RULES.min_gp, step_gp: RULES.step_gp, max_bill_pct: RULES.max_percent_of_bill, token_minutes: RULES.token_minutes }),
-    items: ITEMS.map((w) => ({ ...w, available: w.cost_gp <= available, shop: null, image: null })),
+    options: redeemOptions(available, {
+      min_gp: RULES.min_gp,
+      step_gp: RULES.step_gp,
+      max_bill_pct: RULES.max_percent_of_bill,
+      token_minutes: RULES.token_minutes,
+    }),
+    items: ITEMS.map((w) => ({
+      image: null,
+      ...w,
+      available: w.cost_gp <= available,
+      shop: null,
+      owned: wallpapers.some((x) => x.reward_id === w.id),
+    })),
     pending: [...made.values()]
       .filter((r) => r.status === 'issued' && new Date(r.expires_at).getTime() > Date.now())
-      .map((r) => ({ token: r.token, short_code: r.short_code, kind: r.kind, status: r.status, gp: r.gp, baht: r.baht, reward: r.reward, shop: null, created_at: new Date().toISOString(), redeemed_at: null })),
+      .map((r) => ({
+        token: r.token,
+        short_code: r.short_code,
+        kind: r.kind,
+        status: r.status,
+        gp: r.gp,
+        baht: r.baht,
+        reward: r.reward,
+        shop: null,
+        created_at: new Date().toISOString(),
+        redeemed_at: null,
+      })),
     recent: recent(),
+    wallpapers: [...wallpapers],
   };
 }
 
@@ -141,7 +225,9 @@ function ledger(filter: string | null, cursor: string | null, limit: number): Le
     bal -= delta;
     return row;
   });
-  const rows = all.filter((r) => (filter === 'in' ? r.delta > 0 : filter === 'out' ? r.delta < 0 : true)).filter((r) => !cursor || r.id < Number(cursor));
+  const rows = all
+    .filter((r) => (filter === 'in' ? r.delta > 0 : filter === 'out' ? r.delta < 0 : true))
+    .filter((r) => !cursor || r.id < Number(cursor));
   const page = rows.slice(0, limit);
   return {
     items: page,
@@ -187,7 +273,7 @@ export const routes: FixtureRoute[] = [
         if (gp % RULES.step_gp) throw new ApiError('REDEEM_STEP', 400);
       } else {
         const w = ITEMS.find((x) => x.id === body.reward_id);
-        if (!w) throw new ApiError('REWARD_NOT_FOUND', 404);
+        if (!w || w.kind === 'wallpaper') throw new ApiError('REWARD_NOT_FOUND', 404);
         gp = w.cost_gp;
         reward = { id: w.id, name: w.name };
       }
@@ -204,6 +290,36 @@ export const routes: FixtureRoute[] = [
       };
       made.set(token, { ...out, status: 'issued', redeemed_at: null, shop: null, bill_amount: null });
       return out;
+    },
+  ],
+  [
+    'POST',
+    '/redemptions/wallpaper',
+    (_p, body: WallpaperRedemptionRequest): WallpaperRedemptionResponse => {
+      const w = ITEMS.find((x) => x.id === body.reward_id && x.kind === 'wallpaper');
+      if (!w) throw new ApiError('REWARD_NOT_FOUND', 404);
+      let mine = wallpapers.find((x) => x.reward_id === w.id);
+      if (!mine) {
+        if (w.cost_gp > rewards().available) throw new ApiError('GP_NOT_ENOUGH', 409);
+        mine = {
+          id: 9001,
+          reward_id: w.id,
+          name: w.name,
+          image: IMG.bg_greenhouse,
+          redeemed_at: new Date().toISOString(),
+        };
+        wallpapers.unshift(mine);
+        spent += w.cost_gp;
+      }
+      return { ...mine, gp: w.cost_gp, gp_balance: BALANCE - spent };
+    },
+  ],
+  [
+    'GET',
+    '/redemptions/:id/file',
+    async ({ id }) => {
+      if (!wallpapers.some((x) => x.id === Number(id))) throw new ApiError('REDEEM_NOT_FOUND', 404);
+      return (await fetch(IMG.bg_greenhouse)).blob();
     },
   ],
   ['GET', '/redemptions/:token', ({ token }) => status(token)],

@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { C, T, W, field } from '../ui';
 
 export const inputStyle: CSSProperties = { ...field, lineHeight: 1.6 };
-export const labelTextStyle: CSSProperties = { fontSize: T.sm, fontWeight: W.strong, color: C.muted, lineHeight: 1.6 };
+export const labelTextStyle: CSSProperties = { fontSize: T.sm, fontWeight: W.regular, color: C.label, lineHeight: 1.6 };
 
 export interface FieldProps {
   label: ReactNode;

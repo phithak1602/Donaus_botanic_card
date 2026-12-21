@@ -6,6 +6,7 @@ import { ah } from '../../lib/errors';
 import { parse } from '../../lib/http';
 import { parseRange } from '../../lib/range';
 import { staffSession } from '../admin/staff';
+import { seasonStartDay } from '../leaderboard/season';
 
 export const adminFeedbackRouter = Router();
 
@@ -57,6 +58,7 @@ adminFeedbackRouter.get(
     const out: AdminFeedbackSummary = {
       from,
       to,
+      season_start: await seasonStartDay(db),
       reviews: total,
       finished_runs: Number(finished?.n ?? 0),
       avg_stars: total ? Math.round((sum / total) * 10) / 10 : null,

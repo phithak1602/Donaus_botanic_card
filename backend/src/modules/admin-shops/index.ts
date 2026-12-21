@@ -22,6 +22,7 @@ import { idParam, parse } from '../../lib/http';
 import { parseRange, type DayRange } from '../../lib/range';
 import { now } from '../../lib/time';
 import { staffSession } from '../admin/staff';
+import { seasonStartDay } from '../leaderboard/season';
 import { csvCell } from '../shop';
 import { adminRewardsRouter } from './rewards';
 
@@ -184,7 +185,7 @@ adminShopsRouter.get(
   ah(async (req, res) => {
     const range = parseRange(req.query, { maxDays: STATS_MAX_DAYS });
     const db = getPool();
-    const [perDay, perShop, perReward] = await Promise.all([
+    const [perDay, perShop, perReward, seasonStart] = await Promise.all([
       q<{ day: string; baht: string | null; n: number }>(
         db,
         `SELECT DATE_FORMAT(redeemed_at + INTERVAL 7 HOUR, '%Y-%m-%d') AS day, SUM(discount_baht) AS baht, COUNT(*) AS n
@@ -204,11 +205,13 @@ adminShopsRouter.get(
           ORDER BY d.n DESC, w.sort_order, w.id`,
         [range.start, range.end],
       ),
+      seasonStartDay(db),
     ]);
     const byDay = new Map(perDay.map((r) => [r.day, r]));
     const out: AdminShopsStats = {
       from: range.from,
       to: range.to,
+      season_start: seasonStart,
       discount: {
         total_baht: baht(perDay.reduce((sum, r) => sum + Number(r.baht ?? 0), 0)),
         count: perDay.reduce((sum, r) => sum + Number(r.n), 0),

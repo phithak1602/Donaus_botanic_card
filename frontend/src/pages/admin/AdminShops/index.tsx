@@ -33,7 +33,7 @@ function Shops({ tab, setTab }: { tab: Tab; setTab: (tab: Tab) => void }) {
 
   return (
     <>
-      <Charts stats={stats} dates={dates} />
+      <Charts stats={stats} dates={dates} seasonStart={stats.data?.season_start} />
       <Tabs<Tab>
         label="ร้านค้าและของรางวัล"
         value={tab}

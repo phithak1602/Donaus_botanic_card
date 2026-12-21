@@ -179,6 +179,7 @@ describe('shops', () => {
     expect((await staff.get(url).expect(200)).body).toEqual({
       from: '2031-03-01',
       to: '2031-03-03',
+      season_start: '2026-12-01',
       discount: {
         total_baht: 40.5,
         count: 2,

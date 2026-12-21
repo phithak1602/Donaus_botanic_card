@@ -374,6 +374,7 @@ export interface AdminShopsResponse {
 export interface AdminShopsStats {
   from: string;
   to: string;
+  season_start: string | null;
   discount: { total_baht: number; count: number; days: { date: string; baht: number; count: number }[] };
   shops: { id: number; count: number; discount_baht: number }[];
   rewards: { total: number; items: { id: number; name_th: string; count: number }[] };

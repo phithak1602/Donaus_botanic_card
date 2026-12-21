@@ -21,7 +21,7 @@ export default function Summary({ data, error, retrying, onRetry, range, today, 
   return (
     <Panel label="สรุปความเห็น" style={{ gap: 24 }}>
       <div style={{ display: 'flex' }}>
-        <DateRangePicker value={range} onChange={onRange} today={today} />
+        <DateRangePicker value={range} onChange={onRange} today={today} seasonStart={data?.season_start} />
       </div>
       {error && !data ? (
         <LoadError error={error} onRetry={onRetry} retrying={retrying} />

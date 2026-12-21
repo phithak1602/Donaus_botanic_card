@@ -134,6 +134,13 @@ describe('numbers of the chosen dates', () => {
     expect(screen.getByText('ช่วงวันที่นี้ยังไม่มีใครแลกของรางวัล')).toBeTruthy();
   });
 
+  it('offers the whole season as a range', async () => {
+    open();
+    await screen.findByText(/^รวม .* บาท จาก/);
+    fireEvent.click(screen.getByRole('button', { name: /เลือกช่วงวันที่/ }));
+    expect(await screen.findByRole('button', { name: 'ตลอดฤดูกาล' })).toBeTruthy();
+  });
+
   it('offers to load again when the numbers fail, without losing the lists', async () => {
     refuse = ({ path }) => (path.startsWith('/admin/shops/stats') ? new ApiError('OFFLINE', 0) : null);
     open();

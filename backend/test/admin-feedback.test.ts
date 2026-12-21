@@ -78,7 +78,7 @@ describe('GET /admin/feedback', () => {
     ]);
 
     const week = (await admin.get('/api/admin/feedback').expect(200)).body;
-    expect(week).toMatchObject({ from: '2027-01-09', to: '2027-01-15', reviews: 4 });
+    expect(week).toMatchObject({ from: '2027-01-09', to: '2027-01-15', reviews: 4, season_start: '2026-12-01' });
     const older = (await admin.get('/api/admin/feedback?from=2027-01-10&to=2027-01-14').expect(200)).body;
     expect(older).toMatchObject({ reviews: 1, finished_runs: 1, avg_stars: 5 });
   });

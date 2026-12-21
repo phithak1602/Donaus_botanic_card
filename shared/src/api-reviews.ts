@@ -29,6 +29,7 @@ export type FeedbackSort = 'new' | 'low';
 export interface AdminFeedbackSummary {
   from: string;
   to: string;
+  season_start: string | null;
   reviews: number;
   finished_runs: number;
   avg_stars: number | null;

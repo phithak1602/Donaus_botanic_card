@@ -71,6 +71,7 @@ beforeEach(() => {
   summary = {
     from: '2026-12-12',
     to: '2026-12-18',
+    season_start: '2026-12-01',
     reviews: 512,
     finished_runs: 1248,
     avg_stars: 4.6,
@@ -104,6 +105,14 @@ describe('AdminFeedback', () => {
     expect(within(top).getByText('AR ป่าฝน')).toBeTruthy();
     expect(within(top).getByText('131 คน')).toBeTruthy();
     expect(gets).toContain('/admin/feedback?from=2026-12-12&to=2026-12-18');
+  });
+
+  it('offers the whole season as a range', async () => {
+    view();
+    await screen.findByText('4.6');
+    fireEvent.click(screen.getByRole('button', { name: /เลือกช่วงวันที่/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'ตลอดฤดูกาล' }));
+    expect((screen.getByLabelText('ตั้งแต่') as HTMLInputElement).value).toBe('1 ธ.ค. 2569');
   });
 
   it('opens on written reviews, newest first', async () => {

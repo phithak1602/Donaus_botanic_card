@@ -190,6 +190,7 @@ function shopStats(query: URLSearchParams): AdminShopsStats {
   return {
     from,
     to,
+    season_start: '2026-12-01',
     discount: { total_baht: sum('baht'), count: sum('count'), days },
     shops: [
       { id: cafe.id, count: 17, discount_baht: 690 },

@@ -6,7 +6,7 @@ import { parseRange } from '../../lib/range';
 import { now } from '../../lib/time';
 import { settings } from '../../settings';
 import { adminCfg } from '../admin-finance/service';
-import { resolveSeason } from '../leaderboard/season';
+import { seasonStartDay } from '../leaderboard/season';
 import { liveByStation } from './live';
 import { staffSession } from './staff';
 
@@ -28,7 +28,7 @@ adminStatsRouter.get(
     const s = await settings();
     const cfg = adminCfg(s);
     const at = now();
-    const season = await resolveSeason(db);
+    const seasonStart = await seasonStartDay(db);
 
     const perDay = await q<{ day: string; n: number }>(
       db,
@@ -79,7 +79,7 @@ adminStatsRouter.get(
       from,
       to,
       generated_at: at.toISOString(),
-      season_start: season ? zonedDate(season.startsAt) : null,
+      season_start: seasonStart,
       played_days: played.map((r) => r.day),
       days,
       hours: perHour

@@ -68,6 +68,7 @@ export const routes: FixtureRoute[] = [
       return {
         from,
         to,
+        season_start: '2026-12-01',
         reviews: rows.length,
         finished_runs: Math.round(rows.length * 1.25),
         avg_stars: rows.length ? Math.round((sum / rows.length) * 10) / 10 : null,

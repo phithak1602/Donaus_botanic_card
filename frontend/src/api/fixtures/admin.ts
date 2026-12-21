@@ -258,7 +258,7 @@ const spot = (id: number, code: string, plantId: number, lat: number, lng: numbe
     radius_m: 25,
     effective_radius_m: 25,
     active: true,
-    card: { template_id: p.template_id, card_no: p.card_no, review_status: 'approved', art: null },
+    card: { template_id: p.template_id, card_no: p.card_no, complete: true, art: null },
     plays_today: plays,
     players_today: players,
     players_now: players,
@@ -374,7 +374,7 @@ export const routes: FixtureRoute[] = [
         if (!p) throw new ApiError('NO_EXPLORER_CARD', 409);
         if (spots.some((x) => x.id !== s.id && x.plant.id === p.id)) throw new ApiError('PLANT_IN_USE', 409);
         s.plant = { id: p.id, name_th: p.name_th, scientific: p.scientific };
-        s.card = { template_id: p.template_id, card_no: p.card_no, review_status: 'approved', art: null };
+        s.card = { template_id: p.template_id, card_no: p.card_no, complete: true, art: null };
       }
       if (body.active != null) s.active = body.active;
       if (body.lat !== undefined) s.lat = body.lat;

@@ -138,7 +138,7 @@ function detail(t: ConfigTarget): AdminGameConfigDetail {
     card:
       t === 'explorer'
         ? null
-        : { template_id: 100 + CONFIG_TARGETS.indexOf(t), plant_name_th: 'ต้นกาบหอยแครง', review_status: 'approved' },
+        : { template_id: 100 + CONFIG_TARGETS.indexOf(t), plant_name_th: 'ต้นกาบหอยแครง', complete: true },
   };
 }
 

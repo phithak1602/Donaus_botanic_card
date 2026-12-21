@@ -51,13 +51,6 @@ const switchKnob = (on: boolean): CSSProperties => ({
 
 export type SpotPatch = (id: number, p: AdminExploreSpotPatch, ok: string) => Promise<boolean>;
 
-const REVIEW_TH: Record<NonNullable<AdminExploreSpot['card']>['review_status'], string> = {
-  draft: 'ร่าง',
-  review: 'รอตรวจ',
-  approved: 'อนุมัติแล้ว',
-  returned: 'ส่งกลับแก้',
-};
-
 /** "◇ หญ้าต้น" (coordinates table) */
 export const spotName = (s: AdminExploreSpot) => `◇ ${s.plant.name_th}`;
 /** "จุดสำรวจ E1 หญ้าต้น" (messages) */
@@ -242,7 +235,7 @@ function SpotPanel({
       </div>
       <div style={{ fontSize: T.sm, color: C.muted, lineHeight: 1.6, fontVariantNumeric: 'tabular-nums' }}>
         {s.card
-          ? `การ์ด ${s.card.card_no} ${REVIEW_TH[s.card.review_status]}`
+          ? `การ์ด ${s.card.card_no} ${s.card.complete ? 'ข้อมูลครบ' : 'รอข้อมูล'}`
           : 'ไม่มีการ์ดนักสำรวจของพืชนี้ในฤดูกาลปัจจุบัน: ผู้เล่นไม่เห็นจุดนี้'}
         <br />
         {s.lat == null || s.lng == null

@@ -11,8 +11,8 @@ const LNG = { min: 97, max: 106 };
 const DMS =
   /(\d+)\s*°\s*(\d+)\s*['′’]\s*([\d.]+)\s*(?:["″”]|'')\s*([NS])[\s,]*(\d+)\s*°\s*(\d+)\s*['′’]\s*([\d.]+)\s*(?:["″”]|'')\s*([EW])/i;
 const PIN = /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/;
-const PAIR = /(?<![\d.])(-?\d{1,3}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)(?![\d.])/;
-const SPACED = /(?<![\d.])(-?\d{1,3}\.\d+)\s+(-?\d{1,3}\.\d+)(?![\d.])/;
+const PAIR = /(?:^|[^\d.])(-?\d{1,3}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)(?![\d.])/;
+const SPACED = /(?:^|[^\d.])(-?\d{1,3}\.\d+)\s+(-?\d{1,3}\.\d+)(?![\d.])/;
 const SHORT = /(?:maps\.app\.goo\.gl|goo\.gl\/maps)\//i;
 
 const inside = (lat: number, lng: number) => lat > LAT.min && lat < LAT.max && lng > LNG.min && lng < LNG.max;

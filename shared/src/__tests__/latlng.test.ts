@@ -12,6 +12,14 @@ describe('coordinates pasted from Google Maps', () => {
     expect(parseLatLng('18.88, 98.86')).toEqual({ lat: 18.88, lng: 98.86 });
   });
 
+  it('does not start in the middle of a longer number', () => {
+    expect(parseLatLng('จุดที่ 5-18.887038, 98.861859')).toEqual(HERE);
+    expect(readLatLng('1118.887038, 98.861859').problem).toBe('unreadable');
+    expect(readLatLng('1.18.887038, 98.861859').problem).toBe('unreadable');
+    expect(readLatLng('1118.887038 98.861859').problem).toBe('unreadable');
+    expect(parseLatLng('พิกัด:18.887038 98.861859')).toEqual(HERE);
+  });
+
   it('keeps six decimals', () => {
     expect(parseLatLng('18.88703812345, 98.86185998765')).toEqual({ lat: 18.887038, lng: 98.86186 });
     expect(latLngText(HERE)).toBe('18.887038, 98.861859');

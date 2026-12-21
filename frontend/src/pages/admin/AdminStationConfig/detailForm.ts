@@ -87,7 +87,12 @@ function ownTexts(values: Texts, builtIn: Texts, store: (s: string) => string = 
 }
 
 const withToken = (number: string) => (text: string) =>
-  number ? text.replace(new RegExp(`(?<!\\d)${number.replace(/\W/g, '\\$&')}(?!\\d)`), STATION_NUMBER) : text;
+  number
+    ? text.replace(
+        new RegExp(`(^|\\D)${number.replace(/\W/g, '\\$&')}(?!\\d)`),
+        (_, before: string) => before + STATION_NUMBER,
+      )
+    : text;
 
 export function introOfValues(values: DetailValues, builtIn: BuiltIn): StationIntro {
   return {

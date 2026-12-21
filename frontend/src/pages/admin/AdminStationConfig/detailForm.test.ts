@@ -84,6 +84,10 @@ describe('station detail form', () => {
     const intro = saveOf(values, start, builtIn)?.intro;
     expect(intro?.rules[1].text.th).toBe('หา {{n}} ตัวใน 18 วินาที');
     expect(intro?.rules[0].text.th).toBe('กด 8 ครั้ง');
+    values.rules[1].text.th = 'ใน 18 วินาที หา8ตัว';
+    expect(saveOf(values, start, builtIn)?.intro?.rules[1].text.th).toBe('ใน 18 วินาที หา{{n}}ตัว');
+    values.rules[1].text.th = '8 ตัว';
+    expect(saveOf(values, start, builtIn)?.intro?.rules[1].text.th).toBe('{{n}} ตัว');
   });
 
   it('closes the gaps between plant lines', () => {

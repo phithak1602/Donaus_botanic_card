@@ -104,7 +104,11 @@ export const DEMO_GROUPS: DemoGroup[] = [
     entries: [
       { label: 'แลกรางวัล', to: '/rewards', design: 'Rewards' },
       { label: 'ร้านที่ร่วมรายการ', to: '/rewards/shops', design: 'ShopList' },
-      { label: 'QR ส่วนลด (ให้ร้านสแกน)', to: P.redeem('K7Q2M4XPdesign0sample0token0for0visual0test'), design: 'RedeemQR' },
+      {
+        label: 'QR ส่วนลด (ให้ร้านสแกน)',
+        to: P.redeem('K7Q2M4XPdesign0sample0token0for0visual0test'),
+        design: 'RedeemQR',
+      },
       { label: 'ประวัติแต้ม GP', to: '/rewards/history', design: 'GPHistory' },
     ],
   },
@@ -117,6 +121,7 @@ export const DEMO_GROUPS: DemoGroup[] = [
     entries: [
       { label: 'ล็อบบี้ดวลการ์ด', to: '/duel', design: 'DuelLobby' },
       { label: 'ประวัติการดวล', to: '/duel/history', design: 'DuelHistory' },
+      { label: 'อันดับการดวล', to: '/duel/ranking', design: 'Leaderboard' },
       { label: 'สร้างห้อง', to: '/duel/room?tab=create', design: 'DuelRoom' },
       { label: 'เข้าห้องด้วยรหัส', to: '/duel/room?tab=join', design: 'DuelRoom' },
       { label: 'จัดเด็ค', to: '/duel/deck', design: 'DeckBuilder' },

@@ -3,7 +3,7 @@
 // rows 4–50 with the mode badge (★ easy · ★★ medium · ★★★ hard), my row pinned at the bottom.
 // Tapping another player's / group's name asks to report it (POST /reports/nickname, confirm dialog; docs/07).
 import { useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import type { BoardKind, BoardPeriod, LeaderboardMine, LeaderboardRow, Mode } from '@bcq/shared';
 import { DEFAULT_BOARD_MODE, MODES } from '@bcq/shared';
@@ -26,7 +26,7 @@ import {
   rankPageStyle,
   type RankEntry,
 } from '@/components/RankBoard';
-import { buttonGreen, gold } from '@/theme/themeA';
+import { buttonGreen, forest, gold, goldPill } from '@/theme/themeA';
 
 const TYPES: [BoardKind, string][] = [
   ['solo', 'common_solo'],
@@ -109,6 +109,24 @@ export default function Leaderboard() {
       <div style={PAGE_HEADER_ROW}>
         <HistoryBackButton fallback={R.MapScreen} />
         <h1 style={PAGE_TITLE}>{t('common_ranks')}</h1>
+        <Link
+          to={R.DuelRanking}
+          aria-label={t('duelrank_title')}
+          style={{
+            ...goldPill,
+            flexShrink: 0,
+            height: 48,
+            padding: '0 16px',
+            borderRadius: 999,
+            color: forest,
+            display: 'inline-flex',
+            alignItems: 'center',
+            fontWeight: 800,
+            fontSize: 16,
+          }}
+        >
+          {t('duelrank_link')}
+        </Link>
       </div>
 
       <div

@@ -53,6 +53,7 @@ export const R = {
   // 6 duel
   DuelLobby: '/duel',
   DuelHistory: '/duel/history',
+  DuelRanking: '/duel/ranking',
   DuelRoom: '/duel/room',
   DuelMatching: '/duel/match',
   DeckBuilder: '/duel/deck',

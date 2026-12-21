@@ -282,6 +282,17 @@ export default function DuelLobby() {
           </Link>
         </div>
 
+        <Link
+          to={R.DuelRanking}
+          style={{ ...listRow, display: 'flex', alignItems: 'center', gap: 12, padding: '6px 16px', minHeight: 60 }}
+        >
+          <img src={IMG.trophy} alt="" aria-hidden="true" width={40} height={40} style={{ objectFit: 'contain' }} />
+          <span style={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: 20 }}>{t('duelrank_title')}</span>
+          <span aria-hidden="true" style={{ fontWeight: 800, fontSize: 26 }}>
+            ›
+          </span>
+        </Link>
+
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
           <span style={{ fontWeight: 800, fontSize: 22, lineHeight: '35px' }}>
             {t('duellobby_practice_with_mascots')}

@@ -39,6 +39,7 @@ const SCROLL_PAGES = new Set([
   'player/Legal',
   'player/ShopList',
   'player/DuelHistory',
+  'player/DuelRanking',
   'player/DeckBuilder',
   'shop/ShopHistory',
 ]);
@@ -100,6 +101,7 @@ const player: [string, string, Record<string, unknown>?][] = [
   ['/legal/:doc', 'player/Legal'],
   ['/duel', 'player/DuelLobby'],
   ['/duel/history', 'player/DuelHistory'],
+  ['/duel/ranking', 'player/DuelRanking'],
   ['/duel/room', 'player/DuelRoom'],
   ['/duel/match', 'player/DuelMatching'],
   ['/duel/deck', 'player/DeckBuilder'],

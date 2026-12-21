@@ -4,6 +4,8 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import type {
   BoardKind,
   BoardPeriod,
+  DuelBoardPeriod,
+  DuelBoardResponse,
   LeaderboardResponse,
   Mode,
   ReportNicknameRequest,
@@ -20,6 +22,14 @@ export const useLeaderboard = (kind: BoardKind, period: BoardPeriod, mode: Mode 
     refetchInterval: 60_000,
     refetchIntervalInBackground: false,
     // keep the previous board on screen while another tab loads
+    placeholderData: keepPreviousData,
+  });
+
+export const useDuelBoard = (period: DuelBoardPeriod) =>
+  useQuery({
+    queryKey: ['leaderboard', 'duel', period],
+    queryFn: () => api.get<DuelBoardResponse>(`/leaderboard/duel?period=${period}`),
+    staleTime: 60_000,
     placeholderData: keepPreviousData,
   });
 

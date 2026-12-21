@@ -5,6 +5,8 @@
 import type {
   BoardKind,
   BoardPeriod,
+  DuelBoardPeriod,
+  DuelBoardResponse,
   LeaderboardMine,
   LeaderboardResponse,
   Mode,
@@ -104,7 +106,33 @@ function board(kind: BoardKind, period: BoardPeriod, mode: Mode): LeaderboardRes
   };
 }
 
+const DUELS: [name: string, wins: number, losses: number][] = [
+  ['ใบไผ่สายฟ้า', 24, 6],
+  ['มือปราบผึ้ง', 19, 8],
+  ['เฟิร์นน้อย', 15, 9],
+  ['ป้าแสนดี', 11, 4],
+  ['นักสำรวจใบไม้', 6, 2],
+  ['ลูกหว้า', 6, 7],
+  ['เด็กชายใบบัว', 3, 10],
+];
+
+function duelBoard(period: DuelBoardPeriod): DuelBoardResponse {
+  const rows = DUELS.map(([name, wins, losses], i) => ({ name, wins, losses, user_id: 401 + i }))
+    .filter((r) => !reported.has(`solo:${r.user_id}`))
+    .map((r, i) => ({ ...r, rank: i + 1, is_me: r.name === MINE.solo.name }));
+  const me = rows.find((r) => r.is_me);
+  return {
+    period,
+    season: period === 'season' ? { id: 1, name: { th: 'ฤดูกาลที่ 1', en: 'Season 1', zh: '第一赛季' } } : null,
+    rows,
+    total: rows.length,
+    mine: me ? { rank: me.rank, wins: me.wins, losses: me.losses, state: 'ranked' } : null,
+    updated_at: new Date().toISOString(),
+  };
+}
+
 export const routes: FixtureRoute[] = [
+  ['GET', '/leaderboard/duel', (_p, _b, query) => duelBoard(query.get('period') === 'all' ? 'all' : 'season')],
   [
     'GET',
     '/leaderboard',

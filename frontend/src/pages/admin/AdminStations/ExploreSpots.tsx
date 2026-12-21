@@ -1,26 +1,20 @@
-// The outdoor magnifier (◇, docs/08 "ตาราง 10 สถานี + แว่นขยาย"): its row in the station table and the panel its
-// status pill opens (per spot E1–E3: open/close and which plant = which explorer card of the season on the map).
-// Coordinates and alert radius of the spots are edited in the coordinates table (GeoSection).
-// The magnifier has no fallback game (it plays on a picture without a camera, DECISIONS.md) and no check-in: the
-// fallback column says "ไม่มี" with the live config version and the force switch is shown disabled; "อยู่ตอนนี้"
-// counts players who played a spot within the check-in token window (settings.checkin_token_minutes), the window a
-// station's count uses.
 import { useState, type CSSProperties } from 'react';
-import type {
-  AdminExploreSpot,
-  AdminExploreSpotPatch,
-  AdminExploreSpotsResponse,
-  AdminGameConfigListRow,
-} from '@bcq/shared';
+import type { AdminExploreSpot, AdminExploreSpotPatch, AdminExploreSpotsResponse } from '@bcq/shared';
 import { isApiError } from '@/api/client';
+import { P } from '@/app/paths';
 import { Dialog, DialogActions } from '../_shared/Dialog';
 import { ErrorLine } from '../_shared/AdminShell';
 import Choice from '../_shared/Choice';
 import { C, GAME_TH, RADIUS, T, W, errorText } from '../_shared/ui';
 import { Button, EmptyState, Field, Pill, tdStyle } from '../_shared/kit';
-import { StationLink, VersionCell } from './VersionCell';
+import { Problem, StationName } from './cells';
 
 export const pillButton: CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  minWidth: 44,
+  height: 44,
+  margin: '-10px 0',
   border: 0,
   padding: 0,
   background: 'none',
@@ -58,9 +52,6 @@ const REVIEW_TH: Record<NonNullable<AdminExploreSpot['card']>['review_status'], 
   returned: 'ส่งกลับแก้',
 };
 
-/** "◇ หญ้าต้น" (coordinates table) */
-export const spotName = (s: AdminExploreSpot) => `◇ ${s.plant.name_th}`;
-/** "จุดสำรวจ E1 หญ้าต้น" (messages) */
 export const spotLabel = (s: AdminExploreSpot) => `จุดสำรวจ ${s.code} ${s.plant.name_th}`;
 
 export function spotErrorText(e: unknown): string {
@@ -77,72 +68,49 @@ function statusOf(spots: AdminExploreSpot[]) {
   return { text: open === spots.length ? 'เปิด' : `เปิด ${open}/${spots.length}`, on: true };
 }
 
-/** Problems shown in the "แจ้งปัญหา" cell: closed spots, spots without coordinates or without a card this season. */
 function issueOf(spots: AdminExploreSpot[]): string {
   const out: string[] = [];
   const closed = spots.filter((s) => !s.active);
   if (closed.length && closed.length < spots.length) out.push(`ปิด ${closed.map((s) => s.code).join(', ')}`);
-  const noPlace = spots.filter((s) => s.active && (s.lat == null || s.lng == null)).length;
+  const noPlace = spots.filter((s) => s.lat == null || s.lng == null).length;
   if (noPlace) out.push(`ยังไม่มีพิกัด ${noPlace} จุด`);
   const noCard = spots.filter((s) => s.active && !s.card).length;
   if (noCard) out.push(`ไม่มีการ์ดฤดูกาลนี้ ${noCard} จุด`);
   return out.join(', ');
 }
 
-export function LensRow({
-  data,
-  config,
-  configLoading,
-  busy,
-  onOpen,
-}: {
+export interface LensRowProps {
   data: AdminExploreSpotsResponse;
-  config: AdminGameConfigListRow | undefined;
-  configLoading: boolean;
   busy: boolean;
   onOpen: () => void;
-}) {
-  const spots = data.spots;
-  const st = statusOf(spots);
-  const issue = issueOf(spots);
-  const plays = spots.reduce((n, s) => n + s.plays_today, 0);
+}
+
+export function LensRow({ data, busy, onOpen }: LensRowProps) {
+  const st = statusOf(data.spots);
+  const none = <span style={{ color: C.muted }}>ไม่มี</span>;
   return (
-    <tr style={{ background: st.on ? 'transparent' : C.offRow }} aria-busy={busy || undefined}>
+    <tr aria-busy={busy || undefined}>
       <td style={tdStyle()}>
-        <StationLink target="explorer" label="แว่นขยาย" />
+        <StationName to={P.adminStationConfig('explorer')} name="แว่นขยาย" sub="จุดสำรวจกลางแจ้ง" />
       </td>
-      <td style={tdStyle()}>{GAME_TH.explorer_lens}</td>
+      <td style={tdStyle('right')}>{data.players_now} คน</td>
       <td style={tdStyle()}>
-        <VersionCell row={config} loading={configLoading} title="แว่นขยายเล่นได้โดยไม่ใช้กล้อง (เล็งบนภาพแทน) จึงไม่มีเกมสำรอง" />
+        <Problem text={issueOf(data.spots)} />
       </td>
-      <td style={tdStyle()}>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={false}
-          disabled
-          aria-label="บังคับเกมสำรอง แว่นขยาย (ไม่มีเกมสำรอง)"
-          title="แว่นขยายไม่มีเกมสำรอง"
-          style={{ ...switchTrack, padding: 0, border: 0, cursor: 'not-allowed', background: C.switchOff }}
-        >
-          <span style={switchKnob(false)} />
-        </button>
-      </td>
-      <td style={tdStyle()} title={`ผู้เล่นที่เล่นแว่นขยายในช่วงเวลาเดียวกับอายุเช็กอินสถานี วันนี้เล่น ${plays} ครั้ง`}>
-        {data.players_now}
-      </td>
-      <td style={{ ...tdStyle(), color: issue ? C.issue : C.muted }}>{issue || '–'}</td>
+      <td style={tdStyle()}>{none}</td>
+      <td style={tdStyle()}>{none}</td>
       <td style={tdStyle()}>
         <button
           type="button"
           onClick={onOpen}
           aria-haspopup="dialog"
-          aria-label={`แว่นขยาย ${st.text} เปิด/ปิดและเลือกพืชของจุดสำรวจ`}
+          aria-label={`แว่นขยาย ${st.text} เปิดหรือปิดและเลือกพืชของจุดสำรวจ`}
           style={pillButton}
         >
           <Pill tone={st.on ? 'ok' : 'danger'}>{st.text}</Pill>
         </button>
       </td>
+      <td className="admin-cell-end" style={tdStyle('right')} />
     </tr>
   );
 }
@@ -159,10 +127,9 @@ export function ExploreDialog({
   onClose: () => void;
 }) {
   return (
-    <Dialog open onClose={onClose} title={`◇ ${GAME_TH.explorer_lens}`}>
+    <Dialog open onClose={onClose} title={GAME_TH.explorer_lens}>
       <div style={{ fontSize: T.sm, color: C.muted, lineHeight: 1.6 }}>
-        จุดสำรวจกลางแจ้งใช้ตำแหน่ง ไม่ใช้ QR แต่ละจุดให้การ์ดนักสำรวจของพืชที่เลือก (ฤดูกาลปัจจุบัน) แก้พิกัดและรัศมีในตาราง
-        &quot;พิกัดโรงเรือนและจุดสำรวจ&quot;
+        จุดสำรวจกลางแจ้งใช้ตำแหน่ง ไม่ใช้ QR แต่ละจุดให้การ์ดนักสำรวจของพืชที่เลือก (ฤดูกาลปัจจุบัน) แก้พิกัดและรัศมีที่แท็บพิกัด
       </div>
       {data.spots.map((s) => (
         <SpotPanel key={s.id} spot={s} data={data} busy={!!busy[s.id]} onPatch={onPatch} />
@@ -294,7 +261,6 @@ function SpotPanel({
   );
 }
 
-/** Load error of the spots, shown under the station table. */
 export function SpotsError({
   error,
   onRetry,

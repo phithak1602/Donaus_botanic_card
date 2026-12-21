@@ -245,8 +245,10 @@ export default function RewardDialog({ reward, onClose, onDone }: RewardDialogPr
                 const file = e.target.files?.[0];
                 e.target.value = '';
                 if (!file) return;
-                setCleared(false);
-                void readPicture(file).then(setPicked);
+                void readPicture(file).then((chosen) => {
+                  setPicked(chosen);
+                  setCleared(false);
+                });
               }}
             />
             <div

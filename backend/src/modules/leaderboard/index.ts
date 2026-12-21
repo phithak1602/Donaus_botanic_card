@@ -10,10 +10,12 @@ import {
   DEFAULT_BOARD_MODE,
   DUEL_BOARD_PERIODS,
   MODES,
+  duelTierWins,
   type BoardKind,
   type BoardPeriod,
   type DuelBoardPeriod,
   type DuelBoardResponse,
+  type DuelRankResponse,
   type LeaderboardResponse,
   type ReportNicknameResponse,
 } from '@bcq/shared';
@@ -23,7 +25,7 @@ import { ah } from '../../lib/errors';
 import { byPlayer, limiter, parse } from '../../lib/http';
 import { settings } from '../../settings';
 import { getUser, sessionUser } from '../users/service';
-import { getDuelBoard } from './duel';
+import { getDuelBoard, getDuelRank } from './duel';
 import { reportName } from './reports';
 import { getLeaderboard } from './service';
 
@@ -45,6 +47,8 @@ const boardQuery = z
 const duelBoardQuery = z.object({
   period: z.enum(DUEL_BOARD_PERIODS as [DuelBoardPeriod, ...DuelBoardPeriod[]]).default('season'),
 });
+
+const duelRankQuery = z.object({ match: z.coerce.number().int().positive().optional() });
 
 const reportBody = z
   .object({
@@ -83,7 +87,31 @@ leaderboardRouter.get(
     const { period } = parse(duelBoardQuery, req.query);
     const db = getPool();
     const me = req.player ? await getUser(db, req.player.sub) : null;
-    const out: DuelBoardResponse = await getDuelBoard(db, period, me ? Number(me.id) : null);
+    const out: DuelBoardResponse = await getDuelBoard(
+      db,
+      period,
+      me ? Number(me.id) : null,
+      duelTierWins((await settings()).duel_tiers),
+    );
+    res.set('Cache-Control', 'private, no-store');
+    res.json(out);
+  }),
+);
+
+leaderboardRouter.get(
+  '/me/duel-rank',
+  requirePlayer,
+  limiter({ windowMs: 60_000, limit: 60, key: byPlayer }),
+  ah(async (req, res) => {
+    const { match } = parse(duelRankQuery, req.query);
+    const db = getPool();
+    const u = await sessionUser(db, req.player?.sub);
+    const out: DuelRankResponse = await getDuelRank(
+      db,
+      Number(u.id),
+      match ?? null,
+      duelTierWins((await settings()).duel_tiers),
+    );
     res.set('Cache-Control', 'private, no-store');
     res.json(out);
   }),

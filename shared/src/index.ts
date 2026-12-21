@@ -7,6 +7,7 @@ export * from './rules/redeem';
 export * from './rules/duel';
 export * from './rules/leaderboard';
 export * from './rules/duel-board';
+export * from './rules/duel-tier';
 export * from './rules/play';
 export * from './rules/pricing';
 export * from './rules/checkin';

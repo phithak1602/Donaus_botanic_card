@@ -1,6 +1,22 @@
-import type { DuelBoardMine, DuelBoardPeriod, DuelBoardResponse, DuelStanding, RankedDuelStanding } from '@bcq/shared';
-import { BOARD_TOP, DUEL_BOARD_PAIR_WINS_PER_DAY, duelStandings, rankDuelStandings } from '@bcq/shared';
-import { q, type Db } from '../../db';
+import type {
+  DuelBoardMine,
+  DuelBoardPeriod,
+  DuelBoardResponse,
+  DuelRankResponse,
+  DuelStanding,
+  DuelTier,
+  RankedDuelStanding,
+} from '@bcq/shared';
+import {
+  BOARD_TOP,
+  DUEL_BOARD_PAIR_WINS_PER_DAY,
+  DUEL_TIERS,
+  duelStandings,
+  duelTierOf,
+  nextDuelTier,
+  rankDuelStandings,
+} from '@bcq/shared';
+import { one, q, type Db } from '../../db';
 import { now } from '../../lib/time';
 import { resolveSeason, type BoardSeason } from './season';
 
@@ -18,6 +34,19 @@ export function clearDuelBoardCache() {
   cache.clear();
 }
 
+const winsWithinDayLimit = (filter: string) => `
+  SELECT d.id, d.winner, d.loser, d.ended_at,
+         ROW_NUMBER() OVER (PARTITION BY d.winner, d.loser, DATE(d.ended_at + INTERVAL 7 HOUR)
+                            ORDER BY d.ended_at, d.id) AS nth
+    FROM (SELECT m.id, m.ended_at, m.winner_user_id AS winner,
+                 IF(m.winner_user_id = m.p1_user_id, m.p2_user_id, m.p1_user_id) AS loser
+            FROM matches m
+           WHERE m.status = 'finished' AND m.match_mode IN ('friend', 'random')
+             AND m.winner_user_id IS NOT NULL AND m.p2_user_id IS NOT NULL
+             ${filter}
+             AND EXISTS (SELECT 1 FROM match_turns t
+                          WHERE t.match_id = m.id AND t.p1_atk_final > 0 AND t.p2_atk_final > 0)) d`;
+
 async function build(db: Db, season: BoardSeason | null): Promise<DuelBoard> {
   const rows = await q<{
     winner: number;
@@ -30,17 +59,7 @@ async function build(db: Db, season: BoardSeason | null): Promise<DuelBoard> {
     db,
     `SELECT c.winner, c.loser, COUNT(*) AS wins, MAX(c.ended_at) AS last_at, u.nickname,
             (u.nickname_status <> 'reported' AND u.deleted_at IS NULL) AS listed
-       FROM (SELECT d.winner, d.loser, d.ended_at,
-                    ROW_NUMBER() OVER (PARTITION BY d.winner, d.loser, DATE(d.ended_at + INTERVAL 7 HOUR)
-                                       ORDER BY d.ended_at, d.id) AS nth
-               FROM (SELECT m.id, m.ended_at, m.winner_user_id AS winner,
-                            IF(m.winner_user_id = m.p1_user_id, m.p2_user_id, m.p1_user_id) AS loser
-                       FROM matches m
-                      WHERE m.status = 'finished' AND m.match_mode IN ('friend', 'random')
-                        AND m.winner_user_id IS NOT NULL AND m.p2_user_id IS NOT NULL
-                        ${season ? 'AND m.ended_at BETWEEN ? AND ?' : ''}
-                        AND EXISTS (SELECT 1 FROM match_turns t
-                                     WHERE t.match_id = m.id AND t.p1_atk_final > 0 AND t.p2_atk_final > 0)) d) c
+       FROM (${winsWithinDayLimit(season ? 'AND m.ended_at BETWEEN ? AND ?' : '')}) c
        JOIN users u ON u.id = c.winner
       WHERE c.nth <= ?
       GROUP BY c.winner, c.loser, u.nickname, u.nickname_status, u.deleted_at`,
@@ -76,21 +95,28 @@ function cachedBoard(db: Db, period: DuelBoardPeriod, season: BoardSeason | null
   return board;
 }
 
-function mineOf(b: DuelBoard, me: number): DuelBoardMine {
+function mineOf(b: DuelBoard, me: number, tier: DuelTier | null): DuelBoardMine {
   const s = b.standings.get(me);
-  const score = { wins: s?.wins ?? 0, losses: s?.losses ?? 0 };
+  const score = { wins: s?.wins ?? 0, losses: s?.losses ?? 0, tier };
   if (!score.wins) return { rank: null, ...score, state: 'no_wins' };
   const ranked = b.ranked.find((r) => r.user_id === me);
   if (!ranked) return { rank: null, ...score, state: 'under_review' };
   return { rank: ranked.rank, ...score, state: 'ranked' };
 }
 
-export async function getDuelBoard(db: Db, period: DuelBoardPeriod, me: number | null): Promise<DuelBoardResponse> {
-  const season = period === 'season' ? await resolveSeason(db) : null;
-  const b: DuelBoard =
-    period === 'season' && !season
-      ? { ranked: [], standings: new Map(), builtAt: now() }
-      : await cachedBoard(db, period, season);
+export async function getDuelBoard(
+  db: Db,
+  period: DuelBoardPeriod,
+  me: number | null,
+  tierWins: readonly number[],
+): Promise<DuelBoardResponse> {
+  const current = await resolveSeason(db);
+  const seasonBoard: DuelBoard = current
+    ? await cachedBoard(db, 'season', current)
+    : { ranked: [], standings: new Map(), builtAt: now() };
+  const b = period === 'season' ? seasonBoard : await cachedBoard(db, period, null);
+  const season = period === 'season' ? current : null;
+  const tierOf = (id: number) => duelTierOf(seasonBoard.standings.get(id)?.wins ?? 0, tierWins);
   return {
     period,
     season: season && { id: season.id, name: season.name },
@@ -99,11 +125,41 @@ export async function getDuelBoard(db: Db, period: DuelBoardPeriod, me: number |
       name: r.name,
       wins: r.wins,
       losses: r.losses,
+      tier: tierOf(r.user_id),
       is_me: r.user_id === me,
       user_id: r.user_id,
     })),
     total: b.ranked.length,
-    mine: me != null ? mineOf(b, me) : null,
+    mine: me != null ? mineOf(b, me, tierOf(me)) : null,
     updated_at: b.builtAt.toISOString(),
+  };
+}
+
+export async function getDuelRank(
+  db: Db,
+  me: number,
+  matchId: number | null,
+  tierWins: readonly number[],
+): Promise<DuelRankResponse> {
+  const season = await resolveSeason(db);
+  const row = season
+    ? await one<{ wins: number; nth_win: number | null }>(
+        db,
+        `SELECT COUNT(*) AS wins, MAX(IF(w.id = ?, w.nth_win, NULL)) AS nth_win
+           FROM (SELECT c.id, ROW_NUMBER() OVER (ORDER BY c.ended_at, c.id) AS nth_win
+                   FROM (${winsWithinDayLimit('AND (m.p1_user_id = ? OR m.p2_user_id = ?) AND m.winner_user_id = ? AND m.ended_at BETWEEN ? AND ?')}) c
+                  WHERE c.nth <= ?) w`,
+        [matchId ?? 0, me, me, me, season.startsAt, season.endsAt, DUEL_BOARD_PAIR_WINS_PER_DAY],
+      )
+    : null;
+  const wins = Number(row?.wins ?? 0);
+  const nthWin = Number(row?.nth_win ?? 0);
+  return {
+    season: season && { id: season.id, name: season.name },
+    wins,
+    tier: duelTierOf(wins, tierWins),
+    next: nextDuelTier(wins, tierWins),
+    tiers: DUEL_TIERS.map((tier, i) => ({ tier, wins: tierWins[i] })),
+    promoted_to: tierWins.includes(nthWin) ? duelTierOf(nthWin, tierWins) : null,
   };
 }

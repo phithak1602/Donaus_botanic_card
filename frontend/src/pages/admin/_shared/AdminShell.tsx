@@ -172,7 +172,7 @@ function Menu({ me, active }: { me: StaffMe; active: AdminSection }) {
           <div key={g.heading} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div
               style={{
-                padding: i ? 'var(--menu-gap) 12px 4px' : '0 12px 4px',
+                padding: i ? 'var(--menu-gap) 12px 4px' : '11px 12px 4px',
                 fontSize: T.tab,
                 fontWeight: W.black,
                 lineHeight: 1.6,

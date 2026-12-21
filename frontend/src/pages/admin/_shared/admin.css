@@ -126,6 +126,9 @@ body:has(.admin-root) {
     linear-gradient(to left, rgba(15, 23, 42, 0.12), transparent) right / 12px 100% no-repeat scroll,
     linear-gradient(transparent, rgba(15, 23, 42, 0.12)) bottom / 100% 12px no-repeat scroll;
 }
+.admin-table :is([role='switch'], input[type='checkbox']) {
+  vertical-align: middle;
+}
 .admin-table tr > :first-child {
   padding-left: 0 !important;
 }

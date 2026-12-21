@@ -54,16 +54,30 @@ export function Panel({ title, note, actions, label, attached = false, id, tour,
             gap: '12px 24px',
           }}
         >
-          <div style={{ minWidth: 0 }}>
-            {title ? (
-              <h2 id={headingId} style={h2Style}>
-                {title}
-              </h2>
-            ) : null}
-            {note ? <div style={{ fontSize: T.sm, color: C.muted, lineHeight: 1.6 }}>{note}</div> : null}
-          </div>
+          {title || note ? (
+            <div style={{ minWidth: 0 }}>
+              {title ? (
+                <h2 id={headingId} style={h2Style}>
+                  {title}
+                </h2>
+              ) : null}
+              {note ? <div style={{ fontSize: T.sm, color: C.muted, lineHeight: 1.6 }}>{note}</div> : null}
+            </div>
+          ) : null}
           {actions ? (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>{actions}</div>
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                gap: 8,
+                alignItems: 'center',
+                minWidth: 0,
+                maxWidth: '100%',
+                marginLeft: title || note ? undefined : 'auto',
+              }}
+            >
+              {actions}
+            </div>
           ) : null}
         </div>
       ) : null}

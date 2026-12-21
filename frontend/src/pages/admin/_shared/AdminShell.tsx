@@ -64,7 +64,8 @@ const item: CSSProperties = {
   alignItems: 'center',
   gap: 12,
   lineHeight: 1.6,
-  padding: '9px 12px',
+  padding: 'var(--menu-pad) 12px',
+  whiteSpace: 'nowrap',
   borderRadius: RADIUS.md,
   color: C.menuText,
   fontWeight: W.strong,
@@ -79,7 +80,7 @@ const sideBtn: CSSProperties = {
   alignItems: 'center',
   gap: 12,
   width: '100%',
-  height: 44,
+  height: 'var(--menu-btn)',
   padding: '0 12px',
   borderRadius: RADIUS.md,
   border: 'none',
@@ -142,7 +143,7 @@ function Menu({
   const logout = useStaffLogout();
   return (
     <nav aria-label="เมนูหลังบ้าน" className="admin-menu" style={{ background: C.menuBg, color: C.menuText }}>
-      <div style={{ padding: '24px 20px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
+      <div style={{ padding: 'var(--menu-top) 20px var(--menu-gap)', display: 'flex', alignItems: 'center', gap: 12 }}>
         <span
           aria-hidden="true"
           style={{
@@ -166,16 +167,7 @@ function Menu({
           <div style={{ fontSize: T.sm, lineHeight: 1.6, color: C.muted, whiteSpace: 'nowrap' }}>หลังบ้านพนักงาน</div>
         </div>
       </div>
-      <div
-        style={{
-          flex: '1 1 auto',
-          overflowY: 'auto',
-          padding: '8px 16px 16px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 16,
-        }}
-      >
+      <div className="admin-menu-list">
         {MENU.map((g) => {
           const items = g.items.filter((m) => !m.adminOnly || me.role === 'admin');
           if (!items.length) return null;
@@ -207,7 +199,7 @@ function Menu({
       </div>
       <div
         style={{
-          padding: '12px 16px 20px',
+          padding: '8px 16px var(--menu-gap)',
           borderTop: `1px solid ${C.menuLine}`,
           display: 'flex',
           flexDirection: 'column',
@@ -220,7 +212,7 @@ function Menu({
         </button>
         <div
           data-tour="admin-account"
-          style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 12px', minWidth: 0 }}
+          style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '4px 12px', minWidth: 0 }}
         >
           <span
             aria-hidden="true"

@@ -29,7 +29,13 @@ export interface TableWrapProps {
 
 export function TableWrap({ minWidth = 640, maxHeight = '70vh', label, children }: TableWrapProps) {
   return (
-    <div style={{ overflow: 'auto', maxHeight, margin: '0 -24px', padding: '0 24px' }}>
+    <div
+      className="admin-table"
+      tabIndex={0}
+      role="group"
+      aria-label={label}
+      style={{ maxHeight, margin: '0 -24px', padding: '0 24px' }}
+    >
       <table aria-label={label} style={{ ...tableStyle, minWidth }}>
         {children}
       </table>

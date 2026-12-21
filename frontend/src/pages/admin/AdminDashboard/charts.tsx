@@ -59,16 +59,18 @@ export function monotonePath(pts: [number, number][]): string {
 
 const hh = (h: number) => `${String(h).padStart(2, '0')}:00 น.`;
 
-export function HourlyChart({ data }: { data: { hour: number; n: number }[] }) {
+export function HourlyChart({ data, nowHour }: { data: { hour: number; n: number }[]; nowHour: number }) {
   const gradId = useId();
   const [active, setActive] = useState<number | null>(null);
   const series = hourSeries(data);
   const max = niceMax(Math.max(0, ...series.map((s) => s.n)));
   const x = (i: number) => (series.length === 1 ? VW / 2 : (i / (series.length - 1)) * VW);
   const y = (n: number) => PAD_TOP + (1 - n / max) * (VH - PAD_TOP);
-  const pts = series.map((s, i): [number, number] => [x(i), y(s.n)]);
+  const past = series.filter((s) => s.hour <= nowHour);
+  const pts = past.map((s, i): [number, number] => [x(i), y(s.n)]);
+  const end = pts.length ? pts[pts.length - 1] : null;
   const line = monotonePath(pts);
-  const area = `${line} L${VW},${VH} L0,${VH} Z`;
+  const area = end ? `${line} L${end[0]},${VH} L0,${VH} Z` : '';
   const cur = active == null ? null : series[active];
   const step = series.length > 6 ? 2 : 1;
 
@@ -165,9 +167,27 @@ export function HourlyChart({ data }: { data: { hour: number; n: number }[] }) {
           </svg>
           <div style={{ position: 'absolute', inset: 0, display: 'flex' }}>
             {series.map((s, i) => (
-              <div key={s.hour} style={{ flex: '1 1 0' }} onMouseEnter={() => setActive(i)} />
+              <div key={s.hour} style={{ flex: '1 1 0' }} onMouseEnter={() => setActive(i < past.length ? i : null)} />
             ))}
           </div>
+          {end && active == null ? (
+            <span
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                left: `${(end[0] / VW) * 100}%`,
+                top: end[1],
+                width: 10,
+                height: 10,
+                marginLeft: -5,
+                marginTop: -5,
+                borderRadius: RADIUS.pill,
+                background: C.chartLine,
+                boxShadow: `0 0 0 2px ${C.white}`,
+                pointerEvents: 'none',
+              }}
+            />
+          ) : null}
           {cur && active != null ? (
             <>
               <span
@@ -242,7 +262,7 @@ export function HourlyChart({ data }: { data: { hour: number; n: number }[] }) {
           </tr>
         </thead>
         <tbody>
-          {series.map((s) => (
+          {past.map((s) => (
             <tr key={s.hour}>
               <td>{hh(s.hour)}</td>
               <td>{s.n}</td>
@@ -261,8 +281,8 @@ export interface DonutPart {
 }
 
 export function Donut({ parts, centre, unit }: { parts: DonutPart[]; centre: string; unit: string }) {
-  const size = 168;
-  const stroke = 22;
+  const size = 124;
+  const stroke = 18;
   const r = (size - stroke) / 2;
   const circ = 2 * Math.PI * r;
   const total = parts.reduce((a, p) => a + p.n, 0);
@@ -270,7 +290,7 @@ export function Donut({ parts, centre, unit }: { parts: DonutPart[]; centre: str
   const gap = visible.length > 1 ? 3 : 0;
   let offset = 0;
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 24, flexWrap: 'wrap' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
       <div style={{ position: 'relative', width: size, height: size, flex: 'none' }}>
         <svg aria-hidden="true" width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
           <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={C.rowLine} strokeWidth={stroke} />
@@ -320,7 +340,9 @@ export function Donut({ parts, centre, unit }: { parts: DonutPart[]; centre: str
           display: 'flex',
           flexDirection: 'column',
           gap: 10,
-          flex: '1 1 160px',
+          flex: '1 1 auto',
+          maxWidth: 280,
+          minWidth: 0,
         }}
       >
         {parts.map((p) => (

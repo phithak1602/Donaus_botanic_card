@@ -145,4 +145,53 @@ describe('AdminDashboard', () => {
     expect(await screen.findByText('ยังไม่มีผู้เริ่มเล่นวันนี้')).toBeTruthy();
     expect(await screen.findByText('ยังไม่มีผู้เล่นวันนี้')).toBeTruthy();
   });
+
+  it('stops the hourly chart at the current hour', async () => {
+    view();
+    const table = await screen.findByRole('table', { name: 'ผู้เริ่มเล่นรายชั่วโมง' });
+    expect(within(table).getByText('14:00 น.')).toBeTruthy();
+    expect(within(table).queryByText('15:00 น.')).toBeNull();
+  });
+
+  it('keeps camera trouble at every station inside one short card', async () => {
+    dash = baseDash();
+    dash.alerts.camera = Array.from({ length: 10 }, (_, i) => ({
+      station_id: i + 1,
+      name: `โรงเรือน ${i + 1}`,
+      plays_today: 10,
+      fallback_plays_today: 8,
+      pct: 80,
+    }));
+    view();
+    await screen.findByText('อีก 7 สถานีมีปัญหากล้อง');
+    const card = screen.getByRole('region', { name: 'ต้องดูแล' });
+    expect(within(card).getAllByRole('button', { name: /^เปิดเกมสำรองที่สถานี/ })).toHaveLength(3);
+    expect(within(card).getByText('อีก 7 สถานีมีปัญหากล้อง')).toBeTruthy();
+    expect(within(card).getByRole('link', { name: 'ดูทุกสถานี' }).getAttribute('href')).toBe('/admin/stations');
+  });
+
+  it('lists only the matters that have something waiting', async () => {
+    dash = baseDash();
+    dash.alerts = { ...dash.alerts, review_plays: 2, refund_candidates: 0 };
+    view();
+    await screen.findByText('คะแนนผิดปกติ 2 รายการ');
+    const card = screen.getByRole('region', { name: 'ต้องดูแล' });
+    expect(within(card).getByText('คะแนนผิดปกติ 2 รายการ')).toBeTruthy();
+    expect(within(card).queryByText(/รอคืนเงิน/)).toBeNull();
+    expect(within(card).queryByText(/ชื่อเล่นถูกรายงาน/)).toBeNull();
+  });
+
+  it('shows the latest eight players until the whole list is asked for', async () => {
+    pages['/admin/today-players?limit=20'] = {
+      rows: Array.from({ length: 12 }, (_, i) => row(60 - i, `ผู้เล่น ${i + 1}`, 'playing')),
+      next: null,
+    };
+    view();
+    const list = await screen.findByRole('region', { name: 'ผู้เล่นวันนี้ทั้งหมด' });
+    await within(list).findByText('ผู้เล่น 8');
+    expect(within(list).queryByText('ผู้เล่น 9')).toBeNull();
+    fireEvent.click(within(list).getByRole('button', { name: 'ดูรายชื่อที่เหลือ' }));
+    expect(within(list).getByText('ผู้เล่น 12')).toBeTruthy();
+    expect(within(list).queryByRole('button')).toBeNull();
+  });
 });

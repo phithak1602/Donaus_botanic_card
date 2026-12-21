@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import type { AdminDashStation, AdminDashboard as Dash, AdminTodayStatus, StaffMe } from '@bcq/shared';
@@ -35,9 +35,9 @@ export default function AdminDashboard() {
 
 const STATUS: Record<AdminDashStation['status'], [string, PillTone]> = {
   ok: ['ปกติ', 'ok'],
-  busy: ['แน่น แนะนำจุดอื่น', 'warn'],
+  busy: ['แน่น', 'warn'],
   camera: ['กล้องมีปัญหา', 'danger'],
-  forced: ['ใช้เกมสำรองอยู่', 'info'],
+  forced: ['ใช้เกมสำรอง', 'info'],
   closed: ['ปิดอยู่', 'danger'],
 };
 
@@ -48,6 +48,8 @@ const OUTCOME: Record<AdminTodayStatus, [string, PillTone]> = {
 };
 
 const STATIONS_PER_RUN = 10;
+const CAMERA_ROWS = 3;
+const PLAYER_ROWS = 8;
 
 function Dashboard() {
   const me = useStaffMe().data as StaffMe | undefined;
@@ -90,18 +92,18 @@ function Dashboard() {
       />
       {d.isError ? <LoadError error={d.error} onRetry={() => d.refetch()} retrying={d.isFetching} /> : null}
       {data ? (
-        <>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'stretch' }}>
+        <div className="admin-dash">
+          <div className="admin-dash-col">
             <Hero d={data} />
+            <TodayPlayers />
+            <Shops d={data} isAdmin={isAdmin} />
+          </div>
+          <div className="admin-dash-col">
+            <Attention d={data} busy={patch.isPending} onForce={forceFallback} />
             <Rounds d={data} />
-          </div>
-          <TodayPlayers />
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start' }}>
             <Stations d={data} />
-            <Attention d={data} isAdmin={isAdmin} busy={patch.isPending} onForce={forceFallback} />
           </div>
-          <Shops d={data} isAdmin={isAdmin} />
-        </>
+        </div>
       ) : d.isPending ? (
         <DashboardSkeleton />
       ) : null}
@@ -128,7 +130,7 @@ function Hero({ d }: { d: Dash }) {
   const t = d.today;
   const pct = t.started ? Math.round((t.completed / t.started) * 100) : null;
   return (
-    <Card title="ผู้เล่นวันนี้" style={{ flex: '2 1 620px', gap: 20 }}>
+    <Card id="dash-today" title="ผู้เล่นวันนี้" style={{ gap: 16 }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
         <span style={{ fontWeight: W.black, fontSize: 44, lineHeight: 1.6, color: C.ink, ...NUM }}>
           {fmt(t.started)}
@@ -136,7 +138,7 @@ function Hero({ d }: { d: Dash }) {
         <span style={{ fontSize: T.lg, color: C.label, lineHeight: 1.6 }}>คน</span>
         <Pill tone="info">{`กำลังเล่นอยู่ ${fmt(t.playing)} คน`}</Pill>
       </div>
-      <HourlyChart data={d.hourly} />
+      <HourlyChart data={d.hourly} nowHour={Number(bkkTime(d.generated_at).slice(0, 2))} />
       <div
         style={{
           display: 'grid',
@@ -166,18 +168,16 @@ function Hero({ d }: { d: Dash }) {
 function Rounds({ d }: { d: Dash }) {
   const t = d.today;
   return (
-    <Card title="รอบเล่นวันนี้" subtitle="นับตามรอบที่เริ่มวันนี้" style={{ flex: '1 1 320px', gap: 20 }}>
-      <div style={{ flex: '1 1 auto', display: 'flex', alignItems: 'center' }}>
-        <Donut
-          centre={fmt(t.started)}
-          unit="รอบ"
-          parts={[
-            { label: `เล่นครบ ${STATIONS_PER_RUN} สถานี`, n: t.completed, color: C.chartDone },
-            { label: 'กำลังเล่น', n: t.playing, color: C.chartPlaying },
-            { label: 'เลิกก่อนครบ', n: t.stopped, color: C.chartStopped },
-          ]}
-        />
-      </div>
+    <Card id="dash-rounds" title="รอบเล่นวันนี้">
+      <Donut
+        centre={fmt(t.started)}
+        unit="รอบ"
+        parts={[
+          { label: `เล่นครบ ${STATIONS_PER_RUN} สถานี`, n: t.completed, color: C.chartDone },
+          { label: 'กำลังเล่น', n: t.playing, color: C.chartPlaying },
+          { label: 'เลิกก่อนครบ', n: t.stopped, color: C.chartStopped },
+        ]}
+      />
     </Card>
   );
 }
@@ -185,9 +185,12 @@ function Rounds({ d }: { d: Dash }) {
 function TodayPlayers() {
   const q = useTodayPlayers();
   useSessionExpired(q.error);
+  const [all, setAll] = useState(false);
   const rows = q.data?.pages.flatMap((p) => p.rows) ?? [];
+  const folded = !all && rows.length > PLAYER_ROWS;
+  const shown = folded ? rows.slice(0, PLAYER_ROWS) : rows;
   return (
-    <Card title="ผู้เล่นวันนี้ทั้งหมด" subtitle="ใหม่สุดอยู่บน คะแนนคือคะแนนรอบ">
+    <Card id="dash-players" title="ผู้เล่นวันนี้ทั้งหมด" subtitle="ใหม่สุดอยู่บน คะแนนคือคะแนนรอบ">
       {q.isError && !rows.length ? (
         <LoadError error={q.error} onRetry={() => q.refetch()} retrying={q.isFetching} />
       ) : q.isPending ? (
@@ -196,7 +199,7 @@ function TodayPlayers() {
         <EmptyState title="ยังไม่มีผู้เล่นวันนี้" hint="รายชื่อจะขึ้นที่นี่เมื่อมีผู้เริ่มเล่นรอบแรกของวัน" />
       ) : (
         <>
-          <TableWrap label="ผู้เล่นวันนี้" minWidth={640} maxHeight="none">
+          <TableWrap label="ผู้เล่นวันนี้" minWidth={520} maxHeight="none">
             <thead>
               <tr>
                 <Th>ผู้เล่น</Th>
@@ -207,7 +210,7 @@ function TodayPlayers() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => {
+              {shown.map((r) => {
                 const [label, tone] = OUTCOME[r.status];
                 return (
                   <tr key={r.run_id}>
@@ -227,7 +230,11 @@ function TodayPlayers() {
             </tbody>
           </TableWrap>
           {q.isError ? <ErrorLine error={q.error} /> : null}
-          {q.hasNextPage ? (
+          {folded ? (
+            <Button onClick={() => setAll(true)} style={{ alignSelf: 'center', minWidth: 160 }}>
+              ดูรายชื่อที่เหลือ
+            </Button>
+          ) : q.hasNextPage ? (
             <Button
               busy={q.isFetchingNextPage}
               onClick={() => void q.fetchNextPage()}
@@ -244,13 +251,20 @@ function TodayPlayers() {
 
 function DashboardSkeleton() {
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24 }}>
-      <Card title="ผู้เล่นวันนี้" style={{ flex: '2 1 620px' }}>
-        <SkeletonRows rows={8} height={28} />
-      </Card>
-      <Card title="รอบเล่นวันนี้" style={{ flex: '1 1 320px' }}>
-        <SkeletonRows rows={5} height={28} />
-      </Card>
+    <div className="admin-dash">
+      <div className="admin-dash-col">
+        <Card id="dash-today" title="ผู้เล่นวันนี้">
+          <SkeletonRows rows={10} height={28} />
+        </Card>
+      </div>
+      <div className="admin-dash-col">
+        <Card id="dash-attention" title="ต้องดูแล">
+          <SkeletonRows rows={2} height={28} />
+        </Card>
+        <Card id="dash-rounds" title="รอบเล่นวันนี้">
+          <SkeletonRows rows={4} height={28} />
+        </Card>
+      </div>
     </div>
   );
 }
@@ -258,18 +272,8 @@ function DashboardSkeleton() {
 function Stations({ d }: { d: Dash }) {
   const max = Math.max(1, d.bar_max_players);
   return (
-    <Card
-      id="stations"
-      title="สถานี: คนที่กำลังเล่นตอนนี้"
-      subtitle={`แถบแดงเมื่อมีผู้เล่นตั้งแต่ ${fmt(d.busy_players)} คน`}
-      actions={
-        <Link to="/admin/stations/qr-print" style={buttonStyle('secondary', 'sm')}>
-          พิมพ์ QR สถานี
-        </Link>
-      }
-      style={{ flex: '3 1 560px' }}
-    >
-      <div style={{ display: 'flex', flexDirection: 'column' }}>
+    <Card id="dash-stations" title="คนในแต่ละสถานีตอนนี้" subtitle={`แถบแดงเมื่อมีผู้เล่นตั้งแต่ ${fmt(d.busy_players)} คน`}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {d.stations.map((s) => {
           const [label, tone] = STATUS[s.status];
           const w = Math.min(100, Math.round((s.now / max) * 100));
@@ -277,43 +281,35 @@ function Stations({ d }: { d: Dash }) {
           return (
             <div
               key={s.id}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-                fontSize: T.sm,
-                lineHeight: 1.6,
-                flexWrap: 'wrap',
-                padding: '8px 0',
-                borderBottom: `1px solid ${C.rowLine}`,
-              }}
+              style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: T.sm, lineHeight: 1.6 }}
               title={`เช็กอินวันนี้ ${fmt(s.checkins_today)} ครั้ง เล่น ${fmt(s.plays_today)} ครั้ง (เกมสำรอง ${fmt(s.fallback_plays_today)})`}
             >
-              <span style={{ width: 180, fontWeight: W.strong }}>
-                <span
-                  style={{ display: 'inline-block', width: 24, color: C.muted, fontVariantNumeric: 'tabular-nums' }}
-                >
-                  {s.id}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 24 }}>
+                <span style={{ width: 20, flex: 'none', color: C.muted, ...NUM }}>{s.id}</span>
+                <span style={{ flex: '1 1 auto', minWidth: 0, fontWeight: W.strong }}>{s.name}</span>
+                {s.status === 'ok' ? null : (
+                  <Pill tone={tone} style={{ flex: 'none', padding: '0 8px' }}>
+                    {label}
+                  </Pill>
+                )}
+                <span style={{ flex: 'none', minWidth: 44, textAlign: 'right', fontWeight: W.strong, ...NUM }}>
+                  {fmt(s.now)} คน
                 </span>
-                {s.name}
-              </span>
+              </div>
+              {s.status === 'closed' && s.closed_reason ? (
+                <div style={{ paddingLeft: 28, color: C.muted }}>{s.closed_reason}</div>
+              ) : null}
               <span
                 role="meter"
                 aria-label={`สถานี ${s.id} มีผู้เล่น ${s.now} คน`}
                 aria-valuemin={0}
                 aria-valuemax={max}
                 aria-valuenow={Math.min(s.now, max)}
-                style={{ flex: '1 1 160px', height: 10, borderRadius: 999, background: C.rowLine, overflow: 'hidden' }}
+                style={{ height: 6, borderRadius: 999, background: C.rowLine, overflow: 'hidden' }}
               >
                 <span
                   style={{ display: 'block', height: '100%', width: `${w}%`, background: bar, borderRadius: 999 }}
                 />
-              </span>
-              <span style={{ width: 64, textAlign: 'right', fontWeight: W.strong, fontVariantNumeric: 'tabular-nums' }}>
-                {fmt(s.now)} คน
-              </span>
-              <span style={{ width: 150 }}>
-                <Pill tone={tone}>{s.status === 'closed' && s.closed_reason ? `ปิด ${s.closed_reason}` : label}</Pill>
               </span>
             </div>
           );
@@ -323,117 +319,109 @@ function Stations({ d }: { d: Dash }) {
   );
 }
 
-function AlertCard({
-  title,
-  sub,
-  to,
-  link,
-  tone,
-}: {
-  title: string;
-  sub: string;
-  to: string;
-  link: string;
-  tone: PillTone;
-}) {
+function Matter({ title, sub, first, children }: { title: string; sub?: string; first: boolean; children: ReactNode }) {
   return (
-    <Card style={{ padding: '14px 16px', gap: 0 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-        <span style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <b style={{ fontWeight: W.strong, fontSize: T.sm, lineHeight: 1.6 }}>{title}</b>
-            {tone !== 'ok' ? <Pill tone={tone}>ต้องดู</Pill> : null}
-          </span>
-          <span style={{ fontSize: T.xs, color: C.muted, lineHeight: 1.6 }}>{sub}</span>
-        </span>
-        <Link to={to} style={buttonStyle('secondary', 'sm')} aria-label={`${link} ${title}`}>
-          {link}
-        </Link>
-      </div>
-    </Card>
+    <li
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 12,
+        padding: first ? '0 0 12px' : '12px 0',
+        borderTop: first ? undefined : `1px solid ${C.line}`,
+        lineHeight: 1.6,
+      }}
+    >
+      <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+        <span style={{ fontWeight: W.strong, fontSize: T.sm, color: C.ink }}>{title}</span>
+        {sub ? <span style={{ fontSize: T.xs, color: C.muted }}>{sub}</span> : null}
+      </span>
+      <span style={{ flex: 'none' }}>{children}</span>
+    </li>
   );
 }
 
-function Attention({
-  d,
-  isAdmin,
-  busy,
-  onForce,
-}: {
-  d: Dash;
-  isAdmin: boolean;
-  busy: boolean;
-  onForce: (id: number) => void;
-}) {
+function Attention({ d, busy, onForce }: { d: Dash; busy: boolean; onForce: (id: number) => void }) {
   const a = d.alerts;
-  const nothing =
-    a.camera.length === 0 && a.review_plays === 0 && a.reported_names === 0 && !(isAdmin && a.refund_candidates);
+  const rest = a.camera.length - CAMERA_ROWS;
+  const link = (to: string, text: string, about?: string) => (
+    <Link to={to} style={buttonStyle('secondary', 'sm')} aria-label={about ? `${text} ${about}` : undefined}>
+      {text}
+    </Link>
+  );
+  const matters: { key: string; title: string; sub?: string; action: ReactNode }[] = [];
+  if (a.review_plays > 0) {
+    const title = `คะแนนผิดปกติ ${fmt(a.review_plays)} รายการ`;
+    matters.push({
+      key: 'plays',
+      title,
+      sub: 'พักไว้ ยังไม่ขึ้นอันดับ',
+      action: link('/admin/review', 'ตรวจ', title),
+    });
+  }
+  if (a.reported_names > 0) {
+    const title = `ชื่อเล่นถูกรายงาน ${fmt(a.reported_names)} ชื่อ`;
+    matters.push({
+      key: 'names',
+      title,
+      sub: 'ซ่อนจากอันดับระหว่างตรวจ',
+      action: link('/admin/review', 'ตรวจ', title),
+    });
+  }
+  if (a.refund_candidates) {
+    const title = `รอคืนเงิน ${fmt(a.refund_candidates)} รายการ`;
+    matters.push({
+      key: 'refunds',
+      title,
+      sub: 'ยังไม่เช็กอินสถานีแรก',
+      action: link('/admin/finance?tab=refunds', 'ดู', title),
+    });
+  }
+  for (const c of a.camera.slice(0, CAMERA_ROWS))
+    matters.push({
+      key: `camera-${c.station_id}`,
+      title: `สถานี ${c.station_id} กล้องมีปัญหา`,
+      sub: `ผู้เล่น ${fmt(c.pct)}% ใช้เกมสำรอง`,
+      action: (
+        <Button
+          size="sm"
+          busy={busy}
+          aria-label={`เปิดเกมสำรองที่สถานี ${c.station_id} กับทุกคน`}
+          onClick={() => onForce(c.station_id)}
+        >
+          เปิดเกมสำรอง
+        </Button>
+      ),
+    });
+  if (rest > 0)
+    matters.push({
+      key: 'camera-rest',
+      title: `อีก ${fmt(rest)} สถานีมีปัญหากล้อง`,
+      action: link('/admin/stations', 'ดูทุกสถานี'),
+    });
   return (
-    <section
-      aria-labelledby="dash-attention"
-      style={{ flex: '2 1 340px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 12 }}
-    >
-      <h2 id="dash-attention" style={{ margin: 0, fontWeight: W.strong, fontSize: T.lg, lineHeight: 1.5 }}>
-        ต้องดูแล
-      </h2>
-      {a.camera.map((c) => (
-        <Card key={c.station_id} tone="alert" style={{ padding: '14px 16px', gap: 8 }}>
-          <div role="alert" style={{ fontWeight: W.strong, fontSize: T.sm, lineHeight: 1.6 }}>
-            สถานี {c.station_id}: เปิดกล้องไม่ได้บ่อย
-          </div>
-          <div style={{ fontSize: T.sm, lineHeight: 1.6, maxWidth: 380 }}>
-            ผู้เล่น 1 ใน {Math.max(1, Math.round(100 / Math.max(1, c.pct)))} สลับไปเกมสำรองเอง ควรเปิดเกมสำรองให้ทุกคนชั่วคราวไหม
-          </div>
-          <Button
-            variant="danger"
-            size="sm"
-            busy={busy}
-            onClick={() => onForce(c.station_id)}
-            style={{ alignSelf: 'flex-start' }}
-          >
-            ใช้เกมสำรองที่สถานี {c.station_id}
-          </Button>
-        </Card>
-      ))}
-      {nothing ? (
-        <Card style={{ padding: '14px 16px' }}>
-          <EmptyState title="ไม่มีเรื่องที่ต้องดูแลตอนนี้" hint="กล้องทุกสถานีปกติ ไม่มีคะแนนหรือชื่อที่รอตรวจ" />
-        </Card>
+    <Card id="dash-attention" title="ต้องดูแล">
+      {matters.length === 0 ? (
+        <div style={{ fontSize: T.sm, color: C.muted, lineHeight: 1.6 }}>
+          ไม่มีเรื่องค้าง กล้องทุกสถานีปกติ และไม่มีคะแนนหรือชื่อที่รอตรวจ
+        </div>
       ) : (
-        <>
-          <AlertCard
-            title={`คะแนนผิดปกติ ${fmt(a.review_plays)} รายการ`}
-            sub="พักไว้ ยังไม่ขึ้นอันดับ"
-            to="/admin/review"
-            link="ตรวจ"
-            tone={a.review_plays > 0 ? 'warn' : 'ok'}
-          />
-          {isAdmin && a.refund_candidates != null ? (
-            <AlertCard
-              title={`รอคืนเงิน ${fmt(a.refund_candidates)} รายการ`}
-              sub="ยังไม่เช็กอินสถานีแรก คืนได้ทันที"
-              to="/admin/finance?tab=refunds"
-              link="ดู"
-              tone={a.refund_candidates > 0 ? 'warn' : 'ok'}
-            />
-          ) : null}
-          <AlertCard
-            title={`ชื่อเล่นถูกรายงาน ${fmt(a.reported_names)} ชื่อ`}
-            sub="ซ่อนจากอันดับระหว่างตรวจ"
-            to="/admin/review"
-            link="ดู"
-            tone={a.reported_names > 0 ? 'warn' : 'ok'}
-          />
-        </>
+        <ul style={{ listStyle: 'none', margin: '0 0 -12px', padding: 0 }}>
+          {matters.map((m, i) => (
+            <Matter key={m.key} title={m.title} sub={m.sub} first={i === 0}>
+              {m.action}
+            </Matter>
+          ))}
+        </ul>
       )}
-    </section>
+    </Card>
   );
 }
 
 function Shops({ d, isAdmin }: { d: Dash; isAdmin: boolean }) {
   return (
     <Card
-      id="shops"
+      id="dash-shops"
       title="ร้านค้าที่ร่วมรายการ"
       actions={
         <>
@@ -459,7 +447,7 @@ function Shops({ d, isAdmin }: { d: Dash; isAdmin: boolean }) {
           }
         />
       ) : (
-        <TableWrap label="ร้านค้าที่ร่วมรายการวันนี้" minWidth={620} maxHeight="none">
+        <TableWrap label="ร้านค้าที่ร่วมรายการวันนี้" minWidth={520} maxHeight="none">
           <thead>
             <tr>
               <Th>ร้าน</Th>

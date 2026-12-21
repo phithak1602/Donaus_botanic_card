@@ -327,7 +327,7 @@ function OrderTable({
                 type="button"
                 onClick={() => onOpen(o.id)}
                 aria-label={`ดูคำสั่งซื้อ ${o.order_code} ของ ${buyerName(o)}`}
-                style={{ ...linkBtn, fontWeight: W.strong, color: C.green }}
+                style={{ ...linkBtn, minWidth: 96, fontWeight: W.strong, color: C.green }}
               >
                 {buyerName(o)}
               </button>

@@ -110,7 +110,7 @@ export function LensRow({ data, busy, onOpen }: LensRowProps) {
           <Pill tone={st.on ? 'ok' : 'danger'}>{st.text}</Pill>
         </button>
       </td>
-      <td className="admin-cell-end" style={tdStyle('right')} />
+      <td style={tdStyle('right')} />
     </tr>
   );
 }

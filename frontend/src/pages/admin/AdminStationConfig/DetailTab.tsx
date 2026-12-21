@@ -250,7 +250,16 @@ function Editor({ content, shown, notify, onReload }: EditorProps) {
                     { placeholder: builtIn.rules[i].text[lang] },
                   )}
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', height: 44, marginTop: 28, whiteSpace: 'nowrap' }}>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    alignSelf: 'flex-end',
+                    height: 44,
+                    marginBottom: 29,
+                    whiteSpace: 'nowrap',
+                  }}
+                >
                   <CheckBox
                     checked={r.no}
                     label={`ข้อ ${i + 1} เป็นข้อห้าม`}

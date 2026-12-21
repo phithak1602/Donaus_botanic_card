@@ -220,7 +220,7 @@ function Stations({ tab, onTab }: StationsProps) {
               }
             />
           ) : (
-            <TableWrap label="สถานี" minWidth={960} maxHeight="none">
+            <TableWrap label="สถานี" minWidth={780} maxHeight="none">
               <colgroup>
                 {COLS.map((w, i) => (
                   <col key={i} style={{ width: w }} />
@@ -234,7 +234,7 @@ function Stations({ tab, onTab }: StationsProps) {
                   <Th>เกมสำรอง</Th>
                   <Th>ใช้เกมสำรอง</Th>
                   <Th>สถานะ</Th>
-                  <Th className="admin-cell-end" style={{ zIndex: 2 }} aria-label="แก้ไข" />
+                  <Th aria-label="แก้ไข" />
                 </tr>
               </thead>
               <tbody>
@@ -350,7 +350,7 @@ function StationRow({ r, busy, onPatch, onOpen }: StationRowProps) {
           <Pill tone={r.active ? 'ok' : 'danger'}>{r.active ? 'เปิด' : 'ปิด'}</Pill>
         </button>
       </td>
-      <td className="admin-cell-end" style={tdStyle('right')}>
+      <td style={tdStyle('right')}>
         <Link
           to={page}
           aria-label={`แก้รายละเอียดเกม${label}`}

@@ -468,6 +468,13 @@ describe('station game config page', () => {
     });
   });
 
+  it('values copied from a waiting version are not called the values in use', async () => {
+    detail = detailOf({ pending: version(3, baseConfig(), { effective_at: '2026-12-18T00:00:00+07:00' }) });
+    view();
+    expect(await screen.findByText('ตรงกับฉบับที่รอมีผล')).toBeTruthy();
+    expect(within(card()).queryByText('ตรงกับค่าที่ใช้อยู่ตอนนี้')).toBeNull();
+  });
+
   it('a draft copied from a pending version says to wait, then explains the dead end once that version is cancelled', async () => {
     const draft = draftOf(baseConfig(), { base_version_no: 3 });
     detail = detailOf({ pending: version(3, baseConfig(), { effective_at: '2026-12-18T00:00:00+07:00' }), draft });

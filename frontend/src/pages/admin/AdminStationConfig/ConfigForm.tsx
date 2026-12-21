@@ -434,7 +434,8 @@ export default function ConfigForm({
   if (cfg.fallback_game && !fallbackOptions.includes(cfg.fallback_game)) fallbackOptions.unshift(cfg.fallback_game);
   const fallbackSlot = slotAt('fallback_game');
   const fallbackWas = live.config.fallback_game;
-  const state = dirty ? 'มีการแก้ที่ยังไม่บันทึก' : draft ? `ร่างบันทึก ${whenText(draft.updated_at)}` : 'ตรงกับค่าที่ใช้อยู่ตอนนี้';
+  const same = pending ? 'ตรงกับฉบับที่รอมีผล' : 'ตรงกับค่าที่ใช้อยู่ตอนนี้';
+  const state = dirty ? 'มีการแก้ที่ยังไม่บันทึก' : draft ? `ร่างบันทึก ${whenText(draft.updated_at)}` : same;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -514,10 +515,10 @@ export default function ConfigForm({
         title="เผยแพร่ทันที?"
         body={
           <>
-            ค่าใหม่ของ {name} มีผลทันทีกับผู้เล่นที่
+            ค่าใหม่ของ {name} มีผลทันที<Keep>กับผู้เล่น</Keep>ที่
             {isStation ? (
               <>
-                สแกนสถานีหลังจากนี้ ผู้เล่นที่สแกนสถานีไปแล้วยังเล่นด้วยค่าเดิม
+                สแกนสถานีหลังจากนี้ <Keep>ผู้เล่น</Keep>ที่สแกนสถานีไปแล้วยังเล่นด้วยค่าเดิม
                 <Keep>จนเช็กอินหมดอายุ</Keep>
               </>
             ) : (

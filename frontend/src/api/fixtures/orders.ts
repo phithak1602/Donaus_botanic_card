@@ -77,6 +77,7 @@ export const routes: FixtureRoute[] = [
           phone_masked: '081-xxx-5678',
           gp_balance: 0,
           has_pin: true,
+          rename_notice: false,
         },
       };
     },

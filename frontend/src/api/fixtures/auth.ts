@@ -24,6 +24,7 @@ const me: Me = {
   phone_masked: '081-xxx-4521',
   gp_balance: 1940,
   has_pin: true,
+  rename_notice: false,
 };
 
 const players: PlayerChoice[] = [

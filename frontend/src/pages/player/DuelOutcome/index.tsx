@@ -25,6 +25,7 @@ import { useDeck, useDuelDetail } from '@/api/duel';
 import { DUEL_FAKE } from '@/api/duelSocket';
 import { GameImage } from '@/components/GameImage';
 import type { DuelOutcomeState } from '../DuelMatch';
+import { RankUp } from './RankUp';
 import { FROM_MATCH_POLL_MS, outcomeRedirect } from './redirect';
 import { FONT, Rays, Shine, cardName, fmt, pageStyle } from '../DuelMatch/ui';
 import {
@@ -466,6 +467,7 @@ export default function DuelOutcomePage() {
           </p>
         )}
         {buttons(true)}
+        {!m.isBot && !fakeState && Number.isFinite(id) ? <RankUp matchId={id} /> : null}
       </div>
     );
   }

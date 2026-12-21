@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DuelBoardMine, DuelBoardResponse } from '@bcq/shared';
+import type { DuelBoardMine, DuelBoardResponse, DuelTier } from '@bcq/shared';
 
 const gets: string[] = [];
 const posts: [string, unknown][] = [];
@@ -10,11 +10,19 @@ let mine: DuelBoardMine | null = null;
 let rows: DuelBoardResponse['rows'] = [];
 let fail = false;
 
-const row = (rank: number, name: string, wins: number, losses: number, is_me = false) => ({
+const row = (
+  rank: number,
+  name: string,
+  wins: number,
+  losses: number,
+  tier: DuelTier | null = null,
+  is_me = false,
+) => ({
   rank,
   name,
   wins,
   losses,
+  tier,
   is_me,
   user_id: 100 + rank,
 });
@@ -52,7 +60,7 @@ function Search() {
 }
 
 function open(url = '/duel/ranking') {
-  render(
+  return render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={[url]}>
         <DuelRanking />
@@ -67,8 +75,8 @@ beforeEach(() => {
   gets.length = 0;
   posts.length = 0;
   fail = false;
-  mine = { rank: 4, wins: 3, losses: 2, state: 'ranked' };
-  rows = [row(1, 'ใบบัว', 9, 1), row(2, 'ใบเตย', 7, 3), row(3, 'ลูกหว้า', 5, 5), row(4, 'ฉันเอง', 3, 2, true)];
+  mine = { rank: 4, wins: 3, losses: 2, tier: 'seed', state: 'ranked' };
+  rows = [row(1, 'ใบบัว', 9, 1), row(2, 'ใบเตย', 7, 3), row(3, 'ลูกหว้า', 5, 5), row(4, 'ฉันเอง', 3, 2, null, true)];
 });
 afterEach(cleanup);
 
@@ -107,11 +115,11 @@ describe('DuelRanking', () => {
   });
 
   it('tells a player without a win what to do, and shows a reported player the name check', async () => {
-    mine = { rank: null, wins: 0, losses: 2, state: 'no_wins' };
+    mine = { rank: null, wins: 0, losses: 2, tier: null, state: 'no_wins' };
     open();
     await screen.findByText('duelrank_no_wins');
     cleanup();
-    mine = { rank: null, wins: 3, losses: 2, state: 'under_review' };
+    mine = { rank: null, wins: 3, losses: 2, tier: 'seed', state: 'under_review' };
     open();
     await screen.findByText('leaderboard_under_review');
   });
@@ -137,5 +145,20 @@ describe('DuelRanking', () => {
     await screen.findByText('leaderboard_report_done');
     expect(posts).toEqual([['/reports/nickname', { user_id: 101 }]]);
     expect(screen.queryByRole('button', { name: 'duelrank_row_aria:4/ฉันเอง/3/2' })).toBeNull();
+  });
+
+  it('shows the tier icon on the podium, in the rows and in my row, and says it to a screen reader', async () => {
+    rows = [
+      row(1, 'ใบบัว', 61, 1, 'king'),
+      row(2, 'ใบเตย', 7, 3),
+      row(3, 'ลูกหว้า', 5, 5, 'sprout'),
+      row(4, 'ฉันเอง', 3, 2, 'seed', true),
+    ];
+    const { container } = open();
+    await screen.findByText('ใบบัว');
+    const icons = [...container.querySelectorAll('img[data-tier]')].map((i) => i.getAttribute('data-tier'));
+    expect(icons).toEqual(['king', 'sprout', 'seed', 'seed']);
+    expect(screen.getByRole('button', { name: 'duelrank_row_tier_aria:1/ใบบัว/61/1/duelrank_tier_king' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'duelrank_row_aria:2/ใบเตย/7/3' })).toBeTruthy();
   });
 });

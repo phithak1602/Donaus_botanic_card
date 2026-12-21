@@ -62,10 +62,18 @@ export const rankChip = (on: boolean, height: number): CSSProperties => ({
   cursor: 'pointer',
 });
 
+const NAME_AND_VALUE: CSSProperties = {
+  flex: 1,
+  minWidth: 0,
+  display: 'flex',
+  alignItems: 'center',
+  columnGap: 10,
+};
+
 const PODIUM = [
-  { idx: 1, medal: silver, h: 64 },
-  { idx: 0, medal: gold, h: 92 },
-  { idx: 2, medal: bronze, h: 48 },
+  { idx: 1, medal: silver, h: 64, emblemH: 84 },
+  { idx: 0, medal: gold, h: 92, emblemH: 108 },
+  { idx: 2, medal: bronze, h: 48, emblemH: 72 },
 ];
 
 export const RANK_KEYFRAMES =
@@ -116,6 +124,7 @@ export interface RankEntry {
   podiumValue?: string;
   note?: string;
   badge?: ReactNode;
+  emblem?: (size: number) => ReactNode;
   isMe: boolean;
   aria: string;
   onReport?: () => void;
@@ -130,9 +139,20 @@ interface RankBoardProps {
   failed: boolean;
   emptyText: string;
   onRetry: () => void;
+  emblems?: boolean;
 }
 
-export function RankBoard({ id, podiumKey, listKey, entries, loading, failed, emptyText, onRetry }: RankBoardProps) {
+export function RankBoard({
+  id,
+  podiumKey,
+  listKey,
+  entries,
+  loading,
+  failed,
+  emptyText,
+  onRetry,
+  emblems = false,
+}: RankBoardProps) {
   const { t } = useTranslation();
   return (
     <div id={id} style={{ display: 'contents' }}>
@@ -143,7 +163,7 @@ export function RankBoard({ id, podiumKey, listKey, entries, loading, failed, em
           gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
           gap: 8,
           alignItems: 'end',
-          height: 220,
+          height: emblems ? 240 : 220,
         }}
       >
         <span
@@ -178,7 +198,12 @@ export function RankBoard({ id, podiumKey, listKey, entries, loading, failed, em
                 key={p.idx}
                 aria-hidden="true"
                 className="bcq-skeleton"
-                style={{ display: 'block', height: p.h + 96, borderRadius: '14px 14px 0 0', background: creamA(0.6) }}
+                style={{
+                  display: 'block',
+                  height: (emblems ? p.emblemH : p.h) + 96,
+                  borderRadius: '14px 14px 0 0',
+                  background: creamA(0.6),
+                }}
               />
             ))
           : null}
@@ -188,40 +213,46 @@ export function RankBoard({ id, podiumKey, listKey, entries, loading, failed, em
               if (!r) return <div key={`${podiumKey}-${p.idx}`} />;
               const body = (
                 <>
-                  <svg
-                    width="34"
-                    height="26"
-                    viewBox="0 0 34 26"
-                    aria-hidden="true"
-                    style={{ opacity: p.idx === 0 ? 1 : 0, animation: 'crown 1.6s ease-in-out infinite' }}
-                  >
-                    <path
-                      d="M3 22 1 6l9 7 7-11 7 11 9-7-2 16z"
-                      fill={gold}
-                      stroke={cream}
-                      strokeWidth="2.5"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                  <span
-                    style={{
-                      width: 54,
-                      height: 54,
-                      borderRadius: '50%',
-                      background: p.medal,
-                      border: `3px solid ${cream}`,
-                      boxSizing: 'border-box',
-                      boxShadow: r.isMe ? `0 0 0 3px ${forest}, 0 0 0 6px ${cream}` : undefined,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontWeight: 800,
-                      fontSize: 22,
-                      color: INK,
-                    }}
-                  >
-                    {r.rank}
-                  </span>
+                  {emblems ? (
+                    <span style={{ display: 'block', width: 84, height: 84 }}>{r.emblem?.(84)}</span>
+                  ) : (
+                    <>
+                      <svg
+                        width="34"
+                        height="26"
+                        viewBox="0 0 34 26"
+                        aria-hidden="true"
+                        style={{ opacity: p.idx === 0 ? 1 : 0, animation: 'crown 1.6s ease-in-out infinite' }}
+                      >
+                        <path
+                          d="M3 22 1 6l9 7 7-11 7 11 9-7-2 16z"
+                          fill={gold}
+                          stroke={cream}
+                          strokeWidth="2.5"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                      <span
+                        style={{
+                          width: 54,
+                          height: 54,
+                          borderRadius: '50%',
+                          background: p.medal,
+                          border: `3px solid ${cream}`,
+                          boxSizing: 'border-box',
+                          boxShadow: r.isMe ? `0 0 0 3px ${forest}, 0 0 0 6px ${cream}` : undefined,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontWeight: 800,
+                          fontSize: 22,
+                          color: INK,
+                        }}
+                      >
+                        {r.rank}
+                      </span>
+                    </>
+                  )}
                   <span
                     style={{
                       fontWeight: 700,
@@ -245,16 +276,16 @@ export function RankBoard({ id, podiumKey, listKey, entries, loading, failed, em
                   <div
                     style={{
                       width: '100%',
-                      height: p.h,
+                      height: emblems ? p.emblemH : p.h,
                       borderRadius: '14px 14px 0 0',
                       background: p.medal,
                       border: `3px solid ${cream}`,
                       borderBottom: 'none',
                       boxSizing: 'border-box',
                       display: 'flex',
-                      alignItems: 'flex-start',
-                      justifyContent: 'center',
-                      paddingTop: 6,
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      paddingTop: emblems ? 2 : 6,
                       fontWeight: 800,
                       fontSize: 16,
                       fontVariantNumeric: 'tabular-nums',
@@ -263,7 +294,8 @@ export function RankBoard({ id, podiumKey, listKey, entries, loading, failed, em
                       animation: `grow .7s cubic-bezier(.3, 1.4, .5, 1) ${(0.1 + i * 0.12).toFixed(2)}s both`,
                     }}
                   >
-                    {r.podiumValue ?? r.value}
+                    {emblems ? <span style={{ fontSize: 24, lineHeight: '32px' }}>{r.rank}</span> : null}
+                    <span>{r.podiumValue ?? r.value}</span>
                   </div>
                 </>
               );
@@ -315,6 +347,7 @@ export function RankBoard({ id, podiumKey, listKey, entries, loading, failed, em
             onReport={r.onReport}
             aria={r.aria}
             me={r.isMe}
+            emblem={emblems}
           >
             <span
               style={{
@@ -327,21 +360,24 @@ export function RankBoard({ id, podiumKey, listKey, entries, loading, failed, em
             >
               {r.rank}
             </span>
-            <span
-              style={{
-                flex: 1,
-                minWidth: 0,
-                fontWeight: 800,
-                fontSize: 16,
-                textAlign: 'left',
-                overflowWrap: 'anywhere',
-              }}
-            >
-              {r.name}
-            </span>
-            {r.badge}
-            <span style={{ fontWeight: 800, fontSize: 17, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-              {r.value}
+            {r.emblem?.(48)}
+            <span style={{ ...NAME_AND_VALUE, flexWrap: emblems ? 'wrap' : 'nowrap' }}>
+              <span
+                style={{
+                  flex: emblems ? '1 1 auto' : 1,
+                  minWidth: 0,
+                  fontWeight: 800,
+                  fontSize: 16,
+                  textAlign: 'left',
+                  overflowWrap: 'anywhere',
+                }}
+              >
+                {r.name}
+              </span>
+              {r.badge}
+              <span style={{ fontWeight: 800, fontSize: 17, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                {r.value}
+              </span>
             </span>
           </Row>
         ))}
@@ -351,7 +387,7 @@ export function RankBoard({ id, podiumKey, listKey, entries, loading, failed, em
                 key={i}
                 aria-hidden="true"
                 className="bcq-skeleton"
-                style={{ height: 47, borderRadius: 20, background: creamA(0.6) }}
+                style={{ height: emblems ? 60 : 47, borderRadius: 20, background: creamA(0.6) }}
               />
             ))
           : null}
@@ -391,18 +427,20 @@ function Row({
   onReport,
   aria,
   me,
+  emblem,
 }: {
   children: ReactNode;
   delay: string;
   onReport?: () => void;
   aria: string;
   me: boolean;
+  emblem: boolean;
 }) {
   const inner: CSSProperties = {
     display: 'flex',
     alignItems: 'center',
     gap: 10,
-    padding: '8px 12px',
+    padding: emblem ? '3px 12px' : '8px 12px',
     lineHeight: '25px',
   };
   return (
@@ -450,9 +488,10 @@ interface RankMineBarProps {
   value: string;
   note?: string;
   aria?: string;
+  emblem?: ReactNode;
 }
 
-export function RankMineBar({ rank, name, value, note, aria }: RankMineBarProps) {
+export function RankMineBar({ rank, name, value, note, aria, emblem }: RankMineBarProps) {
   return (
     <div
       style={{
@@ -481,14 +520,24 @@ export function RankMineBar({ rank, name, value, note, aria }: RankMineBarProps)
         }}
       >
         <span style={{ fontWeight: 800, fontSize: 22, width: 52, fontVariantNumeric: 'tabular-nums' }}>{rank}</span>
-        <span style={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: 17, overflowWrap: 'anywhere' }}>{name}</span>
-        {note ? (
-          <span style={{ fontWeight: 800, fontSize: 16 }}>{note}</span>
-        ) : (
-          <span style={{ fontWeight: 800, fontSize: 20, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-            {value}
-          </span>
-        )}
+        {emblem}
+        <span style={{ ...NAME_AND_VALUE, flexWrap: 'wrap' }}>
+          <span style={{ flex: '1 1 auto', fontWeight: 800, fontSize: 17, overflowWrap: 'break-word' }}>{name}</span>
+          {note ? (
+            <span style={{ fontWeight: 800, fontSize: 16 }}>{note}</span>
+          ) : value ? (
+            <span
+              style={{
+                fontWeight: 800,
+                fontSize: emblem ? 17 : 20,
+                fontVariantNumeric: 'tabular-nums',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {value}
+            </span>
+          ) : null}
+        </span>
       </div>
     </div>
   );

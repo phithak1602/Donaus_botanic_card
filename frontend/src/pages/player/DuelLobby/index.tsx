@@ -8,8 +8,10 @@ import { Link, Navigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { BOT_LEVELS, DUEL_BOTS, ELEMENTS, type BotLevel, type DuelActivity, type DuelSlotCard } from '@bcq/shared';
 import { useDeck, useDuels } from '@/api/duel';
+import { useDuelRank } from '@/api/leaderboard';
 import { IMG, mascotSrc } from '@/assets/manifest';
 import { P, R } from '@/app/paths';
+import { DUEL_TIER_NAME, DuelTierIcon } from '@/components/DuelTierIcon';
 import { GameImage } from '@/components/GameImage';
 import { TabBar } from '@/components/TabBar';
 import { HomeButton } from '@/components/HomeButton';
@@ -50,6 +52,7 @@ export default function DuelLobby() {
   const lang = currentLang();
   const deckQ = useDeck();
   const duelsQ = useDuels();
+  const rank = useDuelRank().data;
 
   const err = routeForError(deckQ.error ?? duelsQ.error);
   if (err && err !== R.ErrOffline) return <Navigate to={err} replace />;
@@ -283,10 +286,45 @@ export default function DuelLobby() {
         </div>
 
         <Link
-          to={R.DuelRanking}
-          style={{ ...listRow, display: 'flex', alignItems: 'center', gap: 12, padding: '6px 16px', minHeight: 60 }}
+          to={R.DuelRank}
+          style={{
+            ...listRow,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            padding: '3px 16px 3px 10px',
+            minHeight: 60,
+          }}
         >
-          <img src={IMG.trophy} alt="" aria-hidden="true" width={40} height={40} style={{ objectFit: 'contain' }} />
+          <DuelTierIcon tier={rank ? (rank.tier ?? 'seed') : null} size={52} locked={!rank?.tier} />
+          <span style={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: 20 }}>{t('duelrank_mine_title')}</span>
+          <span style={{ fontWeight: 700, fontSize: 16, color: mutedOnCream, textAlign: 'right' }}>
+            {rank ? t(rank.tier ? DUEL_TIER_NAME[rank.tier] : 'duelrank_no_tier') : null}
+          </span>
+          <span aria-hidden="true" style={{ fontWeight: 800, fontSize: 26 }}>
+            ›
+          </span>
+        </Link>
+
+        <Link
+          to={R.DuelRanking}
+          style={{
+            ...listRow,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            padding: '6px 16px 6px 10px',
+            minHeight: 60,
+          }}
+        >
+          <img
+            src={IMG.trophy}
+            alt=""
+            aria-hidden="true"
+            width={40}
+            height={40}
+            style={{ objectFit: 'contain', margin: '0 6px' }}
+          />
           <span style={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: 20 }}>{t('duelrank_title')}</span>
           <span aria-hidden="true" style={{ fontWeight: 800, fontSize: 26 }}>
             ›

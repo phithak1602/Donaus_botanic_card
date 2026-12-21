@@ -6,6 +6,7 @@ import type {
   BoardPeriod,
   DuelBoardPeriod,
   DuelBoardResponse,
+  DuelRankResponse,
   LeaderboardResponse,
   Mode,
   ReportNicknameRequest,
@@ -31,6 +32,17 @@ export const useDuelBoard = (period: DuelBoardPeriod) =>
     queryFn: () => api.get<DuelBoardResponse>(`/leaderboard/duel?period=${period}`),
     staleTime: 60_000,
     placeholderData: keepPreviousData,
+  });
+
+export const useDuelRank = () =>
+  useQuery({ queryKey: ['duel', 'rank'], queryFn: () => api.get<DuelRankResponse>('/me/duel-rank') });
+
+export const useDuelRankUp = (matchId: number | null) =>
+  useQuery({
+    queryKey: ['duel-rank-up', matchId],
+    queryFn: () => api.get<DuelRankResponse>(`/me/duel-rank?match=${matchId}`),
+    enabled: matchId != null,
+    staleTime: Infinity,
   });
 
 /** Report an improper nickname / group name: it leaves every board at once, so every cached board is stale. */

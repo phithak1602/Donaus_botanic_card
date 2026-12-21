@@ -5,6 +5,7 @@ import { DUEL_BOARD_PAIR_WINS_PER_DAY, type DuelBoardMine, type DuelBoardPeriod,
 import { useDuelBoard } from '@/api/leaderboard';
 import { R } from '@/app/paths';
 import { LANG_TAG, currentLang, fmtNum } from '@/i18n';
+import { DUEL_TIER_NAME, DuelTierIcon } from '@/components/DuelTierIcon';
 import { PAGE_HEADER_ROW, PAGE_TITLE } from '@/components/PageHeader';
 import {
   HistoryBackButton,
@@ -55,7 +56,16 @@ export default function DuelRanking() {
     value: t('duelrank_record', { wins: fmtNum(r.wins, lang), losses: fmtNum(r.losses, lang) }),
     podiumValue: t('duelrank_wins', { wins: fmtNum(r.wins, lang) }),
     isMe: r.is_me,
-    aria: t('duelrank_row_aria', { rank: r.rank, name: r.name, wins: r.wins, losses: r.losses }),
+    emblem: (size) => <DuelTierIcon tier={r.tier} size={size} />,
+    aria: r.tier
+      ? t('duelrank_row_tier_aria', {
+          rank: r.rank,
+          name: r.name,
+          wins: r.wins,
+          losses: r.losses,
+          tier: t(DUEL_TIER_NAME[r.tier]),
+        })
+      : t('duelrank_row_aria', { rank: r.rank, name: r.name, wins: r.wins, losses: r.losses }),
     onReport: r.is_me ? undefined : () => setReport(r),
   }));
 
@@ -111,6 +121,7 @@ export default function DuelRanking() {
         failed={!!q.error && !data}
         emptyText={t('duelrank_empty')}
         onRetry={() => void q.refetch()}
+        emblems
       />
 
       {data ? <MyDuelRank mine={data.mine} /> : <RankMineBarPlaceholder loading={loading} />}
@@ -132,6 +143,7 @@ function MyDuelRank({ mine }: { mine: DuelBoardMine | null }) {
       rank={mine.rank != null ? t('leaderboard_rank_n', { n: mine.rank }) : '–'}
       name={t('leaderboard_you')}
       value={record}
+      emblem={mine.tier ? <DuelTierIcon tier={mine.tier} size={44} style={{ margin: '-9px 0' }} /> : undefined}
       note={mine.state === 'under_review' ? t('leaderboard_under_review') : undefined}
     />
   );

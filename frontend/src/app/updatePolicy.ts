@@ -11,6 +11,7 @@ const SAFE_PATHS = new Set([
   '/duel',
   '/duel/history',
   '/duel/ranking',
+  '/duel/rank',
   '/start/mode',
   '/login',
 ]);

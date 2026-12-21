@@ -122,6 +122,7 @@ export const DEMO_GROUPS: DemoGroup[] = [
       { label: 'ล็อบบี้ดวลการ์ด', to: '/duel', design: 'DuelLobby' },
       { label: 'ประวัติการดวล', to: '/duel/history', design: 'DuelHistory' },
       { label: 'อันดับการดวล', to: '/duel/ranking', design: 'Leaderboard' },
+      { label: 'ระดับของฉัน', to: '/duel/rank', design: 'Leaderboard' },
       { label: 'สร้างห้อง', to: '/duel/room?tab=create', design: 'DuelRoom' },
       { label: 'เข้าห้องด้วยรหัส', to: '/duel/room?tab=join', design: 'DuelRoom' },
       { label: 'จัดเด็ค', to: '/duel/deck', design: 'DeckBuilder' },

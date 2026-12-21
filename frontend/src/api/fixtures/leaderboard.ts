@@ -7,12 +7,22 @@ import type {
   BoardPeriod,
   DuelBoardPeriod,
   DuelBoardResponse,
+  DuelRankResponse,
   LeaderboardMine,
   LeaderboardResponse,
   Mode,
   ReportNicknameRequest,
 } from '@bcq/shared';
-import { BOARD_KINDS, BOARD_PERIODS, DEFAULT_BOARD_MODE, MODES } from '@bcq/shared';
+import {
+  BOARD_KINDS,
+  BOARD_PERIODS,
+  DEFAULT_BOARD_MODE,
+  DUEL_TIERS,
+  DUEL_TIER_WINS,
+  MODES,
+  duelTierOf,
+  nextDuelTier,
+} from '@bcq/shared';
 import type { FixtureRoute } from './index';
 
 const SCALE: Record<Mode, number> = { easy: 0.8, medium: 0.9, hard: 1 };
@@ -116,22 +126,40 @@ const DUELS: [name: string, wins: number, losses: number][] = [
   ['เด็กชายใบบัว', 3, 10],
 ];
 
+function duelRank(): DuelRankResponse {
+  const wins = duelBoard('season').mine?.wins ?? 0;
+  return {
+    season: { id: 1, name: { th: 'ฤดูกาลที่ 1', en: 'Season 1', zh: '第一赛季' } },
+    wins,
+    tier: duelTierOf(wins, DUEL_TIER_WINS),
+    next: nextDuelTier(wins, DUEL_TIER_WINS),
+    tiers: DUEL_TIERS.map((tier, i) => ({ tier, wins: DUEL_TIER_WINS[i] })),
+    promoted_to: null,
+  };
+}
+
 function duelBoard(period: DuelBoardPeriod): DuelBoardResponse {
   const rows = DUELS.map(([name, wins, losses], i) => ({ name, wins, losses, user_id: 401 + i }))
     .filter((r) => !reported.has(`solo:${r.user_id}`))
-    .map((r, i) => ({ ...r, rank: i + 1, is_me: r.name === MINE.solo.name }));
+    .map((r, i) => ({
+      ...r,
+      rank: i + 1,
+      tier: duelTierOf(r.wins, DUEL_TIER_WINS),
+      is_me: r.name === MINE.solo.name,
+    }));
   const me = rows.find((r) => r.is_me);
   return {
     period,
     season: period === 'season' ? { id: 1, name: { th: 'ฤดูกาลที่ 1', en: 'Season 1', zh: '第一赛季' } } : null,
     rows,
     total: rows.length,
-    mine: me ? { rank: me.rank, wins: me.wins, losses: me.losses, state: 'ranked' } : null,
+    mine: me ? { rank: me.rank, wins: me.wins, losses: me.losses, tier: me.tier, state: 'ranked' } : null,
     updated_at: new Date().toISOString(),
   };
 }
 
 export const routes: FixtureRoute[] = [
+  ['GET', '/me/duel-rank', () => duelRank()],
   ['GET', '/leaderboard/duel', (_p, _b, query) => duelBoard(query.get('period') === 'all' ? 'all' : 'season')],
   [
     'GET',

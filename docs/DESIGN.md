@@ -81,3 +81,13 @@ The owner chose to host the video on the game server (2026-12-15). If monthly tr
 | Polling | None. The page loads on open, on a period change and when the player comes back to it after 60 s. |
 | Measured (2026-12-21, MySQL 8.0 on a dev PC) | 200,000 matches between 20,000 players: season board 0.7 s, all-time board 2 s. Paid at most once a minute, by the first reader after the cache expires. |
 | When to change it | Around 200,000 matches (about 200 days at the assumed rate), keep a running total per player for the all-time board. |
+
+## Duel tiers (`GET /me/duel-rank`, `settings.duel_tiers`, migration 022)
+
+| Item | Value |
+|---|---|
+| Source | The same counted wins as the duel ranking, this season only. No new table, no new personal data. |
+| Query | One query for one player: that player's finished matches in the season's date range (`ix_match_p1`, `ix_match_p2`), with the same rule of 3 wins per pair and Bangkok day. |
+| When it is called | On opening the duel page, the "my rank" page and the result page after a win. No polling. Limit 60 requests a minute per player. |
+| All-time board | Shows this season's icons, so it also reads the cached season board. The limit of 2 board queries a minute stays the same. |
+| Images | Five icons in two sizes: 193 KB (512 px, my rank and tier-up pages) and 41 KB (144 px, lists). All are precached, so installing the app downloads about 234 KB more. |

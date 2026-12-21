@@ -24,6 +24,7 @@ async function clearConfigTables() {
     await conn.query('SET FOREIGN_KEY_CHECKS = 0');
     await conn.query('TRUNCATE TABLE game_config_drafts');
     await conn.query('TRUNCATE TABLE game_config_versions');
+    await conn.query('DELETE FROM plays');
     await conn.query('SET FOREIGN_KEY_CHECKS = 1');
   } finally {
     conn.release();

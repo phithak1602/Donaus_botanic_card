@@ -16,7 +16,6 @@ import {
 } from '../_shared/kit';
 import { C, NUM, T, W } from '../_shared/ui';
 import { bkkTime, fmt } from '../AdminFinance/format';
-import './dashboard.css';
 
 const OUTCOME: Record<AdminTodayStatus, [string, PillTone]> = {
   completed: ['ครบแล้ว', 'ok'],
@@ -60,7 +59,7 @@ export default function TodayPlayers() {
                 <td style={cellKey()}>
                   <Link
                     to={`/admin/pins?tab=all&q=${encodeURIComponent(r.nickname)}`}
-                    className="dash-player"
+                    className="admin-name-link"
                     style={{ color: C.ink }}
                   >
                     {r.nickname}

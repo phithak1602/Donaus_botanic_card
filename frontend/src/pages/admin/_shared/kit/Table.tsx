@@ -31,7 +31,12 @@ export interface TableWrapProps {
   children: ReactNode;
 }
 
-export function TableWrap({ minWidth = 640, maxHeight = '70vh', label, children }: TableWrapProps) {
+export function TableWrap({
+  minWidth = 640,
+  maxHeight = 'calc(70vh / var(--page-scale, 1))',
+  label,
+  children,
+}: TableWrapProps) {
   return (
     <div
       className="admin-table"

@@ -354,6 +354,19 @@ describe('ManageMenu', () => {
     expect(parseFloat(screen.getByRole('menu').style.top)).toBe(720 - 4 - 148);
   });
 
+  it('stays beside its button when the page is shown smaller', () => {
+    const { opener } = setup({ top: 450, left: 900 });
+    const root = document.documentElement;
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(148);
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      return this === root ? 1600 : 208;
+    });
+    vi.spyOn(root, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1440, 0));
+    const shown = opener.getBoundingClientRect();
+    fireEvent.click(opener);
+    expect(parseFloat(screen.getByRole('menu').style.top)).toBeCloseTo((shown.top + shown.height) / 0.9 + 4, 3);
+  });
+
   it('moves with the arrow keys, Home and End, and runs the chosen item', () => {
     const { opener, pin, remove } = setup();
     fireEvent.click(opener);

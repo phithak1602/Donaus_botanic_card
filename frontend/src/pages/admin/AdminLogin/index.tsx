@@ -69,7 +69,7 @@ export default function AdminLogin() {
     <div
       className="admin-login"
       style={{
-        minHeight: '100dvh',
+        minHeight: 'calc(100dvh / var(--page-scale, 1))',
         background: C.bg,
         fontFamily: SANS,
         fontWeight: W.regular,

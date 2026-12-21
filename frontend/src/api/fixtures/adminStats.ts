@@ -1,4 +1,4 @@
-import type { AdminStats, AdminStatsStation, GameId } from '@bcq/shared';
+import type { AdminRanking, AdminStats, AdminStatsStation, GameId, Mode } from '@bcq/shared';
 import type { FixtureRoute } from './index';
 
 const STATIONS: [name: string, game: GameId, players: number, now: number, step: number, fallback: number][] = [
@@ -50,6 +50,36 @@ const stats = (from: string, to: string): AdminStats => {
   };
 };
 
+const NAMES = ['ใบเตย', 'มะลิ', 'ข้าวหอม', 'ต้นกล้า', 'น้ำผึ้ง'];
+const PER_PAGE = 20;
+const RANKED = 23;
+
+const ranking = (mode: Mode, season: string | null, page: number): AdminRanking => ({
+  mode,
+  season: season === 'all' ? null : Number(season ?? 1),
+  seasons: [{ id: 1, name_th: 'ฤดูกาล 1' }],
+  rows: Array.from({ length: RANKED }, (_, i) => ({
+    rank: i + 1,
+    user_id: i + 1,
+    nickname: i < NAMES.length ? NAMES[i] : `ผู้เล่น ${i + 1}`,
+    phone_masked: `08x-xxx-${1000 + i}`,
+    score: 26_400 - i * 730,
+    play_date: '2026-12-20',
+    completed: i % 4 !== 3,
+  })).slice((page - 1) * PER_PAGE, page * PER_PAGE),
+  total: RANKED,
+  held: 1,
+  page,
+  per_page: PER_PAGE,
+  generated_at: new Date().toISOString(),
+});
+
 export const routes: FixtureRoute[] = [
+  [
+    'GET',
+    '/admin/ranking',
+    (_p, _b, query) =>
+      ranking((query.get('mode') ?? 'medium') as Mode, query.get('season'), Number(query.get('page') ?? 1)),
+  ],
   ['GET', '/admin/stats', (_p, _b, query) => stats(query.get('from') ?? '2026-12-15', query.get('to') ?? '2026-12-21')],
 ];

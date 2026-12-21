@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { screenBox, viewSize } from '@/app/pageScale';
 import { C, RADIUS, SANS, T, W } from '../ui';
 import { placeLayer, type LayerPlace } from './placeLayer';
 
@@ -29,9 +30,9 @@ export function useLayer({ open, onClose, align, gap, closeOnScroll = false }: L
     if (!opener.current || !el) return;
     setPlace(
       placeLayer(
-        opener.current.getBoundingClientRect(),
+        screenBox(opener.current),
         { width: el.offsetWidth, height: el.scrollHeight || el.offsetHeight },
-        { width: document.documentElement.clientWidth || window.innerWidth, height: window.innerHeight },
+        viewSize(),
         align,
         gap,
       ),

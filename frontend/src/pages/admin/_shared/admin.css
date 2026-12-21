@@ -1,5 +1,11 @@
+@media screen and (min-width: 900px) {
+  html:has(.admin-root, .admin-login) {
+    --page-scale: 0.9;
+    zoom: 0.9;
+  }
+}
 .admin-root {
-  min-height: 100dvh;
+  min-height: calc(100dvh / var(--page-scale, 1));
   display: flex;
   align-items: flex-start;
 }
@@ -18,7 +24,7 @@ body:has(.admin-root) {
   top: 0;
   flex: none;
   width: 264px;
-  height: 100dvh;
+  height: calc(100dvh / var(--page-scale, 1));
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -43,17 +49,26 @@ body:has(.admin-root) {
 .admin-menu-item:hover {
   background: #f8fafc;
 }
+.admin-account {
+  position: relative;
+  flex: none;
+  padding: var(--menu-gap) 24px;
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+  box-shadow: 0 -6px 16px rgba(15, 23, 42, 0.07);
+  clip-path: inset(-24px 0 0 0);
+}
 .admin-signout:hover:not(:disabled) {
   background: #b91c1c !important;
 }
-@media (min-width: 900px) and (max-height: 760px) {
+@media (min-width: 900px) and (max-height: 684px) {
   .admin-menu {
     --menu-item: 38px;
     --menu-top: 16px;
     --menu-gap: 8px;
   }
 }
-@media (min-width: 900px) and (max-height: 640px) {
+@media (min-width: 900px) and (max-height: 576px) {
   .admin-menu {
     --menu-item: 34px;
     --menu-top: 12px;
@@ -306,4 +321,13 @@ body:has(.admin-root) {
 .admin-tour-root :focus-visible {
   outline: 2px solid #10b981;
   outline-offset: 2px;
+}
+.admin-name-link {
+  display: inline-block;
+  margin: -9px 0;
+  padding: 9px 0;
+  text-decoration: none;
+}
+.admin-name-link:hover {
+  text-decoration: underline;
 }

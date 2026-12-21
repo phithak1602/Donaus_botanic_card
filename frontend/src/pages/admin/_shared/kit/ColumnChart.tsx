@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { pageScale, screenBox } from '@/app/pageScale';
 import { C, NUM, RADIUS, T, W } from '../ui';
 import { columnScale } from './chartScale';
 
@@ -58,8 +59,8 @@ export function ColumnChart({ label, items, format = plain, height = 160 }: Colu
   const tipWidth = current ? Math.min(width, Math.max(96, (current.label.length + 1) * 9 + 24)) : 96;
 
   const point = (e: PointerEvent<HTMLDivElement>) => {
-    const left = e.currentTarget.getBoundingClientRect().left;
-    if (n) setAt(clamp(Math.floor((e.clientX - left) / scale.slot), 0, n - 1));
+    const left = screenBox(e.currentTarget).left;
+    if (n) setAt(clamp(Math.floor((e.clientX / pageScale() - left) / scale.slot), 0, n - 1));
   };
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const now = at ?? n - 1;

@@ -281,6 +281,9 @@ function mineOf(b: Board, kind: BoardKind, me: number): LeaderboardMine {
   return { rank: null, name: null, score: null, mode: null, state: 'not_played', date: null };
 }
 
+export const soloBoard = (db: Db, s: Settings, mode: Mode, seasonId: number | null): Promise<Board> =>
+  board(db, 'solo', seasonId === null ? 'all' : 'season', mode, today(s), seasonId);
+
 export async function getLeaderboard(
   db: Db,
   s: Settings,

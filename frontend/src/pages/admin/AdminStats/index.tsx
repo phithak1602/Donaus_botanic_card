@@ -8,24 +8,44 @@ import {
   Panel,
   SkeletonRows,
   TOURS,
+  Tabs,
   useDateRange,
   useShellHead,
+  useTab,
 } from '../_shared/kit';
 import Charts from './Charts';
+import Ranking from './Ranking';
 import StationTable from './StationTable';
 
 const STATIONS = 10;
 const ROW = 63;
+const TABS = [
+  { key: 'plays', label: 'การเล่น' },
+  { key: 'rank', label: 'อันดับคะแนน' },
+] as const;
+
+type Tab = (typeof TABS)[number]['key'];
+
+const KEYS = TABS.map((t) => t.key);
 
 export default function AdminStats() {
+  const [tab, setTab] = useTab<Tab>(KEYS, 'plays');
+  const plays = tab === 'plays';
   return (
-    <AdminShell active="stats" title="สถิติ" tour={TOURS.stats}>
-      <Stats />
+    <AdminShell active="stats" title="สถิติ" tour={plays ? TOURS.stats : TOURS.statsRank}>
+      <Tabs label="สถิติ" tabs={TABS} value={tab} onChange={setTab} />
+      {plays ? (
+        <Plays />
+      ) : (
+        <Panel attached label="อันดับคะแนน">
+          <Ranking />
+        </Panel>
+      )}
     </AdminShell>
   );
 }
 
-function Stats() {
+function Plays() {
   const { range, setRange, today } = useDateRange();
   const stats = useAdminStats(range);
   useSessionExpired(stats.error);
@@ -40,7 +60,7 @@ function Stats() {
 
   return (
     <>
-      <Panel label="ผู้เล่น" tour="charts" style={{ gap: 24 }}>
+      <Panel attached label="การเล่น" tour="charts" style={{ gap: 24 }}>
         <div>
           <DateRangePicker
             value={range}

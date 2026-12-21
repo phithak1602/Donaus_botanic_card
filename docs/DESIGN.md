@@ -79,4 +79,5 @@ The owner chose to host the video on the game server (2026-12-15). If monthly tr
 | Cache | 60 s in memory per board (season, all): at most 2 queries a minute whatever the number of players. Dropped when a name is reported or reviewed. |
 | Response | Top 50 rows plus the player's own row: nickname, wins, losses. |
 | Polling | None. The page loads on open, on a period change and when the player comes back to it after 60 s. |
-| When to change it | If the all-time query takes over 1 s, keep a running total per player instead. |
+| Measured (2026-12-21, MySQL 8.0 on a dev PC) | 200,000 matches between 20,000 players: season board 0.7 s, all-time board 2 s. Paid at most once a minute, by the first reader after the cache expires. |
+| When to change it | Around 200,000 matches (about 200 days at the assumed rate), keep a running total per player for the all-time board. |

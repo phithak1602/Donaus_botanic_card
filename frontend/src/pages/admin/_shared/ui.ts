@@ -50,13 +50,8 @@ export const C = {
   infoBg: '#EFF6FF',
   infoFg: '#1D4ED8',
   focus: '#10B981',
-  chartLine: '#059669',
-  chartFill: '#10B981',
   column: '#6EE7B7',
   columnHot: '#047857',
-  chartDone: '#047857',
-  chartPlaying: '#2563EB',
-  chartStopped: '#64748B',
   tooltipBg: '#0F172A',
   disabled: '#94A3B8',
 } as const;
@@ -155,7 +150,5 @@ export function errorText(e: unknown): string {
 
 /** The outdoor magnifier ("แว่นขยาย", docs/08 "ตาราง 10 สถานี + แว่นขยาย") is listed like a station but has no QR. */
 export const isLens = (s: { game: GameId }) => s.game === 'explorer_lens';
-/** "3" or "◇" (first column of the station tables) */
-export const stationNo = (s: { id: number; game: GameId }) => (isLens(s) ? '◇' : String(s.id));
 /** "สถานี 3" or "แว่นขยาย" (messages) */
 export const stationLabel = (s: { id: number; game: GameId }) => (isLens(s) ? 'แว่นขยาย' : `สถานี ${s.id}`);

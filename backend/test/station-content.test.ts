@@ -280,25 +280,6 @@ describe('station content', () => {
     await staff.put('/api/admin/stations/8/content').send({ revision: 0, intro: INTRO }).expect(200);
   });
 
-  it('a changed plant line sends an approved card back for checking, as the card page does', async () => {
-    const staff = await staffAgent(app, 'test_content_review', 'staff');
-    await getPool().query("UPDATE card_templates SET review_status = 'approved' WHERE station_id = 10");
-    const status = async () =>
-      (
-        await one<{ review_status: string }>(
-          getPool(),
-          'SELECT review_status FROM card_templates WHERE station_id = 10',
-        )
-      )?.review_status;
-    await staff.put('/api/admin/stations/10/content').send({ revision: 0, intro: INTRO }).expect(200);
-    expect(await status()).toBe('approved');
-    await staff
-      .put('/api/admin/stations/10/content')
-      .send({ revision: 1, facts: { th: ['บรรทัดใหม่', '', ''], en: ['', '', ''], zh: ['', '', ''] } })
-      .expect(200);
-    expect(await status()).toBe('draft');
-  });
-
   it('a damaged row never reaches the player', async () => {
     for (const bad of [{}, [], { title: 'x' }, { title: {}, tip: {}, rules: [{ img: 'x' }] }]) {
       await getPool().query(

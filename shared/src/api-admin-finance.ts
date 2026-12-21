@@ -328,4 +328,3 @@ export interface AdminSettingsHistory {
 }
 
 /** POST /admin/stations/qr-print/printed {} (any staff) · writes the qr_print audit row when a sheet is printed */
-export type QrPrintedRequest = Record<string, never>;

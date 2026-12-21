@@ -25,7 +25,7 @@ import {
   SkeletonRows,
   inputStyle,
 } from '../_shared/kit';
-import DayField from './DayField';
+import DayField from '../_shared/DayField';
 import MissingList from './MissingList';
 import { MASCOT_TH, cardErrorText, gameLabel } from './cardUi';
 

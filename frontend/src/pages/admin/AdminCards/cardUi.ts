@@ -113,8 +113,6 @@ export function distinctNeeds(needs: readonly GameAssetNeed[], games?: GameId[])
   const seen = new Set<string>();
   return needs.filter((n) => (!games || games.includes(n.game)) && !seen.has(n.slots[0]) && !!seen.add(n.slots[0]));
 }
-export const needFilled = (n: GameAssetNeed, slots: Record<string, string>) => n.slots.some((s) => !!slots[s]);
-
 /** Pictures of games drawn by the graphics team (nothing to upload; GDD v0.3 §8 "ต้องมีภาพครบชุด" / "คงที่"). */
 export const STUDIO_LABEL: Partial<Record<GameId, string>> = {
   pitcher: 'ภาพหม้อและแมลง',

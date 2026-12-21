@@ -2,7 +2,7 @@ import type { Lang, LegalDocId, LegalDocSetting, LegalDocsSetting, ReceiptSettin
 import Choice from '../_shared/Choice';
 import { Segmented } from '../_shared/kit';
 import { DOC_TH, LANG_TH, NOT_IN_USE, isUnnamedVersion } from './changes';
-import DayField from './DayField';
+import DayField from '../_shared/DayField';
 import { Grid, Group, Labelled, NumberField, TextField, Tick } from './fields';
 
 export interface DocPlace {

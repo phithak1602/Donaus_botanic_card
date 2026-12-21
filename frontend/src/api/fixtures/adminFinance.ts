@@ -32,21 +32,6 @@ const at = (hhmm: string, day = TODAY) => {
 
 // ── dashboard ──
 
-const NAMES = ['พืชกินแมลง', 'ไม้ใบ', 'พื้นบ้าน', 'สมุนไพร', 'สับปะรดสี', 'บัว', 'ทนแล้ง', 'ป่าดิบชื้น', 'กล้วยไม้', 'ไม้น้ำและผีเสื้อ'];
-const GAMES = [
-  'pitcher',
-  'leafseeker',
-  'cottoncatch',
-  'folkswipe',
-  'pipes',
-  'lotuspuzzle',
-  'rootmaze',
-  'rainforest_ar',
-  'pollinator',
-  'butterfly_ar',
-] as const;
-const NOW = [12, 8, 21, 9, 6, 14, 31, 18, 11, 24];
-
 const TODAY_NAMES = [
   'ฟ้าใส',
   'ต้นกล้า',
@@ -81,94 +66,16 @@ const todayPlayers = (): AdminTodayPlayer[] =>
 const dashboard = (): AdminDashboard => ({
   date: TODAY,
   generated_at: at('14:35'),
-  players: { total: 412, solo: 168, team: 132, school: 112 },
-  sales: { amount: 38_400, refunded: 240, net: 38_160, orders: 214, seats: 412 },
-  discounts: { baht: 6_940, gp: 347_000, count: 130 },
-  completion: { runs: 412, completed: 260, pct: 63, avg_minutes: 82 },
-  stations: NAMES.map((name, i) => {
-    const id = i + 1;
-    const plays = Math.round(NOW[i] * 2.5);
-    const camera = id === 10;
-    return {
-      id,
-      name,
-      game: GAMES[i],
-      active: true,
-      closed_reason: null,
-      force_fallback: !!stationForced[id],
-      now: NOW[i],
-      checkins_today: NOW[i] * 4,
-      plays_today: plays,
-      fallback_plays_today: camera ? Math.round(plays / 5) : 0,
-      status: stationForced[id] ? 'forced' : camera ? 'camera' : NOW[i] >= 25 ? 'busy' : 'ok',
-    };
-  }),
+  today: { players: 412, playing: 96, completed: 260, reviews: 168, avg_stars: 4.6 },
+  discounts: { baht: 6_940, count: 130 },
   busy_players: 25,
-  bar_max_players: 40,
   alerts: {
-    camera: stationForced[10]
-      ? []
-      : [{ station_id: 10, name: 'ไม้น้ำและผีเสื้อ', plays_today: 60, fallback_plays_today: 12, pct: 20 }],
+    crowded: [{ station_id: 7, name: 'พืชทนแล้ง', now: 31 }],
+    camera: [{ station_id: 10, name: 'พรรณไม้น้ำและผีเสื้อ', pct: 20 }],
     review_plays: 3,
     reported_names: 1,
-    refund_candidates: 2,
-    pending_orders: 3,
   },
-  today: {
-    started: 412,
-    playing: 96,
-    completed: 260,
-    stopped: 56,
-    score_total: 932_360,
-    reviews: 168,
-    avg_stars: 4.6,
-  },
-  hourly: [
-    { hour: 9, n: 20 },
-    { hour: 10, n: 96 },
-    { hour: 11, n: 88 },
-    { hour: 12, n: 45 },
-    { hour: 13, n: 52 },
-    { hour: 14, n: 64 },
-    { hour: 15, n: 35 },
-    { hour: 16, n: 12 },
-  ],
-  shops: [
-    {
-      id: 1,
-      name: 'ร้านกาแฟเรือนกระจก',
-      kind: 'drink',
-      active: true,
-      staff: 3,
-      count: 23,
-      discount_baht: 690,
-      gp: 34_500,
-    },
-    { id: 2, name: 'ร้านอาหารริมสวน', kind: 'food', active: true, staff: 4, count: 41, discount_baht: 1_820, gp: 91_000 },
-    {
-      id: 3,
-      name: 'ร้านของที่ระลึก',
-      kind: 'souvenir',
-      active: true,
-      staff: 2,
-      count: 37,
-      discount_baht: 2_960,
-      gp: 148_000,
-    },
-    {
-      id: 4,
-      name: 'ร้านต้นไม้และเมล็ดพันธุ์',
-      kind: 'plants',
-      active: true,
-      staff: 2,
-      count: 29,
-      discount_baht: 1_470,
-      gp: 73_500,
-    },
-  ],
 });
-/** forced fallback per station (PATCH /admin/stations/:id lives in fixtures/admin.ts; the dashboard sample has none) */
-const stationForced: Record<number, boolean> = {};
 
 // ── finance ──
 

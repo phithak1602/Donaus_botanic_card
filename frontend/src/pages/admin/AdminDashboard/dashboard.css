@@ -1,0 +1,9 @@
+.dash-player {
+  display: inline-block;
+  margin: -9px 0;
+  padding: 9px 0;
+  text-decoration: none;
+}
+.dash-player:hover {
+  text-decoration: underline;
+}

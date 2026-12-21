@@ -87,9 +87,8 @@ describe('roles', () => {
       await request(app).get(p).expect(401);
     }
     const d = (await staff.get('/api/admin/dashboard').expect(200)).body;
-    expect(d.sales).toBeNull();
-    expect(d.alerts.refund_candidates).toBeNull();
-    expect(d.stations).toHaveLength(10);
+    expect(Object.keys(d).sort()).toEqual(['alerts', 'busy_players', 'date', 'discounts', 'generated_at', 'today']);
+    expect(JSON.stringify(d)).not.toMatch(/sales|refund|orders/);
     for (const p of [
       '/api/admin/orders',
       '/api/admin/orders/1',
@@ -108,7 +107,7 @@ describe('roles', () => {
 });
 
 describe('dashboard + summary', () => {
-  it('players / sales / stations / completion of today; pending orders never count as sales', async () => {
+  it('players and sales of today; pending orders never count as sales', async () => {
     await resetPlayerData();
     const solo = await paidSolo(app); // 120
     const host = await signUp(app);
@@ -119,12 +118,8 @@ describe('dashboard + summary', () => {
 
     const d = (await admin.get('/api/admin/dashboard').expect(200)).body;
     expect(d.date).toBe(TEST_DAY);
-    expect(d.players).toEqual({ total: 2, solo: 1, team: 1, school: 0 });
-    expect(d.sales).toMatchObject({ amount: 420, refunded: 0, net: 420, orders: 2, seats: 4 });
-    expect(d.completion).toMatchObject({ runs: 2, completed: 0, pct: 0 });
-    const s3 = d.stations.find((s: any) => s.id === 3);
-    expect(s3).toMatchObject({ now: 1, checkins_today: 1, status: 'ok' });
-    expect(d.alerts.pending_orders).toBe(1);
+    expect(d.today).toMatchObject({ players: 2, playing: 2, completed: 0 });
+    expect(d.alerts.crowded).toEqual([]);
     expect(d.busy_players).toBe(25);
 
     const sum = (await admin.get('/api/admin/finance/summary').expect(200)).body;
@@ -203,11 +198,11 @@ describe('refunds', () => {
     ).toBe('NOT_REFUNDABLE');
     // the player has no run any more
     expect((await host.agent.get('/api/me/run/current').expect(200)).body.run).toBeNull();
-    // dashboard: refunded runs leave the player count; the refund shows on the day
+    // dashboard: refunded runs leave the player count; the refund shows in the summary of the day
     const d = (await admin.get('/api/admin/dashboard').expect(200)).body;
-    expect(d.players.total).toBe(0);
-    expect(d.sales).toMatchObject({ amount: 200, refunded: 200, net: 0 });
+    expect(d.today.players).toBe(0);
     const sum = (await admin.get('/api/admin/finance/summary').expect(200)).body;
+    expect(sum.sales.amount).toBe(200);
     expect(sum.refunds).toEqual({ count: 1, amount: 200 });
     expect((await admin.get('/api/admin/refunds').expect(200)).body.rows).toHaveLength(1);
   });
@@ -372,7 +367,6 @@ describe('refunds', () => {
     await webhook(app, b.order_code, 'paid').expect(200);
     const c = (await admin.get('/api/admin/refunds/candidates').expect(200)).body;
     expect(c.map((x: any) => [x.order.id, x.why])).toEqual([[b.id, 'duplicate']]);
-    expect((await admin.get('/api/admin/dashboard').expect(200)).body.alerts.refund_candidates).toBe(1);
   });
 });
 

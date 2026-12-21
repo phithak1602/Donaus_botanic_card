@@ -281,46 +281,6 @@ body:has(.admin-root) {
 .admin-dialog::backdrop {
   background: rgba(15, 23, 42, 0.45);
 }
-.admin-dash {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 384px;
-  gap: 24px;
-  align-items: start;
-}
-.admin-dash-col {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  min-width: 0;
-}
-@media (max-width: 1199px) {
-  .admin-dash {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .admin-dash-col {
-    display: contents;
-  }
-  #dash-attention {
-    order: 1;
-  }
-  #dash-today {
-    order: 2;
-  }
-  #dash-rounds {
-    order: 3;
-  }
-  #dash-stations {
-    order: 4;
-  }
-  #dash-players {
-    order: 5;
-  }
-  #dash-shops {
-    order: 6;
-  }
-}
 .adm-btn-primary:hover:not(:disabled) {
   background: #065f46 !important;
 }

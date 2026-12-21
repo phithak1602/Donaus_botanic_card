@@ -58,15 +58,7 @@ function Feedback() {
       <PageHeader
         title="ความเห็นผู้เล่น"
         subtitle={s ? (s.from === s.to ? thaiDate(s.to) : `${thaiDate(s.from)} ถึง ${thaiDate(s.to)}`) : undefined}
-        actions={
-          <Segmented
-            label="ช่วงเวลา"
-            surface="page"
-            value={`${days}`}
-            options={RANGES}
-            onChange={(v) => set('days', v)}
-          />
-        }
+        actions={<Segmented label="ช่วงเวลา" value={`${days}`} options={RANGES} onChange={(v) => set('days', v)} />}
       />
       {summary.isError ? (
         <LoadError error={summary.error} onRetry={() => summary.refetch()} retrying={summary.isFetching} />
@@ -138,7 +130,7 @@ function Overview({ s }: { s: AdminFeedbackSummary }) {
         }}
       >
         <span style={{ fontSize: T.sm, color: C.muted, lineHeight: 1.6 }}>คนที่ตอบแบบรีวิว</span>
-        <span style={{ fontWeight: W.black, fontSize: T.xl, lineHeight: 1.6, color: C.ink, ...NUM }}>
+        <span style={{ fontWeight: W.black, fontSize: T.lg, lineHeight: 1.6, color: C.ink, ...NUM }}>
           {rate == null ? '–' : `${rate}%`}
         </span>
         <span style={{ fontSize: T.xs, color: C.muted, lineHeight: 1.6 }}>

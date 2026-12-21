@@ -8,6 +8,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
 } from 'react';
+import { Icon } from './icons';
 import { C, POP_SHADOW, RADIUS, SANS, T, field } from './ui';
 
 export interface ChoiceOption<T extends string> {
@@ -174,8 +175,8 @@ export default function Choice<T extends string>({
         >
           {shown}
         </span>
-        <span aria-hidden="true" style={{ flexShrink: 0, fontSize: T.xs }}>
-          ▾
+        <span aria-hidden="true" style={{ flexShrink: 0 }}>
+          <Icon name="chevronDown" size={18} />
         </span>
       </button>
       {open && place ? (
@@ -256,7 +257,7 @@ function Row<T extends string>({ option, header, id, selected, active, onPick, o
           alignItems: 'center',
           padding: '0 12px',
           borderRadius: RADIUS.sm,
-          background: selected ? (active ? C.okBgActive : C.okBg) : active ? C.rowLine : 'transparent',
+          background: selected ? (active ? C.okBgActive : C.okBg) : active ? C.fill : 'transparent',
           fontSize: T.md,
           lineHeight: 1.6,
           color: option.disabled ? C.muted : C.ink,

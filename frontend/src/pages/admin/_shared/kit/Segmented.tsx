@@ -1,4 +1,4 @@
-import { C, NUM, RADIUS, SANS, SEG_SHADOW, T, W } from '../ui';
+import { C, NUM, RADIUS, SANS, T, W } from '../ui';
 
 export interface SegmentedOption<V extends string> {
   value: V;
@@ -11,19 +11,10 @@ export interface SegmentedProps<V extends string> {
   value: V;
   options: SegmentedOption<V>[];
   onChange: (value: V) => void;
-  surface?: 'card' | 'page';
   counted?: boolean;
 }
 
-export function Segmented<V extends string>({
-  label,
-  value,
-  options,
-  onChange,
-  surface = 'card',
-  counted = false,
-}: SegmentedProps<V>) {
-  const page = surface === 'page';
+export function Segmented<V extends string>({ label, value, options, onChange, counted = false }: SegmentedProps<V>) {
   return (
     <div
       role="group"
@@ -31,10 +22,10 @@ export function Segmented<V extends string>({
       style={{
         display: 'inline-flex',
         flexWrap: 'wrap',
-        gap: 4,
+        gap: '8px 4px',
         padding: 4,
         borderRadius: RADIUS.md,
-        background: page ? C.white : C.bg,
+        background: C.line,
       }}
     >
       {options.map((o) => {
@@ -47,16 +38,16 @@ export function Segmented<V extends string>({
             className="admin-seg"
             onClick={() => onChange(o.value)}
             style={{
+              flex: '1 1 auto',
               height: 36,
-              padding: '0 14px',
+              padding: '0 16px',
               border: 0,
-              borderRadius: RADIUS.sm,
-              background: on ? (page ? C.menuOnBg : C.white) : 'transparent',
-              boxShadow: on && !page ? SEG_SHADOW : 'none',
-              color: on ? C.green : C.label,
+              borderRadius: 9,
+              background: on ? C.white : 'transparent',
+              color: on ? C.ink : C.mutedOnGrey,
               fontFamily: SANS,
               fontWeight: W.strong,
-              fontSize: T.sm,
+              fontSize: T.md,
               lineHeight: 1.6,
               whiteSpace: 'nowrap',
               cursor: 'pointer',
@@ -67,16 +58,7 @@ export function Segmented<V extends string>({
             {counted ? (
               <>
                 {' '}
-                <span
-                  data-count=""
-                  style={{
-                    display: 'inline-block',
-                    minWidth: '4ch',
-                    textAlign: 'left',
-                    color: on ? C.green : C.muted,
-                    ...NUM,
-                  }}
-                >
+                <span data-count="" style={{ display: 'inline-block', minWidth: '4ch', textAlign: 'left', ...NUM }}>
                   {o.count == null ? '' : o.count.toLocaleString('en-US')}
                 </span>
               </>

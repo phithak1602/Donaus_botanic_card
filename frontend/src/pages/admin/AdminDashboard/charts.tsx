@@ -328,7 +328,7 @@ export function Donut({ parts, centre, unit }: { parts: DonutPart[]; centre: str
             lineHeight: 1.6,
           }}
         >
-          <span style={{ fontWeight: W.black, fontSize: T.xl, color: C.ink, ...NUM }}>{centre}</span>
+          <span style={{ fontWeight: W.black, fontSize: T.lg, color: C.ink, ...NUM }}>{centre}</span>
           <span style={{ fontSize: T.xs, color: C.muted }}>{unit}</span>
         </div>
       </div>

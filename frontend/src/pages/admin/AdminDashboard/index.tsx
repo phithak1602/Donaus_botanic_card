@@ -118,7 +118,7 @@ function Stat({ label, value, sub }: { label: string; value: string; sub: string
     <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
       <span style={{ fontSize: T.sm, color: C.muted, lineHeight: 1.6 }}>{label}</span>
       <span
-        style={{ fontWeight: W.black, fontSize: T.xl, color: C.ink, lineHeight: 1.6, whiteSpace: 'nowrap', ...NUM }}
+        style={{ fontWeight: W.black, fontSize: T.lg, color: C.ink, lineHeight: 1.6, whiteSpace: 'nowrap', ...NUM }}
       >
         {value}
       </span>

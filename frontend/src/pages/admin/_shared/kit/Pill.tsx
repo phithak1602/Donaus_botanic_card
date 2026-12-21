@@ -8,7 +8,7 @@ const TONE: Record<PillTone, CSSProperties> = {
   warn: { background: C.warnBg, color: C.warnFg },
   danger: { background: C.offBg, color: C.offFg },
   info: { background: C.infoBg, color: C.infoFg },
-  neutral: { background: C.rowLine, color: C.label },
+  neutral: { background: C.fill, color: C.label },
 };
 
 export interface PillProps {

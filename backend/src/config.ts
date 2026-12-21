@@ -1,6 +1,6 @@
 // Reads and checks .env (zod). A missing or wrong value stops the process with a clear message.
 import { existsSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname, isAbsolute, relative, resolve } from 'node:path';
 import dotenv from 'dotenv';
 import { z } from 'zod';
 
@@ -54,6 +54,7 @@ const schema = z.object({
   UPLOAD_DIR: z.string().min(1),
   UPLOAD_PUBLIC_URL: z.string().min(1).default('/uploads'),
   UPLOAD_MAX_MB: z.coerce.number().positive().default(5),
+  PRIVATE_DIR: z.string().min(1).default('./private-files'),
 
   PAYMENT_PROVIDER: z.enum(['mock', 'http']).default('mock'),
   PAYMENT_API_URL: z.string().optional().default(''),
@@ -74,6 +75,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error(`Invalid or missing settings in .env ${where}:\n${lines.join('\n')}`);
   }
   const c = r.data;
+  const fromUploads = relative(resolve(c.UPLOAD_DIR), resolve(c.PRIVATE_DIR));
+  if (!fromUploads.startsWith('..') && !isAbsolute(fromUploads))
+    throw new Error('Invalid settings in .env: PRIVATE_DIR must be outside UPLOAD_DIR, which is served to everybody');
   if (c.NODE_ENV === 'production') {
     if (c.PAYMENT_PROVIDER === 'mock')
       console.warn('[config] PAYMENT_PROVIDER=mock in production: orders are marked paid without money');

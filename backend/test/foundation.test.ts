@@ -16,6 +16,13 @@ describe('config (.env + zod)', () => {
   it('accepts the test environment', () => {
     expect(loadConfig(process.env).DB_NAME).toBe(process.env.DB_NAME);
   });
+  it('refuses to keep the redeemed wallpapers inside the public uploads folder', () => {
+    const env = { ...process.env, UPLOAD_DIR: './files' };
+    for (const PRIVATE_DIR of ['./files', './files/private', './files/../files/x'])
+      expect(() => loadConfig({ ...env, PRIVATE_DIR })).toThrow(/PRIVATE_DIR/);
+    expect(loadConfig({ ...env, PRIVATE_DIR: './files-private' }).PRIVATE_DIR).toBe('./files-private');
+    expect(loadConfig({ ...env, PRIVATE_DIR: undefined }).PRIVATE_DIR).toBe('./private-files');
+  });
 });
 
 describe('database', () => {

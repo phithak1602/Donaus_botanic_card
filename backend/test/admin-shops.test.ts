@@ -15,7 +15,6 @@ import {
   resetStaffData,
   setBangkokTime,
   staffAgent,
-  TEST_DAY,
   type Agent,
 } from './helpers';
 
@@ -68,7 +67,7 @@ describe('shops', () => {
     await request(app).post('/api/admin/shops').send({ name_th: 'ทดสอบ x', kind: 'drink' }).expect(401);
   });
 
-  it('create (code given / default SHOP-NN), list with stats, patch, all audited', async () => {
+  it('create (code given / default SHOP-NN), list, patch, all audited', async () => {
     const a = await newShop(admin, {
       name_th: 'ทดสอบ ร้านกาแฟเรือนกระจก',
       name_en: 'Glasshouse Café',
@@ -86,7 +85,6 @@ describe('shops', () => {
       location_zh: null,
       active: true,
       staff: [],
-      month: { count: 0, discount_baht: 0, gp_used: 0, items: 0 },
     });
 
     // staff role may manage shops too (08: staff only lose finance + settings)
@@ -94,8 +92,6 @@ describe('shops', () => {
     expect(b.body.code).toBe(`SHOP-${String(b.body.id).padStart(2, '0')}`);
 
     const list = await admin.get('/api/admin/shops').expect(200);
-    expect(list.body.month).toMatch(/^\d{4}-\d{2}$/);
-    expect(list.body.today).toBe(TEST_DAY);
     expect(list.body.shops.map((s: any) => s.id)).toEqual(expect.arrayContaining([a.body.id, b.body.id]));
 
     const p = await staff
@@ -146,17 +142,20 @@ describe('shops', () => {
     );
   });
 
-  it('report: month + today counts from redeemed QRs only; CSV with BOM', async () => {
+  it('stats and CSV of a range count redeemed QRs only, by Bangkok day', async () => {
     const shop = (await newShop(admin, { name_th: 'ทดสอบ รายงาน', code: 'TST-REP' }).expect(201)).body;
     const user = await insertUser(newPhone(), 'ผู้เล่นรายงาน');
-    const at = (time: string, date = TEST_DAY) => zonedTimeToUtc(date, time, 'Asia/Bangkok');
+    const reward = (await staff.post('/api/admin/rewards').send({ name_th: 'ทดสอบ พวงกุญแจ', cost_gp: 800 }).expect(201))
+      .body;
+    const at = (date: string, time: string) => zonedTimeToUtc(date, time, 'Asia/Bangkok');
     const ins = (kind: string, status: string, gp: number, baht: number | null, when: Date) =>
       getPool().query(
-        `INSERT INTO redemptions (user_id, kind, gp_used, discount_baht, bill_amount, rate_at_redeem, token, expires_at, status, shop_id, redeemed_at, created_at)
-         VALUES (?, ?, ?, ?, ?, '{}', ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO redemptions (user_id, kind, reward_id, gp_used, discount_baht, bill_amount, rate_at_redeem, token, expires_at, status, shop_id, redeemed_at, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, '{}', ?, ?, ?, ?, ?, ?)`,
         [
           user,
           kind,
+          kind === 'item' ? reward.id : null,
           gp,
           baht,
           baht == null ? null : baht * 3,
@@ -168,25 +167,55 @@ describe('shops', () => {
           when,
         ],
       );
-    await ins('discount', 'redeemed', 1500, 30, at('09:00'));
-    await ins('item', 'redeemed', 800, null, at('09:30'));
-    await ins('discount', 'redeemed', 500, 10, at('12:00', '2027-01-02')); // same month, other day
-    await ins('discount', 'redeemed', 500, 10, at('12:00', '2026-12-31')); // other month
-    await ins('discount', 'issued', 999, null, at('09:45')); // not confirmed
+    await ins('discount', 'redeemed', 1500, 30, at('2031-03-01', '00:00'));
+    await ins('item', 'redeemed', 800, null, at('2031-03-01', '09:30'));
+    await ins('item', 'redeemed', 800, null, at('2031-03-03', '23:59'));
+    await ins('discount', 'redeemed', 500, 10.5, at('2031-03-03', '23:59'));
+    await ins('discount', 'redeemed', 500, 10, at('2031-02-28', '23:59'));
+    await ins('discount', 'redeemed', 500, 10, at('2031-03-04', '00:00'));
+    await ins('discount', 'issued', 999, null, at('2031-03-01', '09:45'));
 
-    const row = (await admin.get('/api/admin/shops').expect(200)).body.shops.find((s: any) => s.id === shop.id);
-    expect(row.month).toEqual({ count: 3, discount_baht: 40, gp_used: 2800, items: 1 });
-    expect(row.today).toEqual({ count: 2, discount_baht: 30, gp_used: 2300, items: 1 });
-    const dec = (await admin.get('/api/admin/shops?month=2026-12').expect(200)).body.shops.find(
-      (s: any) => s.id === shop.id,
+    const url = '/api/admin/shops/stats?from=2031-03-01&to=2031-03-03';
+    expect((await staff.get(url).expect(200)).body).toEqual({
+      from: '2031-03-01',
+      to: '2031-03-03',
+      discount: {
+        total_baht: 40.5,
+        count: 2,
+        days: [
+          { date: '2031-03-01', baht: 30, count: 1 },
+          { date: '2031-03-02', baht: 0, count: 0 },
+          { date: '2031-03-03', baht: 10.5, count: 1 },
+        ],
+      },
+      shops: [{ id: shop.id, count: 2, discount_baht: 40.5 }],
+      rewards: { total: 2, items: [{ id: reward.id, name_th: 'ทดสอบ พวงกุญแจ', count: 2 }] },
+    });
+    await staff.delete(`/api/admin/rewards/${reward.id}`).expect(200);
+    expect((await staff.get(url)).body.rewards.total).toBe(2);
+
+    const none = (await staff.get('/api/admin/shops/stats?from=2032-01-01&to=2032-01-01').expect(200)).body;
+    expect(none).toMatchObject({
+      discount: { total_baht: 0, count: 0, days: [{ date: '2032-01-01', baht: 0, count: 0 }] },
+      shops: [],
+      rewards: { total: 0, items: [] },
+    });
+    const year = (await staff.get('/api/admin/shops/stats?from=2031-01-01&to=2031-12-31').expect(200)).body;
+    expect(year.discount.days).toHaveLength(365);
+    expect((await staff.get('/api/admin/shops/stats?from=2031-01-01&to=2033-01-01').expect(400)).body.error.code).toBe(
+      'RANGE_TOO_LONG',
     );
-    expect(dec.month.count).toBe(1);
-    await admin.get('/api/admin/shops?month=2026-13').expect(400);
+    await staff.get('/api/admin/shops/stats?from=2031-03-03&to=2031-03-01').expect(400);
+    await request(app).get(url).expect(401);
 
-    const csv = await staff.get('/api/admin/shops/report.csv?month=2027-01').expect(200);
+    const csv = await staff.get('/api/admin/shops/report.csv?from=2031-03-01&to=2031-03-03').expect(200);
     expect(csv.headers['content-type']).toMatch(/text\/csv/);
+    expect(csv.headers['content-disposition']).toContain('shops-2031-03-01_2031-03-03.csv');
     expect(csv.text.charCodeAt(0)).toBe(0xfeff);
-    expect(csv.text).toContain('"TST-REP","ทดสอบ รายงาน","เครื่องดื่ม","ร่วมรายการ","0","3","40","2800","1"');
+    expect(csv.text).toContain(
+      '"2031-03-01","2031-03-03","TST-REP","ทดสอบ รายงาน","เครื่องดื่ม","ร่วมรายการ","0","4","40.5","3600","2"',
+    );
+    await staff.get('/api/admin/shops/report.csv?from=2031-13-01&to=2031-03-03').expect(400);
     expect((await auditRows('shop_report_export')).at(-1)!.target).toBe('shops');
   });
 });

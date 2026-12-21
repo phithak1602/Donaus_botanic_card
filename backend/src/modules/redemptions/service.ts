@@ -9,7 +9,11 @@ import type {
   RedemptionHistoryItem,
   RedemptionStatus,
   RedemptionStatusCode,
+  RewardKind,
   Settings,
+  WallpaperRedemptionRequest,
+  WallpaperRedemptionResponse,
+  OwnedWallpaper,
 } from '@bcq/shared';
 import { bahtToGp, checkDiscountRequest, discountAllowedForBill, gpToBaht } from '@bcq/shared';
 import { exec, json, one, q, type Db } from '../../db';
@@ -221,6 +225,17 @@ export async function recentFor(db: Db, userId: number, limit = 10): Promise<Red
 
 // ── create (player) ─────────────────────────────────────────────────────────────────────────
 
+function snapshot(s: Settings, gp: number): RateSnapshot {
+  const rules = redeemSettings(s);
+  return {
+    ...gpRate(s),
+    min_gp: rules.min_gp,
+    step_gp: rules.step_gp,
+    max_bill_pct: rules.max_bill_pct,
+    gp_requested: gp,
+  };
+}
+
 export type CreateInput = { kind: 'discount'; gp: number } | { kind: 'item'; reward_id: number };
 
 /** Reserve GP for a new QR (nothing is deducted). Runs inside the caller's transaction. */
@@ -248,25 +263,23 @@ export async function createRedemption(
     if (gpToBaht(input.gp, rate) < 1) throw bad('REDEEM_MIN', undefined, rules);
     gp = input.gp;
   } else {
-    const w = await one<{ id: number; cost_gp: number; stock: number | null; active: number }>(
-      conn,
-      'SELECT id, cost_gp, stock, active FROM rewards WHERE id = ?',
-      [input.reward_id],
-    );
-    if (!w || !Number(w.active)) throw notFound('REWARD_NOT_FOUND');
+    const w = await one<{
+      id: number;
+      cost_gp: number;
+      stock: number | null;
+      active: number;
+      kind: RewardKind | null;
+    }>(conn, 'SELECT id, cost_gp, stock, active, kind FROM rewards WHERE id = ? AND deleted_at IS NULL', [
+      input.reward_id,
+    ]);
+    if (!w || !Number(w.active) || w.kind === 'wallpaper') throw notFound('REWARD_NOT_FOUND');
     if (w.stock != null && Number(w.stock) <= 0) throw conflict('REWARD_OUT_OF_STOCK');
     gp = Number(w.cost_gp);
     if (gp > available) throw conflict('GP_NOT_ENOUGH', undefined, { available });
     rewardId = Number(w.id);
   }
 
-  const snap: RateSnapshot = {
-    ...rate,
-    min_gp: rules.min_gp,
-    step_gp: rules.step_gp,
-    max_bill_pct: rules.max_bill_pct,
-    gp_requested: gp,
-  };
+  const snap = snapshot(s, gp);
   const expires = addMinutes(at, rules.token_minutes);
   // a token clash is practically impossible; retry once on the unique key anyway
   for (let attempt = 0; ; attempt++) {
@@ -283,6 +296,100 @@ export async function createRedemption(
       if (e?.code !== 'ER_DUP_ENTRY' || attempt >= 2) throw e;
     }
   }
+}
+
+const OWNED_WALLPAPERS = `SELECT r.id, r.reward_id, r.redeemed_at, r.gp_used, r.file_url, w.name_th, w.name_en, w.name_zh,
+  IF(w.file_url = r.file_url, w.image_url, NULL) AS image
+  FROM redemptions r JOIN rewards w ON w.id = r.reward_id
+  WHERE r.user_id = ? AND r.status = 'redeemed' AND r.file_url IS NOT NULL`;
+
+interface WallpaperRow {
+  id: number;
+  reward_id: number;
+  redeemed_at: Date;
+  gp_used: number;
+  file_url: string;
+  name_th: string;
+  name_en: string | null;
+  name_zh: string | null;
+  image: string | null;
+}
+
+const ownedView = (r: WallpaperRow): OwnedWallpaper => ({
+  id: Number(r.id),
+  reward_id: Number(r.reward_id),
+  name: i18n(r.name_th, r.name_en, r.name_zh),
+  image: r.image ?? null,
+  redeemed_at: iso(r.redeemed_at)!,
+});
+
+export async function wallpapersOf(db: Db, userId: number, limit = 100): Promise<OwnedWallpaper[]> {
+  const rows = await q<WallpaperRow>(db, `${OWNED_WALLPAPERS} ORDER BY r.id DESC LIMIT ?`, [userId, limit]);
+  return rows.map(ownedView);
+}
+
+export async function ownedWallpaperFile(db: Db, userId: number, id: number): Promise<string> {
+  const r = await one<WallpaperRow>(db, `${OWNED_WALLPAPERS} AND r.id = ?`, [userId, id]);
+  if (!r) throw notFound('REDEEM_NOT_FOUND');
+  return r.file_url;
+}
+
+export async function redeemWallpaper(
+  conn: PoolConnection,
+  userId: number,
+  input: WallpaperRedemptionRequest,
+  s: Settings,
+  at: Date,
+): Promise<{ created: boolean; view: WallpaperRedemptionResponse }> {
+  const w = await one<{
+    id: number;
+    cost_gp: number;
+    stock: number | null;
+    active: number;
+    kind: RewardKind | null;
+    file_url: string | null;
+  }>(
+    conn,
+    'SELECT id, cost_gp, stock, active, kind, file_url FROM rewards WHERE id = ? AND deleted_at IS NULL FOR UPDATE',
+    [input.reward_id],
+  );
+  if (!w || !w.file_url) throw notFound('REWARD_NOT_FOUND');
+  await lockUser(conn, userId);
+
+  const same = await one<WallpaperRow>(conn, `${OWNED_WALLPAPERS} AND r.reward_id = ? AND r.file_url = ? LIMIT 1`, [
+    userId,
+    w.id,
+    w.file_url,
+  ]);
+  const bal = await balance(conn, userId);
+  if (same) return { created: false, view: { ...ownedView(same), gp: Number(same.gp_used), gp_balance: bal } };
+
+  if (!Number(w.active) || w.kind !== 'wallpaper') throw notFound('REWARD_NOT_FOUND');
+  const gp = Number(w.cost_gp);
+  if (input.cost_gp !== undefined && input.cost_gp !== gp) throw conflict('REWARD_CHANGED', undefined, { cost_gp: gp });
+  if (w.stock != null && Number(w.stock) <= 0) throw conflict('REWARD_OUT_OF_STOCK');
+  const available = bal - (await reservedGp(conn, userId, at));
+  if (gp > available) throw conflict('GP_NOT_ENOUGH', undefined, { available });
+
+  const r = await exec(
+    conn,
+    `INSERT INTO redemptions
+       (user_id, kind, reward_id, file_url, gp_used, rate_at_redeem, token, expires_at, status, redeemed_at, created_at)
+     VALUES (?, 'item', ?, ?, ?, ?, ?, ?, 'redeemed', ?, ?)`,
+    [userId, w.id, w.file_url, gp, JSON.stringify(snapshot(s, gp)), redeemToken(), at, at, at],
+  );
+  const id = Number(r.insertId);
+  if (w.stock != null) await exec(conn, 'UPDATE rewards SET stock = stock - 1 WHERE id = ?', [w.id]);
+  await addGp(conn, { userId, delta: -gp, reason: 'redeem', refType: 'redemption', refId: id });
+  await audit(conn, {
+    actorType: 'player',
+    actorId: userId,
+    action: 'redeem_wallpaper',
+    target: `redemption:${id}`,
+    payload: { reward_id: Number(w.id), gp_used: gp },
+  });
+  const made = (await one<WallpaperRow>(conn, `${OWNED_WALLPAPERS} AND r.id = ?`, [userId, id]))!;
+  return { created: true, view: { ...ownedView(made), gp, gp_balance: bal - gp } };
 }
 
 // ── cancel (player) ─────────────────────────────────────────────────────────────────────────

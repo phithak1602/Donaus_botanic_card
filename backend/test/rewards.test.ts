@@ -163,10 +163,11 @@ describe('GET /rewards, GET /shops', () => {
     expect(r.body.rules).toEqual({ min_gp: 500, step_gp: 100, max_percent_of_bill: 50, token_minutes: 5 });
     expect(r.body.options[0]).toBe(500);
     expect(r.body.options.at(-1)).toBe(1900);
-    expect(r.body.items.length).toBe(6);
-    const wall = r.body.items.find((i: any) => i.cost_gp === 400);
-    expect(wall).toMatchObject({ stock: null, available: true, shop: null, image: null });
-    expect(wall.name.th).toBeTruthy();
+    expect(r.body.items.map((i: any) => i.id)).toEqual([2, 3, 4, 5, 6]);
+    expect(r.body.wallpapers).toEqual([]);
+    const drink = r.body.items.find((i: any) => i.cost_gp === 800);
+    expect(drink).toMatchObject({ stock: 200, available: true, shop: null, image: null, owned: false });
+    expect(drink.name.th).toBeTruthy();
     expect(r.body.items.find((i: any) => i.cost_gp === 2600).available).toBe(false);
 
     await discountQr(p.agent, 1000).expect(201);
@@ -454,7 +455,7 @@ describe('shop scan + confirm', () => {
 
   it('item: takes one from stock; out of stock at the counter is refused', async () => {
     await getPool().query('UPDATE rewards SET stock = 1 WHERE id = 4');
-    const p = await playerWith(5000);
+    const p = await playerWith(9000);
     const a = await p.agent.post('/api/redemptions').send({ kind: 'item', reward_id: 4 }).expect(201);
     const b = await p.agent.post('/api/redemptions').send({ kind: 'item', reward_id: 4 }).expect(201);
     const v = await cashier.get(`/api/shop/redemptions/${a.body.token}`).expect(200);
@@ -465,12 +466,12 @@ describe('shop scan + confirm', () => {
     expect(
       (await cashier.post(`/api/shop/redemptions/${b.body.token}/confirm`).send({}).expect(409)).body.error.code,
     ).toBe('REWARD_OUT_OF_STOCK');
-    expect(await ledgerSum(p.me.id)).toBe(3100);
+    expect(await ledgerSum(p.me.id)).toBe(7100);
     // unlimited stock stays NULL
-    const w = await p.agent.post('/api/redemptions').send({ kind: 'item', reward_id: 1 }).expect(201);
+    const w = await p.agent.post('/api/redemptions').send({ kind: 'item', reward_id: 6 }).expect(201);
     await cashier.post(`/api/shop/redemptions/${w.body.token}/confirm`).send({}).expect(200);
-    expect((await one<any>(getPool(), 'SELECT stock FROM rewards WHERE id = 1')).stock).toBeNull();
-    expect(await ledgerSum(p.me.id)).toBe(2700);
+    expect((await one<any>(getPool(), 'SELECT stock FROM rewards WHERE id = 6')).stock).toBeNull();
+    expect(await ledgerSum(p.me.id)).toBe(3900);
   });
 
   it('concurrent confirms: only one succeeds, GP deducted once', async () => {
@@ -505,10 +506,10 @@ describe('shop scan + confirm', () => {
 describe('shop history + CSV', () => {
   it("lists only this shop's redemptions of the day with totals; CSV has a BOM and Thai headers", async () => {
     await resetPlayerData();
-    const p = await playerWith(5000);
+    const p = await playerWith(6000);
     const a = await discountQr(p.agent, 1500).expect(201);
     await cashier.post(`/api/shop/redemptions/${a.body.token}/confirm`).send({ bill_amount: 185 }).expect(200);
-    const b = await p.agent.post('/api/redemptions').send({ kind: 'item', reward_id: 1 }).expect(201);
+    const b = await p.agent.post('/api/redemptions').send({ kind: 'item', reward_id: 6 }).expect(201);
     await cashier.post(`/api/shop/redemptions/${b.body.token}/confirm`).send({}).expect(200);
     const c = await discountQr(p.agent, 500).expect(201);
     await cashierB.post(`/api/shop/redemptions/${c.body.token}/confirm`).send({ bill_amount: 40 }).expect(200);
@@ -517,7 +518,7 @@ describe('shop history + CSV', () => {
     expect(h.body.date).toBe(TEST_DAY);
     expect(h.body.shop.id).toBe(shopA);
     expect(h.body.rows).toHaveLength(2);
-    expect(h.body.totals).toEqual({ count: 2, gp_used: 1900, discount_baht: 30, bill_amount: 185, items: 1 });
+    expect(h.body.totals).toEqual({ count: 2, gp_used: 4700, discount_baht: 30, bill_amount: 185, items: 1 });
     expect(h.body.rows.find((r: any) => r.kind === 'discount')).toMatchObject({
       nickname: p.me.nickname,
       bill_amount: 185,

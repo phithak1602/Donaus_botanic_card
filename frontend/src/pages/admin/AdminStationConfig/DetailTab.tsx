@@ -8,7 +8,17 @@ import i18n, { LANG_TAG, loadLocale } from '@/i18n';
 import { useSessionExpired } from '../_shared/AdminShell';
 import { ConfirmDialog } from '../_shared/Dialog';
 import { C, T, errorText } from '../_shared/ui';
-import { Button, CheckBox, Field, LoadError, Panel, Segmented, SkeletonRows, h2Style, inputStyle } from '../_shared/kit';
+import {
+  Button,
+  CheckBox,
+  Field,
+  LoadError,
+  Panel,
+  Segmented,
+  SkeletonRows,
+  h2Style,
+  inputStyle,
+} from '../_shared/kit';
 import { mascotImg, type TFn } from '../../player/Station/stationContent';
 import type { Notify } from './ConfigForm';
 import { Msg } from './ConfigTables';

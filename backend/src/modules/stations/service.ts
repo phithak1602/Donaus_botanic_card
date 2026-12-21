@@ -34,7 +34,9 @@ export const STATION_FALLBACKS: Record<number, readonly FallbackGame[]> = {
   9: ['fb_quiz', 'fb_spotdiff', 'fb_orchidmatch'],
   10: ['fb_quiz', 'fb_frog', 'fb_lotusload'],
 };
-export const fallbackOptions = (stationId: number): FallbackGame[] => [...(STATION_FALLBACKS[stationId] ?? ['fb_quiz'])];
+export const fallbackOptions = (stationId: number): FallbackGame[] => [
+  ...(STATION_FALLBACKS[stationId] ?? ['fb_quiz']),
+];
 
 export interface StationRow {
   id: number;
@@ -73,7 +75,8 @@ const STATION_SQL = `
                                AND t2.plant_id = ss.plant_id AND t2.station_id = s.id`;
 
 export const stationRows = (db: Db, seasonId: number) => q<StationRow>(db, `${STATION_SQL} ORDER BY s.id`, [seasonId]);
-export const stationRow = (db: Db, seasonId: number, id: number) => one<StationRow>(db, `${STATION_SQL} WHERE s.id = ?`, [seasonId, id]);
+export const stationRow = (db: Db, seasonId: number, id: number) =>
+  one<StationRow>(db, `${STATION_SQL} WHERE s.id = ?`, [seasonId, id]);
 
 const num = (v: unknown) => (v == null ? null : Number(v));
 
@@ -126,7 +129,10 @@ export function distanceM(a: { lat: number; lng: number }, b: { lat: number; lng
 
 /** Nearest other active station by coordinates; null when this station or every open one has no coordinates. */
 export async function nearestOpen(db: Db, stationId: number): Promise<number | null> {
-  const rows = await q<{ id: number; lat: number | null; lng: number | null; active: number }>(db, 'SELECT id, lat, lng, active FROM stations');
+  const rows = await q<{ id: number; lat: number | null; lng: number | null; active: number }>(
+    db,
+    'SELECT id, lat, lng, active FROM stations',
+  );
   const me = rows.find((r) => Number(r.id) === stationId);
   if (!me || me.lat == null || me.lng == null) return null;
   const from = { lat: Number(me.lat), lng: Number(me.lng) };
@@ -140,7 +146,10 @@ export async function nearestOpen(db: Db, stationId: number): Promise<number | n
 }
 
 export const stationClosed = async (db: Db, stationId: number) =>
-  conflict('STATION_CLOSED', 'Station is closed', { station_id: stationId, nearest_open: await nearestOpen(db, stationId) });
+  conflict('STATION_CLOSED', 'Station is closed', {
+    station_id: stationId,
+    nearest_open: await nearestOpen(db, stationId),
+  });
 
 /** Plays of the user per station on the Bangkok day (all runs: 3 per station per day, 04 §4). Voided plays still count. */
 export async function playsTodayByStation(db: Db, userId: number, s: Settings, at: Date): Promise<Map<number, number>> {
@@ -167,7 +176,11 @@ export async function runProgress(
   at: Date,
   onlyStation?: number,
 ): Promise<RunStationProgress[]> {
-  const stations = await q<{ id: number }>(db, onlyStation ? 'SELECT id FROM stations WHERE id = ?' : 'SELECT id FROM stations ORDER BY id', onlyStation ? [onlyStation] : []);
+  const stations = await q<{ id: number }>(
+    db,
+    onlyStation ? 'SELECT id FROM stations WHERE id = ?' : 'SELECT id FROM stations ORDER BY id',
+    onlyStation ? [onlyStation] : [],
+  );
   const best = await q<{ station_id: number; best: number }>(
     db,
     `SELECT station_id, MAX(step) AS best FROM plays
@@ -192,6 +205,13 @@ export async function runProgress(
     const tok = tokenBy.get(sid) ?? null;
     const state: StationState = b != null ? (b >= 10 ? 'perfect' : 'passed') : tok ? 'ready' : 'locked';
     const n = played.get(sid) ?? 0;
-    return { station_id: sid, state, best_step: b, plays_today: n, plays_left: playsLeft(n, s.replays_per_day), checkin: tok };
+    return {
+      station_id: sid,
+      state,
+      best_step: b,
+      plays_today: n,
+      plays_left: playsLeft(n, s.replays_per_day),
+      checkin: tok,
+    };
   });
 }

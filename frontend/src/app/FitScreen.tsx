@@ -35,12 +35,14 @@ let viewportPatched = false;
 function patchIosViewport() {
   if (viewportPatched) return;
   viewportPatched = true;
-  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const ios =
+    /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
   if (ios && meta && !/maximum-scale/.test(meta.content)) meta.content += ', maximum-scale=1';
 }
 
-const TYPING = 'input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea, select, [contenteditable="true"]';
+const TYPING =
+  'input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea, select, [contenteditable="true"]';
 
 export function FitScreen({ mode, children }: { mode: FitMode; children: ReactNode }) {
   if (VISUAL_MODE) return <>{children}</>;
@@ -89,7 +91,10 @@ function Frame({ mode, children }: { mode: FitMode; children: ReactNode }) {
       const avail = frame.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
       if (!(avail > 0)) return;
       // the keyboard is up (Android shrinks the window): keep the page as it is while typing
-      const typing = document.activeElement instanceof HTMLElement && el.contains(document.activeElement) && document.activeElement.matches(TYPING);
+      const typing =
+        document.activeElement instanceof HTMLElement &&
+        el.contains(document.activeElement) &&
+        document.activeElement.matches(TYPING);
       if (typing && current) return;
       let z = 1;
       if (mode === 'fit') {

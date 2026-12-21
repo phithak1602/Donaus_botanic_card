@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { C, NUM, T, W } from '../_shared/ui';
 import { Field, inputStyle, labelTextStyle } from '../_shared/kit';
 import { h2Style } from '../_shared/kit/Panel';
@@ -34,16 +34,17 @@ export function Group({ title, note, first = false, children }: GroupProps) {
 
 export interface GridProps {
   columns: number;
+  narrowest?: number;
   children: ReactNode;
 }
 
-export function Grid({ columns, children }: GridProps) {
+export function Grid({ columns, narrowest = 130, children }: GridProps) {
   const share = `calc((100% - ${16 * (columns - 1)}px) / ${columns})`;
   return (
     <div
       style={{
         display: 'grid',
-        gridTemplateColumns: `repeat(auto-fill, minmax(max(130px, ${share}), 1fr))`,
+        gridTemplateColumns: `repeat(auto-fill, minmax(max(${narrowest}px, ${share}), 1fr))`,
         gap: '4px 16px',
       }}
     >
@@ -72,10 +73,15 @@ export function NumInput({ id, label, value, onChange, before = '', after = '', 
   const { errorOf, leave } = useChecks();
   const [typed, setTyped] = useState('');
   const [inside, setInside] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
   const good = Number.isFinite(value);
   const wrong = !!errorOf(id);
+  useLayoutEffect(() => {
+    if (inside) input.current?.select();
+  }, [inside]);
   return (
     <input
+      ref={input}
       inputMode="decimal"
       autoComplete="off"
       maxLength={24}

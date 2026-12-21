@@ -46,7 +46,7 @@ function docs(value: LegalDocsSetting, found: Found) {
     if (d.placeholder !== false) continue;
     if (isUnnamedVersion(d.version)) say('version', 'ใส่เวอร์ชัน เช่น 1.0');
     const sample = LANGS.find((l) => SAMPLE_TEXT.test(d.body[l] ?? ''));
-    if (sample) say(`body.${sample}`, 'ยังเป็นข้อความตัวอย่าง ใส่ข้อความจากฝ่ายกฎหมายก่อน', sample);
+    if (sample) say(`body.${sample}`, 'ยังเป็นข้อความตัวอย่าง ใส่ข้อความจริงก่อน', sample);
   }
 }
 
@@ -59,7 +59,7 @@ function receipt(r: ReceiptSetting, found: Found) {
 
 function redeem(r: RedeemSettings, found: Found) {
   if (!whole(r.min_gp, 1)) found('redeem.min_gp', 'ใส่จำนวนเต็มตั้งแต่ 1');
-  else if (whole(r.step_gp, 1) && r.min_gp % r.step_gp !== 0) found('redeem.min_gp', `ต้องหาร ${r.step_gp} ลงตัว`);
+  else if (whole(r.step_gp, 1) && r.min_gp % r.step_gp !== 0) found('redeem.min_gp', `ต้องหารด้วย ${r.step_gp} ลงตัว`);
   if (!whole(r.step_gp, 1)) found('redeem.step_gp', 'ใส่จำนวนเต็มตั้งแต่ 1');
   if (!(r.max_bill_pct >= 1 && r.max_bill_pct <= 100)) found('redeem.max_bill_pct', 'ใส่ตัวเลข 1 ถึง 100');
   if (!whole(r.token_minutes, 1, 60)) found('redeem.token_minutes', 'ใส่ตัวเลข 1 ถึง 60');

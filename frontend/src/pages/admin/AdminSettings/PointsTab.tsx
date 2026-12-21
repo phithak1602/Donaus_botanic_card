@@ -243,7 +243,9 @@ function CardPower({ value, onChange }: CardPowerProps) {
           ))}
         </tbody>
       </TableWrap>
-      <WarnSlot msg={wrong} />
+      <div style={{ marginBottom: 8 }}>
+        <WarnSlot msg={wrong} />
+      </div>
       <Button aria-pressed={edit} onClick={() => setEdit((on) => !on)} style={{ minWidth: 172 }}>
         {edit ? 'แก้เสร็จแล้ว' : 'แก้ตารางพลังการ์ด'}
       </Button>

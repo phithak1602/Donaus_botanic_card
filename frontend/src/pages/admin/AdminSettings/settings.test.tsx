@@ -174,12 +174,18 @@ describe('documents', () => {
     expect(document.body.innerHTML).not.toContain('0.0-placeholder');
   });
 
+  it('says a document is in use only once that is published', async () => {
+    openPage('docs');
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'ใช้เอกสารนี้จริง ฝ่ายกฎหมายตรวจแล้ว' }));
+    expect(screen.getByText('ตอนนี้ยังเป็นข้อความตัวอย่าง รอฝ่ายกฎหมาย')).toBeTruthy();
+  });
+
   it('needs a version and a real text before a document is put to use', async () => {
     openPage('docs');
     fireEvent.click(await screen.findByRole('checkbox', { name: 'ใช้เอกสารนี้จริง ฝ่ายกฎหมายตรวจแล้ว' }));
     press(PUBLISH);
     expect(await screen.findByText('ใส่เวอร์ชัน เช่น 1.0')).toBeTruthy();
-    expect(screen.getByText('ยังเป็นข้อความตัวอย่าง ใส่ข้อความจากฝ่ายกฎหมายก่อน')).toBeTruthy();
+    expect(screen.getByText('ยังเป็นข้อความตัวอย่าง ใส่ข้อความจริงก่อน')).toBeTruthy();
   });
 
   it('edits each language of a document on its own', async () => {
@@ -198,7 +204,7 @@ describe('points', () => {
   it('shows the least redeem that does not fit the step', async () => {
     openPage('points');
     await type('แลกขั้นต่ำ', '550');
-    expect(screen.getByText('ต้องหาร 100 ลงตัว')).toBeTruthy();
+    expect(screen.getByText('ต้องหารด้วย 100 ลงตัว')).toBeTruthy();
   });
 
   it('edits a number in the table by clicking it', async () => {
@@ -206,6 +212,7 @@ describe('points', () => {
     const input = (await box('ผลเกม ได้ GP')) as HTMLInputElement;
     fireEvent.focus(input);
     expect(input.value).toBe('10');
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 2]);
     fireEvent.change(input, { target: { value: '12' } });
     fireEvent.blur(input);
     expect(input.value).toBe('ATK หาร 12');

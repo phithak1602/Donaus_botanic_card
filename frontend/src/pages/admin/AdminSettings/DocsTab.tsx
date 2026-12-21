@@ -27,6 +27,7 @@ export default function DocsTab({ legal, saved, receipt, place, onPlace, onLegal
         <Documents
           legal={legal}
           savedVersion={saved?.[place.doc].version ?? ''}
+          published={saved?.[place.doc].placeholder === false}
           place={place}
           onPlace={onPlace}
           onChange={onLegal}
@@ -40,12 +41,13 @@ export default function DocsTab({ legal, saved, receipt, place, onPlace, onLegal
 interface DocumentsProps {
   legal: LegalDocsSetting;
   savedVersion: string;
+  published: boolean;
   place: DocPlace;
   onPlace: (place: DocPlace) => void;
   onChange: (value: LegalDocsSetting) => void;
 }
 
-function Documents({ legal, savedVersion, place, onPlace, onChange }: DocumentsProps) {
+function Documents({ legal, savedVersion, published, place, onPlace, onChange }: DocumentsProps) {
   const { doc, lang } = place;
   const d = legal[doc];
   const set = (patch: Partial<LegalDocSetting>) => onChange({ ...legal, [doc]: { ...d, ...patch } });
@@ -54,7 +56,6 @@ function Documents({ legal, savedVersion, place, onPlace, onChange }: DocumentsP
     if (text === '' && lang !== 'th') delete next[lang];
     set({ [field]: next });
   };
-  const inUse = d.placeholder === false;
   const page = lang === 'zh' ? 'zh-Hans' : lang;
   return (
     <Group
@@ -66,7 +67,7 @@ function Documents({ legal, savedVersion, place, onPlace, onChange }: DocumentsP
           ความเป็นส่วนตัว
         </>
       }
-      note={inUse ? 'ใช้จริงแล้ว ผู้เล่นอ่านข้อความนี้ในเกม' : 'ตอนนี้ยังเป็นข้อความตัวอย่าง รอฝ่ายกฎหมาย'}
+      note={published ? 'ใช้จริงแล้ว ผู้เล่นอ่านข้อความนี้ในเกม' : 'ตอนนี้ยังเป็นข้อความตัวอย่าง รอฝ่ายกฎหมาย'}
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
         <div style={{ marginBottom: 12 }}>
@@ -94,7 +95,9 @@ function Documents({ legal, savedVersion, place, onPlace, onChange }: DocumentsP
             maxLength={40}
             onChange={(version) => set({ version: version || (isUnnamedVersion(savedVersion) ? savedVersion : '') })}
           />
-          <DayField label="มีผลตั้งแต่" value={d.effective_date} onChange={(effective_date) => set({ effective_date })} />
+          <div style={{ minWidth: 0, paddingBottom: 23 }}>
+            <DayField label="มีผลตั้งแต่" value={d.effective_date} onChange={(effective_date) => set({ effective_date })} />
+          </div>
         </Grid>
         <TextField
           id={`${doc}.title.${lang}`}
@@ -113,7 +116,7 @@ function Documents({ legal, savedVersion, place, onPlace, onChange }: DocumentsP
           maxLength={60_000}
           onChange={(text) => setText('body', text)}
         />
-        <Tick checked={inUse} onChange={(on) => set({ placeholder: !on })}>
+        <Tick checked={d.placeholder === false} onChange={(on) => set({ placeholder: !on })}>
           ใช้เอกสารนี้จริง ฝ่ายกฎหมายตรวจแล้ว
         </Tick>
       </div>
@@ -147,7 +150,7 @@ function Receipt({ value, first, onChange }: ReceiptProps) {
           maxLength={500}
           onChange={(issuer_address) => set({ issuer_address })}
         />
-        <Grid columns={2}>
+        <Grid columns={2} narrowest={200}>
           <TextField
             id="receipt.issuer_tax_id"
             label="เลขประจำตัวผู้เสียภาษี 13 หลัก"
@@ -164,9 +167,11 @@ function Receipt({ value, first, onChange }: ReceiptProps) {
             onChange={(vat_rate_pct) => set({ vat_rate_pct })}
           />
         </Grid>
-        <Tick checked={value.vat_registered} onChange={(vat_registered) => set({ vat_registered })}>
-          จดทะเบียน VAT
-        </Tick>
+        <div style={{ marginBottom: 12 }}>
+          <Tick checked={value.vat_registered} onChange={(vat_registered) => set({ vat_registered })}>
+            จดทะเบียน VAT
+          </Tick>
+        </div>
         <TextField
           id="receipt.footer_note"
           label="ข้อความท้ายใบเสร็จ (ถ้ามี)"

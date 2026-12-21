@@ -53,7 +53,7 @@ describe('checks before publishing', () => {
 
   it('wants the least redeem to be a multiple of the step', () => {
     expect(problemsOf({ redeem: { ...redeem, min_gp: 550 } })).toMatchObject([
-      { id: 'redeem.min_gp', text: 'ต้องหาร 100 ลงตัว' },
+      { id: 'redeem.min_gp', text: 'ต้องหารด้วย 100 ลงตัว' },
     ]);
   });
 

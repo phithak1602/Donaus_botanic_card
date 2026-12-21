@@ -62,7 +62,10 @@ adminRewardsRouter.get(
   '/admin/rewards',
   ...staffSession(),
   ah(async (_req, res) => {
-    const rows = await q<RewardDbRow>(getPool(), `SELECT ${COLS} FROM rewards w ORDER BY w.active DESC, w.sort_order, w.id`);
+    const rows = await q<RewardDbRow>(
+      getPool(),
+      `SELECT ${COLS} FROM rewards w ORDER BY w.active DESC, w.sort_order, w.id`,
+    );
     res.set('Cache-Control', 'no-store');
     res.json(rows.map(toRow));
   }),
@@ -111,15 +114,32 @@ adminRewardsRouter.post(
     const b = parse(createBody, req.body);
     const id = await tx(async (conn) => {
       const order =
-        b.sort_order ?? Number((await one<{ m: number | null }>(conn, 'SELECT MAX(sort_order) AS m FROM rewards'))?.m ?? 0) + 1;
+        b.sort_order ??
+        Number((await one<{ m: number | null }>(conn, 'SELECT MAX(sort_order) AS m FROM rewards'))?.m ?? 0) + 1;
       const r = await exec(
         conn,
         `INSERT INTO rewards (name_th, name_en, name_zh, cost_gp, stock, kind, active, sort_order, updated_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [b.name_th, b.name_en ?? null, b.name_zh ?? null, b.cost_gp, b.stock ?? null, b.kind ?? null, b.active === false ? 0 : 1, order, now()],
+        [
+          b.name_th,
+          b.name_en ?? null,
+          b.name_zh ?? null,
+          b.cost_gp,
+          b.stock ?? null,
+          b.kind ?? null,
+          b.active === false ? 0 : 1,
+          order,
+          now(),
+        ],
       );
       const newId = Number(r.insertId);
-      await audit(conn, { actorType: 'staff', actorId: req.staff!.sub, action: 'reward_create', target: `reward:${newId}`, payload: { ...b, sort_order: order } });
+      await audit(conn, {
+        actorType: 'staff',
+        actorId: req.staff!.sub,
+        action: 'reward_create',
+        target: `reward:${newId}`,
+        payload: { ...b, sort_order: order },
+      });
       return newId;
     });
     res.status(201).json(await rewardRow(getPool(), id));
@@ -133,20 +153,41 @@ adminRewardsRouter.patch(
     const { id } = parse(idParam, req.params);
     const b = parse(patchBody, req.body);
     await tx(async (conn) => {
-      const before = await one<Record<string, unknown>>(conn, `SELECT id, ${PATCH_COLS.join(', ')} FROM rewards WHERE id = ? FOR UPDATE`, [id]);
+      const before = await one<Record<string, unknown>>(
+        conn,
+        `SELECT id, ${PATCH_COLS.join(', ')} FROM rewards WHERE id = ? FOR UPDATE`,
+        [id],
+      );
       if (!before) throw notFound('REWARD_NOT_FOUND');
       const keys = PATCH_COLS.filter((k) => k in b);
       const vals = keys.map((k) => {
         const v = b[k];
         return typeof v === 'boolean' ? (v ? 1 : 0) : (v ?? null);
       });
-      await exec(conn, `UPDATE rewards SET ${keys.map((k) => `${k} = ?`).join(', ')}, updated_at = ? WHERE id = ?`, [...vals, now(), id]);
+      await exec(conn, `UPDATE rewards SET ${keys.map((k) => `${k} = ?`).join(', ')}, updated_at = ? WHERE id = ?`, [
+        ...vals,
+        now(),
+        id,
+      ]);
       const was: Record<string, unknown> = {};
       for (const k of keys) {
         const v = before[k];
-        was[k] = v == null ? null : k === 'active' ? !!Number(v) : ['cost_gp', 'stock', 'sort_order'].includes(k) ? Number(v) : v;
+        was[k] =
+          v == null
+            ? null
+            : k === 'active'
+              ? !!Number(v)
+              : ['cost_gp', 'stock', 'sort_order'].includes(k)
+                ? Number(v)
+                : v;
       }
-      await audit(conn, { actorType: 'staff', actorId: req.staff!.sub, action: 'reward_update', target: `reward:${id}`, payload: { before: was, after: b } });
+      await audit(conn, {
+        actorType: 'staff',
+        actorId: req.staff!.sub,
+        action: 'reward_update',
+        target: `reward:${id}`,
+        payload: { before: was, after: b },
+      });
     });
     res.json(await rewardRow(getPool(), id));
   }),
@@ -155,7 +196,10 @@ adminRewardsRouter.patch(
 // ── picture ───────────────────────────────────────────────────────────────────────────────────
 
 const MAX_BYTES = 5 * 1024 * 1024;
-const multerSingle = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_BYTES, files: 1, fields: 0 } }).single('image');
+const multerSingle = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_BYTES, files: 1, fields: 0 },
+}).single('image');
 /** multer with its errors as API errors: too big → 413 TOO_LARGE (error middleware), anything else → 400 IMAGE_INVALID */
 const upload: RequestHandler = (req, res, next) =>
   multerSingle(req, res, (err?: unknown) => {
@@ -167,8 +211,10 @@ const upload: RequestHandler = (req, res, next) =>
 /** File type from the first bytes (the browser's mimetype is not trusted). */
 function sniff(buf: Buffer): 'jpg' | 'png' | 'webp' | null {
   if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpg';
-  if (buf.length > 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'png';
-  if (buf.length > 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return 'webp';
+  if (buf.length > 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])))
+    return 'png';
+  if (buf.length > 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP')
+    return 'webp';
   return null;
 }
 
@@ -199,7 +245,9 @@ adminRewardsRouter.post(
     if (!file?.buffer?.length) throw bad('IMAGE_INVALID', 'Send the picture as multipart field "image"');
     const type = sniff(file.buffer);
     if (!type) throw bad('IMAGE_INVALID', 'JPEG, PNG or WebP only');
-    const before = await one<{ image_url: string | null }>(getPool(), 'SELECT image_url FROM rewards WHERE id = ?', [id]);
+    const before = await one<{ image_url: string | null }>(getPool(), 'SELECT image_url FROM rewards WHERE id = ?', [
+      id,
+    ]);
     if (!before) throw notFound('REWARD_NOT_FOUND');
 
     let data: Buffer = file.buffer;
@@ -207,7 +255,11 @@ adminRewardsRouter.post(
     const sharp = await loadSharp();
     if (sharp) {
       try {
-        data = await sharp(file.buffer).rotate().resize(512, 512, { fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer();
+        data = await sharp(file.buffer)
+          .rotate()
+          .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 82 })
+          .toBuffer();
         ext = 'webp';
       } catch {
         throw bad('IMAGE_INVALID', 'The picture could not be read');
@@ -222,7 +274,13 @@ adminRewardsRouter.post(
 
     await tx(async (conn) => {
       await exec(conn, 'UPDATE rewards SET image_url = ?, updated_at = ? WHERE id = ?', [url, now(), id]);
-      await audit(conn, { actorType: 'staff', actorId: req.staff!.sub, action: 'reward_image', target: `reward:${id}`, payload: { before: before.image_url, after: url, bytes: data.length } });
+      await audit(conn, {
+        actorType: 'staff',
+        actorId: req.staff!.sub,
+        action: 'reward_image',
+        target: `reward:${id}`,
+        payload: { before: before.image_url, after: url, bytes: data.length },
+      });
     });
     await removeOld(before.image_url);
     res.json(await rewardRow(getPool(), id));
@@ -234,11 +292,19 @@ adminRewardsRouter.delete(
   ...staffSession('admin'),
   ah(async (req, res) => {
     const { id } = parse(idParam, req.params);
-    const before = await one<{ image_url: string | null }>(getPool(), 'SELECT image_url FROM rewards WHERE id = ?', [id]);
+    const before = await one<{ image_url: string | null }>(getPool(), 'SELECT image_url FROM rewards WHERE id = ?', [
+      id,
+    ]);
     if (!before) throw notFound('REWARD_NOT_FOUND');
     await tx(async (conn) => {
       await exec(conn, 'UPDATE rewards SET image_url = NULL, updated_at = ? WHERE id = ?', [now(), id]);
-      await audit(conn, { actorType: 'staff', actorId: req.staff!.sub, action: 'reward_image', target: `reward:${id}`, payload: { before: before.image_url, after: null } });
+      await audit(conn, {
+        actorType: 'staff',
+        actorId: req.staff!.sub,
+        action: 'reward_image',
+        target: `reward:${id}`,
+        payload: { before: before.image_url, after: null },
+      });
     });
     await removeOld(before.image_url);
     res.json(await rewardRow(getPool(), id));

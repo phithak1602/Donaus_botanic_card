@@ -1,5 +1,13 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { createPortal } from "react-dom";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from 'react';
+import { createPortal } from 'react-dom';
 
 export interface TourStep {
   target: string;
@@ -38,7 +46,7 @@ export interface TourLabels {
   stepOf: (n: number, total: number) => string;
 }
 
-type Placement = "below" | "above" | "right" | "left";
+type Placement = 'below' | 'above' | 'right' | 'left';
 
 interface GuideTourProps {
   steps: TourStep[];
@@ -61,23 +69,25 @@ const EDGE = 12;
 
 const targetOf = (key: string) => document.querySelector<HTMLElement>(`[data-tour="${key}"]`);
 
-const reduced = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function place(t: Box, pw: number, ph: number, vw: number, vh: number, prefer: Placement[]): { x: number; y: number } {
   const clampX = (x: number) => Math.min(Math.max(x, EDGE), vw - pw - EDGE);
   const clampY = (y: number) => Math.min(Math.max(y, EDGE), vh - ph - EDGE);
   for (const p of prefer) {
-    if (p === "below" && t.y + t.h + GAP + ph <= vh - EDGE) return { x: clampX(t.x + t.w / 2 - pw / 2), y: t.y + t.h + GAP };
-    if (p === "above" && t.y - GAP - ph >= EDGE) return { x: clampX(t.x + t.w / 2 - pw / 2), y: t.y - GAP - ph };
-    if (p === "right" && t.x + t.w + GAP + pw <= vw - EDGE) return { x: t.x + t.w + GAP, y: clampY(t.y + t.h / 2 - ph / 2) };
-    if (p === "left" && t.x - GAP - pw >= EDGE) return { x: t.x - GAP - pw, y: clampY(t.y + t.h / 2 - ph / 2) };
+    if (p === 'below' && t.y + t.h + GAP + ph <= vh - EDGE)
+      return { x: clampX(t.x + t.w / 2 - pw / 2), y: t.y + t.h + GAP };
+    if (p === 'above' && t.y - GAP - ph >= EDGE) return { x: clampX(t.x + t.w / 2 - pw / 2), y: t.y - GAP - ph };
+    if (p === 'right' && t.x + t.w + GAP + pw <= vw - EDGE)
+      return { x: t.x + t.w + GAP, y: clampY(t.y + t.h / 2 - ph / 2) };
+    if (p === 'left' && t.x - GAP - pw >= EDGE) return { x: t.x - GAP - pw, y: clampY(t.y + t.h / 2 - ph / 2) };
   }
   return { x: clampX(vw / 2 - pw / 2), y: vh - ph - EDGE };
 }
 
 export function tourSeen(key: string): boolean {
   try {
-    return localStorage.getItem(key) === "1";
+    return localStorage.getItem(key) === '1';
   } catch {
     return true;
   }
@@ -85,7 +95,7 @@ export function tourSeen(key: string): boolean {
 
 export function markTourSeen(key: string) {
   try {
-    localStorage.setItem(key, "1");
+    localStorage.setItem(key, '1');
   } catch {
     return;
   }
@@ -123,7 +133,7 @@ export default function GuideTour({ steps, open, onClose, labels, theme }: Guide
   useLayoutEffect(() => {
     if (!step) return;
     const el = targetOf(step.target);
-    el?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    el?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     measure();
   }, [step, measure]);
 
@@ -134,15 +144,15 @@ export default function GuideTour({ steps, open, onClose, labels, theme }: Guide
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(measure);
     };
-    window.addEventListener("resize", later);
-    window.addEventListener("scroll", later, true);
+    window.addEventListener('resize', later);
+    window.addEventListener('scroll', later, true);
     const el = targetOf(step.target);
-    const ro = typeof ResizeObserver !== "undefined" && el ? new ResizeObserver(later) : null;
+    const ro = typeof ResizeObserver !== 'undefined' && el ? new ResizeObserver(later) : null;
     if (el) ro?.observe(el);
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("resize", later);
-      window.removeEventListener("scroll", later, true);
+      window.removeEventListener('resize', later);
+      window.removeEventListener('scroll', later, true);
       ro?.disconnect();
     };
   }, [step, measure]);
@@ -166,39 +176,39 @@ export default function GuideTour({ steps, open, onClose, labels, theme }: Guide
   };
   const next = () => (last ? onClose(true) : go(i + 1));
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === "Escape") {
+    if (e.key === 'Escape') {
       e.preventDefault();
       onClose(false);
-    } else if (e.key === "Tab" && pop.current) {
-      const items = [...pop.current.querySelectorAll<HTMLElement>("button")];
+    } else if (e.key === 'Tab' && pop.current) {
+      const items = [...pop.current.querySelectorAll<HTMLElement>('button')];
       const at = items.indexOf(document.activeElement as HTMLElement);
       e.preventDefault();
       items[(at + (e.shiftKey ? items.length - 1 : 1)) % items.length]?.focus();
     }
   };
 
-  const motion = reduced() ? "none" : "transform 200ms ease, opacity 200ms ease";
+  const motion = reduced() ? 'none' : 'transform 200ms ease, opacity 200ms ease';
   const btn: CSSProperties = {
     height: theme.buttonHeight,
-    padding: "0 16px",
+    padding: '0 16px',
     borderRadius: theme.buttonRadius,
     fontFamily: theme.font,
     fontWeight: theme.titleWeight,
     fontSize: theme.bodySize,
     lineHeight: 1.6,
-    cursor: "pointer",
-    boxSizing: "border-box",
+    cursor: 'pointer',
+    boxSizing: 'border-box',
   };
 
   return createPortal(
-    <div className={theme.className} style={{ position: "fixed", inset: 0, zIndex: 1000 }}>
-      <div aria-hidden="true" style={{ position: "absolute", inset: 0 }} />
+    <div className={theme.className} style={{ position: 'fixed', inset: 0, zIndex: 1000 }}>
+      <div aria-hidden="true" style={{ position: 'absolute', inset: 0 }} />
       {box ? (
         <div
           aria-hidden="true"
           data-testid="tour-spot"
           style={{
-            position: "absolute",
+            position: 'absolute',
             left: 0,
             top: 0,
             width: box.w,
@@ -206,7 +216,7 @@ export default function GuideTour({ steps, open, onClose, labels, theme }: Guide
             transform: `translate(${box.x}px, ${box.y}px)`,
             borderRadius: theme.radius,
             boxShadow: `0 0 0 3px ${theme.ring}, 0 0 0 200vmax ${theme.scrim}`,
-            pointerEvents: "none",
+            pointerEvents: 'none',
             transition: motion,
           }}
         />
@@ -220,14 +230,14 @@ export default function GuideTour({ steps, open, onClose, labels, theme }: Guide
         data-testid="tour-popover"
         onKeyDown={onKey}
         style={{
-          position: "absolute",
+          position: 'absolute',
           left: 0,
           top: 0,
           width: `min(340px, calc(100vw - ${EDGE * 2}px))`,
-          boxSizing: "border-box",
+          boxSizing: 'border-box',
           padding: 18,
-          display: "flex",
-          flexDirection: "column",
+          display: 'flex',
+          flexDirection: 'column',
           gap: 10,
           background: theme.surface,
           color: theme.ink,
@@ -238,29 +248,71 @@ export default function GuideTour({ steps, open, onClose, labels, theme }: Guide
           fontWeight: theme.weight,
           transform: `translate(${pos?.x ?? 0}px, ${pos?.y ?? 0}px)`,
           opacity: pos ? 1 : 0,
-          transition: pos ? motion : "none",
+          transition: pos ? motion : 'none',
         }}
       >
-        <div style={{ color: theme.muted, fontSize: Math.max(14, theme.bodySize - 2), lineHeight: 1.6, fontVariantNumeric: "tabular-nums" }}>{labels.stepOf(i + 1, live.length)}</div>
-        <h2 id="tour-title" style={{ margin: 0, fontSize: theme.titleSize, fontWeight: theme.titleWeight, lineHeight: 1.6 }}>
+        <div
+          style={{
+            color: theme.muted,
+            fontSize: Math.max(14, theme.bodySize - 2),
+            lineHeight: 1.6,
+            fontVariantNumeric: 'tabular-nums',
+          }}
+        >
+          {labels.stepOf(i + 1, live.length)}
+        </div>
+        <h2
+          id="tour-title"
+          style={{ margin: 0, fontSize: theme.titleSize, fontWeight: theme.titleWeight, lineHeight: 1.6 }}
+        >
           {step.title}
         </h2>
         <p id="tour-body" style={{ margin: 0, fontSize: theme.bodySize, lineHeight: 1.6 }}>
           {step.body}
         </p>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 4 }}>
-          <button type="button" onClick={() => onClose(false)} style={{ ...btn, padding: "0 4px", border: 0, background: "transparent", color: theme.muted, marginRight: "auto" }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
+          <button
+            type="button"
+            onClick={() => onClose(false)}
+            style={{
+              ...btn,
+              padding: '0 4px',
+              border: 0,
+              background: 'transparent',
+              color: theme.muted,
+              marginRight: 'auto',
+            }}
+          >
             {labels.skip}
           </button>
           <button
             type="button"
             onClick={() => go(i - 1)}
             disabled={i === 0}
-            style={{ ...btn, minWidth: 92, border: `1px solid ${theme.line}`, background: theme.surface, color: theme.ink, opacity: i === 0 ? 0.5 : 1, cursor: i === 0 ? "not-allowed" : "pointer" }}
+            style={{
+              ...btn,
+              minWidth: 92,
+              border: `1px solid ${theme.line}`,
+              background: theme.surface,
+              color: theme.ink,
+              opacity: i === 0 ? 0.5 : 1,
+              cursor: i === 0 ? 'not-allowed' : 'pointer',
+            }}
           >
             {labels.back}
           </button>
-          <button ref={primary} type="button" onClick={next} style={{ ...btn, minWidth: 104, border: `1px solid ${theme.accent}`, background: theme.accent, color: theme.accentText }}>
+          <button
+            ref={primary}
+            type="button"
+            onClick={next}
+            style={{
+              ...btn,
+              minWidth: 104,
+              border: `1px solid ${theme.accent}`,
+              background: theme.accent,
+              color: theme.accentText,
+            }}
+          >
             {last ? labels.done : labels.next}
           </button>
         </div>

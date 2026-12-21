@@ -38,9 +38,11 @@ let adminId = 0;
 let settingsBackup: { setting_key: string; setting_value: unknown }[] = [];
 
 const auditRows = (action: string) =>
-  q<{ actor_type: string; actor_id: number | null; target: string; payload: unknown }>(getPool(), 'SELECT actor_type, actor_id, target, payload FROM audit_log WHERE action = ? ORDER BY id', [
-    action,
-  ]);
+  q<{ actor_type: string; actor_id: number | null; target: string; payload: unknown }>(
+    getPool(),
+    'SELECT actor_type, actor_id, target, payload FROM audit_log WHERE action = ? ORDER BY id',
+    [action],
+  );
 
 beforeAll(async () => {
   await resetPlayerData();
@@ -58,7 +60,10 @@ afterEach(() => {
 });
 afterAll(async () => {
   for (const r of settingsBackup) {
-    await getPool().query('UPDATE settings SET setting_value = ? WHERE setting_key = ?', [JSON.stringify(json(r.setting_value, null)), r.setting_key]);
+    await getPool().query('UPDATE settings SET setting_value = ? WHERE setting_key = ?', [
+      JSON.stringify(json(r.setting_value, null)),
+      r.setting_key,
+    ]);
   }
   await getPool().query('TRUNCATE TABLE settings_history');
   await reloadSettings();
@@ -72,7 +77,13 @@ const orderOf = (id: number) => one<any>(getPool(), 'SELECT * FROM orders WHERE 
 
 describe('roles', () => {
   it('no session → 401; staff sees the dashboard without money, never finance or settings', async () => {
-    for (const p of ['/api/admin/dashboard', '/api/admin/orders', '/api/admin/settings', '/api/admin/finance/summary', '/api/admin/players?q=08']) {
+    for (const p of [
+      '/api/admin/dashboard',
+      '/api/admin/orders',
+      '/api/admin/settings',
+      '/api/admin/finance/summary',
+      '/api/admin/players?q=08',
+    ]) {
       await request(app).get(p).expect(401);
     }
     const d = (await staff.get('/api/admin/dashboard').expect(200)).body;
@@ -93,7 +104,10 @@ describe('roles', () => {
     }
     await staff.post('/api/admin/orders/1/refund').send({ kind: 'full', reason: 'ทดสอบ' }).expect(403);
     await staff.post('/api/admin/players/1/gp-adjust').send({ delta: 10, reason: 'ทดสอบ' }).expect(403);
-    await staff.put('/api/admin/settings').send({ changes: { prices: {} } }).expect(403);
+    await staff
+      .put('/api/admin/settings')
+      .send({ changes: { prices: {} } })
+      .expect(403);
   });
 });
 
@@ -118,7 +132,12 @@ describe('dashboard + summary', () => {
     expect(d.busy_players).toBe(25);
 
     const sum = (await admin.get('/api/admin/finance/summary').expect(200)).body;
-    expect(sum).toMatchObject({ from: TEST_DAY, to: TEST_DAY, sales: { amount: 420, orders: 2, seats: 4 }, refunds: { count: 0, amount: 0 } });
+    expect(sum).toMatchObject({
+      from: TEST_DAY,
+      to: TEST_DAY,
+      sales: { amount: 420, orders: 2, seats: 4 },
+      refunds: { count: 0, amount: 0 },
+    });
     expect(sum.awaiting).toMatchObject({ count: 1, amount: 120, methods: ['promptpay'] });
 
     const list = (await admin.get('/api/admin/orders').expect(200)).body;
@@ -132,12 +151,22 @@ describe('dashboard + summary', () => {
     expect(soloRow.buyer.phone_masked).toMatch(/^0\dx-xxx-\d{4}$/);
     expect(JSON.stringify(list)).not.toContain(solo.phone);
     // search by the masked phone as staff read it, and by order code
-    expect((await admin.get(`/api/admin/orders?q=${encodeURIComponent(`08X-XXX-${solo.phone.slice(-4)}`)}`).expect(200)).body.rows.map((r: any) => r.id)).toContain(soloRow.id);
+    expect(
+      (
+        await admin.get(`/api/admin/orders?q=${encodeURIComponent(`08X-XXX-${solo.phone.slice(-4)}`)}`).expect(200)
+      ).body.rows.map((r: any) => r.id),
+    ).toContain(soloRow.id);
     expect((await admin.get(`/api/admin/orders?q=${soloRow.order_code}`).expect(200)).body.total).toBe(1);
     // ranges
-    expect((await admin.get('/api/admin/orders?from=2027-01-16&to=2027-01-15').expect(400)).body.error.code).toBe('RANGE_INVALID');
-    expect((await admin.get('/api/admin/finance/summary?from=2026-01-01&to=2027-01-15').expect(400)).body.error.code).toBe('RANGE_TOO_LONG');
-    expect((await admin.get('/api/admin/finance/summary?from=2027-01-14&to=2027-01-14').expect(200)).body.sales.amount).toBe(0);
+    expect((await admin.get('/api/admin/orders?from=2027-01-16&to=2027-01-15').expect(400)).body.error.code).toBe(
+      'RANGE_INVALID',
+    );
+    expect(
+      (await admin.get('/api/admin/finance/summary?from=2026-01-01&to=2027-01-15').expect(400)).body.error.code,
+    ).toBe('RANGE_TOO_LONG');
+    expect(
+      (await admin.get('/api/admin/finance/summary?from=2027-01-14&to=2027-01-14').expect(200)).body.sales.amount,
+    ).toBe(0);
   });
 });
 
@@ -148,19 +177,34 @@ describe('refunds', () => {
     const v = await buyGroup(app, host.agent, 'team', 2);
     const spy = vi.spyOn(paymentProvider(), 'refund');
     await admin.post(`/api/admin/orders/${v.id}/refund`).send({ kind: 'full' }).expect(400); // reason required
-    const r = await admin.post(`/api/admin/orders/${v.id}/refund`).send({ kind: 'full', reason: 'ลูกค้าขอยกเลิก' }).expect(200);
+    const r = await admin
+      .post(`/api/admin/orders/${v.id}/refund`)
+      .send({ kind: 'full', reason: 'ลูกค้าขอยกเลิก' })
+      .expect(200);
     expect(spy).toHaveBeenCalledWith(expect.objectContaining({ amount: 200, orderCode: expect.any(String) }));
-    expect(r.body.refund).toMatchObject({ kind: 'full', seats: 2, amount: 200, reason: 'ลูกค้าขอยกเลิก', provider: 'mock', gp_reversed: 0 });
+    expect(r.body.refund).toMatchObject({
+      kind: 'full',
+      seats: 2,
+      amount: 200,
+      reason: 'ลูกค้าขอยกเลิก',
+      provider: 'mock',
+      gp_reversed: 0,
+    });
     expect(r.body.refund.refund_ref).toMatch(/^mock-refund-/);
     expect(r.body.order).toMatchObject({ status: 'refunded', refunded_amount: 200, can_refund_full: false });
     expect(r.body.order.runs.every((x: any) => x.status === 'refunded')).toBe(true);
     const g = await one<any>(getPool(), 'SELECT expires_at FROM player_groups WHERE order_id = ?', [v.id]);
     expect(new Date(g.expires_at).getTime()).toBeLessThanOrEqual(now().getTime());
     expect((await auditRows('order_refund')).at(-1)).toMatchObject({ actor_id: adminId, target: `order:${v.id}` });
-    const ev = await q<any>(getPool(), "SELECT * FROM payment_events WHERE order_id = ? AND event_type = 'refund'", [v.id]);
+    const ev = await q<any>(getPool(), "SELECT * FROM payment_events WHERE order_id = ? AND event_type = 'refund'", [
+      v.id,
+    ]);
     expect(ev).toHaveLength(1);
     // twice → 409
-    expect((await admin.post(`/api/admin/orders/${v.id}/refund`).send({ kind: 'full', reason: 'ซ้ำ' }).expect(409)).body.error.code).toBe('NOT_REFUNDABLE');
+    expect(
+      (await admin.post(`/api/admin/orders/${v.id}/refund`).send({ kind: 'full', reason: 'ซ้ำ' }).expect(409)).body.error
+        .code,
+    ).toBe('NOT_REFUNDABLE');
     // the player has no run any more
     expect((await host.agent.get('/api/me/run/current').expect(200)).body.run).toBeNull();
     // dashboard: refunded runs leave the player count; the refund shows on the day
@@ -179,12 +223,20 @@ describe('refunds', () => {
     await checkinToken(p.agent, 1);
     const earned = await ledgerSum(p.me.id);
     expect(earned).toBeGreaterThan(0);
-    const no = await admin.post(`/api/admin/orders/${order.id}/refund`).send({ kind: 'full', reason: 'ลูกค้าขอคืน' }).expect(409);
+    const no = await admin
+      .post(`/api/admin/orders/${order.id}/refund`)
+      .send({ kind: 'full', reason: 'ลูกค้าขอคืน' })
+      .expect(409);
     expect(no.body.error.code).toBe('ALREADY_CHECKED_IN');
-    const ok = await admin.post(`/api/admin/orders/${order.id}/refund`).send({ kind: 'full', reason: 'ระบบล่มทั้งวัน', outage: true }).expect(200);
+    const ok = await admin
+      .post(`/api/admin/orders/${order.id}/refund`)
+      .send({ kind: 'full', reason: 'ระบบล่มทั้งวัน', outage: true })
+      .expect(200);
     expect(ok.body.refund).toMatchObject({ outage: true, gp_reversed: -earned });
     expect(await ledgerSum(p.me.id)).toBe(0);
-    const rows = await q<any>(getPool(), "SELECT * FROM gp_ledger WHERE user_id = ? AND reason = 'staff_adjust'", [p.me.id]);
+    const rows = await q<any>(getPool(), "SELECT * FROM gp_ledger WHERE user_id = ? AND reason = 'staff_adjust'", [
+      p.me.id,
+    ]);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ delta: -earned, ref_type: 'refund', ref_id: ok.body.refund.id, staff_id: adminId });
   });
@@ -196,10 +248,19 @@ describe('refunds', () => {
     await checkinToken(p.agent, 1);
     const checkinGp = await ledgerSum(p.me.id);
     const playId = await insertPlay({ userId: p.me.id, runId: p.runId, stationId: 1 });
-    await getPool().query("INSERT INTO gp_ledger (user_id, delta, reason, ref_type, ref_id) VALUES (?, 300, 'play', 'play', ?)", [p.me.id, playId]);
-    await getPool().query("INSERT INTO gp_ledger (user_id, delta, reason, ref_type, ref_id) VALUES (?, -300, 'staff_adjust', 'play_void', ?)", [p.me.id, playId]);
+    await getPool().query(
+      "INSERT INTO gp_ledger (user_id, delta, reason, ref_type, ref_id) VALUES (?, 300, 'play', 'play', ?)",
+      [p.me.id, playId],
+    );
+    await getPool().query(
+      "INSERT INTO gp_ledger (user_id, delta, reason, ref_type, ref_id) VALUES (?, -300, 'staff_adjust', 'play_void', ?)",
+      [p.me.id, playId],
+    );
     await getPool().query("INSERT INTO gp_ledger (user_id, delta, reason) VALUES (?, 500, 'duel')", [p.me.id]);
-    const ok = await admin.post(`/api/admin/orders/${order.id}/refund`).send({ kind: 'full', reason: 'ระบบล่ม', outage: true }).expect(200);
+    const ok = await admin
+      .post(`/api/admin/orders/${order.id}/refund`)
+      .send({ kind: 'full', reason: 'ระบบล่ม', outage: true })
+      .expect(200);
     expect(ok.body.refund.gp_reversed).toBe(-checkinGp);
     expect(await ledgerSum(p.me.id)).toBe(500);
   });
@@ -211,8 +272,14 @@ describe('refunds', () => {
     await checkinToken(p.agent, 1);
     const playId = await insertPlay({ userId: p.me.id, runId: p.runId, stationId: 1, reviewStatus: 'pending' });
     await getPool().query('UPDATE plays SET gp_awarded = 300 WHERE id = ?', [playId]);
-    await getPool().query("INSERT INTO gp_ledger (user_id, delta, reason, ref_type, ref_id) VALUES (?, 300, 'play', 'play', ?)", [p.me.id, playId]);
-    await admin.post(`/api/admin/orders/${order.id}/refund`).send({ kind: 'full', reason: 'ระบบล่ม', outage: true }).expect(200);
+    await getPool().query(
+      "INSERT INTO gp_ledger (user_id, delta, reason, ref_type, ref_id) VALUES (?, 300, 'play', 'play', ?)",
+      [p.me.id, playId],
+    );
+    await admin
+      .post(`/api/admin/orders/${order.id}/refund`)
+      .send({ kind: 'full', reason: 'ระบบล่ม', outage: true })
+      .expect(200);
     await getPool().query("INSERT INTO gp_ledger (user_id, delta, reason) VALUES (?, 500, 'duel')", [p.me.id]);
     const v = (await admin.post(`/api/admin/review/plays/${playId}`).send({ decision: 'void' }).expect(200)).body;
     expect(v.gp_reversed).toBe(0);
@@ -225,8 +292,14 @@ describe('refunds', () => {
     const order = (await admin.get('/api/admin/orders').expect(200)).body.rows[0];
     await checkinToken(p.agent, 2);
     const earned = await ledgerSum(p.me.id);
-    await getPool().query("INSERT INTO gp_ledger (user_id, delta, reason) VALUES (?, ?, 'redeem')", [p.me.id, -(earned - 5)]);
-    const ok = await admin.post(`/api/admin/orders/${order.id}/refund`).send({ kind: 'full', reason: 'ระบบล่ม', outage: true }).expect(200);
+    await getPool().query("INSERT INTO gp_ledger (user_id, delta, reason) VALUES (?, ?, 'redeem')", [
+      p.me.id,
+      -(earned - 5),
+    ]);
+    const ok = await admin
+      .post(`/api/admin/orders/${order.id}/refund`)
+      .send({ kind: 'full', reason: 'ระบบล่ม', outage: true })
+      .expect(200);
     expect(ok.body.refund.gp_reversed).toBe(-5);
     expect(await ledgerSum(p.me.id)).toBe(0);
   });
@@ -236,21 +309,46 @@ describe('refunds', () => {
     const host = await signUp(app);
     const v = await buyGroup(app, host.agent, 'team', 4); // host = 1 member, 3 unused
     await checkinToken(host.agent, 1); // a check-in does not block refunding unused seats
-    const r = await admin.post(`/api/admin/orders/${v.id}/refund`).send({ kind: 'seats', seats: 2, reason: 'มาไม่ครบ 2 คน' }).expect(200);
+    const r = await admin
+      .post(`/api/admin/orders/${v.id}/refund`)
+      .send({ kind: 'seats', seats: 2, reason: 'มาไม่ครบ 2 คน' })
+      .expect(200);
     expect(r.body.refund).toMatchObject({ kind: 'seats', seats: 2, amount: 200, gp_reversed: 0 });
     expect(r.body.order).toMatchObject({ status: 'partially_refunded', refunded_amount: 200, refundable_seats: 1 });
     expect(r.body.order.group).toMatchObject({ seats: 2, members: 1 });
     expect(r.body.order.runs[0].status).not.toBe('refunded');
-    const more = await admin.post(`/api/admin/orders/${v.id}/refund`).send({ kind: 'seats', seats: 2, reason: 'เกิน' }).expect(409);
+    const more = await admin
+      .post(`/api/admin/orders/${v.id}/refund`)
+      .send({ kind: 'seats', seats: 2, reason: 'เกิน' })
+      .expect(409);
     expect(more.body.error).toMatchObject({ code: 'SEATS_OUT_OF_RANGE', details: { unused: 1 } });
     await admin.post(`/api/admin/orders/${v.id}/refund`).send({ kind: 'seats', reason: 'ไม่มีจำนวน' }).expect(400);
-    await admin.post(`/api/admin/orders/${v.id}/refund`).send({ kind: 'seats', seats: 1, reason: 'อีก 1 คน' }).expect(200);
-    expect((await admin.post(`/api/admin/orders/${v.id}/refund`).send({ kind: 'seats', seats: 1, reason: 'หมดแล้ว' }).expect(409)).body.error.code).toBe('NO_UNUSED_SEATS');
+    await admin
+      .post(`/api/admin/orders/${v.id}/refund`)
+      .send({ kind: 'seats', seats: 1, reason: 'อีก 1 คน' })
+      .expect(200);
+    expect(
+      (
+        await admin
+          .post(`/api/admin/orders/${v.id}/refund`)
+          .send({ kind: 'seats', seats: 1, reason: 'หมดแล้ว' })
+          .expect(409)
+      ).body.error.code,
+    ).toBe('NO_UNUSED_SEATS');
     expect(Number((await orderOf(v.id)).refunded_amount)).toBe(300);
     // solo orders have no seats to refund
     const p = await paidSolo(app);
-    const so = (await admin.get('/api/admin/orders?status=paid').expect(200)).body.rows.find((x: any) => x.buyer.id === p.me.id);
-    expect((await admin.post(`/api/admin/orders/${so.id}/refund`).send({ kind: 'seats', seats: 1, reason: 'ไม่มีที่นั่ง' }).expect(409)).body.error.code).toBe('NO_UNUSED_SEATS');
+    const so = (await admin.get('/api/admin/orders?status=paid').expect(200)).body.rows.find(
+      (x: any) => x.buyer.id === p.me.id,
+    );
+    expect(
+      (
+        await admin
+          .post(`/api/admin/orders/${so.id}/refund`)
+          .send({ kind: 'seats', seats: 1, reason: 'ไม่มีที่นั่ง' })
+          .expect(409)
+      ).body.error.code,
+    ).toBe('NO_UNUSED_SEATS');
   });
 
   it('a gateway that refuses → 502, nothing changed', async () => {
@@ -259,7 +357,10 @@ describe('refunds', () => {
     const p = await paidSolo(app);
     const order = (await admin.get('/api/admin/orders').expect(200)).body.rows[0];
     vi.spyOn(paymentProvider(), 'refund').mockRejectedValueOnce(new AppError('PAYMENT_GATEWAY_ERROR', 502));
-    const r = await admin.post(`/api/admin/orders/${order.id}/refund`).send({ kind: 'full', reason: 'ลูกค้าขอคืน' }).expect(502);
+    const r = await admin
+      .post(`/api/admin/orders/${order.id}/refund`)
+      .send({ kind: 'full', reason: 'ลูกค้าขอคืน' })
+      .expect(502);
     expect(r.body.error.code).toBe('PAYMENT_GATEWAY_ERROR');
     expect((await orderOf(order.id)).status).toBe('paid');
     expect(await one<any>(getPool(), 'SELECT COUNT(*) AS n FROM order_refunds')).toMatchObject({ n: 0 });
@@ -283,26 +384,45 @@ describe('invoices', () => {
   it('school invoice: awaiting until marked paid, then a sale; order detail has the invoice', async () => {
     await resetPlayerData();
     const t = await signUp(app);
-    const o = await buy(t.agent, { kind: 'school', seats: 10, method: 'invoice', group_name: 'โรงเรียนทดสอบ', invoice: { org: 'โรงเรียนทดสอบ', tax_id: '0994000000000', email: 'school@example.org' } });
+    const o = await buy(t.agent, {
+      kind: 'school',
+      seats: 10,
+      method: 'invoice',
+      group_name: 'โรงเรียนทดสอบ',
+      invoice: { org: 'โรงเรียนทดสอบ', tax_id: '0994000000000', email: 'school@example.org' },
+    });
     expect(o.status).toBe(201);
     const id = o.body.order.id;
     let sum = (await admin.get('/api/admin/finance/summary').expect(200)).body;
     expect(sum.sales.amount).toBe(0);
     expect(sum.awaiting).toMatchObject({ count: 1, amount: 600, methods: ['invoice'] });
     const det = (await admin.get(`/api/admin/orders/${id}`).expect(200)).body;
-    expect(det).toMatchObject({ status: 'invoiced', invoice: { org: 'โรงเรียนทดสอบ', tax_id: '0994000000000' }, group: { seats: 10, members: 1 } });
+    expect(det).toMatchObject({
+      status: 'invoiced',
+      invoice: { org: 'โรงเรียนทดสอบ', tax_id: '0994000000000' },
+      group: { seats: 10, members: 1 },
+    });
     expect(det.invoice_due).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     // an unpaid invoice is not refunded (no money received)
-    expect((await admin.post(`/api/admin/orders/${id}/refund`).send({ kind: 'full', reason: 'ยกเลิก' }).expect(409)).body.error.code).toBe('NOT_REFUNDABLE');
-    const paid = (await admin.post(`/api/admin/orders/${id}/invoice-paid`).send({ reference: 'KBANK-123' }).expect(200)).body;
+    expect(
+      (await admin.post(`/api/admin/orders/${id}/refund`).send({ kind: 'full', reason: 'ยกเลิก' }).expect(409)).body
+        .error.code,
+    ).toBe('NOT_REFUNDABLE');
+    const paid = (await admin.post(`/api/admin/orders/${id}/invoice-paid`).send({ reference: 'KBANK-123' }).expect(200))
+      .body;
     expect(paid).toMatchObject({ status: 'paid', gateway_ref: 'KBANK-123' });
-    expect((await admin.post(`/api/admin/orders/${id}/invoice-paid`).send({}).expect(409)).body.error.code).toBe('NOT_INVOICED');
+    expect((await admin.post(`/api/admin/orders/${id}/invoice-paid`).send({}).expect(409)).body.error.code).toBe(
+      'NOT_INVOICED',
+    );
     sum = (await admin.get('/api/admin/finance/summary').expect(200)).body;
     expect(sum.sales).toMatchObject({ amount: 600, orders: 1, seats: 10 });
     expect((await auditRows('invoice_paid')).at(-1)).toMatchObject({ target: `order:${id}` });
     // unused seats of a paid school order are refunded by hand (bank transfer): provider manual, reference kept
     const spy = vi.spyOn(paymentProvider(), 'refund');
-    const r = await admin.post(`/api/admin/orders/${id}/refund`).send({ kind: 'seats', seats: 3, reason: 'นักเรียนป่วย 3 คน', reference: 'TR-9' }).expect(200);
+    const r = await admin
+      .post(`/api/admin/orders/${id}/refund`)
+      .send({ kind: 'seats', seats: 3, reason: 'นักเรียนป่วย 3 คน', reference: 'TR-9' })
+      .expect(200);
     expect(spy).not.toHaveBeenCalled();
     expect(r.body.refund).toMatchObject({ provider: 'manual', refund_ref: 'TR-9', amount: 180 });
   });
@@ -334,11 +454,19 @@ describe('players + GP adjust', () => {
     await admin.post(url).send({ delta: 100, reason: '  ' }).expect(400);
     await admin.post(url).send({ delta: 0, reason: 'ศูนย์' }).expect(400);
     await admin.post(url).send({ delta: 1.5, reason: 'ทศนิยม' }).expect(400);
-    expect((await admin.post(url).send({ delta: 5001, reason: 'มากเกิน' }).expect(400)).body.error.code).toBe('GP_ADJUST_TOO_LARGE');
+    expect((await admin.post(url).send({ delta: 5001, reason: 'มากเกิน' }).expect(400)).body.error.code).toBe(
+      'GP_ADJUST_TOO_LARGE',
+    );
     const r = await admin.post(url).send({ delta: 150, reason: 'ระบบล่มระหว่างเกม' }).expect(200);
     expect(r.body.player).toMatchObject({ id: p.me.id, gp: 150 });
     const row = await one<any>(getPool(), 'SELECT * FROM gp_ledger WHERE id = ?', [r.body.ledger_id]);
-    expect(row).toMatchObject({ user_id: p.me.id, delta: 150, reason: 'staff_adjust', staff_id: adminId, note: 'ระบบล่มระหว่างเกม' });
+    expect(row).toMatchObject({
+      user_id: p.me.id,
+      delta: 150,
+      reason: 'staff_adjust',
+      staff_id: adminId,
+      note: 'ระบบล่มระหว่างเกม',
+    });
     expect((await auditRows('gp_adjust')).at(-1)).toMatchObject({ actor_id: adminId, target: `user:${p.me.id}` });
     const no = await admin.post(url).send({ delta: -151, reason: 'หักเกิน' }).expect(409);
     expect(no.body.error).toMatchObject({ code: 'GP_NOT_ENOUGH', details: { balance: 150 } });
@@ -355,13 +483,19 @@ describe('CSV', () => {
   it('UTF-8 BOM, Thai headers, masked phones, formulas defused; audited', async () => {
     await resetPlayerData();
     const p = await paidSolo(app);
-    await admin.post(`/api/admin/players/${p.me.id}/gp-adjust`).send({ delta: 10, reason: '=HYPERLINK("http://x")' }).expect(200);
-    const o = await admin.get('/api/admin/export/orders.csv').buffer(true).parse((res, cb) => {
-      let d = '';
-      res.setEncoding('utf8');
-      res.on('data', (c) => (d += c));
-      res.on('end', () => cb(null, d));
-    });
+    await admin
+      .post(`/api/admin/players/${p.me.id}/gp-adjust`)
+      .send({ delta: 10, reason: '=HYPERLINK("http://x")' })
+      .expect(200);
+    const o = await admin
+      .get('/api/admin/export/orders.csv')
+      .buffer(true)
+      .parse((res, cb) => {
+        let d = '';
+        res.setEncoding('utf8');
+        res.on('data', (c) => (d += c));
+        res.on('end', () => cb(null, d));
+      });
     expect(o.status).toBe(200);
     expect(o.headers['content-type']).toMatch(/text\/csv/);
     expect(o.headers['content-disposition']).toContain(`orders-${TEST_DAY}.csv`);
@@ -373,12 +507,17 @@ describe('CSV', () => {
     expect(text).toContain(`x-xxx-${p.phone.slice(-4)}`);
     // gp_ledger.created_at is the database clock (not the moved test clock): range from the real day
     const realDay = zonedDate(new Date(), 'Asia/Bangkok');
-    const g = await admin.get(`/api/admin/export/gp-adjust.csv?from=${realDay < TEST_DAY ? realDay : TEST_DAY}&to=${realDay < TEST_DAY ? TEST_DAY : realDay}`).buffer(true).parse((res, cb) => {
-      let d = '';
-      res.setEncoding('utf8');
-      res.on('data', (c) => (d += c));
-      res.on('end', () => cb(null, d));
-    });
+    const g = await admin
+      .get(
+        `/api/admin/export/gp-adjust.csv?from=${realDay < TEST_DAY ? realDay : TEST_DAY}&to=${realDay < TEST_DAY ? TEST_DAY : realDay}`,
+      )
+      .buffer(true)
+      .parse((res, cb) => {
+        let d = '';
+        res.setEncoding('utf8');
+        res.on('data', (c) => (d += c));
+        res.on('end', () => cb(null, d));
+      });
     expect(g.body).toContain(`"'=HYPERLINK(""http://x"")"`);
     for (const t of ['refunds', 'shops']) await admin.get(`/api/admin/export/${t}.csv`).expect(200);
     await admin.get('/api/admin/export/secrets.csv').expect(400);
@@ -396,7 +535,10 @@ describe('settings', () => {
     const old = g.values.prices;
     const hist0 = (await admin.get('/api/admin/settings/history?key=prices').expect(200)).body.total;
     const next = { ...old, solo_adult: 130 };
-    const r = await admin.put('/api/admin/settings').send({ changes: { prices: next }, note: 'ปรับราคา' }).expect(200);
+    const r = await admin
+      .put('/api/admin/settings')
+      .send({ changes: { prices: next }, note: 'ปรับราคา' })
+      .expect(200);
     expect(r.body.values.prices.solo_adult).toBe(130);
     expect(r.body.meta.find((m: any) => m.key === 'prices').updated_by).toBe('ทดสอบ test_fin_admin');
     // cache: the public settings and a new order use the new price at once
@@ -406,11 +548,22 @@ describe('settings', () => {
     expect((await buy(p.agent, {})).body.order.amount).toBe(130);
     // history
     const h = (await admin.get('/api/admin/settings/history?key=prices').expect(200)).body;
-    expect(h.rows[0]).toMatchObject({ key: 'prices', old_value: old, new_value: next, updated_by: 'ทดสอบ test_fin_admin' });
+    expect(h.rows[0]).toMatchObject({
+      key: 'prices',
+      old_value: old,
+      new_value: next,
+      updated_by: 'ทดสอบ test_fin_admin',
+    });
     expect((await auditRows('settings_update')).at(-1)).toMatchObject({ actor_id: adminId, target: 'setting:prices' });
     // unchanged value → no new history row
-    await admin.put('/api/admin/settings').send({ changes: { prices: next } }).expect(200);
-    await admin.put('/api/admin/settings').send({ changes: { prices: Object.fromEntries(Object.entries(next).reverse()) } }).expect(200);
+    await admin
+      .put('/api/admin/settings')
+      .send({ changes: { prices: next } })
+      .expect(200);
+    await admin
+      .put('/api/admin/settings')
+      .send({ changes: { prices: Object.fromEntries(Object.entries(next).reverse()) } })
+      .expect(200);
     expect((await admin.get('/api/admin/settings/history?key=prices').expect(200)).body.total).toBe(hist0 + 1);
   });
 
@@ -431,24 +584,48 @@ describe('settings', () => {
     await bad({ rank_prizes: [{ board: 'daily', ranks: 'top', gp: 1 }] }, 'rank_prizes');
     await bad({ duel_tiers: { wins: [1, 5, 15, 30] } }, 'duel_tiers');
     await bad({ duel_tiers: { wins: [1, 5, 5, 30, 60] } }, 'duel_tiers');
-    const moved = await admin.put('/api/admin/settings').send({ changes: { difficulty: before.difficulty } }).expect(400);
+    const moved = await admin
+      .put('/api/admin/settings')
+      .send({ changes: { difficulty: before.difficulty } })
+      .expect(400);
     expect(moved.body.error.code).toBe('SETTINGS_KEY_MOVED');
-    await admin.put('/api/admin/settings').send({ changes: { step_rules: {} } }).expect(400);
+    await admin
+      .put('/api/admin/settings')
+      .send({ changes: { step_rules: {} } })
+      .expect(400);
     // keys without a schema keep the stored shape
     await bad({ duel: { ...before.duel, turns: 'five' } }, 'duel');
-    expect((await admin.put('/api/admin/settings').send({ changes: { nope: 1 } }).expect(404)).body.error.code).toBe('SETTING_NOT_FOUND');
+    expect(
+      (
+        await admin
+          .put('/api/admin/settings')
+          .send({ changes: { nope: 1 } })
+          .expect(404)
+      ).body.error.code,
+    ).toBe('SETTING_NOT_FOUND');
     const after = (await admin.get('/api/admin/settings').expect(200)).body.values;
     expect(after.redeem).toEqual(before.redeem);
     expect(after.prices).toEqual(before.prices);
-    await admin.put('/api/admin/settings').send({ changes: { languages: { ...before.languages, enabled: ['th', 'en'], fallback: 'en', auto_detect: true } } }).expect(200);
+    await admin
+      .put('/api/admin/settings')
+      .send({
+        changes: { languages: { ...before.languages, enabled: ['th', 'en'], fallback: 'en', auto_detect: true } },
+      })
+      .expect(200);
     expect((await settings()).languages.enabled).toEqual(['th', 'en']);
   });
 
   it('prices with two decimals that floating point cannot hold exactly (35.70, 19.99, 1.10) are accepted', async () => {
     const before = (await admin.get('/api/admin/settings').expect(200)).body.values;
-    await admin.put('/api/admin/settings').send({ changes: { prices: { ...before.prices, solo_adult: 35.7, solo_child: 19.99, team: 1.1 } } }).expect(200);
+    await admin
+      .put('/api/admin/settings')
+      .send({ changes: { prices: { ...before.prices, solo_adult: 35.7, solo_child: 19.99, team: 1.1 } } })
+      .expect(200);
     expect((await settings()).prices).toMatchObject({ solo_adult: 35.7, solo_child: 19.99, team: 1.1 });
-    await admin.put('/api/admin/settings').send({ changes: { prices: before.prices } }).expect(200);
+    await admin
+      .put('/api/admin/settings')
+      .send({ changes: { prices: before.prices } })
+      .expect(200);
   });
 
   it('shape check helpers', () => {
@@ -460,8 +637,24 @@ describe('settings', () => {
     expect(validateSetting('park_hours', null, { open: '08:30', close: '16:30', always_open: true })).toEqual([]);
     expect(validateSetting('park_hours', null, { open: '08:30', close: '16:30', always_open: 'yes' })).toHaveLength(1);
     expect(validateSetting('timezone', 'Asia/Bangkok', 'Mars/Base')).toHaveLength(1);
-    expect(validateSetting('step_to_tier', null, { seedling: [0, 4], common: [5, 6], rare: [7, 8], epic: [9, 9], legend: [10, 10] })).toEqual([]);
-    expect(validateSetting('step_to_tier', null, { seedling: [0, 3], common: [5, 6], rare: [7, 8], epic: [9, 9], legend: [10, 10] })).toHaveLength(1);
+    expect(
+      validateSetting('step_to_tier', null, {
+        seedling: [0, 4],
+        common: [5, 6],
+        rare: [7, 8],
+        epic: [9, 9],
+        legend: [10, 10],
+      }),
+    ).toEqual([]);
+    expect(
+      validateSetting('step_to_tier', null, {
+        seedling: [0, 3],
+        common: [5, 6],
+        rare: [7, 8],
+        epic: [9, 9],
+        legend: [10, 10],
+      }),
+    ).toHaveLength(1);
     expect(phoneTail('08X-XXX-4521')).toBe('4521');
     expect(phoneTail('081-234-5678')).toBe('0812345678');
     expect(phoneTail('ฟ้าใส')).toBeNull();
@@ -482,7 +675,11 @@ describe('expire-orders job', () => {
     expect(await expireOrdersJob()).toBe(1);
     expect((await orderOf(pp.id)).status).toBe('failed');
     expect((await orderOf(card.id)).status).toBe('pending');
-    const ev = await q<any>(getPool(), "SELECT * FROM payment_events WHERE order_id = ? AND event_type = 'checkout_expired'", [pp.id]);
+    const ev = await q<any>(
+      getPool(),
+      "SELECT * FROM payment_events WHERE order_id = ? AND event_type = 'checkout_expired'",
+      [pp.id],
+    );
     expect(ev).toHaveLength(1);
     expect(json<any>((await auditRows('orders_expired')).at(-1)!.payload, {})).toMatchObject({ count: 1 });
     setClockOffsetForTests(now().getTime() - Date.now() + 20 * 60_000);

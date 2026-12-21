@@ -7,7 +7,17 @@ import { shopCodeKey, zonedTimeToUtc } from '@bcq/shared';
 import { createApp } from '../src/app';
 import { config } from '../src/config';
 import { closePool, getPool, one, q } from '../src/db';
-import { insertUser, newPhone, resetClock, resetPlayerData, resetStaffData, setBangkokTime, staffAgent, TEST_DAY, type Agent } from './helpers';
+import {
+  insertUser,
+  newPhone,
+  resetClock,
+  resetPlayerData,
+  resetStaffData,
+  setBangkokTime,
+  staffAgent,
+  TEST_DAY,
+  type Agent,
+} from './helpers';
 
 const app = createApp();
 let admin: Agent;
@@ -16,9 +26,11 @@ let adminId = 0;
 let rewardBackup: { id: number; stock: number | null; active: number }[] = [];
 
 const auditRows = (action: string) =>
-  q<{ actor_type: string; actor_id: number | null; target: string; payload: any }>(getPool(), 'SELECT actor_type, actor_id, target, payload FROM audit_log WHERE action = ? ORDER BY id', [
-    action,
-  ]);
+  q<{ actor_type: string; actor_id: number | null; target: string; payload: any }>(
+    getPool(),
+    'SELECT actor_type, actor_id, target, payload FROM audit_log WHERE action = ? ORDER BY id',
+    [action],
+  );
 const payloadOf = (p: unknown) => (typeof p === 'string' ? JSON.parse(p) : p);
 
 async function cleanup() {
@@ -41,7 +53,8 @@ afterEach(() => resetClock());
 afterAll(async () => {
   await resetPlayerData();
   await cleanup();
-  for (const r of rewardBackup) await getPool().query('UPDATE rewards SET stock = ?, active = ? WHERE id = ?', [r.stock, r.active, r.id]);
+  for (const r of rewardBackup)
+    await getPool().query('UPDATE rewards SET stock = ?, active = ? WHERE id = ?', [r.stock, r.active, r.id]);
   await resetStaffData();
   await closePool();
 });
@@ -85,7 +98,10 @@ describe('shops', () => {
     expect(list.body.today).toBe(TEST_DAY);
     expect(list.body.shops.map((s: any) => s.id)).toEqual(expect.arrayContaining([a.body.id, b.body.id]));
 
-    const p = await staff.patch(`/api/admin/shops/${a.body.id}`).send({ active: false, kind: 'food', location_en: '', name_zh: '玻璃房咖啡' }).expect(200);
+    const p = await staff
+      .patch(`/api/admin/shops/${a.body.id}`)
+      .send({ active: false, kind: 'food', location_en: '', name_zh: '玻璃房咖啡' })
+      .expect(200);
     expect(p.body).toMatchObject({ active: false, kind: 'food', location_en: null, name_zh: '玻璃房咖啡' });
 
     const created = await auditRows('shop_create');
@@ -93,17 +109,31 @@ describe('shops', () => {
     expect(payloadOf(created.at(-1)!.payload)).toMatchObject({ code: b.body.code });
     const upd = (await auditRows('shop_update')).at(-1)!;
     expect(upd.target).toBe(`shop:${a.body.id}`);
-    expect(payloadOf(upd.payload)).toMatchObject({ before: { active: true, kind: 'drink', location_en: 'In front of Greenhouse 7', name_zh: null }, after: { active: false } });
+    expect(payloadOf(upd.payload)).toMatchObject({
+      before: { active: true, kind: 'drink', location_en: 'In front of Greenhouse 7', name_zh: null },
+      after: { active: false },
+    });
   });
 
   it('code: unique in its loose form, also against default codes; validation', async () => {
     const a = await newShop(admin, { name_th: 'ทดสอบ รหัส', code: 'TST-07' }).expect(201);
-    expect((await newShop(admin, { name_th: 'ทดสอบ ซ้ำ', code: 'tst 7' }).expect(400)).body.error.code).toBe('VALIDATION'); // space not allowed
-    expect((await newShop(admin, { name_th: 'ทดสอบ ซ้ำ', code: 'TST-7' }).expect(409)).body.error.code).toBe('SHOP_CODE_TAKEN');
+    expect((await newShop(admin, { name_th: 'ทดสอบ ซ้ำ', code: 'tst 7' }).expect(400)).body.error.code).toBe(
+      'VALIDATION',
+    ); // space not allowed
+    expect((await newShop(admin, { name_th: 'ทดสอบ ซ้ำ', code: 'TST-7' }).expect(409)).body.error.code).toBe(
+      'SHOP_CODE_TAKEN',
+    );
     // a shop without a code (plain SQL insert) owns SHOP-<id>
     const [r] = await getPool().query<any>("INSERT INTO shops (name_th, shop_kind) VALUES ('ทดสอบ ไม่มีรหัส', 'food')");
     const bare = Number(r.insertId);
-    expect((await admin.patch(`/api/admin/shops/${a.body.id}`).send({ code: `SHOP-${bare}` }).expect(409)).body.error.code).toBe('SHOP_CODE_TAKEN');
+    expect(
+      (
+        await admin
+          .patch(`/api/admin/shops/${a.body.id}`)
+          .send({ code: `SHOP-${bare}` })
+          .expect(409)
+      ).body.error.code,
+    ).toBe('SHOP_CODE_TAKEN');
     // its own code again is fine
     await admin.patch(`/api/admin/shops/${a.body.id}`).send({ code: 'TST-07' }).expect(200);
 
@@ -111,7 +141,9 @@ describe('shops', () => {
     await admin.post('/api/admin/shops').send({ name_th: 'ทดสอบ x', kind: 'bar' }).expect(400);
     await admin.post('/api/admin/shops').send({ name_th: 'ทดสอบ x', kind: 'drink', extra: 1 }).expect(400);
     await admin.patch(`/api/admin/shops/${a.body.id}`).send({}).expect(400);
-    expect((await admin.patch('/api/admin/shops/999999').send({ active: true }).expect(404)).body.error.code).toBe('SHOP_NOT_FOUND');
+    expect((await admin.patch('/api/admin/shops/999999').send({ active: true }).expect(404)).body.error.code).toBe(
+      'SHOP_NOT_FOUND',
+    );
   });
 
   it('report: month + today counts from redeemed QRs only; CSV with BOM', async () => {
@@ -122,7 +154,19 @@ describe('shops', () => {
       getPool().query(
         `INSERT INTO redemptions (user_id, kind, gp_used, discount_baht, bill_amount, rate_at_redeem, token, expires_at, status, shop_id, redeemed_at, created_at)
          VALUES (?, ?, ?, ?, ?, '{}', ?, ?, ?, ?, ?, ?)`,
-        [user, kind, gp, baht, baht == null ? null : baht * 3, `T${Math.random().toString(36).slice(2)}`.padEnd(43, 'x').slice(0, 43), when, status, shop.id, status === 'redeemed' ? when : null, when],
+        [
+          user,
+          kind,
+          gp,
+          baht,
+          baht == null ? null : baht * 3,
+          `T${Math.random().toString(36).slice(2)}`.padEnd(43, 'x').slice(0, 43),
+          when,
+          status,
+          shop.id,
+          status === 'redeemed' ? when : null,
+          when,
+        ],
       );
     await ins('discount', 'redeemed', 1500, 30, at('09:00'));
     await ins('item', 'redeemed', 800, null, at('09:30'));
@@ -133,7 +177,9 @@ describe('shops', () => {
     const row = (await admin.get('/api/admin/shops').expect(200)).body.shops.find((s: any) => s.id === shop.id);
     expect(row.month).toEqual({ count: 3, discount_baht: 40, gp_used: 2800, items: 1 });
     expect(row.today).toEqual({ count: 2, discount_baht: 30, gp_used: 2300, items: 1 });
-    const dec = (await admin.get('/api/admin/shops?month=2026-12').expect(200)).body.shops.find((s: any) => s.id === shop.id);
+    const dec = (await admin.get('/api/admin/shops?month=2026-12').expect(200)).body.shops.find(
+      (s: any) => s.id === shop.id,
+    );
     expect(dec.month.count).toBe(1);
     await admin.get('/api/admin/shops?month=2026-13').expect(400);
 
@@ -152,7 +198,10 @@ describe('shop staff accounts', () => {
   });
 
   it('create (given / generated password), never returns or audits a hash or password; login works', async () => {
-    const a = await admin.post(`/api/admin/shops/${shopId}/staff`).send({ display_name: 'มะลิ', username: 'test_mali', role: 'lead', password: 'mali-pass-1234' }).expect(201);
+    const a = await admin
+      .post(`/api/admin/shops/${shopId}/staff`)
+      .send({ display_name: 'มะลิ', username: 'test_mali', role: 'lead', password: 'mali-pass-1234' })
+      .expect(201);
     expect(a.body.password).toBe('mali-pass-1234');
     expect(a.body.staff).toEqual({
       id: expect.any(Number),
@@ -164,11 +213,16 @@ describe('shop staff accounts', () => {
       last_login_at: null,
       created_at: expect.any(String),
     });
-    const g = await staff.post(`/api/admin/shops/${shopId}/staff`).send({ display_name: 'ต้นหอม', username: 'test_tonhom' }).expect(201);
+    const g = await staff
+      .post(`/api/admin/shops/${shopId}/staff`)
+      .send({ display_name: 'ต้นหอม', username: 'test_tonhom' })
+      .expect(201);
     expect(g.body.password).toMatch(/^[A-Za-z2-9]{10}$/);
     expect(g.body.staff.role).toBe('staff');
 
-    const row = await one<{ password_hash: string }>(getPool(), 'SELECT password_hash FROM shop_staff WHERE id = ?', [g.body.staff.id]);
+    const row = await one<{ password_hash: string }>(getPool(), 'SELECT password_hash FROM shop_staff WHERE id = ?', [
+      g.body.staff.id,
+    ]);
     expect(row!.password_hash).toMatch(/^\$2[aby]\$10\$/);
     const list = (await admin.get('/api/admin/shops').expect(200)).body.shops.find((s: any) => s.id === shopId);
     expect(list.staff.map((s: any) => s.username)).toEqual(['test_mali', 'test_tonhom']);
@@ -176,23 +230,49 @@ describe('shop staff accounts', () => {
     const audits = await auditRows('shop_staff_create');
     expect(JSON.stringify(audits)).not.toContain('mali-pass-1234');
     expect(JSON.stringify(audits)).not.toContain(g.body.password);
-    expect(payloadOf(audits.at(-1)!.payload)).toMatchObject({ shop_id: shopId, username: 'test_tonhom', password: 'generated' });
+    expect(payloadOf(audits.at(-1)!.payload)).toMatchObject({
+      shop_id: shopId,
+      username: 'test_tonhom',
+      password: 'generated',
+    });
 
     const shop = request.agent(app);
-    const me = await shop.post('/api/shop/auth/login').send({ username: 'test_tonhom', password: g.body.password, shop_code: 'tst-acc' }).expect(200);
+    const me = await shop
+      .post('/api/shop/auth/login')
+      .send({ username: 'test_tonhom', password: g.body.password, shop_code: 'tst-acc' })
+      .expect(200);
     expect(me.body).toMatchObject({ username: 'test_tonhom', code: 'TST-ACC', shop: { id: shopId } });
   });
 
   it('duplicate username, validation, unknown shop', async () => {
-    expect((await admin.post(`/api/admin/shops/${shopId}/staff`).send({ display_name: 'x', username: 'TEST_MALI' }).expect(409)).body.error.code).toBe('LOGIN_TAKEN');
+    expect(
+      (
+        await admin
+          .post(`/api/admin/shops/${shopId}/staff`)
+          .send({ display_name: 'x', username: 'TEST_MALI' })
+          .expect(409)
+      ).body.error.code,
+    ).toBe('LOGIN_TAKEN');
     await admin.post(`/api/admin/shops/${shopId}/staff`).send({ display_name: 'x', username: 'a b' }).expect(400);
-    await admin.post(`/api/admin/shops/${shopId}/staff`).send({ display_name: 'x', username: 'test_short', password: 'short' }).expect(400);
+    await admin
+      .post(`/api/admin/shops/${shopId}/staff`)
+      .send({ display_name: 'x', username: 'test_short', password: 'short' })
+      .expect(400);
     await admin.post(`/api/admin/shops/${shopId}/staff`).send({ display_name: '', username: 'test_empty' }).expect(400);
-    expect((await admin.post('/api/admin/shops/999999/staff').send({ display_name: 'x', username: 'test_nobody' }).expect(404)).body.error.code).toBe('SHOP_NOT_FOUND');
+    expect(
+      (
+        await admin
+          .post('/api/admin/shops/999999/staff')
+          .send({ display_name: 'x', username: 'test_nobody' })
+          .expect(404)
+      ).body.error.code,
+    ).toBe('SHOP_NOT_FOUND');
   });
 
   it('reset password (old one stops working, open sessions end at once), disable (session ends at once), audited', async () => {
-    const id = Number((await one<{ id: number }>(getPool(), "SELECT id FROM shop_staff WHERE login = 'test_mali'"))!.id);
+    const id = Number(
+      (await one<{ id: number }>(getPool(), "SELECT id FROM shop_staff WHERE login = 'test_mali'"))!.id,
+    );
     const cashier = request.agent(app);
     await cashier.post('/api/shop/auth/login').send({ username: 'test_mali', password: 'mali-pass-1234' }).expect(200);
     await cashier.get('/api/shop/me').expect(200);
@@ -202,7 +282,10 @@ describe('shop staff accounts', () => {
     // the session made with the old password is over
     const gone = await cashier.get('/api/shop/me').expect(401);
     expect(gone.body.error.code).toBe('NO_SESSION');
-    await request(app).post('/api/shop/auth/login').send({ username: 'test_mali', password: 'mali-pass-1234' }).expect(401);
+    await request(app)
+      .post('/api/shop/auth/login')
+      .send({ username: 'test_mali', password: 'mali-pass-1234' })
+      .expect(401);
     const fresh = request.agent(app);
     await fresh.post('/api/shop/auth/login').send({ username: 'test_mali', password: r.body.password }).expect(200);
     await fresh.get('/api/shop/me').expect(200);
@@ -216,15 +299,26 @@ describe('shop staff accounts', () => {
     expect(pw.at(-1)).toMatchObject({ actor_id: adminId, target: `shop_staff:${id}` });
     expect(JSON.stringify(pw)).not.toContain('new-pass-5678');
 
-    const d = await staff.patch(`/api/admin/shop-staff/${id}`).send({ active: false, display_name: 'มะลิ ใจดี' }).expect(200);
+    const d = await staff
+      .patch(`/api/admin/shop-staff/${id}`)
+      .send({ active: false, display_name: 'มะลิ ใจดี' })
+      .expect(200);
     expect(d.body).toMatchObject({ active: false, display_name: 'มะลิ ใจดี', role: 'lead' });
     await cashier.get('/api/shop/me').expect(401);
-    await request(app).post('/api/shop/auth/login').send({ username: 'test_mali', password: 'new-pass-5678' }).expect(401);
-    expect(payloadOf((await auditRows('shop_staff_update')).at(-1)!.payload)).toMatchObject({ before: { active: true, display_name: 'มะลิ' }, after: { active: false } });
+    await request(app)
+      .post('/api/shop/auth/login')
+      .send({ username: 'test_mali', password: 'new-pass-5678' })
+      .expect(401);
+    expect(payloadOf((await auditRows('shop_staff_update')).at(-1)!.payload)).toMatchObject({
+      before: { active: true, display_name: 'มะลิ' },
+      after: { active: false },
+    });
 
     await admin.patch(`/api/admin/shop-staff/${id}`).send({ role: 'boss' }).expect(400);
     await admin.patch(`/api/admin/shop-staff/${id}`).send({ password_hash: 'x' }).expect(400);
-    expect((await admin.patch('/api/admin/shop-staff/999999').send({ active: true }).expect(404)).body.error.code).toBe('SHOP_STAFF_NOT_FOUND');
+    expect((await admin.patch('/api/admin/shop-staff/999999').send({ active: true }).expect(404)).body.error.code).toBe(
+      'SHOP_STAFF_NOT_FOUND',
+    );
     await admin.patch(`/api/admin/shop-staff/${id}`).send({ active: true }).expect(200);
   });
 });
@@ -232,29 +326,57 @@ describe('shop staff accounts', () => {
 describe('shop login by code', () => {
   it('ShopMe.code; shop_code checked after the password; old SHOP-NN form via the default code', async () => {
     const shop = (await newShop(admin, { name_th: 'ทดสอบ ล็อกอิน', location_th: 'ทางเข้า' }).expect(201)).body;
-    await admin.post(`/api/admin/shops/${shop.id}/staff`).send({ display_name: 'แก้ว', username: 'test_kaew', password: 'kaew-pass-1234' }).expect(201);
+    await admin
+      .post(`/api/admin/shops/${shop.id}/staff`)
+      .send({ display_name: 'แก้ว', username: 'test_kaew', password: 'kaew-pass-1234' })
+      .expect(201);
     const n = String(shop.id);
 
-    const me = await request(app).post('/api/shop/auth/login').send({ username: 'test_kaew', password: 'kaew-pass-1234' }).expect(200);
+    const me = await request(app)
+      .post('/api/shop/auth/login')
+      .send({ username: 'test_kaew', password: 'kaew-pass-1234' })
+      .expect(200);
     expect(me.body.code).toBe(shop.code);
     expect(me.body.shop).toMatchObject({ id: shop.id, kind: 'drink', location: { th: 'ทางเข้า' } });
 
     for (const typed of [shop.code, shop.code.toLowerCase(), `shop ${n}`, `SHOP-0${n}`]) {
-      await request(app).post('/api/shop/auth/login').send({ username: 'test_kaew', password: 'kaew-pass-1234', shop_code: typed }).expect(200);
+      await request(app)
+        .post('/api/shop/auth/login')
+        .send({ username: 'test_kaew', password: 'kaew-pass-1234', shop_code: typed })
+        .expect(200);
     }
-    const wrong = await request(app).post('/api/shop/auth/login').send({ username: 'test_kaew', password: 'kaew-pass-1234', shop_code: 'TST-ACC' }).expect(401);
+    const wrong = await request(app)
+      .post('/api/shop/auth/login')
+      .send({ username: 'test_kaew', password: 'kaew-pass-1234', shop_code: 'TST-ACC' })
+      .expect(401);
     expect(wrong.body.error.code).toBe('SHOP_CODE_MISMATCH');
     expect(payloadOf((await auditRows('shop_login_failed')).at(-1)!.payload)).toMatchObject({ reason: 'shop_code' });
     // a wrong password never reveals the code check
-    expect((await request(app).post('/api/shop/auth/login').send({ username: 'test_kaew', password: 'nope-nope', shop_code: 'TST-ACC' }).expect(401)).body.error.code).toBe('LOGIN_FAILED');
+    expect(
+      (
+        await request(app)
+          .post('/api/shop/auth/login')
+          .send({ username: 'test_kaew', password: 'nope-nope', shop_code: 'TST-ACC' })
+          .expect(401)
+      ).body.error.code,
+    ).toBe('LOGIN_FAILED');
     expect(shopCodeKey('SHOP-03')).toBe(shopCodeKey('shop 3'));
 
     // a custom code replaces the default one
     await admin.patch(`/api/admin/shops/${shop.id}`).send({ code: 'GARDEN-1' }).expect(200);
-    await request(app).post('/api/shop/auth/login').send({ username: 'test_kaew', password: 'kaew-pass-1234', shop_code: `SHOP-${n}` }).expect(401);
-    await request(app).post('/api/shop/auth/login').send({ username: 'test_kaew', password: 'kaew-pass-1234', shop_code: 'garden-01' }).expect(200);
+    await request(app)
+      .post('/api/shop/auth/login')
+      .send({ username: 'test_kaew', password: 'kaew-pass-1234', shop_code: `SHOP-${n}` })
+      .expect(401);
+    await request(app)
+      .post('/api/shop/auth/login')
+      .send({ username: 'test_kaew', password: 'kaew-pass-1234', shop_code: 'garden-01' })
+      .expect(200);
 
-    const last = await one<{ last_login_at: Date | null }>(getPool(), "SELECT last_login_at FROM shop_staff WHERE login = 'test_kaew'");
+    const last = await one<{ last_login_at: Date | null }>(
+      getPool(),
+      "SELECT last_login_at FROM shop_staff WHERE login = 'test_kaew'",
+    );
     expect(last!.last_login_at).not.toBeNull();
 
     // GET /shops carries the location (public, active shops only)
@@ -268,17 +390,43 @@ describe('rewards', () => {
     const list = await staff.get('/api/admin/rewards').expect(200);
     expect(list.body.length).toBeGreaterThan(0);
     expect(list.body[0]).toEqual(
-      expect.objectContaining({ id: expect.any(Number), cost_gp: expect.any(Number), active: expect.any(Boolean), redeemed: expect.any(Number) }),
+      expect.objectContaining({
+        id: expect.any(Number),
+        cost_gp: expect.any(Number),
+        active: expect.any(Boolean),
+        redeemed: expect.any(Number),
+      }),
     );
 
-    expect((await staff.post('/api/admin/rewards').send({ name_th: 'ทดสอบ ของ', cost_gp: 100 }).expect(403)).body.error.code).toBe('ADMIN_ONLY');
-    const c = await admin.post('/api/admin/rewards').send({ name_th: 'ทดสอบ เข็มกลัด', name_en: 'Pin', cost_gp: 700, kind: 'card' }).expect(201);
-    expect(c.body).toMatchObject({ name_th: 'ทดสอบ เข็มกลัด', name_en: 'Pin', name_zh: null, cost_gp: 700, stock: null, kind: 'card', image: null, active: true, redeemed: 0 });
-    expect((await auditRows('reward_create')).at(-1)).toMatchObject({ actor_id: adminId, target: `reward:${c.body.id}` });
+    expect(
+      (await staff.post('/api/admin/rewards').send({ name_th: 'ทดสอบ ของ', cost_gp: 100 }).expect(403)).body.error.code,
+    ).toBe('ADMIN_ONLY');
+    const c = await admin
+      .post('/api/admin/rewards')
+      .send({ name_th: 'ทดสอบ เข็มกลัด', name_en: 'Pin', cost_gp: 700, kind: 'card' })
+      .expect(201);
+    expect(c.body).toMatchObject({
+      name_th: 'ทดสอบ เข็มกลัด',
+      name_en: 'Pin',
+      name_zh: null,
+      cost_gp: 700,
+      stock: null,
+      kind: 'card',
+      image: null,
+      active: true,
+      redeemed: 0,
+    });
+    expect((await auditRows('reward_create')).at(-1)).toMatchObject({
+      actor_id: adminId,
+      target: `reward:${c.body.id}`,
+    });
 
     const p = await admin.patch(`/api/admin/rewards/${c.body.id}`).send({ stock: 5, active: false }).expect(200);
     expect(p.body).toMatchObject({ stock: 5, active: false });
-    expect(payloadOf((await auditRows('reward_update')).at(-1)!.payload)).toEqual({ before: { stock: null, active: true }, after: { stock: 5, active: false } });
+    expect(payloadOf((await auditRows('reward_update')).at(-1)!.payload)).toEqual({
+      before: { stock: null, active: true },
+      after: { stock: 5, active: false },
+    });
     const back = await admin.patch(`/api/admin/rewards/${c.body.id}`).send({ stock: null, active: true }).expect(200);
     expect(back.body.stock).toBeNull();
     await staff.patch(`/api/admin/rewards/${c.body.id}`).send({ stock: 1 }).expect(403);
@@ -287,24 +435,48 @@ describe('rewards', () => {
     await admin.post('/api/admin/rewards').send({ name_th: 'ทดสอบ', cost_gp: 10, stock: -1 }).expect(400);
     await admin.post('/api/admin/rewards').send({ name_th: 'ทดสอบ', cost_gp: 10.5 }).expect(400);
     await admin.post('/api/admin/rewards').send({ name_th: 'ทดสอบ', cost_gp: 10, kind: 'car' }).expect(400);
-    expect((await admin.patch('/api/admin/rewards/999999').send({ stock: 1 }).expect(404)).body.error.code).toBe('REWARD_NOT_FOUND');
+    expect((await admin.patch('/api/admin/rewards/999999').send({ stock: 1 }).expect(404)).body.error.code).toBe(
+      'REWARD_NOT_FOUND',
+    );
   });
 
   it('GET /rewards (player) shows kind + image; stock 0 = not available', async () => {
-    const c = (await admin.post('/api/admin/rewards').send({ name_th: 'ทดสอบ เมล็ด', cost_gp: 1, stock: 0, kind: 'seeds' }).expect(201)).body;
+    const c = (
+      await admin
+        .post('/api/admin/rewards')
+        .send({ name_th: 'ทดสอบ เมล็ด', cost_gp: 1, stock: 0, kind: 'seeds' })
+        .expect(201)
+    ).body;
     const { signUp } = await import('./helpers');
     const p = await signUp(app);
     const items = (await p.agent.get('/api/rewards').expect(200)).body.items;
-    expect(items.find((w: any) => w.id === c.id)).toMatchObject({ kind: 'seeds', image: null, stock: 0, available: false });
+    expect(items.find((w: any) => w.id === c.id)).toMatchObject({
+      kind: 'seeds',
+      image: null,
+      stock: 0,
+      available: false,
+    });
   });
 
   it('image upload: admin only, sniffed type, stored under UPLOAD_DIR/rewards, replace + delete, audited', async () => {
     const c = (await admin.post('/api/admin/rewards').send({ name_th: 'ทดสอบ ภาพ', cost_gp: 50 }).expect(201)).body;
     // 1×1 PNG
-    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      'base64',
+    );
     await staff.post(`/api/admin/rewards/${c.id}/image`).attach('image', png, 'a.png').expect(403);
-    expect((await admin.post(`/api/admin/rewards/${c.id}/image`).attach('image', Buffer.from('not an image'), 'a.png').expect(400)).body.error.code).toBe('IMAGE_INVALID');
-    expect((await admin.post(`/api/admin/rewards/${c.id}/image`).send({}).expect(400)).body.error.code).toBe('IMAGE_INVALID');
+    expect(
+      (
+        await admin
+          .post(`/api/admin/rewards/${c.id}/image`)
+          .attach('image', Buffer.from('not an image'), 'a.png')
+          .expect(400)
+      ).body.error.code,
+    ).toBe('IMAGE_INVALID');
+    expect((await admin.post(`/api/admin/rewards/${c.id}/image`).send({}).expect(400)).body.error.code).toBe(
+      'IMAGE_INVALID',
+    );
 
     const up = await admin.post(`/api/admin/rewards/${c.id}/image`).attach('image', png, 'a.png').expect(200);
     const base = config().UPLOAD_PUBLIC_URL.replace(/\/$/, '');

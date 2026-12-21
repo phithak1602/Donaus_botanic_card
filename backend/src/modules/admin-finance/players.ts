@@ -71,7 +71,14 @@ async function playerDetail(db: Db, id: number): Promise<AdminPlayerDetail> {
   const r = await one<PlayerDbRow>(db, `${PLAYER_SELECT} WHERE u.id = ?`, [id]);
   if (!r) throw notFound('PLAYER_NOT_FOUND');
   const s = await settings();
-  const ledger = await q<{ id: number; delta: number; reason: string; note: string | null; staff: string | null; created_at: Date }>(
+  const ledger = await q<{
+    id: number;
+    delta: number;
+    reason: string;
+    note: string | null;
+    staff: string | null;
+    created_at: Date;
+  }>(
     db,
     `SELECT l.id, l.delta, l.reason, l.note, st.display_name AS staff, l.created_at
        FROM gp_ledger l LEFT JOIN staff_users st ON st.id = l.staff_id
@@ -82,9 +89,14 @@ async function playerDetail(db: Db, id: number): Promise<AdminPlayerDetail> {
   return {
     ...toPlayer(r),
     deleted: !!r.deleted_at,
-    ledger: ledger.map(
-      (l): AdminLedgerLine => ({ id: Number(l.id), delta: Number(l.delta), reason: l.reason, note: l.note, staff_name: l.staff, created_at: iso(l.created_at)! }),
-    ),
+    ledger: ledger.map((l): AdminLedgerLine => ({
+      id: Number(l.id),
+      delta: Number(l.delta),
+      reason: l.reason,
+      note: l.note,
+      staff_name: l.staff,
+      created_at: iso(l.created_at)!,
+    })),
     orders: orders.map((o) => toOrderRow(o, s)),
   };
 }
@@ -101,7 +113,10 @@ playersRouter.get(
 
 const adjustBody = z
   .object({
-    delta: z.number().int().refine((n) => n !== 0, { message: 'delta must not be 0' }),
+    delta: z
+      .number()
+      .int()
+      .refine((n) => n !== 0, { message: 'delta must not be 0' }),
     reason: z.string().trim().min(3).max(255),
   })
   .strict();
@@ -117,13 +132,20 @@ playersRouter.post(
     if (Math.abs(body.delta) > max) throw bad('GP_ADJUST_TOO_LARGE', `at most ±${max} GP at once`, { max });
     const staffId = req.staff!.sub;
     const ledgerId = await tx(async (conn) => {
-      const u = await one<{ id: number; deleted_at: Date | null }>(conn, 'SELECT id, deleted_at FROM users WHERE id = ?', [id]);
+      const u = await one<{ id: number; deleted_at: Date | null }>(
+        conn,
+        'SELECT id, deleted_at FROM users WHERE id = ?',
+        [id],
+      );
       if (!u || u.deleted_at) throw notFound('PLAYER_NOT_FOUND');
       await lockUser(conn, id);
       const before = await balance(conn, id);
       if (before + body.delta < 0) throw conflict('GP_NOT_ENOUGH', 'The balance would go below 0', { balance: before });
       // the GP belongs to the live season (expiry 04 §5); null when no season is live
-      const season = await one<{ id: number }>(conn, "SELECT id FROM seasons WHERE status = 'live' ORDER BY starts_at DESC LIMIT 1");
+      const season = await one<{ id: number }>(
+        conn,
+        "SELECT id FROM seasons WHERE status = 'live' ORDER BY starts_at DESC LIMIT 1",
+      );
       const lid = await addGp(conn, {
         userId: id,
         delta: body.delta,
@@ -139,7 +161,13 @@ playersRouter.post(
         actorId: staffId,
         action: 'gp_adjust',
         target: `user:${id}`,
-        payload: { delta: body.delta, reason: body.reason, balance_before: before, balance_after: before + body.delta, ledger_id: lid },
+        payload: {
+          delta: body.delta,
+          reason: body.reason,
+          balance_before: before,
+          balance_after: before + body.delta,
+          ledger_id: lid,
+        },
       });
       return lid;
     });
@@ -152,7 +180,14 @@ playersRouter.get(
   '/admin/names/reported',
   ...staffSession('admin'),
   ah(async (_req, res) => {
-    const rows = await q<{ kind: 'user' | 'group'; id: number; name: string; reports: number; reason: string | null; first_at: Date }>(
+    const rows = await q<{
+      kind: 'user' | 'group';
+      id: number;
+      name: string;
+      reports: number;
+      reason: string | null;
+      first_at: Date;
+    }>(
       getPool(),
       `SELECT 'user' AS kind, u.id, u.nickname AS name, COUNT(nr.id) AS reports,
               SUBSTRING_INDEX(GROUP_CONCAT(nr.reason ORDER BY nr.id SEPARATOR '\\n'), '\\n', 1) AS reason, MIN(nr.created_at) AS first_at

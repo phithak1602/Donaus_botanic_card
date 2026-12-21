@@ -33,7 +33,15 @@ export const useFixtures = () => FIXTURE_MODE && LAB_ENABLED;
 export const REQUEST_TIMEOUT_MS = 20_000;
 const UPLOAD_TIMEOUT_MS = 120_000;
 
-async function request<T>(method: Method, path: string, body?: unknown, timeoutMs = REQUEST_TIMEOUT_MS): Promise<T> {
+type Read = (res: Response) => Promise<unknown>;
+
+async function request<T>(
+  method: Method,
+  path: string,
+  body?: unknown,
+  timeoutMs = REQUEST_TIMEOUT_MS,
+  read?: Read,
+): Promise<T> {
   if (FIXTURE_MODE && LAB_ENABLED) return (await fixture(method, path, body)) as T;
   const url = runtimeConfig().apiBase.replace(/\/$/, '') + path;
   const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
@@ -49,6 +57,7 @@ async function request<T>(method: Method, path: string, body?: unknown, timeoutM
       body: body == null ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
       signal: ctrl.signal,
     });
+    if (read && res.ok) return (await read(res)) as T;
     text = await res.text();
   } catch {
     throw new ApiError('OFFLINE', 0, 'Network unavailable');
@@ -77,6 +86,7 @@ export const api = {
   patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, body ?? {}),
   del: <T>(path: string) => request<T>('DELETE', path),
   upload: <T>(path: string, form: FormData) => request<T>('POST', path, form, UPLOAD_TIMEOUT_MS),
+  blob: (path: string) => request<Blob>('GET', path, undefined, UPLOAD_TIMEOUT_MS, (res) => res.blob()),
 };
 
 /** URL of a server file (PDF receipt, CSV, share image) honouring config.js apiBase. */

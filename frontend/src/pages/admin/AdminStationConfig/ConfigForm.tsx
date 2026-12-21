@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { MODES, defaultGameBlock, sameJson, validateGameConfig, withReference } from '@bcq/shared';
 import type {
   AdminConfigDraft,
+  AdminConfigVersion,
   AdminGameConfigDetail,
   ConfigIssue,
   ConfigTarget,
@@ -12,11 +13,12 @@ import type {
   ParamSpec,
 } from '@bcq/shared';
 import { isApiError } from '@/api/client';
-import { useDiscardDraft, usePublish, useSaveDraft } from '@/api/adminGameConfig';
+import { usePublish, useSaveDraft } from '@/api/adminGameConfig';
 import Choice from '../_shared/Choice';
 import { ConfirmDialog } from '../_shared/Dialog';
-import { C, GAME_TH, MODE_TH, NUM, T, W } from '../_shared/ui';
-import { Button, Card, Field, inputStyle } from '../_shared/kit';
+import { C, GAME_TH, NUM, T, W } from '../_shared/ui';
+import { Button, Field, Segmented } from '../_shared/kit';
+import { Msg, ParamsTable, StepsTable, type Slot } from './ConfigTables';
 import {
   EFFECTIVE_OPTIONS,
   choiceSamples,
@@ -29,10 +31,8 @@ import {
   pendingGames,
   rangeText,
   specsOf,
-  stepRuleText,
   thresholdPath,
   typedChoice,
-  valueText,
   whenText,
   withoutPendingGames,
   type Effective,
@@ -43,27 +43,18 @@ export type Notify = (kind: 'ok' | 'err', text: string) => void;
 export interface ConfigFormProps {
   target: ConfigTarget;
   detail: AdminGameConfigDetail;
-  draft: AdminConfigDraft;
+  name: string;
+  tester: boolean;
+  shown: boolean;
   notify: Notify;
-  restarting: boolean;
-  onRestart: () => Promise<void>;
+  onReset: () => Promise<void>;
+  onPublished: (v: AdminConfigVersion, effective: Effective) => Promise<void>;
   onRefresh: () => Promise<AdminGameConfigDetail | undefined>;
-  onHold: (draft: AdminConfigDraft | null) => void;
 }
 
-type Slot = { kind: 'error' | 'warn' | 'info'; text: string } | null;
-
-const LINE = 23;
-const NOTE_MAX = 255;
-const h3: CSSProperties = { margin: 0, fontWeight: W.black, fontSize: T.md, lineHeight: 1.6, color: C.ink };
-const muted: CSSProperties = { fontSize: T.xs, color: C.muted, lineHeight: 1.6 };
-const divider: CSSProperties = { borderTop: `1px solid ${C.line}`, paddingTop: 16 };
-const numInput: CSSProperties = { ...inputStyle, ...NUM, height: 40, textAlign: 'right' };
-const same = sameJson;
-const BOOL_OPTIONS = [
-  { value: 'true', label: 'มี' },
-  { value: 'false', label: 'ไม่มี' },
-];
+const h2: CSSProperties = { margin: 0, fontWeight: W.black, fontSize: T.lg, lineHeight: 1.6, color: C.ink };
+const muted: CSSProperties = { fontSize: T.sm, color: C.muted, lineHeight: 1.6 };
+const divider: CSSProperties = { borderTop: `1px solid ${C.line}`, paddingTop: 20 };
 
 function parseNumber(text: string, nullable: boolean): number | null {
   const s = text.replace(/[,\s]/g, '');
@@ -71,48 +62,44 @@ function parseNumber(text: string, nullable: boolean): number | null {
   return Number(s);
 }
 
-function Msg({ slot, lines = 1 }: { slot: Slot; lines?: number }) {
-  const color = slot?.kind === 'error' ? C.danger : slot?.kind === 'warn' ? C.warnFg : C.muted;
-  return (
-    <div
-      role={slot?.kind === 'error' ? 'alert' : undefined}
-      style={{ minHeight: lines * LINE, fontSize: T.xs, fontWeight: W.strong, lineHeight: 1.6, color }}
-    >
-      {slot?.text ?? ''}
-    </div>
-  );
-}
-
-const edge = (slot: Slot) => `1px solid ${slot?.kind === 'error' ? C.danger : C.field}`;
-
 export function Keep({ children }: { children: ReactNode }) {
   return <span style={{ whiteSpace: 'nowrap' }}>{children}</span>;
 }
 
-function Was({ text }: { text: string }) {
-  return <span style={{ ...muted, ...NUM, whiteSpace: 'nowrap' }}>{text}</span>;
+interface Start {
+  config: GameConfig;
+  base_version_no: number;
+  revision: number | null;
+  warnings: ConfigIssue[];
+  reference: GameReference;
+}
+
+function startOf(detail: AdminGameConfigDetail): Start {
+  if (detail.draft) return detail.draft;
+  const from = detail.pending ?? detail.live;
+  return { config: from.config, base_version_no: from.version_no, revision: null, warnings: [], reference: {} };
 }
 
 export default function ConfigForm({
   target,
   detail,
-  draft,
+  name,
+  tester,
+  shown,
   notify,
-  restarting,
-  onRestart,
+  onReset,
+  onPublished,
   onRefresh,
-  onHold,
 }: ConfigFormProps) {
   const saveM = useSaveDraft();
   const publishM = usePublish();
-  const discardM = useDiscardDraft();
-  const [cfg, setCfg] = useState<GameConfig>(draft.config);
-  const [saved, setSaved] = useState<GameConfig>(draft.config);
-  const [revision, setRevision] = useState<number | null>(draft.revision);
-  const [baseNo, setBaseNo] = useState(draft.base_version_no);
-  const [stamp, setStamp] = useState({ at: draft.updated_at, by: draft.updated_by_name });
-  const [serverWarnings, setServerWarnings] = useState<ConfigIssue[]>(draft.warnings);
-  const [reference, setReference] = useState<GameReference>(draft.reference);
+  const [first] = useState(() => startOf(detail));
+  const [cfg, setCfg] = useState<GameConfig>(first.config);
+  const [saved, setSaved] = useState<GameConfig>(first.config);
+  const [revision, setRevision] = useState<number | null>(first.revision);
+  const [baseNo, setBaseNo] = useState(first.base_version_no);
+  const [serverWarnings, setServerWarnings] = useState<ConfigIssue[]>(first.warnings);
+  const [reference, setReference] = useState<GameReference>(first.reference);
   const [serverIssues, setServerIssues] = useState<ConfigIssue[]>([]);
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [touched, setTouched] = useState<Set<string>>(() => new Set());
@@ -120,20 +107,16 @@ export default function ConfigForm({
   const [formMsg, setFormMsg] = useState('');
   const [versionChanged, setVersionChanged] = useState(false);
   const [effective, setEffective] = useState<Effective>('midnight');
-  const [note, setNote] = useState('');
   const [askNow, setAskNow] = useState(false);
-  const [askDiscard, setAskDiscard] = useState(false);
-  const [askRestart, setAskRestart] = useState(false);
+  const [ask, setAsk] = useState<'discard' | 'restart' | null>(null);
+  const [resetError, setResetError] = useState('');
   const [working, setWorking] = useState(false);
 
-  const live = detail.live;
-  const pending = detail.pending;
-  const name = detail.name_th;
-  const dirty = revision === null || !same(cfg, saved);
-  const busy = working || restarting || saveM.isPending || publishM.isPending || discardM.isPending;
+  const { live, pending, draft } = detail;
+  const dirty = !sameJson(cfg, saved);
   const latest = pending ?? live;
   const latestNo = latest.version_no;
-  const stale = versionChanged || baseNo !== latestNo;
+  const stale = !working && (versionChanged || baseNo !== latestNo);
   const baseCfg = withReference(
     baseNo === live.version_no ? live.config : pending?.version_no === baseNo ? pending.config : saved,
     reference,
@@ -144,10 +127,14 @@ export default function ConfigForm({
   const lost = configChanges(cfg, latest.config, (g) => specsOf(detail, g));
   const waiting = pendingGames(cfg);
   const isStation = detail.fallback_options.length > 0 || cfg.fallback_game !== null;
+  const testerOnly = !tester && lost.some((c) => c.path.startsWith('step_rules.'));
 
   useEffect(() => {
-    if (draft.revision > (revision ?? -1) && !dirty && !busy) adopt(draft);
-  }, [draft.revision]);
+    if (dirty || working || versionChanged) return;
+    const next = startOf(detail);
+    if (next.revision !== null && revision !== null && next.revision < revision) return;
+    if (next.revision !== revision || next.base_version_no !== baseNo) adopt(next);
+  }, [detail]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -156,12 +143,11 @@ export default function ConfigForm({
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
-  function adopt(d: AdminConfigDraft) {
+  function adopt(d: Start) {
     setCfg(d.config);
     setSaved(d.config);
     setRevision(d.revision);
     setBaseNo(d.base_version_no);
-    setStamp({ at: d.updated_at, by: d.updated_by_name });
     setServerWarnings(d.warnings);
     setReference(d.reference);
     setServerIssues([]);
@@ -181,15 +167,24 @@ export default function ConfigForm({
 
   const errors = issueMap([...serverIssues, ...issues.filter((i) => showAll || touched.has(i.path))]);
   const savedWarnings = serverWarnings.filter(
-    (w) => !rendered.has(w.path) || same(valueAt(cfg, w.path), valueAt(saved, w.path)),
+    (w) => !rendered.has(w.path) || sameJson(valueAt(cfg, w.path), valueAt(saved, w.path)),
   );
   const warnings = issueMap([...check.warnings, ...savedWarnings]);
+  const ranges = new Map(
+    gamesOf(cfg).flatMap((g) =>
+      specsOf(detail, g).flatMap((s) =>
+        MODES.map((m): [string, string] => [fieldPath(g, m, s.key), rangeText({ ...s, unit: undefined })]),
+      ),
+    ),
+  );
 
   function slotAt(path: string): Slot {
+    const range = ranges.get(path);
     const e = errors.get(path);
-    if (e) return { kind: 'error', text: e };
+    if (e) return { kind: 'error', text: range ? `ใส่ ${range}` : e };
     const w = warnings.get(path);
-    return w ? { kind: 'warn', text: `${w} (ค่าเดิม ใช้ต่อได้)` } : null;
+    if (!w) return null;
+    return { kind: 'info', text: range ? `นอกช่วง ${range} ใช้ต่อได้` : `${w} ใช้ต่อได้` };
   }
 
   function gameSlot(g: GameId): Slot {
@@ -198,8 +193,8 @@ export default function ConfigForm({
     const e = [...errors.keys()].find(own);
     if (e) return { kind: 'error', text: errors.get(e) ?? '' };
     const w = [...warnings.keys()].find(own);
-    if (w) return { kind: 'warn', text: `${warnings.get(w)} (ค่าเดิม ใช้ต่อได้)` };
-    if (waiting.includes(g)) return { kind: 'info', text: 'ค่าของเกมนี้คัดลอกจากด่านอื่นที่ใช้เกมนี้อยู่ เมื่อกดบันทึกร่าง แล้วจึงแก้ได้' };
+    if (w) return { kind: 'info', text: `${warnings.get(w)} ใช้ต่อได้` };
+    if (waiting.includes(g)) return { kind: 'info', text: 'ค่าของเกมนี้จะคัดลอกมาจากสถานีอื่นที่ใช้อยู่ เมื่อกดบันทึกร่าง แล้วจึงแก้ได้' };
     return null;
   }
 
@@ -208,18 +203,16 @@ export default function ConfigForm({
     ([p]) =>
       !rendered.has(p) && !games.some((g) => p.startsWith(`difficulty.${g}.`) || p.startsWith(`step_rules.${g}`)),
   );
-  const formSlot: Slot = formMsg
-    ? { kind: 'error', text: formMsg }
-    : stray
-      ? { kind: 'error', text: stray[1] }
-      : stale
-        ? { kind: 'error', text: staleText(baseNo, latestNo) }
-        : pending
-          ? {
-              kind: 'info',
-              text: `ร่างนี้ต่อจากฉบับที่ ${pending.version_no} ที่รอมีผล ${whenText(pending.effective_at)} เผยแพร่ร่างนี้ได้หลังฉบับที่ ${pending.version_no} มีผล ถ้ายกเลิกฉบับที่ ${pending.version_no} ต้องเริ่มร่างใหม่จากฉบับที่ ${live.version_no}`,
-            }
-          : null;
+  let formSlot: Slot = null;
+  if (formMsg) formSlot = { kind: 'error', text: formMsg };
+  else if (stray) formSlot = { kind: 'error', text: stray[1] };
+  else if (stale) formSlot = { kind: 'error', text: staleText(baseNo, latestNo) };
+  else if (testerOnly) formSlot = { kind: 'error', text: TESTER_ONLY };
+  else if (pending)
+    formSlot = {
+      kind: 'info',
+      text: `ฉบับที่ ${pending.version_no} รอมีผล ${whenText(pending.effective_at)} เผยแพร่ค่าใหม่ได้หลังจากนั้น หรือยกเลิกฉบับที่รอมีผลก่อน`,
+    };
 
   function update(fn: (next: GameConfig) => void) {
     const next = structuredClone(cfg);
@@ -238,10 +231,25 @@ export default function ConfigForm({
     setServerIssues((list) => list.filter((i) => i.path !== fieldPath(g, mode, key)));
   }
 
-  function setThreshold(g: GameId, mode: Mode, i: number, value: number) {
+  function setNumber(g: GameId, mode: Mode, spec: ParamSpec, text: string) {
+    setTexts((t) => ({ ...t, [fieldPath(g, mode, spec.key)]: text }));
+    setParam(g, mode, spec.key, parseNumber(text, Boolean(spec.nullable)));
+  }
+
+  function setChoice(g: GameId, mode: Mode, spec: ParamSpec, value: string) {
+    touch(fieldPath(g, mode, spec.key));
+    const samples = [
+      ...choiceSamples(g, spec.key, [saved, live.config, pending?.config]),
+      ...MODES.map((m) => defaultGameBlock(g).difficulty[m]?.[spec.key]),
+    ];
+    setParam(g, mode, spec.key, typedChoice(value, samples));
+  }
+
+  function setScore(g: GameId, mode: Mode, step: number, text: string) {
+    setTexts((t) => ({ ...t, [`${thresholdPath(g, mode)}.${step}`]: text }));
     update((next) => {
       const rule = next.step_rules[g];
-      if (rule?.type === 'thresholds') rule.thresholds[mode][i] = value;
+      if (rule?.type === 'thresholds') rule.thresholds[mode][step] = parseNumber(text, false) ?? NaN;
     });
   }
 
@@ -270,13 +278,13 @@ export default function ConfigForm({
   }
 
   async function draftGone() {
-    onHold(draft);
     const fresh = await onRefresh().catch(() => undefined);
-    const freshNo = fresh ? (fresh.pending ?? fresh.live).version_no : latestNo;
-    if (freshNo !== baseNo) {
+    const from = fresh ? (fresh.pending ?? fresh.live) : latest;
+    if (from.version_no !== baseNo) {
       setVersionChanged(true);
       return;
     }
+    setSaved(from.config);
     setRevision(null);
     setFormMsg('มีคนทิ้งร่างนี้ไปแล้ว กดบันทึกร่างเพื่อเริ่มร่างใหม่จากค่าที่กรอกไว้');
   }
@@ -284,27 +292,21 @@ export default function ConfigForm({
   async function fail(e: unknown) {
     if (isApiError(e, 'DRAFT_CHANGED')) {
       const d = (e.details as { draft?: AdminConfigDraft | null } | undefined)?.draft;
-      if (d) {
-        adopt(d);
-        setFormMsg(configErrorText(e));
-      } else {
-        await draftGone();
-      }
-      return;
+      if (!d) return draftGone();
+      adopt(d);
     }
     if (isApiError(e, 'VERSION_CHANGED')) setVersionChanged(true);
     if (isApiError(e, 'CONFIG_INVALID')) {
       setServerIssues(invalidIssues(e));
       setShowAll(true);
     }
-    setFormMsg(configErrorText(e));
+    setFormMsg(isApiError(e, 'ADMIN_ONLY') ? TESTER_ONLY : configErrorText(e));
   }
 
   async function saveNow(): Promise<AdminConfigDraft | null> {
     try {
       const d = await saveM.mutateAsync({ target, body: { config: cfg, revision } });
       adopt(d);
-      onHold(null);
       return d;
     } catch (e) {
       await fail(e);
@@ -313,16 +315,16 @@ export default function ConfigForm({
   }
 
   async function save() {
-    if (busy || blocked()) return;
+    if (working || blocked()) return;
     setFormMsg('');
     setWorking(true);
     const d = await saveNow();
     setWorking(false);
-    if (d) notify('ok', 'บันทึกร่างแล้ว ยังไม่มีผลกับผู้เล่นจนกว่าจะเผยแพร่');
+    if (d) notify('ok', 'บันทึกร่างแล้ว ผู้เล่นยังไม่เห็นจนกว่าจะกดเผยแพร่');
   }
 
   async function publish(eff: Effective) {
-    if (busy || blocked()) return;
+    if (working || blocked()) return;
     setFormMsg('');
     setWorking(true);
     try {
@@ -334,13 +336,8 @@ export default function ConfigForm({
         base = d.base_version_no;
         rev = d.revision;
       }
-      const text = note.trim();
-      const v = await publishM.mutateAsync({
-        target,
-        body: { base_version_no: base, revision: rev, effective: eff, ...(text ? { note: text } : {}) },
-      });
-      onHold(null);
-      notify('ok', `เผยแพร่ฉบับที่ ${v.version_no} แล้ว มีผล${eff === 'now' ? 'ทันที' : ` ${whenText(v.effective_at)}`}`);
+      const v = await publishM.mutateAsync({ target, body: { base_version_no: base, revision: rev, effective: eff } });
+      await onPublished(v, eff);
     } catch (e) {
       await fail(e);
     } finally {
@@ -350,311 +347,166 @@ export default function ConfigForm({
   }
 
   function askPublish() {
-    if (busy || blocked()) return;
+    if (working || blocked()) return;
     if (effective === 'now') setAskNow(true);
     else void publish('midnight');
   }
 
-  async function restart() {
-    await onRestart();
-    setAskRestart(false);
+  async function reset() {
+    setResetError('');
+    setWorking(true);
+    try {
+      await onReset();
+      setAsk(null);
+    } catch (e) {
+      setResetError(configErrorText(e));
+    } finally {
+      setWorking(false);
+    }
   }
 
-  function discard() {
-    discardM.mutate(
-      { target },
-      {
-        onSuccess: () => {
-          setAskDiscard(false);
-          onHold(null);
-          notify('ok', `ทิ้งร่างแล้ว ${name} ยังใช้ฉบับที่ ${live.version_no} เหมือนเดิม`);
-        },
-      },
-    );
-  }
-
-  function numberCell(g: GameId, mode: Mode, spec: ParamSpec & { kind: 'number' }, v: number | null) {
-    const path = fieldPath(g, mode, spec.key);
-    const shown = texts[path] ?? (v === null || Number.isNaN(v) ? '' : String(v));
-    const slot = slotAt(path);
-    return (
-      <>
-        <input
-          aria-label={`${spec.label} ${MODE_TH[mode]} ${GAME_TH[g]}`}
-          aria-invalid={slot?.kind === 'error' || undefined}
-          inputMode="decimal"
-          value={shown}
-          disabled={busy}
-          onChange={(e) => {
-            const text = e.target.value;
-            setTexts((t) => ({ ...t, [path]: text }));
-            setParam(g, mode, spec.key, parseNumber(text, Boolean(spec.nullable)));
-          }}
-          onBlur={() => touch(path)}
-          style={{ ...numInput, width: 96, border: edge(slot) }}
-        />
-        {spec.unit ? <span style={{ fontSize: T.sm, color: C.muted, lineHeight: 1.6 }}>{spec.unit}</span> : null}
-      </>
-    );
-  }
-
-  function choiceCell(g: GameId, mode: Mode, spec: ParamSpec, v: string | number | boolean | null) {
-    const label = `${spec.label} ${MODE_TH[mode]} ${GAME_TH[g]}`;
-    const options =
-      spec.kind === 'bool' ? BOOL_OPTIONS : spec.kind === 'choice' ? spec.options.map((o) => ({ ...o })) : [];
-    const current = String(v);
-    if (!options.some((o) => o.value === current)) options.push({ value: current, label: `${current} (ค่าเดิม)` });
-    return (
-      <Choice<string>
-        label={label}
-        value={current}
-        disabled={busy}
-        options={options}
-        style={{ width: 150, height: 40 }}
-        onChange={(x) => {
-          touch(fieldPath(g, mode, spec.key));
-          if (spec.kind === 'bool') return setParam(g, mode, spec.key, x === 'true');
-          const samples = [
-            ...choiceSamples(g, spec.key, [saved, live.config, pending?.config, draft.config]),
-            ...MODES.map((m) => defaultGameBlock(g).difficulty[m]?.[spec.key]),
-          ];
-          setParam(g, mode, spec.key, typedChoice(x, samples));
-        }}
-      />
-    );
-  }
-
-  function paramCell(g: GameId, mode: Mode, spec: ParamSpec): ReactNode {
-    const v = cfg.difficulty[g]?.[mode]?.[spec.key];
-    if (v === undefined) return <span style={{ ...muted, lineHeight: '40px' }}>ไม่ใช้ในระดับนี้</span>;
-    const path = fieldPath(g, mode, spec.key);
-    const liveBlock = live.config.difficulty[g];
-    const was = liveBlock?.[mode]?.[spec.key];
-    const changed = liveBlock !== undefined && !same(v, was);
-    const control = spec.locked ? (
-      <span style={{ fontSize: T.sm, color: C.label, lineHeight: '40px', ...NUM }}>{valueText(spec, v)}</span>
-    ) : spec.kind === 'number' && (typeof v === 'number' || v === null) ? (
-      numberCell(g, mode, spec, v)
-    ) : (
-      choiceCell(g, mode, spec, v)
-    );
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 40 }}>
-          {control}
-          {changed ? <Was text={`เดิม ${valueText(spec, was)}`} /> : null}
-        </div>
-        <Msg slot={slotAt(path)} lines={2} />
-      </div>
-    );
-  }
-
-  function thresholdsBlock(g: GameId) {
+  function gameTables(g: GameId, i: number) {
     const rule = cfg.step_rules[g];
-    if (rule?.type !== 'thresholds')
-      return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <div style={{ fontSize: T.sm, color: C.label, lineHeight: 1.6 }}>การให้ขั้น: {stepRuleText(rule, g)}</div>
-          <div style={muted}>วิธีให้ขั้นของเกมนี้ผูกกับวิธีคิดคะแนนของเกม แก้จากหน้านี้ไม่ได้</div>
-        </div>
-      );
-    const liveRule = live.config.step_rules[g];
-    return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div>
-          <div style={{ fontSize: T.sm, fontWeight: W.strong, color: C.label, lineHeight: 1.6 }}>เกณฑ์คะแนนแต่ละขั้น</div>
-          <div style={muted}>คะแนนที่ต้องได้เพื่อถึงขั้น 1 ถึง 10 ต้องมากกว่า 0 และเรียงจากน้อยไปมาก</div>
-        </div>
-        {MODES.map((mode) => {
-          const path = thresholdPath(g, mode);
-          const list = rule.thresholds[mode] ?? [];
-          const was = liveRule?.type === 'thresholds' ? liveRule.thresholds[mode] : undefined;
-          const changed = was !== undefined && !same(list, was);
-          const slot = slotAt(path);
-          return (
-            <div key={mode} style={{ display: 'grid', gridTemplateColumns: '96px minmax(0, 1fr)', gap: 12 }}>
-              <div style={{ fontSize: T.sm, color: C.label, lineHeight: '40px' }}>{MODE_TH[mode]}</div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  {list.map((n, i) => {
-                    const key = `${path}.${i}`;
-                    return (
-                      <input
-                        key={i}
-                        aria-label={`เกณฑ์ขั้น ${i + 1} ${MODE_TH[mode]} ${GAME_TH[g]}`}
-                        aria-invalid={slot?.kind === 'error' || undefined}
-                        inputMode="decimal"
-                        disabled={busy}
-                        value={texts[key] ?? (Number.isFinite(n) ? String(n) : '')}
-                        onChange={(e) => {
-                          const text = e.target.value;
-                          setTexts((t) => ({ ...t, [key]: text }));
-                          setThreshold(g, mode, i, parseNumber(text, false) ?? NaN);
-                        }}
-                        onBlur={() => touch(path)}
-                        style={{
-                          ...numInput,
-                          width: 72,
-                          padding: '0 8px',
-                          border: edge(slot),
-                        }}
-                      />
-                    );
-                  })}
-                </div>
-                <div style={{ ...muted, ...NUM, minHeight: LINE }}>
-                  {changed ? `เดิม ${was.map((x) => String(x)).join(' ')}` : ''}
-                </div>
-                <Msg slot={slot} />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    );
-  }
-
-  function gameSection(g: GameId, i: number) {
-    const specs = specsOf(detail, g);
-    const block = cfg.difficulty[g];
-    const used = specs.filter((s) => block && MODES.some((m) => block[m]?.[s.key] !== undefined));
-    const role = i === 0 ? 'เกมหลัก' : 'เกมสำรอง';
+    const even =
+      rule?.type === 'thresholds' && MODES.every((m) => sameJson(rule.thresholds[m], rule.thresholds[MODES[0]]));
+    const who = tester ? 'พนักงานเห็นตัวเลขแต่แก้ไม่ได้' : 'แก้ได้เฉพาะทีม tester';
+    const note =
+      rule?.type === 'thresholds'
+        ? `${even ? 'ทั้งสามระดับใช้เกณฑ์เดียวกัน ' : ''}${who}`
+        : 'วิธีให้ขั้นของเกมนี้ผูกกับวิธีคิดคะแนนของเกม แก้จากหน้านี้ไม่ได้';
+    const slot = gameSlot(g);
     return (
       <section
         key={g}
-        aria-label={`${role} ${GAME_TH[g]}`}
-        style={{ ...divider, display: 'flex', flexDirection: 'column', gap: 10 }}
+        aria-label={`${i === 0 ? 'เกมหลัก' : 'เกมสำรอง'} ${GAME_TH[g]}`}
+        style={{ ...(i > 0 ? divider : null), display: 'flex', flexDirection: 'column', gap: 16 }}
       >
-        <div>
-          <h3 style={h3}>
-            {role}: {GAME_TH[g]}
-          </h3>
-          <Msg slot={gameSlot(g)} />
-        </div>
-        {used.length ? (
-          <div style={{ overflowX: 'auto' }}>
-            <div
-              role="group"
-              aria-label={`ค่าความยาก ${GAME_TH[g]}`}
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '200px repeat(3, minmax(250px, 1fr))',
-                columnGap: 16,
-                rowGap: 4,
-                alignItems: 'start',
-              }}
-            >
-              <span style={muted}>ค่า</span>
-              {MODES.map((m) => (
-                <span key={m} style={{ ...muted, fontWeight: W.strong }}>
-                  {MODE_TH[m]}
-                </span>
-              ))}
-              {used.map((spec) => (
-                <Row key={spec.key} spec={spec}>
-                  {MODES.map((m) => (
-                    <div key={m}>{paramCell(g, m, spec)}</div>
-                  ))}
-                </Row>
-              ))}
-            </div>
+        {i > 0 ? (
+          <div>
+            <h2 style={h2}>เกมสำรอง: {GAME_TH[g]}</h2>
+            <div style={muted}>ผู้เล่นได้เกมนี้เมื่อกล้องใช้ไม่ได้ หรือเมื่อเปิดสวิตช์ใช้เกมสำรอง</div>
           </div>
         ) : null}
-        {block ? thresholdsBlock(g) : null}
+        {slot ? <Msg slot={slot} /> : null}
+        <ParamsTable
+          game={g}
+          specs={specsOf(detail, g)}
+          cfg={cfg}
+          live={live.config}
+          busy={working}
+          texts={texts}
+          slotAt={slotAt}
+          onNumber={(mode, spec, text) => setNumber(g, mode, spec, text)}
+          onChoice={(mode, spec, value) => setChoice(g, mode, spec, value)}
+          onBool={(mode, spec, value) => setParam(g, mode, spec.key, value)}
+          onLeave={touch}
+        />
+        {cfg.difficulty[g] ? (
+          <div
+            data-tour={shown && i === 0 ? 'score-levels' : undefined}
+            style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+          >
+            <div>
+              {i === 0 ? (
+                <h2 style={h2}>คะแนนที่ต้องได้ในแต่ละขั้น</h2>
+              ) : (
+                <h3 style={{ ...h2, fontSize: T.md }}>คะแนนที่ต้องได้ในแต่ละขั้นของเกมสำรอง</h3>
+              )}
+              <div style={muted}>{note}</div>
+            </div>
+            <StepsTable
+              game={g}
+              rule={rule}
+              tester={tester}
+              busy={working}
+              texts={texts}
+              slotAt={slotAt}
+              onScore={(mode, step, text) => setScore(g, mode, step, text)}
+              onLeave={touch}
+            />
+          </div>
+        ) : null}
       </section>
     );
   }
 
   const fallbackOptions = [...detail.fallback_options];
   if (cfg.fallback_game && !fallbackOptions.includes(cfg.fallback_game)) fallbackOptions.unshift(cfg.fallback_game);
-  const fallbackChanged = cfg.fallback_game !== live.config.fallback_game;
+  const fallbackSlot = slotAt('fallback_game');
+  const fallbackWas = live.config.fallback_game;
+  const same = pending ? 'ตรงกับฉบับที่รอมีผล' : 'ตรงกับค่าที่ใช้อยู่ตอนนี้';
+  const state = dirty ? 'มีการแก้ที่ยังไม่บันทึก' : draft ? `ร่างบันทึก ${whenText(draft.updated_at)}` : same;
 
   return (
-    <Card
-      title="ร่าง"
-      subtitle={`สร้างจากฉบับที่ ${baseNo} บันทึกล่าสุด ${whenText(stamp.at)}${stamp.by ? ` โดย ${stamp.by}` : ''}`}
-    >
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       {isStation ? (
-        <Field
-          label="เกมสำรอง"
-          hint="ใช้เมื่อกล้องของผู้เล่นใช้ไม่ได้ หรือเมื่อเปิดสวิตช์ใช้เกมสำรองแทน"
-          error={slotAt('fallback_game')?.text}
-          reserveError
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <Field label="เกมสำรองเมื่อเกมหลักใช้ไม่ได้" error={fallbackSlot?.kind === 'error' ? fallbackSlot.text : undefined}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 12px' }}>
             <Choice<GameId>
-              label="เกมสำรอง"
+              label="เกมสำรองเมื่อเกมหลักใช้ไม่ได้"
               value={cfg.fallback_game ?? fallbackOptions[0]}
-              disabled={busy}
+              disabled={working}
               options={fallbackOptions.map((g) => ({ value: g, label: GAME_TH[g] }))}
               onChange={setFallback}
-              style={{ width: 280 }}
+              style={{ width: 280, maxWidth: '100%' }}
             />
-            {fallbackChanged ? (
-              <Was text={`เดิม ${live.config.fallback_game ? GAME_TH[live.config.fallback_game] : 'ไม่มี'}`} />
+            {cfg.fallback_game !== fallbackWas ? (
+              <span style={{ ...muted, whiteSpace: 'nowrap' }}>เดิม {fallbackWas ? GAME_TH[fallbackWas] : 'ไม่มี'}</span>
             ) : null}
           </div>
         </Field>
       ) : null}
 
-      {games.map(gameSection)}
+      {games.map(gameTables)}
 
-      <div style={{ ...divider, display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(220px, 280px) minmax(0, 1fr)', gap: 16 }}>
-          <Field label="เวลามีผล" hint="เที่ยงคืนนี้ คือ 00:00 น. ตามเวลาไทย คะแนนรายวันของวันนี้ใช้ค่าเดียวกันทั้งวัน">
-            <Choice<Effective>
-              label="เวลามีผล"
-              value={effective}
-              disabled={busy}
-              options={EFFECTIVE_OPTIONS}
-              onChange={setEffective}
-            />
-          </Field>
-          <Field label="หมายเหตุ (ถ้ามี)" hint="บอกเหตุผลที่เปลี่ยน คนอื่นเห็นในประวัติ">
-            <input
-              value={note}
-              maxLength={NOTE_MAX}
-              disabled={busy}
-              onChange={(e) => setNote(e.target.value)}
-              style={inputStyle}
-            />
-          </Field>
+      <Msg slot={formSlot} />
+      <div
+        data-tour={shown ? 'save' : undefined}
+        style={{
+          ...divider,
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '12px 24px',
+        }}
+      >
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 8px' }}>
+          <span style={{ fontSize: T.md, color: C.label, lineHeight: 1.6, minWidth: 220, ...NUM }}>{state}</span>
+          <Button
+            variant="ghost"
+            disabled={working || !draft}
+            onClick={() => setAsk('discard')}
+            style={draft ? undefined : { visibility: 'hidden' }}
+          >
+            ทิ้งร่าง
+          </Button>
         </div>
-        <Msg slot={formSlot} lines={2} />
-        <div
-          style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}
-        >
-          <span style={{ ...muted, ...NUM }}>
-            ต่างจากฉบับที่ใช้อยู่ {changes.length} ช่อง {dirty ? 'มีค่าที่ยังไม่ได้บันทึก' : 'บันทึกแล้ว'}
-          </span>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            <Button disabled={busy} onClick={() => setAskDiscard(true)}>
-              ทิ้งร่าง
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+          <span style={{ fontSize: T.md, color: C.label, lineHeight: 1.6 }}>ให้มีผล</span>
+          <Segmented<Effective>
+            label="ให้มีผล"
+            value={effective}
+            options={EFFECTIVE_OPTIONS}
+            onChange={(v) => !working && setEffective(v)}
+          />
+          <Button disabled={working || !dirty || testerOnly} onClick={() => void save()}>
+            บันทึกร่าง
+          </Button>
+          {stale ? (
+            <Button variant="primary" disabled={working} onClick={() => setAsk('restart')}>
+              เริ่มใหม่จากฉบับล่าสุด
             </Button>
-            <Button disabled={busy || !dirty} onClick={() => void save()}>
-              บันทึกร่าง
+          ) : (
+            <Button
+              variant="primary"
+              busy={working}
+              disabled={working || pending !== null || testerOnly || (!dirty && revision === null)}
+              onClick={askPublish}
+            >
+              เผยแพร่
             </Button>
-            {stale ? (
-              <Button
-                variant="primary"
-                busy={restarting}
-                disabled={busy}
-                onClick={() => setAskRestart(true)}
-                style={{ minWidth: 240 }}
-              >
-                เริ่มร่างใหม่จากฉบับล่าสุด
-              </Button>
-            ) : (
-              <Button
-                variant="primary"
-                disabled={busy || pending !== null}
-                onClick={askPublish}
-                style={{ minWidth: 240 }}
-              >
-                เผยแพร่ฉบับนี้
-              </Button>
-            )}
-          </div>
+          )}
         </div>
       </div>
 
@@ -663,10 +515,10 @@ export default function ConfigForm({
         title="เผยแพร่ทันที?"
         body={
           <>
-            ค่าใหม่ของ {name} มีผลทันทีกับผู้เล่นที่
+            ค่าใหม่ของ {name} มีผลทันที<Keep>กับผู้เล่น</Keep>ที่
             {isStation ? (
               <>
-                สแกนด่านหลังจากนี้ ผู้เล่นที่สแกนด่านไปแล้วยังเล่นด้วยค่าเดิม
+                สแกนสถานีหลังจากนี้ <Keep>ผู้เล่น</Keep>ที่สแกนสถานีไปแล้วยังเล่นด้วยค่าเดิม
                 <Keep>จนเช็กอินหมดอายุ</Keep>
               </>
             ) : (
@@ -675,72 +527,48 @@ export default function ConfigForm({
           </>
         }
         confirmLabel="เผยแพร่ทันที"
-        busy={busy}
+        busy={working}
         onConfirm={() => void publish('now')}
-        onClose={() => !busy && setAskNow(false)}
+        onClose={() => !working && setAskNow(false)}
       />
       <ConfirmDialog
-        open={askDiscard}
-        title="ทิ้งร่างนี้?"
+        open={ask !== null}
+        title={ask === 'restart' ? `เริ่มใหม่จากฉบับที่ ${latestNo}?` : 'ทิ้งร่างนี้?'}
         body={
-          <>
-            ค่าที่แก้ไว้ในร่างของ {name} ทั้งหมด ({changes.length} ช่องที่ต่างจากฉบับที่ใช้อยู่) จะหายและเอากลับมาไม่ได้ ฉบับที่ใช้อยู่ (ฉบับที่{' '}
-            {live.version_no}) ไม่เปลี่ยน
-          </>
+          ask === 'restart' ? (
+            <>
+              ค่าที่แก้ไว้ของ {name} ({lost.length} ช่องที่ต่างจากฉบับที่ {latestNo}) จะหายและเอากลับมาไม่ได้ แล้วแก้ต่อจากค่าของฉบับที่{' '}
+              {latestNo}
+            </>
+          ) : (
+            <>
+              ค่าที่แก้ไว้ในร่างของ {name} ทั้งหมด ({changes.length} ช่องที่ต่างจากค่าที่ใช้อยู่) จะหายและเอากลับมาไม่ได้ ผู้เล่นยังได้ค่าเดิม
+            </>
+          )
         }
-        confirmLabel="ทิ้งร่าง"
+        confirmLabel={ask === 'restart' ? 'ทิ้งค่าที่แก้แล้วเริ่มใหม่' : 'ทิ้งร่าง'}
         danger
-        busy={discardM.isPending}
-        error={<Msg slot={discardM.error ? { kind: 'error', text: configErrorText(discardM.error) } : null} />}
-        onConfirm={discard}
+        busy={working}
+        error={<Msg slot={resetError ? { kind: 'error', text: resetError } : null} />}
+        onConfirm={() => void reset()}
         onClose={() => {
-          if (discardM.isPending) return;
-          setAskDiscard(false);
-          discardM.reset();
+          if (working) return;
+          setAsk(null);
+          setResetError('');
         }}
       />
-      <ConfirmDialog
-        open={askRestart}
-        title={`เริ่มร่างใหม่จากฉบับที่ ${latestNo}?`}
-        body={
-          <>
-            ค่าที่แก้ไว้ในร่างของ {name} ({lost.length} ช่องที่ต่างจากฉบับที่ {latestNo}) จะหายและเอากลับมาไม่ได้ ร่างใหม่จะคัดลอกค่าจากฉบับที่{' '}
-            {latestNo} ให้แก้ต่อ
-          </>
-        }
-        confirmLabel="ทิ้งร่างนี้แล้วเริ่มใหม่"
-        danger
-        busy={restarting}
-        onConfirm={() => void restart()}
-        onClose={() => !restarting && setAskRestart(false)}
-      />
-    </Card>
+    </div>
   );
 }
+
+const TESTER_ONLY = 'มีเกณฑ์คะแนนที่ทีม tester แก้ไว้ในร่างนี้ ให้ทีม tester เป็นคนเผยแพร่ หรือทิ้งร่างนี้ก่อนแล้วแก้ค่าอื่น';
 
 function staleText(baseNo: number, latestNo: number): string {
   if (baseNo > latestNo)
-    return `ฉบับที่ ${baseNo} ที่ร่างนี้คัดลอกมาถูกยกเลิกแล้ว ร่างนี้จึงเผยแพร่ไม่ได้ กดเริ่มร่างใหม่จากฉบับล่าสุด (ฉบับที่ ${latestNo}) แล้วแก้ค่าอีกครั้ง`;
+    return `ฉบับที่ ${baseNo} ที่ร่างนี้คัดลอกมาถูกยกเลิกแล้ว ร่างนี้จึงเผยแพร่ไม่ได้ กดเริ่มใหม่จากฉบับล่าสุด (ฉบับที่ ${latestNo}) แล้วแก้ค่าอีกครั้ง`;
   if (baseNo < latestNo)
-    return `มีคนเผยแพร่ฉบับที่ ${latestNo} หลังจากร่างนี้สร้างจากฉบับที่ ${baseNo} ร่างนี้จึงเผยแพร่ไม่ได้ กดเริ่มร่างใหม่จากฉบับล่าสุดแล้วแก้ค่าอีกครั้ง`;
-  return 'มีคนเผยแพร่ฉบับใหม่ไปก่อนแล้ว ร่างนี้สร้างจากฉบับเก่า เริ่มร่างใหม่จากฉบับล่าสุด';
-}
-
-function Row({ spec, children }: { spec: ParamSpec; children: ReactNode }) {
-  const hint = spec.locked
-    ? 'ผูกกับกติกาคะแนน แก้ไม่ได้'
-    : spec.nullable
-      ? `${rangeText(spec)} เว้นว่าง = ไม่มี`
-      : rangeText(spec);
-  return (
-    <>
-      <div style={{ display: 'flex', flexDirection: 'column', paddingTop: 8 }}>
-        <span style={{ fontSize: T.sm, fontWeight: W.strong, color: C.label, lineHeight: 1.6 }}>{spec.label}</span>
-        <span style={{ ...muted, ...NUM }}>{hint}</span>
-      </div>
-      {children}
-    </>
-  );
+    return `มีคนเผยแพร่ฉบับที่ ${latestNo} หลังจากร่างนี้สร้างจากฉบับที่ ${baseNo} ร่างนี้จึงเผยแพร่ไม่ได้ กดเริ่มใหม่จากฉบับล่าสุดแล้วแก้ค่าอีกครั้ง`;
+  return 'มีคนเผยแพร่ฉบับใหม่ไปก่อนแล้ว ร่างนี้สร้างจากฉบับเก่า เริ่มใหม่จากฉบับล่าสุด';
 }
 
 function valueAt(cfg: GameConfig, path: string): unknown {

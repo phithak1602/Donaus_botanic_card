@@ -1,8 +1,9 @@
-import type { GameId } from './types';
+import type { GameId, I18nText } from './types';
 
 export interface RunReviewStation {
   id: number;
   game: GameId;
+  title?: I18nText;
 }
 
 export interface RunReviewState {

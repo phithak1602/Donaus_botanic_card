@@ -7,7 +7,6 @@ import type {
   AdminConfigVersion,
   AdminConfigVersionsPage,
   AdminGameConfigDetail,
-  AdminGameConfigListRow,
   ConfigTarget,
 } from '@bcq/shared';
 import { api } from './client';
@@ -15,9 +14,6 @@ import { api } from './client';
 export const ADMIN_GAME_CONFIG_KEY = ['admin', 'game-config'] as const;
 
 const base = (target: ConfigTarget) => `/admin/game-config/${target}`;
-
-export const useGameConfigList = () =>
-  useQuery({ queryKey: ADMIN_GAME_CONFIG_KEY, queryFn: () => api.get<AdminGameConfigListRow[]>('/admin/game-config') });
 
 export const useGameConfig = (target: ConfigTarget) =>
   useQuery({
@@ -35,7 +31,7 @@ export const useGameConfigVersions = (target: ConfigTarget, before?: number) =>
 function useInvalidate() {
   const qc = useQueryClient();
   return (target: ConfigTarget) => {
-    void qc.invalidateQueries({ queryKey: ADMIN_GAME_CONFIG_KEY, exact: true });
+    void qc.invalidateQueries({ queryKey: ['admin', 'stations'] });
     void qc.invalidateQueries({ queryKey: [...ADMIN_GAME_CONFIG_KEY, target] });
   };
 }

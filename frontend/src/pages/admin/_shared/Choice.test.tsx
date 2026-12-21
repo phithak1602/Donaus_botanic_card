@@ -54,7 +54,7 @@ describe('Choice', () => {
     expect(screen.getByRole('combobox', { name: 'ผลไม้ที่ชอบ: มะม่วง' })).toBeTruthy();
   });
 
-  it('stays closed after a pick when a field label is around it', () => {
+  it('keeps a pick from pressing the button again through the field label around it', () => {
     render(
       <label>
         ผลไม้
@@ -62,7 +62,7 @@ describe('Choice', () => {
       </label>,
     );
     fireEvent.click(screen.getByRole('combobox'));
-    fireEvent.click(screen.getByRole('option', { name: 'มะม่วง' }));
+    expect(fireEvent.click(screen.getByRole('option', { name: 'มะม่วง' }))).toBe(false);
     expect(screen.queryByRole('listbox')).toBeNull();
   });
 

@@ -2,19 +2,16 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { checkNickname, LANGS } from '@bcq/shared';
-import { exec, getPool, one, q, tx } from '../../db';
+import { exec, getPool, q, tx } from '../../db';
 import { clearPending, clearSession, requirePending, requirePlayer, setSession } from '../../lib/auth';
 import { ah, bad, conflict } from '../../lib/errors';
 import { parse } from '../../lib/http';
 import { now } from '../../lib/time';
 import { settings } from '../../settings';
-import { getUser, prefsOf, sessionUser, toMe } from './service';
-import { deletePinRow } from '../auth/pin';
+import { clearLeaderboardCache } from '../leaderboard/service';
+import { erasePlayers, getUser, prefsOf, sessionUser, toMe } from './service';
 
 export const usersRouter = Router();
-
-/** Neutral name left on rows that must stay (groups, leaderboards) after an account is deleted. */
-export const DELETED_NICKNAME = 'ผู้เล่นที่ลบบัญชี';
 
 function nicknameOrThrow(raw: string): string {
   const c = checkNickname(raw);
@@ -103,7 +100,7 @@ usersRouter.patch(
     const sets: string[] = [];
     const params: unknown[] = [];
     if (body.nickname !== undefined) {
-      sets.push('nickname = ?');
+      sets.push('nickname = ?', 'rename_notice_at = NULL');
       params.push(nicknameOrThrow(body.nickname));
     }
     if (body.locale) {
@@ -119,6 +116,17 @@ usersRouter.patch(
   }),
 );
 
+usersRouter.post(
+  '/me/rename-notice/ack',
+  requirePlayer,
+  ah(async (req, res) => {
+    const db = getPool();
+    const u = await sessionUser(db, req.player?.sub);
+    await exec(db, 'UPDATE users SET rename_notice_at = NULL WHERE id = ?', [u.id]);
+    res.json({ ok: true });
+  }),
+);
+
 // ── DELETE /me ──────────────────────────────────────────────────────────────────────────────
 // Personal data goes (nickname, phone, prefs, OTP rows, the phone's PIN with its last player); runs, orders, ledger, cards stay for the
 // accounts, linked only to the anonymous row.
@@ -128,26 +136,8 @@ usersRouter.delete(
   ah(async (req, res) => {
     const db = getPool();
     const u = await sessionUser(db, req.player?.sub);
-    await tx(async (conn) => {
-      await exec(
-        conn,
-        `UPDATE users SET nickname = ?, phone = '', phone_verified_at = NULL, prefs = NULL, deleted_at = ?
-          WHERE id = ?`,
-        [DELETED_NICKNAME, now(), u.id],
-      );
-      await exec(conn, 'UPDATE leaderboard_entries SET display_name = ? WHERE user_id = ?', [DELETED_NICKNAME, u.id]);
-      await exec(conn, 'DELETE FROM run_reviews WHERE user_id = ?', [u.id]);
-      // OTP rows hold the phone and IP; keep them only while other players still use this phone
-      const others = await one<{ n: number }>(
-        conn,
-        'SELECT COUNT(*) AS n FROM users WHERE phone = ? AND deleted_at IS NULL',
-        [u.phone],
-      );
-      if (!Number(others?.n ?? 0)) {
-        await exec(conn, 'DELETE FROM otp_codes WHERE phone = ?', [u.phone]);
-        await deletePinRow(conn, u.phone);
-      }
-    });
+    await tx((conn) => erasePlayers(conn, [u], now()));
+    clearLeaderboardCache();
     clearSession(res, 'player');
     clearPending(res);
     res.json({ ok: true });

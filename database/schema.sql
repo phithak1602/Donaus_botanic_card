@@ -93,7 +93,8 @@ CREATE TABLE audit_log (
   payload     JSON NULL,
   created_at  DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   KEY ix_audit_time (created_at),
-  KEY ix_audit_target (target)
+  KEY ix_audit_target (target),
+  KEY ix_audit_action (action)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------- players and sign-in

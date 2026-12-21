@@ -552,11 +552,41 @@ export const routes: FixtureRoute[] = [
     '/admin/players',
     (_p, _b, query) => {
       const text = (query.get('q') ?? '').trim();
+      const scope = query.get('scope') === 'today' ? 'today' : 'all';
       const tail = /^[0-9xX\s\-+]+$/.test(text) ? (text.split(/[xX]/).pop() ?? '').replace(/\D/g, '').slice(-4) : '';
       const rows = players
         .filter((p) => (tail.length === 4 ? p.phone_masked.endsWith(tail) : p.nickname.includes(text)))
-        .map(strip);
-      return { q: text, rows };
+        .map((p) => ({ ...strip(p), last_play_at: at('14:20'), phone_players: 1 }));
+      return { scope, q: text, page: 1, per_page: 20, total: rows.length, gp_adjust_max: 5000, rows };
+    },
+  ],
+  [
+    'GET',
+    '/admin/players/summary',
+    () => ({
+      total: players.length,
+      new_today: 0,
+      new_yesterday: 0,
+      under15: players.filter((p) => p.age_group === 'under15').length,
+      gp_unused: players.reduce((sum, p) => sum + p.gp, 0),
+      temp_codes: 0,
+    }),
+  ],
+  [
+    'POST',
+    '/admin/players/delete',
+    (_p, b: { ids: number[]; reason: string }) => {
+      const gone = b.ids.map((id) => players.indexOf(findPlayer(String(id))));
+      for (const i of gone.sort((x, y) => y - x)) players.splice(i, 1);
+      return { ok: true, deleted: gone.length };
+    },
+  ],
+  [
+    'POST',
+    '/admin/players/:id/temp-pin',
+    (p) => {
+      findPlayer(p.id);
+      return { temp_code: '730591', expires_at: new Date(Date.now() + 15 * 60_000).toISOString() };
     },
   ],
   ['GET', '/admin/players/:id', (p) => findPlayer(p.id)],

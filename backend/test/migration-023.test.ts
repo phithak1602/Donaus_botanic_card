@@ -53,7 +53,7 @@ async function shape() {
     getPool(),
     `SELECT CONCAT(TABLE_NAME, '.', INDEX_NAME, '(', GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX), ')') AS i
        FROM information_schema.STATISTICS
-      WHERE TABLE_SCHEMA = DATABASE() AND INDEX_NAME IN ('ix_checkins_created', 'ix_plays_day', 'ix_redeem_status')
+      WHERE TABLE_SCHEMA = DATABASE() AND INDEX_NAME IN ('ix_audit_action', 'ix_checkins_created', 'ix_plays_day', 'ix_redeem_status')
       GROUP BY TABLE_NAME, INDEX_NAME ORDER BY TABLE_NAME`,
   );
   return { columns: columns.map((r) => r.c), indexes: indexes.map((r) => r.i) };
@@ -64,6 +64,7 @@ describe('migration 023 (rearranged back office)', () => {
     const before = await shape();
     expect(before.columns).toHaveLength(9);
     expect(before.indexes).toEqual([
+      'audit_log.ix_audit_action(action)',
       'checkins.ix_checkins_created(created_at)',
       'plays.ix_plays_day(play_date,station_id)',
       'redemptions.ix_redeem_status(status,redeemed_at)',

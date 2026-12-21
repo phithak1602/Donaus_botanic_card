@@ -1,0 +1,14 @@
+{
+  "rename_title": ["ชื่อเล่นของคุณถูกเปลี่ยน", "Your nickname was changed", "你的昵称已更改"],
+  "rename_body": [
+    "ชื่อเดิมไม่เหมาะกับการขึ้นอันดับ เจ้าหน้าที่จึงเปลี่ยนให้ คะแนน การ์ด และ GP ยังอยู่ครบ",
+    "Your old name was not suitable for the rankings, so our staff changed it. Your scores, cards and GP are all still here.",
+    "原昵称不适合显示在排行榜上，工作人员已为你更换。分数、卡片和 GP 都保留着。"
+  ],
+  "rename_new_name": ["ชื่อใหม่", "New name", "新昵称"],
+  "rename_keep": ["ใช้ชื่อนี้", "Use this name", "使用这个昵称"],
+  "rename_choose": ["ตั้งชื่อเอง", "Choose my own", "自己起名"],
+  "rename_choose_title": ["ตั้งชื่อใหม่", "Choose a new name", "起一个新昵称"],
+  "rename_hint": ["ใช้คำสุภาพ ไม่เกิน 20 ตัวอักษร", "Keep it polite, up to 20 characters", "请使用文明用语，最多20个字符"],
+  "rename_save": ["บันทึกชื่อ", "Save name", "保存昵称"]
+}

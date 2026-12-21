@@ -3,7 +3,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import type { Settings } from '@bcq/shared';
-import { atkFor } from '@bcq/shared';
+import { atkFor, isRandomNickname } from '@bcq/shared';
 import { createApp } from '../src/app';
 import { closePool, getPool, json, one, q } from '../src/db';
 import { randomSafeName } from '../src/modules/admin-review/service';
@@ -55,9 +55,9 @@ const board = async () =>
   };
 const boardNames = async () => (await board()).rows.map((r) => r.name);
 const auditRows = (action: string) =>
-  q<{ actor_type: string; actor_id: number; target: string; payload: unknown }>(
+  q<{ id: number; actor_type: string; actor_id: number; target: string; payload: unknown }>(
     db(),
-    'SELECT actor_type, actor_id, target, payload FROM audit_log WHERE action = ? ORDER BY id',
+    'SELECT id, actor_type, actor_id, target, payload FROM audit_log WHERE action = ? ORDER BY id',
     [action],
   );
 const ledgerRows = (userId: number) =>
@@ -94,9 +94,8 @@ describe('roles', () => {
     await request(app).post('/api/admin/review/names/user/1').send({ decision: 'keep' }).expect(401);
     const st = await newStaff('staff');
     expect((await st.get('/api/admin/review/plays').expect(200)).body).toMatchObject({
-      status: 'pending',
       items: [],
-      paging: { page: 1, per_page: 50, total: 0 },
+      paging: { page: 1, per_page: 20, total: 0 },
     });
     const ad = await newStaff('admin');
     expect((await ad.get('/api/admin/review/counts').expect(200)).body).toEqual({ plays: 0, names: 0 });
@@ -107,7 +106,9 @@ describe('roles', () => {
 
   it('validation: bad status / decision / kind → 400; unknown play / name → 404', async () => {
     const ad = await newStaff();
-    await ad.get('/api/admin/review/plays?status=all').expect(400);
+    await ad.get('/api/admin/review/plays?page=0').expect(400);
+    await ad.get('/api/admin/review/done?page=0').expect(400);
+    await ad.get('/api/admin/review/names/suggest?kind=shop').expect(400);
     await ad.post('/api/admin/review/plays/1').send({ decision: 'maybe' }).expect(400);
     await ad.post('/api/admin/review/names/shop/1').send({ decision: 'keep' }).expect(400);
     expect((await ad.post('/api/admin/review/plays/999999').send({ decision: 'ok' }).expect(404)).body.error.code).toBe(
@@ -136,7 +137,7 @@ describe('flagged plays', () => {
     expect(await boardNames()).not.toContain(me.nickname); // held (and the board is now cached)
     const list = (await ad.get('/api/admin/review/plays').expect(200)).body;
     expect(list.counts).toEqual({ plays: 1, names: 0 });
-    expect(list.paging).toEqual({ page: 1, per_page: 50, total: 1 });
+    expect(list.paging).toEqual({ page: 1, per_page: 20, total: 1 });
     expect(list.items[0]).toMatchObject({
       id: r.body.play_id,
       status: 'pending',
@@ -156,7 +157,6 @@ describe('flagged plays', () => {
       digest: { taps: 30, maxTapsPerSecond: 4 },
       created_date: '2027-01-15',
       created_time: '10:00',
-      reviewed: null,
     });
     expect(list.items[0].digest.client_play_id).toBeUndefined();
     expect((await ad.get('/api/admin/review/counts').expect(200)).body).toEqual({ plays: 1, names: 0 });
@@ -203,11 +203,24 @@ describe('flagged plays', () => {
         .code,
     ).toBe('ALREADY_REVIEWED');
     expect((await ad.get('/api/admin/review/plays').expect(200)).body.items).toEqual([]);
-    const done = (await ad.get('/api/admin/review/plays?status=done').expect(200)).body;
-    expect(done.items[0]).toMatchObject({
-      id: r.body.play_id,
-      status: 'confirmed',
-      reviewed: { by: `ทดสอบ ${login}`, note: 'ผู้เล่นเก่งจริง' },
+    const done = (await ad.get('/api/admin/review/done').expect(200)).body;
+    expect(done).toEqual({
+      items: [
+        {
+          id: a.id,
+          kind: 'play',
+          decision: 'ok',
+          name: me.nickname,
+          old_name: null,
+          station_id: 5,
+          flags: ['too_fast'],
+          reasons: [],
+          note: 'ผู้เล่นเก่งจริง',
+          by: `ทดสอบ ${login}`,
+          at: expect.stringMatching(/^2027-01-15T03:00:/),
+        },
+      ],
+      paging: { page: 1, per_page: 20, total: 1 },
     });
   });
 
@@ -296,12 +309,8 @@ describe('flagged plays', () => {
     // the player's GP history shows the reversal with its note
     const hist = (await agent.get('/api/me/gp-ledger').expect(200)).body;
     expect(JSON.stringify(hist)).toContain('ตัดคะแนนผลเล่นที่ผิดปกติ');
-    const done = (await ad.get('/api/admin/review/plays?status=done').expect(200)).body.items[0];
-    expect(done).toMatchObject({
-      status: 'voided',
-      run: { run_score: 380, run_score_without: 380 },
-      reviewed: { note: 'จบใน 1.5 วิ' },
-    });
+    const done = (await ad.get('/api/admin/review/done').expect(200)).body.items[0];
+    expect(done).toMatchObject({ kind: 'play', decision: 'void', name: me.nickname, note: 'จบใน 1.5 วิ' });
   });
 
   it('void the only result: card to step 0 of the mode; never below a 0 balance (rest reported uncollected)', async () => {
@@ -428,7 +437,6 @@ describe('reported names', () => {
       reasons: ['คำไม่สุภาพ'],
       last_report_date: '2027-01-15',
       last_report_time: '10:20',
-      reviewed: null,
     });
     expect(list.items[1]).toMatchObject({ id: good.me.id, reports: 1, reasons: [] });
 
@@ -486,19 +494,18 @@ describe('reported names', () => {
     });
     expect(audits[1].actor_id).toBe(sid);
 
-    const done = (await ad.get('/api/admin/review/names?status=done').expect(200)).body;
-    expect(done.paging.total).toBe(2);
+    const done = (await ad.get('/api/admin/review/done').expect(200)).body;
+    expect(done.paging.total).toBe(audits.length + (await auditRows('review_play')).length);
     expect(done.items[0]).toMatchObject({
-      id: bad.me.id,
+      kind: 'user',
+      decision: 'replace',
       name: rep.name,
-      status: 'replaced',
-      reviewed: { decision: 'replace', old_name: bad.me.nickname, by: `ทดสอบ ${login}`, note: 'คำหยาบ' },
+      old_name: bad.me.nickname,
+      reasons: ['คำไม่สุภาพ'],
+      by: `ทดสอบ ${login}`,
+      note: 'คำหยาบ',
     });
-    expect(done.items[1]).toMatchObject({
-      id: good.me.id,
-      status: 'ok',
-      reviewed: { decision: 'keep', old_name: null },
-    });
+    expect(done.items[1]).toMatchObject({ kind: 'user', decision: 'keep', name: good.me.nickname, old_name: null });
 
     expect(
       (await ad.post(`/api/admin/review/names/user/${bad.me.id}`).send({ decision: 'keep' }).expect(409)).body.error
@@ -532,6 +539,67 @@ describe('reported names', () => {
     });
   });
 
+  const reported = async (nickname: string) => {
+    const p = await signUp(app, { nickname });
+    const by = await signUp(app);
+    await by.agent.post('/api/reports/nickname').send({ user_id: p.me.id, reason: 'คำไม่สุภาพ' }).expect(200);
+    return p;
+  };
+
+  it('staff see a suggested name first, and exactly that name is given and told to the player', async () => {
+    await resetPlayerData();
+    const ad = await newStaff('staff');
+    const p = await reported('นนท์');
+    const suggest = async (kind: string) =>
+      (await ad.get(`/api/admin/review/names/suggest?kind=${kind}`).expect(200)).body.name as string;
+    const name = await suggest('user');
+    expect(isRandomNickname(name)).toBe(true);
+    expect(await suggest('team')).toMatch(/^ทีม/);
+    expect(await suggest('school')).toMatch(/^กลุ่ม/);
+    expect((await p.agent.get('/api/me').expect(200)).body.rename_notice).toBe(false);
+    const url = `/api/admin/review/names/user/${p.me.id}`;
+    expect((await ad.post(url).send({ decision: 'replace', name }).expect(200)).body.name).toBe(name);
+    expect((await p.agent.get('/api/me').expect(200)).body).toMatchObject({ nickname: name, rename_notice: true });
+  });
+
+  it('a name staff made up, or one meant for the other kind, is refused and nothing changes', async () => {
+    await resetPlayerData();
+    const ad = await newStaff('staff');
+    const p = await reported('ต้นกล้า');
+    const host = await signUp(app);
+    const g = await buyGroup(app, host.agent, 'team', 2, 'ทีมใบไม้');
+    await p.agent.post('/api/reports/nickname').send({ group_id: g.group.id }).expect(200);
+    const send = (kind: string, id: number, name: string) =>
+      ad.post(`/api/admin/review/names/${kind}/${id}`).send({ decision: 'replace', name }).expect(400);
+    for (const name of ['คนขี้โกง', 'นักสะสมเฟิน420', 'ทีมนักสะสมเฟิน42'])
+      expect((await send('user', p.me.id, name)).body.error.code).toBe('NAME_NOT_SUGGESTED');
+    for (const name of ['นักสะสมเฟิน42', 'กลุ่มนักสะสมเฟิน42', 'ทีมอะไรก็ได้'])
+      expect((await send('group', g.group.id, name)).body.error.code).toBe('NAME_NOT_SUGGESTED');
+    expect(await one(db(), 'SELECT nickname, rename_notice_at FROM users WHERE id = ?', [p.me.id])).toEqual({
+      nickname: 'ต้นกล้า',
+      rename_notice_at: null,
+    });
+    expect((await ad.get('/api/admin/review/counts').expect(200)).body.names).toBe(2);
+    const team = 'ทีมนักสะสมเฟิน42';
+    const ok = await ad
+      .post(`/api/admin/review/names/group/${g.group.id}`)
+      .send({ decision: 'replace', name: team })
+      .expect(200);
+    expect(ok.body.name).toBe(team);
+    expect((await host.agent.get('/api/me').expect(200)).body.rename_notice).toBe(false);
+  });
+
+  it('a kept name tells the player nothing, and a deleted player no longer waits for review', async () => {
+    await resetPlayerData();
+    const ad = await newStaff('staff');
+    const kept = await reported('มะลิวัลย์');
+    const left = await reported('ใบเตยหอม');
+    await ad.post(`/api/admin/review/names/user/${kept.me.id}`).send({ decision: 'keep' }).expect(200);
+    expect((await kept.agent.get('/api/me').expect(200)).body.rename_notice).toBe(false);
+    await left.agent.delete('/api/me').expect(200);
+    expect((await ad.get('/api/admin/review/names').expect(200)).body.items).toEqual([]);
+  });
+
   it('random safe names: settings.nickname_words when given (unsafe words dropped), else the shared list', () => {
     const seq = (xs: number[]) => {
       let i = 0;
@@ -541,5 +609,72 @@ describe('reported names', () => {
     expect(randomSafeName(withWords, 'user', null, seq([0, 0, 0]))).toBe('นักเดินป่า10');
     expect(randomSafeName(withWords, 'group', 'school', seq([0, 0, 0.99]))).toBe('กลุ่มนักเดินป่า99');
     expect(randomSafeName(s, 'user', null, seq([0, 0, 0]))).toBe('นักสำรวจใบไม้10');
+  });
+});
+
+describe('the review summary and the finished list', () => {
+  const clearDecisions = () => db().query("DELETE FROM audit_log WHERE action IN ('review_play', 'review_name')");
+
+  it('counts what waits, names the oldest one and counts the decisions of the Bangkok day', async () => {
+    await resetPlayerData();
+    await clearDecisions();
+    const ad = await newStaff('staff');
+    const summary = async () => (await ad.get('/api/admin/review/summary').expect(200)).body;
+    expect(await summary()).toEqual({ waiting: 0, oldest: null, done_today: 0 });
+
+    const a = await signUp(app, { nickname: 'มะลิ' });
+    const b = await signUp(app, { nickname: 'นนท์' });
+    await a.agent.post('/api/reports/nickname').send({ user_id: b.me.id }).expect(200);
+    await db().query("UPDATE name_reports SET created_at = '2027-01-15 02:00:00.000'");
+    expect(await summary()).toEqual({
+      waiting: 1,
+      oldest: { kind: 'user', name: 'นนท์', at: '2027-01-15T02:00:00.000Z' },
+      done_today: 0,
+    });
+
+    const { agent, me } = await paidSolo(app);
+    const token = await checkinToken(agent, 5);
+    const play = await agent
+      .post('/api/plays')
+      .send(playBody(token, 'pipes', pipes(5), { duration_ms: 1500 }))
+      .expect(200);
+    await db().query("UPDATE plays SET created_at = '2027-01-15 01:30:00.000' WHERE id = ?", [play.body.play_id]);
+    expect(await summary()).toEqual({
+      waiting: 2,
+      oldest: { kind: 'play', name: me.nickname, at: '2027-01-15T01:30:00.000Z' },
+      done_today: 0,
+    });
+
+    await ad.post(`/api/admin/review/plays/${play.body.play_id}`).send({ decision: 'ok' }).expect(200);
+    await ad.post(`/api/admin/review/names/user/${b.me.id}`).send({ decision: 'keep' }).expect(200);
+    expect(await summary()).toEqual({ waiting: 0, oldest: null, done_today: 2 });
+    setBangkokTime('00:05', '2027-01-16');
+    expect((await summary()).done_today).toBe(0);
+  });
+
+  it('the finished list mixes scores and names, newest first, 20 a page, and hides a deleted player', async () => {
+    await clearDecisions();
+    const gone = await signUp(app, { nickname: 'ลาก่อน' });
+    await gone.agent.delete('/api/me').expect(200);
+    for (let i = 1; i <= 21; i++) {
+      const name = { kind: 'user', id: gone.me.id, decision: 'keep', old_name: `ก${i}`, new_name: `ก${i}` };
+      const play = { decision: 'ok', user_id: gone.me.id, flags: 'too_fast,tap_rate' };
+      await db().query("INSERT INTO audit_log (actor_type, action, target, payload) VALUES ('staff', ?, ?, ?)", [
+        i % 2 ? 'review_name' : 'review_play',
+        `x:${i}`,
+        JSON.stringify(i % 2 ? name : play),
+      ]);
+    }
+    const ad = await newStaff('staff');
+    const first = (await ad.get('/api/admin/review/done').expect(200)).body;
+    expect([first.items.length, first.paging.total]).toEqual([20, 21]);
+    expect(first.items[0]).toMatchObject({ kind: 'user', name: 'ผู้เล่นที่ลบบัญชี', old_name: null, by: null });
+    expect(first.items[1]).toMatchObject({
+      kind: 'play',
+      name: 'ผู้เล่นที่ลบบัญชี',
+      station_id: null,
+      flags: ['too_fast', 'tap_rate'],
+    });
+    expect((await ad.get('/api/admin/review/done?page=2').expect(200)).body.items).toHaveLength(1);
   });
 });

@@ -8,9 +8,12 @@ import {
   BOARD_KINDS,
   BOARD_PERIODS,
   DEFAULT_BOARD_MODE,
+  DUEL_BOARD_PERIODS,
   MODES,
   type BoardKind,
   type BoardPeriod,
+  type DuelBoardPeriod,
+  type DuelBoardResponse,
   type LeaderboardResponse,
   type ReportNicknameResponse,
 } from '@bcq/shared';
@@ -20,6 +23,7 @@ import { ah } from '../../lib/errors';
 import { byPlayer, limiter, parse } from '../../lib/http';
 import { settings } from '../../settings';
 import { getUser, sessionUser } from '../users/service';
+import { getDuelBoard } from './duel';
 import { reportName } from './reports';
 import { getLeaderboard } from './service';
 
@@ -37,6 +41,10 @@ const boardQuery = z
     season: z.coerce.number().int().positive().optional(),
   })
   .transform((v) => ({ kind: v.kind ?? v.type ?? 'solo', period: v.period, mode: v.mode, season: v.season }));
+
+const duelBoardQuery = z.object({
+  period: z.enum(DUEL_BOARD_PERIODS as [DuelBoardPeriod, ...DuelBoardPeriod[]]).default('season'),
+});
 
 const reportBody = z
   .object({
@@ -62,6 +70,20 @@ leaderboardRouter.get(
       ...query,
       me: me ? Number(me.id) : null,
     });
+    res.set('Cache-Control', 'private, no-store');
+    res.json(out);
+  }),
+);
+
+leaderboardRouter.get(
+  '/leaderboard/duel',
+  optionalPlayer,
+  limiter({ windowMs: 60_000, limit: 60, key: byPlayer }),
+  ah(async (req, res) => {
+    const { period } = parse(duelBoardQuery, req.query);
+    const db = getPool();
+    const me = req.player ? await getUser(db, req.player.sub) : null;
+    const out: DuelBoardResponse = await getDuelBoard(db, period, me ? Number(me.id) : null);
     res.set('Cache-Control', 'private, no-store');
     res.json(out);
   }),

@@ -5,7 +5,6 @@
 import type {
   BoardKind,
   BoardPeriod,
-  I18nText,
   LeaderboardMine,
   LeaderboardResponse,
   LeaderboardRow,
@@ -13,10 +12,10 @@ import type {
   Settings,
 } from '@bcq/shared';
 import { BOARD_TOP, compareRows, groupAverage, rankBoard, type BoardRow } from '@bcq/shared';
-import { one, q, type Db } from '../../db';
-import { notFound } from '../../lib/errors';
+import { q, type Db } from '../../db';
 import { now, today } from '../../lib/time';
-import { seasonFor } from '../runs/service';
+import { clearDuelBoardCache } from './duel';
+import { resolveSeason } from './season';
 
 /** how long a computed board is served from memory */
 export const BOARD_CACHE_MS = 30_000;
@@ -216,6 +215,7 @@ const cache = new Map<string, { at: number; board: Promise<Board> }>();
 /** Drop every cached board (after a name report; AdminReview calls it after keep / replace / confirm / void). */
 export function clearLeaderboardCache() {
   cache.clear();
+  clearDuelBoardCache();
 }
 
 async function board(
@@ -242,28 +242,6 @@ async function board(
   p.catch(() => cache.delete(key));
   for (const [k, v] of cache) if (t - v.at >= BOARD_CACHE_MS) cache.delete(k);
   return p;
-}
-
-// ── season ─────────────────────────────────────────────────────────────────────────────────────
-async function resolveSeason(db: Db, requested: number | undefined): Promise<{ id: number; name: I18nText } | null> {
-  type S = { id: number; name_th: string; name_en: string | null; name_zh: string | null };
-  const cols = 'id, name_th, name_en, name_zh';
-  let s: S | null;
-  if (requested != null) {
-    s = await one<S>(db, `SELECT ${cols} FROM seasons WHERE id = ?`, [requested]);
-    if (!s) throw notFound('SEASON_NOT_FOUND');
-  } else {
-    const id = await seasonFor(db, now());
-    s =
-      id != null
-        ? await one<S>(db, `SELECT ${cols} FROM seasons WHERE id = ?`, [id])
-        : await one<S>(db, `SELECT ${cols} FROM seasons ORDER BY (status = 'live') DESC, starts_at DESC LIMIT 1`);
-  }
-  if (!s) return null;
-  const name: I18nText = { th: s.name_th };
-  if (s.name_en) name.en = s.name_en;
-  if (s.name_zh) name.zh = s.name_zh;
-  return { id: Number(s.id), name };
 }
 
 // ── response ───────────────────────────────────────────────────────────────────────────────────
@@ -309,7 +287,8 @@ export async function getLeaderboard(
   opts: { kind: BoardKind; period: BoardPeriod; mode: Mode; season?: number; me: number | null },
 ): Promise<LeaderboardResponse> {
   const day = today(s);
-  const season = opts.period === 'season' ? await resolveSeason(db, opts.season) : null;
+  const found = opts.period === 'season' ? await resolveSeason(db, opts.season) : null;
+  const season = found && { id: found.id, name: found.name };
   const b: Board =
     opts.period === 'season' && !season
       ? { ranked: [], all: [], builtAt: now() }

@@ -9,6 +9,7 @@ import { C, POP_SHADOW, RADIUS, T, errorText } from '../_shared/ui';
 import { Button } from '../_shared/kit';
 import { useLayer } from '../_shared/kit/useLayer';
 import { pictureSrc } from '../../player/Station/stationContent';
+import type { Notify } from './ConfigForm';
 
 export interface PicturePickerProps {
   stationId: number;
@@ -17,6 +18,7 @@ export interface PicturePickerProps {
   tour?: string;
   disabled: boolean;
   onPick: (img: string) => void;
+  notify: Notify;
 }
 
 const PICTURE_TH: Record<StationPicture, string> = {
@@ -73,13 +75,18 @@ function uploadError(e: unknown): string {
   return errorText(e);
 }
 
-export default function PicturePicker({ stationId, label, value, tour, disabled, onPick }: PicturePickerProps) {
+export default function PicturePicker({ stationId, label, value, tour, disabled, onPick, notify }: PicturePickerProps) {
   const [open, setOpen] = useState(false);
   const [problem, setProblem] = useState('');
   const file = useRef<HTMLInputElement>(null);
+  const shown = useRef(false);
   const upload = useUploadStationImage(stationId);
   const close = useCallback(() => setOpen(false), []);
   const { opener, layer, host, placed, style, refocus } = useLayer({ open, onClose: close, align: 'start' });
+
+  useEffect(() => {
+    shown.current = open;
+  }, [open]);
 
   useEffect(() => {
     if (!open || !placed) return;
@@ -89,6 +96,7 @@ export default function PicturePicker({ stationId, label, value, tour, disabled,
 
   function pick(img: string) {
     onPick(img);
+    if (!shown.current) return;
     refocus();
     close();
   }
@@ -102,7 +110,8 @@ export default function PicturePicker({ stationId, label, value, tour, disabled,
     try {
       pick((await upload.mutateAsync(picked)).url);
     } catch (e) {
-      setProblem(uploadError(e));
+      if (shown.current) setProblem(uploadError(e));
+      else notify('err', `${label} ไม่สำเร็จ ${uploadError(e)}`);
     }
   }
 

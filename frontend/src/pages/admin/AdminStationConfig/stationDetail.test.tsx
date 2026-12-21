@@ -204,6 +204,22 @@ describe('station detail editor', () => {
     expect(await screen.findByText('เปิดไฟล์นี้ไม่ได้ ใช้ไฟล์ JPG, PNG หรือ WebP')).toBeTruthy();
   });
 
+  it('says so on the page when the picture list was closed before an upload failed', async () => {
+    let fail: (e: Error) => void = () => undefined;
+    uploadReply = () => new Promise((_, reject) => (fail = reject));
+    open();
+    const opener = await screen.findByRole('button', { name: 'เปลี่ยนภาพข้อ 1' });
+    fireEvent.click(opener);
+    fireEvent.change(await screen.findByLabelText('ไฟล์ภาพ'), {
+      target: { files: [new File(['x'], 'a.png', { type: 'image/png' })] },
+    });
+    await waitFor(() => expect(button('อัปโหลดภาพใหม่').disabled).toBe(true));
+    fireEvent.click(opener);
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'เปลี่ยนภาพข้อ 1' })).toBeNull());
+    await act(async () => fail(new ApiError('IMAGE_INVALID', 400)));
+    expect(await screen.findByText('เปลี่ยนภาพข้อ 1 ไม่สำเร็จ เปิดไฟล์นี้ไม่ได้ ใช้ไฟล์ JPG, PNG หรือ WebP')).toBeTruthy();
+  });
+
   it('when someone else published first, keeps what was typed until the latest version is loaded', async () => {
     putReply = async () => {
       content = { ...base(), revision: 5, house_name: { th: 'ชื่อใหม่', en: '', zh: '' } };

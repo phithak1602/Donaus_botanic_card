@@ -243,6 +243,7 @@ function Editor({ content, shown, notify, onReload }: EditorProps) {
                       value={r.img}
                       tour={shown && i === 0 ? 'edit-image' : undefined}
                       disabled={busy}
+                      notify={notify}
                       onPick={(img) => {
                         setView('intro');
                         setRule(i, { img });

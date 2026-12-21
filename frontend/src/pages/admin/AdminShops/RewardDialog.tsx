@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { AdminRewardPatch, AdminRewardRow, RewardKind } from '@bcq/shared';
 import { REWARD_KINDS } from '@bcq/shared';
-import { useCreateReward, usePatchReward, useUploadReward } from '@/api/adminShops';
+import { useCreateReward, usePatchReward, useRemoveRewardImage, useUploadReward } from '@/api/adminShops';
 import Choice from '../_shared/Choice';
 import { Button, Dialog, Field, inputStyle, labelTextStyle } from '../_shared/kit';
 import { C, RADIUS, T } from '../_shared/ui';
@@ -25,6 +25,7 @@ function changes(row: AdminRewardRow, next: Values): AdminRewardPatch {
 export default function RewardDialog({ reward, onClose, onDone }: RewardDialogProps) {
   const create = useCreateReward();
   const upload = useUploadReward();
+  const removeImage = useRemoveRewardImage();
   const patch = usePatchReward();
   const [lang, setLang] = useState<Lang>('th');
   const [names, setNames] = useState<Record<Lang, string>>({
@@ -36,6 +37,7 @@ export default function RewardDialog({ reward, onClose, onDone }: RewardDialogPr
   const [cost, setCost] = useState(reward ? String(reward.cost_gp) : '');
   const [stock, setStock] = useState(reward?.stock == null ? '' : String(reward.stock));
   const [picked, setPicked] = useState<Picked | null>(null);
+  const [cleared, setCleared] = useState(false);
   const [asked, setAsked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
@@ -84,6 +86,10 @@ export default function RewardDialog({ reward, onClose, onDone }: RewardDialogPr
         saved.current = row;
         sent.current = picked.file;
       }
+      if (cleared && !tall && row.image) {
+        row = await removeImage.mutateAsync(row.id);
+        saved.current = row;
+      }
       const rest = { ...changes(row, next), ...(!reward && tall ? { active: true } : {}) };
       if (Object.keys(rest).length) await patch.mutateAsync({ id: row.id, patch: rest });
       onDone(`${reward ? 'บันทึก' : 'เพิ่ม'} ${next.name_th} แล้ว`);
@@ -93,14 +99,17 @@ export default function RewardDialog({ reward, onClose, onDone }: RewardDialogPr
     }
   }
 
-  const picture = picked && !wrong ? picked.url : reward?.image;
+  const removing = cleared && !tall;
+  const picture = picked && !wrong ? picked.url : removing ? null : reward?.image;
   const note = wrong
     ? { text: wrong, color: C.danger }
     : picked
       ? { text: 'เลือกแล้ว กดบันทึกเพื่อใช้รูปนี้', color: C.green }
       : asked && missing
         ? { text: 'เลือกไฟล์ที่ผู้เล่นจะได้ก่อน', color: C.danger }
-        : { text: tall ? 'PNG หรือ JPG แนวตั้ง ไม่เกิน 5 MB' : 'PNG หรือ JPG ไม่เกิน 5 MB', color: C.muted };
+        : removing && reward?.image
+          ? { text: 'กดบันทึกเพื่อลบรูปนี้', color: C.danger }
+          : { text: tall ? 'PNG หรือ JPG แนวตั้ง ไม่เกิน 5 MB' : 'PNG หรือ JPG ไม่เกิน 5 MB', color: C.muted };
 
   return (
     <Dialog
@@ -210,8 +219,22 @@ export default function RewardDialog({ reward, onClose, onDone }: RewardDialogPr
               onClick={() => input.current?.click()}
               style={{ width: '100%', marginTop: 12 }}
             >
-              {tall ? (reward?.has_file ? 'เปลี่ยนไฟล์' : 'อัปโหลดไฟล์') : reward?.image ? 'เปลี่ยนรูป' : 'อัปโหลดรูป'}
+              {tall ? (reward?.has_file ? 'เปลี่ยนไฟล์' : 'อัปโหลดไฟล์') : picture ? 'เปลี่ยนรูป' : 'อัปโหลดรูป'}
             </Button>
+            {tall ? null : (
+              <Button
+                tone="softDanger"
+                size="sm"
+                disabled={busy}
+                onClick={() => {
+                  setPicked(null);
+                  setCleared(true);
+                }}
+                style={{ width: '100%', marginTop: 8, visibility: picture || picked ? 'visible' : 'hidden' }}
+              >
+                ลบรูป
+              </Button>
+            )}
             <input
               ref={input}
               type="file"
@@ -221,7 +244,9 @@ export default function RewardDialog({ reward, onClose, onDone }: RewardDialogPr
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 e.target.value = '';
-                if (file) void readPicture(file).then(setPicked);
+                if (!file) return;
+                setCleared(false);
+                void readPicture(file).then(setPicked);
               }}
             />
             <div

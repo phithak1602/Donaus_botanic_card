@@ -226,6 +226,52 @@ describe('rewards tab', () => {
   });
 });
 
+describe('the picture of a reward', () => {
+  const remove = (box: HTMLElement) => within(box).queryByRole('button', { name: 'ลบรูป' });
+
+  it('is removed on saving, and pressing cancel keeps it', async () => {
+    const { id } = await addReward({ name_th: 'กระเป๋าผ้า' });
+    await api.upload(`/admin/rewards/${id}/image`, new FormData());
+    calls.length = 0;
+    open();
+    let box = await manage('กระเป๋าผ้า', 'แก้ไข');
+    press(box, 'ลบรูป');
+    expect(within(box).getByText('ยังไม่มีรูป')).toBeTruthy();
+    expect(within(box).getByText('กดบันทึกเพื่อลบรูปนี้')).toBeTruthy();
+    expect(remove(box)).toBeNull();
+    press(box, 'ยกเลิก');
+    expect(calls).toEqual([]);
+
+    box = await manage('กระเป๋าผ้า', 'แก้ไข');
+    press(box, 'ลบรูป');
+    press(box, 'บันทึกของรางวัล');
+    expect(await screen.findByText('บันทึก กระเป๋าผ้า แล้ว')).toBeTruthy();
+    expect(writes()).toEqual([['DELETE', `/admin/rewards/${id}/image`, undefined]]);
+  });
+
+  it('can be replaced after pressing remove, without a removal in between', async () => {
+    const { id } = await addReward({ name_th: 'พวงกุญแจ' });
+    await api.upload(`/admin/rewards/${id}/image`, new FormData());
+    calls.length = 0;
+    open();
+    const box = await manage('พวงกุญแจ', 'แก้ไข');
+    press(box, 'ลบรูป');
+    pick(box, picture(400, 400));
+    expect(await within(box).findByText('เลือกแล้ว กดบันทึกเพื่อใช้รูปนี้')).toBeTruthy();
+    press(box, 'บันทึกของรางวัล');
+    await waitFor(() => expect(writes()).toEqual([['POST', `/admin/rewards/${id}/image`, ['image']]]));
+  });
+
+  it('has nothing to remove without a picture, and the file of a wallpaper stays', async () => {
+    await addReward({ name_th: 'หมวก' });
+    open();
+    const box = await manage('หมวก', 'แก้ไข');
+    expect(remove(box)).toBeNull();
+    press(box, 'ยกเลิก');
+    expect(remove(await manage('วอลเปเปอร์/สติกเกอร์การ์ด (ดิจิทัล)', 'แก้ไข'))).toBeNull();
+  });
+});
+
 describe('the wallpaper file', () => {
   const chooseWallpaper = async (box: HTMLElement) => {
     fireEvent.click(within(box).getByRole('combobox', { name: /^ประเภท/ }));

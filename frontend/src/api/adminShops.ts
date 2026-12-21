@@ -144,3 +144,11 @@ export function useUploadReward() {
     onSuccess: (row) => change(swap(row)),
   });
 }
+
+export function useRemoveRewardImage() {
+  const change = useRewardList();
+  return useMutation({
+    mutationFn: (id: number) => api.del<AdminRewardRow>(`/admin/rewards/${id}/image`),
+    onSuccess: (row) => change(swap(row)),
+  });
+}

@@ -16,8 +16,8 @@ import { isApiError } from '@/api/client';
 import { usePublish, useSaveDraft } from '@/api/adminGameConfig';
 import Choice from '../_shared/Choice';
 import { ConfirmDialog } from '../_shared/Dialog';
-import { C, GAME_TH, NUM, T, W } from '../_shared/ui';
-import { Button, Field, Segmented } from '../_shared/kit';
+import { C, GAME_TH, NUM, T } from '../_shared/ui';
+import { Button, Field, Segmented, h2Style } from '../_shared/kit';
 import { Msg, ParamsTable, StepsTable, type Slot } from './ConfigTables';
 import {
   EFFECTIVE_OPTIONS,
@@ -52,7 +52,6 @@ export interface ConfigFormProps {
   onRefresh: () => Promise<AdminGameConfigDetail | undefined>;
 }
 
-const h2: CSSProperties = { margin: 0, fontWeight: W.black, fontSize: T.lg, lineHeight: 1.6, color: C.ink };
 const muted: CSSProperties = { fontSize: T.sm, color: C.muted, lineHeight: 1.6 };
 const divider: CSSProperties = { borderTop: `1px solid ${C.line}`, paddingTop: 20 };
 
@@ -383,7 +382,7 @@ export default function ConfigForm({
       >
         {i > 0 ? (
           <div>
-            <h2 style={h2}>เกมสำรอง: {GAME_TH[g]}</h2>
+            <h2 style={h2Style}>เกมสำรอง: {GAME_TH[g]}</h2>
             <div style={muted}>ผู้เล่นได้เกมนี้เมื่อกล้องใช้ไม่ได้ หรือเมื่อเปิดสวิตช์ใช้เกมสำรอง</div>
           </div>
         ) : null}
@@ -408,9 +407,9 @@ export default function ConfigForm({
           >
             <div>
               {i === 0 ? (
-                <h2 style={h2}>คะแนนที่ต้องได้ในแต่ละขั้น</h2>
+                <h2 style={h2Style}>คะแนนที่ต้องได้ในแต่ละขั้น</h2>
               ) : (
-                <h3 style={{ ...h2, fontSize: T.md }}>คะแนนที่ต้องได้ในแต่ละขั้นของเกมสำรอง</h3>
+                <h3 style={{ ...h2Style, fontSize: T.md }}>คะแนนที่ต้องได้ในแต่ละขั้นของเกมสำรอง</h3>
               )}
               <div style={muted}>{note}</div>
             </div>

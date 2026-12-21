@@ -7,8 +7,8 @@ import { useSaveStationContent, useStationContent } from '@/api/stationContent';
 import i18n, { LANG_TAG, loadLocale } from '@/i18n';
 import { useSessionExpired } from '../_shared/AdminShell';
 import { ConfirmDialog } from '../_shared/Dialog';
-import { C, T, W, errorText } from '../_shared/ui';
-import { Button, CheckBox, Field, LoadError, Panel, Segmented, SkeletonRows, inputStyle } from '../_shared/kit';
+import { C, T, errorText } from '../_shared/ui';
+import { Button, CheckBox, Field, LoadError, Panel, Segmented, SkeletonRows, h2Style, inputStyle } from '../_shared/kit';
 import { mascotImg, type TFn } from '../../player/Station/stationContent';
 import type { Notify } from './ConfigForm';
 import { Msg } from './ConfigTables';
@@ -47,7 +47,6 @@ const MASCOT_TH: Record<MascotId, string> = {
   bua: 'น้องบัว',
 };
 
-const h2: CSSProperties = { margin: 0, fontWeight: W.black, fontSize: T.lg, lineHeight: 1.6, color: C.ink };
 const muted: CSSProperties = { fontSize: T.sm, color: C.muted, lineHeight: 1.6 };
 const divider: CSSProperties = { borderTop: `1px solid ${C.line}`, paddingTop: 20 };
 
@@ -222,7 +221,7 @@ function Editor({ content, shown, notify, onReload }: EditorProps) {
             <Segmented<Lang> label="ภาษาที่แก้" value={lang} options={LANG_OPTIONS} onChange={setLang} />
           </Wide>
           <div>
-            <h2 style={h2}>ก่อนเริ่มเกม</h2>
+            <h2 style={h2Style}>ก่อนเริ่มเกม</h2>
             <div style={muted}>หน้าที่บอกวิธีเล่น กดภาพเพื่อเปลี่ยนภาพ ช่องที่เว้นว่างใช้ข้อความเดิมของเกม</div>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -310,7 +309,7 @@ function Editor({ content, shown, notify, onReload }: EditorProps) {
           </div>
 
           <div style={divider}>
-            <h2 style={h2}>หน้าสถานี</h2>
+            <h2 style={h2Style}>หน้าสถานี</h2>
             <div style={muted}>หน้าแรกหลังสแกน QR บรรทัดที่เว้นว่างจะไม่ขึ้น ว่างทั้งสามบรรทัดใช้ข้อความบนการ์ด</div>
             {seasonOpen ? null : <div style={{ ...muted, color: C.offFg }}>{why}</div>}
           </div>

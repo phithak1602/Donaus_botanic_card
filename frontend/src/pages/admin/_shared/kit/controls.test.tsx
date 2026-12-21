@@ -3,7 +3,6 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { MemoryRouter, useLocation } from 'react-router';
 import {
   ArrowButton,
-  BarRow,
   CheckBox,
   ColumnChart,
   DateRangePicker,
@@ -441,12 +440,6 @@ describe('ColumnChart', () => {
 });
 
 describe('small controls', () => {
-  it('shows a share as a bar next to its number', () => {
-    const { container } = render(<BarRow label="ร้านสวนชา" value="24 ครั้ง" share={0.5} />);
-    expect(container.textContent).toContain('ร้านสวนชา');
-    expect((container.querySelector('[data-bar]') as HTMLElement).style.transform).toBe('scaleX(0.5)');
-  });
-
   it('gives a mixed check box its own state', () => {
     const onChange = vi.fn();
     render(<CheckBox checked={false} some label="เลือกทุกคนในหน้านี้" onChange={onChange} />);

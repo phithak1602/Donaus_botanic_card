@@ -170,8 +170,6 @@ export interface AdminReviewNameResult {
  * keep    → nickname_status / name_status 'ok', pending reports 'kept' (the name shows on the boards again).
  * replace → a random safe name (settings.nickname_words {adj[], noun[]} when present, else the built-in word list of
  *           shared randomNickname; teams "ทีม…", schools "กลุ่ม…"), status 'replaced', pending reports 'replaced'.
- *           `name` must be one GET /admin/review/names/suggest can return for that kind (left out = the server picks).
- *           A player (never a team or school) is told once in the game: Me.rename_notice.
  * Errors: NO_SESSION (401) · NAME_NOT_FOUND (404) · NOTHING_PENDING (409) · NAME_NOT_SUGGESTED (400) · VALIDATION (400)
  */
 

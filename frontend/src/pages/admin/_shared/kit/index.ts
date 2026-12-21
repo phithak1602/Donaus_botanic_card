@@ -6,8 +6,6 @@ export { TOURS } from '../tours';
 export type { TourPage } from '../tours';
 export { ArrowButton } from './ArrowButton';
 export type { ArrowButtonProps } from './ArrowButton';
-export { BarRow } from './BarRow';
-export type { BarRowProps } from './BarRow';
 export { Button, buttonClass, buttonStyle } from './Button';
 export type { ButtonProps, ButtonSize, ButtonTone, ButtonVariant } from './Button';
 export { Card, cardStyle, h2Style } from './Card';

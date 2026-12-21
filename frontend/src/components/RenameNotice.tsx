@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { checkNickname, type Me } from '@bcq/shared';
 import { isApiError } from '@/api/client';
 import { useAckRenameNotice, useMe, useUpdateMe } from '@/api/onboarding';
-import { forest, goldDeep, inputField, inputFocusOutline, mutedOnCream, saleRed } from '@/theme/themeA';
+import { forest, inputField, inputFocusOutline, lineOnCream, mutedOnCream, saleRed } from '@/theme/themeA';
 import { GameButton } from './GameButton';
 import { NICKNAME_ERROR_TEXT } from './nicknameErrors';
 import { Sheet } from './Sheet';
@@ -34,7 +34,15 @@ function Notice({ me }: NoticeProps) {
     return (
       <Sheet title={t('rename_title')} testId="rename-notice">
         <p style={{ margin: 0, fontWeight: 600, fontSize: 17, lineHeight: 1.6 }}>{t('rename_body')}</p>
-        <p style={{ margin: 0, paddingLeft: 14, borderLeft: `4px solid ${goldDeep}`, lineHeight: 1.6 }}>
+        <p
+          style={{
+            margin: 0,
+            padding: '10px 0',
+            borderTop: `2px solid ${lineOnCream}`,
+            borderBottom: `2px solid ${lineOnCream}`,
+            lineHeight: 1.6,
+          }}
+        >
           <span style={{ display: 'block', fontWeight: 700, fontSize: 16, color: mutedOnCream }}>
             {t('rename_new_name')}
           </span>

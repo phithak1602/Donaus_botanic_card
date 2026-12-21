@@ -8,7 +8,7 @@ const FONT = "Prompt, 'Noto Sans SC', sans-serif";
 const INK = forest;
 
 interface SheetProps {
-  title: string;
+  title: ReactNode;
   testId: string;
   onClose?: () => void;
   children: ReactNode;

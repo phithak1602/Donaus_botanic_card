@@ -39,6 +39,42 @@
     "没有网络，请联网后重试"
   ],
   "rewards_err_generic": ["แลกไม่สำเร็จ ลองใหม่อีกครั้ง", "Could not redeem. Please try again", "兑换失败，请重试"],
+  "rewards_err_REWARD_CHANGED": [
+    "แต้มที่ใช้แลกเปลี่ยนไปแล้ว ดูตัวเลขใหม่ก่อนกดยืนยัน",
+    "The price has changed. Check the new number before you confirm",
+    "所需积分已更改，请先查看新数字再确认"
+  ],
+  "rewards_wallpaper_points": ["แต้มที่ใช้ได้", "Points you can use", "可用积分"],
+  "rewards_wallpaper_how": [
+    "แลกแล้วบันทึกรูปลงเครื่องได้ทันที ไม่ต้องไปที่ร้าน แต้มถูกหักเมื่อกดยืนยัน",
+    "Save the picture to your phone right away, no shop needed. Your GP is taken when you confirm",
+    "兑换后可立即保存图片，无需前往商店。点击确认时扣除积分"
+  ],
+  "rewards_wallpaper_done": ["แลกสำเร็จ", "Redeemed", "兑换成功"],
+  "rewards_wallpaper_again": [
+    "โหลดซ้ำได้ที่หน้าของรางวัล ไม่หักแต้มอีก",
+    "You can save it again from the rewards page at no cost",
+    "可在奖励页面再次下载，不再扣分"
+  ],
+  "rewards_wallpaper_again_here": [
+    "โหลดซ้ำได้ ไม่หักแต้มอีก",
+    "Save them again whenever you like, at no cost",
+    "可再次下载，不再扣分"
+  ],
+  "rewards_wallpaper_save": ["บันทึกรูปลงเครื่อง", "Save the picture", "保存图片"],
+  "rewards_wallpaper_save_short": ["บันทึกรูป", "Save", "保存"],
+  "rewards_wallpaper_saved": [
+    "บันทึกแล้ว ดูรูปได้ในแกลเลอรีหรือโฟลเดอร์ดาวน์โหลด",
+    "Saved. Look in your gallery or downloads folder",
+    "已保存，可在相册或下载文件夹中查看"
+  ],
+  "rewards_wallpaper_failed": [
+    "โหลดรูปไม่สำเร็จ ลองใหม่อีกครั้ง",
+    "Could not load the picture. Please try again",
+    "图片下载失败，请重试"
+  ],
+  "rewards_wallpaper_back": ["กลับไปหน้าของรางวัล", "Back to rewards", "返回奖励"],
+  "rewards_wallpaper_mine": ["วอลเปเปอร์ของฉัน", "My wallpapers", "我的壁纸"],
   "shoplist_gp_aria": ["GP ที่ใช้ได้ {{gp}}", "{{gp}} GP available", "可用 {{gp}} GP"],
   "shoplist_minus_gp": ["−{{gp}} GP", "−{{gp}} GP", "−{{gp}} GP"],
   "shoplist_no_history": ["ยังไม่มีประวัติการแลก", "No redemptions yet", "暂无兑换记录"],

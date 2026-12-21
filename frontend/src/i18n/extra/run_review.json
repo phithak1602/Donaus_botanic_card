@@ -1,0 +1,35 @@
+{
+  "gphistory_reason_review": ["ตอบแบบรีวิว", "Game review", "游戏评价"],
+  "runreview_loading": ["กำลังโหลด", "Loading", "加载中"],
+  "runreview_title": ["เล่นจบแล้ว บอกเราหน่อย", "All done! Tell us how it went", "玩完啦！告诉我们感受吧"],
+  "runreview_sub": ["ตอบสั้น ๆ รับ +{{gp}} GP", "A quick answer earns +{{gp}} GP", "简单回答即可获得 +{{gp}} GP"],
+  "runreview_stars_q": ["ให้กี่ดาว", "How many stars?", "给几颗星？"],
+  "runreview_star_unit": ["ดาว", "stars", "星"],
+  "runreview_fav_q": ["ชอบเกมไหนที่สุด", "Which game did you like most?", "最喜欢哪个游戏？"],
+  "runreview_comment_q": [
+    "อยากบอกอะไรเราไหม (ไม่บังคับ)",
+    "Anything to tell us? (optional)",
+    "想对我们说什么吗？（选填）"
+  ],
+  "runreview_comment_hint": [
+    "ไม่ต้องใส่เบอร์โทรหรือชื่อจริง",
+    "No phone number or real name needed",
+    "无需填写电话号码或真实姓名"
+  ],
+  "runreview_send": ["ส่งความเห็น", "Send review", "提交评价"],
+  "runreview_skip": ["ข้ามไปก่อน", "Skip for now", "暂时跳过"],
+  "runreview_error": ["ส่งไม่สำเร็จ ลองกดส่งอีกครั้ง", "Could not send. Please try again.", "提交失败，请再试一次"],
+  "runreview_error_closed": ["รอบนี้ส่งความเห็นไม่ได้แล้ว", "This run can't be reviewed anymore", "本轮已无法评价"],
+  "runreview_error_fav": ["เลือกเกมที่ชอบใหม่อีกครั้ง", "Please pick your favourite game again", "请重新选择最喜欢的游戏"],
+  "runreview_thanks": ["ขอบคุณสำหรับความเห็น", "Thanks for your review", "感谢你的评价"],
+  "runreview_thanks_sub": [
+    "ทีมงานอ่านทุกความเห็นเพื่อทำให้เกมสนุกขึ้น",
+    "Our team reads every review to make the game more fun",
+    "团队会阅读每一条评价，让游戏更好玩"
+  ],
+  "runreview_balance": ["GP ตอนนี้ {{gp}}", "GP now {{gp}}", "当前 GP {{gp}}"],
+  "runreview_not_ready": ["ยังให้ความเห็นรอบนี้ไม่ได้", "This run cannot be reviewed yet", "本轮暂时无法评价"],
+  "runreview_not_ready_sub": ["ให้ความเห็นได้หลังเล่นจบรอบ", "You can review a run once it has ended", "本轮结束后即可评价"],
+  "runreview_invite": ["ให้ความเห็นรอบนี้ รับ +{{gp}} GP", "Review this run for +{{gp}} GP", "评价本轮可得 +{{gp}} GP"],
+  "runreview_invite_done": ["ขอบคุณที่ให้ความเห็นรอบนี้", "Thanks for reviewing this run", "感谢你评价本轮"]
+}

@@ -303,7 +303,7 @@ function Editor({ content, shown, notify, onReload }: EditorProps) {
 
           <div style={divider}>
             <h2 style={h2}>หน้าสถานี</h2>
-            <div style={muted}>หน้าแรกหลังสแกน QR บรรทัดที่เว้นว่างจะไม่ขึ้น</div>
+            <div style={muted}>หน้าแรกหลังสแกน QR บรรทัดที่เว้นว่างจะไม่ขึ้น ว่างทั้งสามบรรทัดใช้ข้อความบนการ์ด</div>
             {seasonOpen ? null : <div style={{ ...muted, color: C.offFg }}>{why}</div>}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column' }}>

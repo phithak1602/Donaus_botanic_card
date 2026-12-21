@@ -5,7 +5,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import type { AdminSettingMeta, AdminSettingsHistory, AdminSettingsResponse } from '@bcq/shared';
-import { LANGS, TIERS } from '@bcq/shared';
+import { DUEL_TIERS, LANGS, TIERS } from '@bcq/shared';
 import { exec, getPool, json, one, q, tx, type Db } from '../../db';
 import { audit } from '../../lib/audit';
 import { AppError, ah, bad, notFound } from '../../lib/errors';
@@ -134,6 +134,14 @@ const SCHEMAS: Record<string, z.ZodType> = {
     },
     { message: 'unknown time zone' },
   ),
+  duel_tiers: z
+    .object({
+      wins: z
+        .array(int(1, 1_000_000))
+        .length(DUEL_TIERS.length)
+        .refine((w) => w.every((n, i) => i === 0 || n > w[i - 1]), { message: 'each tier needs more wins than the one before' }),
+    })
+    .strict(),
   replays_per_day: int(1, 20),
   checkin_token_minutes: int(5, 240),
   explore_radius_m: int(5, 1000),

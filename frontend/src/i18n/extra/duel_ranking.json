@@ -1,0 +1,22 @@
+{
+  "duelrank_title": ["อันดับการดวล", "Duel ranks", "对战排行"],
+  "duelrank_link": ["การดวล", "Duels", "对战"],
+  "duelrank_rule": [
+    "นับเฉพาะการชนะผู้เล่นจริง\nชนะคู่เดิมนับได้ไม่เกินวันละ {{max}} ครั้ง",
+    "Only wins against real players count\nUp to {{max}} a day against the same player",
+    "仅计算战胜真人玩家的场次\n同一对手每天最多计 {{max}} 场"
+  ],
+  "duelrank_wins": ["ชนะ {{wins}}", "{{wins}} won", "{{wins}} 胜"],
+  "duelrank_record": ["ชนะ {{wins}} แพ้ {{losses}}", "{{wins}} won, {{losses}} lost", "{{wins}} 胜 {{losses}} 负"],
+  "duelrank_empty": [
+    "ยังไม่มีใครชนะการดวลในช่วงนี้ ชวนเพื่อนมาดวลเป็นคนแรกได้เลย",
+    "No one has won a duel yet. Challenge a friend and be the first",
+    "该时段还没有人获胜，快邀请朋友来对战吧"
+  ],
+  "duelrank_no_wins": ["ชนะผู้เล่นจริง 1 ครั้งเพื่อขึ้นอันดับ", "Beat one real player to get a rank", "战胜一名真人玩家即可上榜"],
+  "duelrank_row_aria": [
+    "อันดับ {{rank}} {{name}} ชนะ {{wins}} แพ้ {{losses}} แตะเพื่อรายงานชื่อ",
+    "Rank {{rank}}, {{name}}, {{wins}} won, {{losses}} lost, tap to report the name",
+    "第 {{rank}} 名 {{name}} {{wins}} 胜 {{losses}} 负，点击举报名称"
+  ]
+}

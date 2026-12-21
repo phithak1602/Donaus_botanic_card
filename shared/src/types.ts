@@ -182,6 +182,7 @@ export interface Settings {
   gp_expiry: { rule: string };
   replays_per_day: number;
   checkin_token_minutes: number;
+  duel_tiers?: { wins: number[] };
   qr_rotate_time: string;
   explore_radius_m: number;
   duel: DuelSettings;

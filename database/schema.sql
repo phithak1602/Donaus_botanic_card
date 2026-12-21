@@ -580,6 +580,7 @@ CREATE TABLE matches (
   created_at     DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   KEY ix_match_p1 (p1_user_id, created_at),
   KEY ix_match_p2 (p2_user_id, created_at),
+  KEY ix_match_board (status, match_mode, ended_at),
   CONSTRAINT fk_match_p1 FOREIGN KEY (p1_user_id) REFERENCES users(id),
   CONSTRAINT fk_match_p2 FOREIGN KEY (p2_user_id) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

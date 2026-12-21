@@ -1,0 +1,30 @@
+{
+  "duelrank_mine_title": ["ระดับของฉัน", "My rank", "我的段位"],
+  "duelrank_tier_seed": ["เมล็ด", "Seed", "种子"],
+  "duelrank_tier_sprout": ["ต้นกล้า", "Sprout", "幼苗"],
+  "duelrank_tier_bush": ["ไม้พุ่ม", "Bush", "灌木"],
+  "duelrank_tier_tree": ["ไม้ใหญ่", "Tree", "大树"],
+  "duelrank_tier_king": ["ราชาแห่งพฤกษา", "King of Plants", "植物之王"],
+  "duelrank_no_tier": ["ยังไม่มีระดับ", "No rank yet", "暂无段位"],
+  "duelrank_season_wins": ["ชนะ {{wins}} ครั้งในฤดูกาลนี้", "Wins this season: {{wins}}", "本赛季 {{wins}} 胜"],
+  "duelrank_to_next": ["อีก {{left}} ครั้งถึง{{tier}}", "{{left}} to go for {{tier}}", "再胜 {{left}} 场升至{{tier}}"],
+  "duelrank_top": ["ถึงระดับสูงสุดแล้ว", "You reached the top rank", "已达到最高段位"],
+  "duelrank_step_done": ["ผ่านแล้ว", "Done", "已达成"],
+  "duelrank_step_now": ["ตอนนี้", "Now", "当前"],
+  "duelrank_step_wins": ["ชนะ {{wins}} ครั้ง", "Wins: {{wins}}", "{{wins}} 胜"],
+  "duelrank_tier_note": [
+    "นับการชนะผู้เล่นจริงในฤดูกาลนี้\nแพ้แล้วระดับไม่ลด",
+    "Counts wins against real players this season\nLosing never lowers your rank",
+    "统计本赛季战胜真人玩家的场次\n输了也不会掉段"
+  ],
+  "duelrank_row_tier_aria": [
+    "อันดับ {{rank}} {{name}} ชนะ {{wins}} แพ้ {{losses}} ระดับ{{tier}} แตะเพื่อรายงานชื่อ",
+    "Rank {{rank}}, {{name}}, {{wins}} won, {{losses}} lost, {{tier}}, tap to report the name",
+    "第 {{rank}} 名 {{name}} {{wins}} 胜 {{losses}} 负 段位{{tier}}，点击举报名称"
+  ],
+  "duelrank_up": ["เลื่อนระดับแล้ว", "Rank up", "段位提升"],
+  "duelrank_up_first": ["ได้ระดับแรกแล้ว", "Your first rank", "获得首个段位"],
+  "duelrank_up_wins": ["ชนะครบ {{wins}} ครั้งในฤดูกาลนี้", "Wins reached this season: {{wins}}", "本赛季已获 {{wins}} 胜"],
+  "duelrank_up_see_result": ["ดูผลการดวล", "See the result", "查看对战结果"],
+  "duelrank_up_see_ranks": ["ดูอันดับการดวล", "See duel ranks", "查看对战排行"]
+}

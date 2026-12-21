@@ -67,7 +67,14 @@ describe('04 §2 step → ATK → rarity', () => {
   it('step → tier', () => {
     const t = (s: number) => tierForStep(s, S.step_to_tier);
     expect([0, 4, 5, 6, 7, 8, 9, 10].map(t)).toEqual([
-      'seedling', 'seedling', 'common', 'common', 'rare', 'rare', 'epic', 'legend',
+      'seedling',
+      'seedling',
+      'common',
+      'common',
+      'rare',
+      'rare',
+      'epic',
+      'legend',
     ]);
   });
   it('rarity uses shapes and counts, not colour alone', () => {
@@ -89,7 +96,13 @@ describe('04 §3 card kinds', () => {
     expect(r.gpValue).toBe(200);
   });
   it('explorer card uses the same mode row, GP = ATK ÷ 20 capped at 100', () => {
-    const r = scorePlay('explorer_lens', { rawScore: 0, durationMs: 9000, extra: { shots: [1, 1, 1] } }, 'hard', 'explorer', S);
+    const r = scorePlay(
+      'explorer_lens',
+      { rawScore: 0, durationMs: 9000, extra: { shots: [1, 1, 1] } },
+      'hard',
+      'explorer',
+      S,
+    );
     expect(r.atk).toBe(2500);
     expect(r.gpValue).toBe(100);
     expect(exploreGp(750, S.gp_sources)).toBe(37);
@@ -192,15 +205,50 @@ describe('04 §5 GP sources', () => {
 });
 
 describe('04 §6 run score and leaderboard', () => {
-  it('run score = hero + up to 3 explorer ATK, station 6 never counts, capped per mode', () => {
-    const cards = [
-      ...Array(9).fill({ kind: 'hero', atk: 2000 }),
-      { kind: 'heritage', atk: null, stationId: 6 },
-      ...Array(4).fill({ kind: 'explorer', atk: 2000 }),
-    ];
-    expect(runScore(cards, 'medium', S.atk_table)).toBe(24000);
-    expect(runScoreCap('easy', S.atk_table)).toBe(18000);
-    expect(runScoreCap('hard', S.atk_table)).toBe(30000);
+  const hero = (atk: number) => ({ kind: 'hero' as const, atk });
+  const explorer = (atk: number) => ({ kind: 'explorer' as const, atk });
+
+  it('full run score is 8,000 easy, 9,000 medium, 10,000 hard (owner 2026-12-21)', () => {
+    expect(MODES.map((m) => [m, runScoreCap(m)])).toEqual([
+      ['easy', 8000],
+      ['medium', 9000],
+      ['hard', 10000],
+    ]);
+  });
+  it('9 hero + 3 explorer cards at top ATK give the full score; station 6 and a 4th explorer card never count', () => {
+    for (const mode of MODES) {
+      const top = S.atk_table[mode].at(-1)!;
+      const cards = [
+        ...Array(9).fill(hero(top)),
+        { kind: 'heritage' as const, atk: null, stationId: 6 },
+        ...Array(4).fill(explorer(top)),
+      ];
+      expect(runScore(cards, mode, S.atk_table)).toBe(runScoreCap(mode));
+    }
+  });
+  it('run score = the ATK sum on the scale of the mode, rounded to the nearest 10', () => {
+    expect(runScore([hero(2000)], 'medium', S.atk_table)).toBe(750);
+    expect(runScore([hero(1000)], 'medium', S.atk_table)).toBe(380);
+    expect(runScore([hero(1500), hero(1300), hero(1300)], 'easy', S.atk_table)).toBe(1820);
+    expect(runScore([...Array(8).fill(hero(2500)), hero(700)], 'hard', S.atk_table)).toBe(6900);
+    expect(runScore([], 'hard', S.atk_table)).toBe(0);
+  });
+  it('the new scale keeps the order of the ATK sums: no player overtakes or ties another', () => {
+    for (const mode of MODES) {
+      const steps = S.atk_table[mode];
+      let sums = new Map<number, number[]>([[0, []]]);
+      for (let i = 0; i < 12; i++) {
+        const next = new Map(sums);
+        for (const [sum, cards] of sums) for (const atk of steps) next.set(sum + atk, [...cards, atk]);
+        sums = next;
+      }
+      const scores = [...sums.entries()]
+        .sort((a, b) => a[0] - b[0])
+        .map(([, atks]) => atks.map((atk, i) => (i < 9 ? hero(atk) : explorer(atk))))
+        .map((cards) => runScore(cards, mode, S.atk_table));
+      for (let i = 1; i < scores.length; i++) expect(scores[i]).toBeGreaterThan(scores[i - 1]);
+      expect(scores.every((n) => n % 10 === 0)).toBe(true);
+    }
   });
   it('group = mean of registered playing members (non-playing host left out)', () => {
     expect(
@@ -211,6 +259,10 @@ describe('04 §6 run score and leaderboard', () => {
       ]),
     ).toBe(5000);
   });
+  it('group score ends in 0 like every other score', () => {
+    expect(groupAverage([750, 380, 380].map((score) => ({ score, plays: true })))).toBe(500);
+    expect(groupAverage([6900, 5770].map((score) => ({ score, plays: true })))).toBe(6340);
+  });
   it('solo board keeps one best run per player; ties go to whoever finished first', () => {
     const rows = [
       { entityId: 1, userId: 7, displayName: 'A', score: 9000, mode: 'hard', completedAt: '2027-01-01T05:00:00Z' },
@@ -219,7 +271,10 @@ describe('04 §6 run score and leaderboard', () => {
       { entityId: 4, userId: 9, displayName: 'C', score: 20000, mode: 'hard', completedAt: null, flagged: true },
       { entityId: 5, userId: 10, displayName: 'D', score: 15000, mode: 'hard', completedAt: null, hidden: true },
     ] as const;
-    const b = rankBoard(rows.map((r) => ({ ...r })), { solo: true, mode: 'hard' });
+    const b = rankBoard(
+      rows.map((r) => ({ ...r })),
+      { solo: true, mode: 'hard' },
+    );
     expect(b.map((r) => [r.rank, r.entityId])).toEqual([
       [1, 3],
       [2, 2],
@@ -228,12 +283,54 @@ describe('04 §6 run score and leaderboard', () => {
 
   describe('boards are split by mode (owner 2026-12-15)', () => {
     const rows: BoardRow[] = [
-      { entityId: 1, userId: 1, displayName: 'hard-top', score: 29000, mode: 'hard', completedAt: '2027-01-01T05:00:00Z' },
-      { entityId: 2, userId: 2, displayName: 'easy-top', score: 18000, mode: 'easy', completedAt: '2027-01-01T05:00:00Z' },
-      { entityId: 3, userId: 3, displayName: 'medium-a', score: 20000, mode: 'medium', completedAt: '2027-01-01T06:00:00Z' },
-      { entityId: 4, userId: 4, displayName: 'medium-b', score: 20000, mode: 'medium', completedAt: '2027-01-01T04:00:00Z' },
-      { entityId: 5, userId: 5, displayName: 'two-modes', score: 30000, mode: 'hard', completedAt: '2027-01-01T03:00:00Z' },
-      { entityId: 6, userId: 5, displayName: 'two-modes', score: 9000, mode: 'easy', completedAt: '2027-01-01T07:00:00Z' },
+      {
+        entityId: 1,
+        userId: 1,
+        displayName: 'hard-top',
+        score: 29000,
+        mode: 'hard',
+        completedAt: '2027-01-01T05:00:00Z',
+      },
+      {
+        entityId: 2,
+        userId: 2,
+        displayName: 'easy-top',
+        score: 18000,
+        mode: 'easy',
+        completedAt: '2027-01-01T05:00:00Z',
+      },
+      {
+        entityId: 3,
+        userId: 3,
+        displayName: 'medium-a',
+        score: 20000,
+        mode: 'medium',
+        completedAt: '2027-01-01T06:00:00Z',
+      },
+      {
+        entityId: 4,
+        userId: 4,
+        displayName: 'medium-b',
+        score: 20000,
+        mode: 'medium',
+        completedAt: '2027-01-01T04:00:00Z',
+      },
+      {
+        entityId: 5,
+        userId: 5,
+        displayName: 'two-modes',
+        score: 30000,
+        mode: 'hard',
+        completedAt: '2027-01-01T03:00:00Z',
+      },
+      {
+        entityId: 6,
+        userId: 5,
+        displayName: 'two-modes',
+        score: 9000,
+        mode: 'easy',
+        completedAt: '2027-01-01T07:00:00Z',
+      },
     ];
 
     it('a board never holds a row of another mode', () => {
@@ -270,7 +367,10 @@ describe('04 §6 run score and leaderboard', () => {
         [2, 'medium-a'],
       ]);
       const mixed = rankBoard(rows, { solo: true, mode: 'medium' });
-      const alone = rankBoard(rows.filter((r) => r.mode === 'medium'), { solo: true, mode: 'medium' });
+      const alone = rankBoard(
+        rows.filter((r) => r.mode === 'medium'),
+        { solo: true, mode: 'medium' },
+      );
       expect(mixed).toEqual(alone);
     });
 
@@ -383,11 +483,22 @@ describe('04 §10 anti-cheat', () => {
     expect(S.checkin_token_minutes).toBe(30);
   });
   it('suspicious results are flagged', () => {
-    expect(plausibilityFlags({ gameId: 'pitcher', step: 10, durationMs: 2000, limitSeconds: 60, rawScore: 2000 })).toContain('too_fast');
     expect(
-      plausibilityFlags({ gameId: 'pitcher', step: 6, durationMs: 60000, limitSeconds: 60, rawScore: 1200, maxTapsPerSecond: 30 }),
+      plausibilityFlags({ gameId: 'pitcher', step: 10, durationMs: 2000, limitSeconds: 60, rawScore: 2000 }),
+    ).toContain('too_fast');
+    expect(
+      plausibilityFlags({
+        gameId: 'pitcher',
+        step: 6,
+        durationMs: 60000,
+        limitSeconds: 60,
+        rawScore: 1200,
+        maxTapsPerSecond: 30,
+      }),
     ).toContain('tap_rate');
-    expect(plausibilityFlags({ gameId: 'pipes', step: 6, durationMs: 50000, limitSeconds: 60, rawScore: 3 })).toEqual([]);
+    expect(plausibilityFlags({ gameId: 'pipes', step: 6, durationMs: 50000, limitSeconds: 60, rawScore: 3 })).toEqual(
+      [],
+    );
   });
   it('nickname filter', () => {
     expect(checkNickname('นักสำรวจใบไม้')).toEqual({ ok: true, value: 'นักสำรวจใบไม้' });
@@ -405,7 +516,14 @@ describe('05 step formulas (all 19 games)', () => {
     expect(st('pitcher', { rawScore: 5000 })).toBe(10);
   });
   it('counts', () => {
-    for (const g of ['leafseeker', 'rainforest_ar', 'pollinator', 'butterfly_ar', 'fb_quiz', 'fb_rainforest'] as const) {
+    for (const g of [
+      'leafseeker',
+      'rainforest_ar',
+      'pollinator',
+      'butterfly_ar',
+      'fb_quiz',
+      'fb_rainforest',
+    ] as const) {
       expect(st(g, { rawScore: 7 })).toBe(7);
       expect(st(g, { rawScore: 12 })).toBe(10);
     }

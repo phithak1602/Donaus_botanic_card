@@ -21,6 +21,12 @@ export type FitMode = 'fit' | 'scroll' | 'none';
 /** smallest zoom for "fit" pages (16 px text → 12 px); below it the page scrolls instead */
 export const FIT_FLOOR = 0.75;
 
+export const PAGE_WIDTH = 480;
+
+export function pageWidthAt(zoom: number): number {
+  return PAGE_WIDTH / zoom;
+}
+
 /** zoom that makes `natural` px of content fit `avail` px (1 = fits already), not below FIT_FLOOR */
 export function fitZoom(natural: number, avail: number): number {
   if (!(natural > 0) || !(avail > 0) || natural <= avail + 0.5) return 1;
@@ -35,12 +41,14 @@ let viewportPatched = false;
 function patchIosViewport() {
   if (viewportPatched) return;
   viewportPatched = true;
-  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const ios =
+    /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
   if (ios && meta && !/maximum-scale/.test(meta.content)) meta.content += ', maximum-scale=1';
 }
 
-const TYPING = 'input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea, select, [contenteditable="true"]';
+const TYPING =
+  'input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea, select, [contenteditable="true"]';
 
 export function FitScreen({ mode, children }: { mode: FitMode; children: ReactNode }) {
   if (VISUAL_MODE) return <>{children}</>;
@@ -73,6 +81,7 @@ function Frame({ mode, children }: { mode: FitMode; children: ReactNode }) {
     const apply = (z: number, avail: number) => {
       el.style.zoom = z === 1 ? '' : String(z);
       el.style.setProperty('--fit-h', `${avail / z}px`);
+      el.style.setProperty('--fit-w', `${pageWidthAt(z)}px`);
     };
     /** rendered height of the page at zoom z without its min-height (unzoomed sentinels, frame px) */
     const natural = (z: number, avail: number) => {
@@ -89,7 +98,10 @@ function Frame({ mode, children }: { mode: FitMode; children: ReactNode }) {
       const avail = frame.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
       if (!(avail > 0)) return;
       // the keyboard is up (Android shrinks the window): keep the page as it is while typing
-      const typing = document.activeElement instanceof HTMLElement && el.contains(document.activeElement) && document.activeElement.matches(TYPING);
+      const typing =
+        document.activeElement instanceof HTMLElement &&
+        el.contains(document.activeElement) &&
+        document.activeElement.matches(TYPING);
       if (typing && current) return;
       let z = 1;
       if (mode === 'fit') {
@@ -103,7 +115,7 @@ function Frame({ mode, children }: { mode: FitMode; children: ReactNode }) {
         }
       }
       apply(z, avail);
-      // the page is at most 480 wide: a zoomed (wider) page shows the frame at its sides, and the frame shows
+      // the page is at most 480 wide: on a wider screen the frame shows at its sides, and the frame shows
       // under the iPhone status bar when installed on the home screen, so the frame takes the page's colour
       const root = el.firstElementChild;
       const bg = root ? getComputedStyle(root).backgroundColor : '';

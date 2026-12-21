@@ -429,6 +429,8 @@ describe('settings', () => {
     await bad({ gp_sources: { ...before.gp_sources, play_divisor: 0 } }, 'gp_sources');
     await bad({ gp_rate: { gp: 100 } }, 'gp_rate');
     await bad({ rank_prizes: [{ board: 'daily', ranks: 'top', gp: 1 }] }, 'rank_prizes');
+    await bad({ duel_tiers: { wins: [1, 5, 15, 30] } }, 'duel_tiers');
+    await bad({ duel_tiers: { wins: [1, 5, 5, 30, 60] } }, 'duel_tiers');
     const moved = await admin.put('/api/admin/settings').send({ changes: { difficulty: before.difficulty } }).expect(400);
     expect(moved.body.error.code).toBe('SETTINGS_KEY_MOVED');
     await admin.put('/api/admin/settings').send({ changes: { step_rules: {} } }).expect(400);

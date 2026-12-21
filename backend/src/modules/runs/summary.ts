@@ -58,11 +58,16 @@ export const tierOf = (b: BestRow | undefined, s: Settings): Tier | null => {
  * GP earned in the run, by reason: rows tied to the run by reference (its check-ins, plays, run bonuses, set bonus
  * caused by one of its plays) plus sign scans / quiz answers / sign-caused set bonus made between start and park close.
  */
-async function runGp(db: Db, userId: number, run: SummaryRun): Promise<{ byReason: Record<string, number>; setBonus: number }> {
+async function runGp(
+  db: Db,
+  userId: number,
+  run: SummaryRun,
+): Promise<{ byReason: Record<string, number>; setBonus: number }> {
   const runId = Number(run.id);
   const from = new Date(run.started_at);
   const to = new Date(run.valid_until);
-  const ids = async (sql: string, params: unknown[]) => (await q<{ id: number }>(db, sql, params)).map((r) => Number(r.id));
+  const ids = async (sql: string, params: unknown[]) =>
+    (await q<{ id: number }>(db, sql, params)).map((r) => Number(r.id));
   const playIds = await ids('SELECT id FROM plays WHERE run_id = ?', [runId]);
   const checkinIds = await ids('SELECT id FROM checkins WHERE run_id = ?', [runId]);
   const signPlants = await ids(
@@ -86,7 +91,17 @@ async function runGp(db: Db, userId: number, run: SummaryRun): Promise<{ byReaso
          OR (reason = 'scan' AND ref_type = 'sign' AND season_id = ? AND ref_id IN (?))
          OR (reason = 'quiz' AND ref_type = 'card' AND ref_id IN (?)))
       GROUP BY reason`,
-    [userId, inList(checkinIds), inList(playIds), runId, run.season_id, notes.length ? notes : [''], run.season_id, inList(signPlants), inList(quizCards)],
+    [
+      userId,
+      inList(checkinIds),
+      inList(playIds),
+      runId,
+      run.season_id,
+      notes.length ? notes : [''],
+      run.season_id,
+      inList(signPlants),
+      inList(quizCards),
+    ],
   );
   const byReason: Record<string, number> = {};
   for (const r of rows) byReason[r.reason] = Number(r.gp);
@@ -101,7 +116,15 @@ async function runGp(db: Db, userId: number, run: SummaryRun): Promise<{ byReaso
  */
 async function rankToday(db: Db, run: SummaryRun): Promise<number | null> {
   if (run.status === 'refunded') return null;
-  const rows = await q<{ id: number; user_id: number; run_score: number; play_mode: Mode; completed_at: Date | null; hidden: number; flagged: number }>(
+  const rows = await q<{
+    id: number;
+    user_id: number;
+    run_score: number;
+    play_mode: Mode;
+    completed_at: Date | null;
+    hidden: number;
+    flagged: number;
+  }>(
     db,
     `SELECT r.id, r.user_id, r.run_score, r.play_mode, r.completed_at,
             (u.nickname_status = 'reported' OR u.deleted_at IS NOT NULL) AS hidden,
@@ -124,10 +147,10 @@ async function rankToday(db: Db, run: SummaryRun): Promise<number | null> {
   if (!mine) return null;
   const me = toBoard(mine);
   if (me.hidden || me.flagged) return null;
-  const others = rankBoard(
-    rows.filter((r) => Number(r.user_id) !== Number(run.user_id)).map(toBoard),
-    { solo: true, mode: me.mode },
-  );
+  const others = rankBoard(rows.filter((r) => Number(r.user_id) !== Number(run.user_id)).map(toBoard), {
+    solo: true,
+    mode: me.mode,
+  });
   return 1 + others.filter((o) => compareRows(o, me) < 0).length;
 }
 
@@ -191,11 +214,18 @@ export async function runSummary(db: Db, userId: number, runId: number, s: Setti
     awarded: paid.has(kind),
   }));
 
-  const cards = await one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM user_cards WHERE user_id = ? AND run_id = ?', [userId, runId]);
+  const cards = await one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM user_cards WHERE user_id = ? AND run_id = ?', [
+    userId,
+    runId,
+  ]);
   const gpBalance = await balance(db, userId);
 
   return {
-    run: { ...view, completed_at: run.completed_at ? new Date(run.completed_at).toISOString() : null, season_id: seasonId },
+    run: {
+      ...view,
+      completed_at: run.completed_at ? new Date(run.completed_at).toISOString() : null,
+      season_id: seasonId,
+    },
     stations: stationList,
     explorer,
     stations_passed: passed.length,
@@ -204,7 +234,7 @@ export async function runSummary(db: Db, userId: number, runId: number, s: Setti
     step_sum: passed.reduce((n, x) => n + (x.best_step ?? 0), 0),
     total_atk: totalAtk,
     run_score: Number(run.run_score),
-    run_score_cap: runScoreCap(mode, s.atk_table),
+    run_score_cap: runScoreCap(mode),
     mode,
     bonuses,
     gp: { total: Object.values(gp.byReason).reduce((n, v) => n + v, 0), by_reason: gp.byReason },

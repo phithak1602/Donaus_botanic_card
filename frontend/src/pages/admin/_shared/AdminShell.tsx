@@ -319,9 +319,10 @@ function Header({ title, updatedAt, back, help, onHelp }: ShellHead & { help: bo
 function Blank({ children }: { children?: ReactNode }) {
   return (
     <div
+      className="admin-login"
       aria-busy={!children}
       style={{
-        minHeight: '100dvh',
+        minHeight: 'calc(100dvh / var(--page-scale, 1))',
         background: C.bg,
         fontFamily: SANS,
         fontWeight: W.regular,

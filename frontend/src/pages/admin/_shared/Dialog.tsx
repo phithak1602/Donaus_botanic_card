@@ -49,7 +49,7 @@ export function Dialog({
         margin: `${TOP} auto auto`,
         width: `min(${width}px, calc(100vw - 32px))`,
         maxWidth: 'none',
-        maxHeight: `calc(100dvh - ${TOP} - 24px)`,
+        maxHeight: `calc(100dvh / var(--page-scale, 1) - ${TOP} - 24px)`,
         boxSizing: 'border-box',
         background: C.card,
         color: C.label,

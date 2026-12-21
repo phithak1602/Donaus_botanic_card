@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { pageScale, screenBox } from '@/app/pageScale';
 
 export interface TourStep {
   target?: string;
@@ -139,7 +140,7 @@ export default function GuideTour({ steps, open, onClose, labels, theme }: Guide
     if (!step) return;
     const el = tourTarget(step);
     if (!el) return;
-    const r = el.getBoundingClientRect();
+    const r = screenBox(el);
     setBox({ x: r.left - PAD, y: r.top - PAD, w: r.width + PAD * 2, h: r.height + PAD * 2 });
   }, [step]);
 
@@ -172,8 +173,9 @@ export default function GuideTour({ steps, open, onClose, labels, theme }: Guide
 
   useLayoutEffect(() => {
     if (!box || !pop.current) return;
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
+    const scale = pageScale();
+    const vw = window.innerWidth / scale;
+    const vh = window.innerHeight / scale;
     setPos(place(box, pop.current.offsetWidth, pop.current.offsetHeight, vw, vh, theme.prefer, Boolean(theme.corner)));
   }, [box, i, theme.prefer, theme.corner]);
 

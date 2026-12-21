@@ -8,6 +8,7 @@ import {
   type CSSProperties,
   type KeyboardEvent,
 } from 'react';
+import { screenBox, viewSize } from '@/app/pageScale';
 import { Icon } from './icons';
 import { C, POP_SHADOW, RADIUS, SANS, T, field } from './ui';
 
@@ -57,13 +58,14 @@ export default function Choice<T extends string>({
   const shown = current >= 0 ? options[current].label : '';
 
   const measure = useCallback(() => {
-    const r = button.current?.getBoundingClientRect();
-    if (!r) return;
-    const below = window.innerHeight - r.bottom;
+    if (!button.current) return;
+    const r = screenBox(button.current);
+    const view = viewSize().height;
+    const below = view - r.bottom;
     const up = below < Math.min(LIST_MAX, options.length * 40 + 12) && r.top > below;
     setPlace(
       up
-        ? { bottom: window.innerHeight - r.top + 4, left: r.left, minWidth: r.width }
+        ? { bottom: view - r.top + 4, left: r.left, minWidth: r.width }
         : { top: r.bottom + 4, left: r.left, minWidth: r.width },
     );
   }, [options.length]);

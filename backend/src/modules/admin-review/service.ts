@@ -15,15 +15,17 @@
 import type { PoolConnection } from 'mysql2/promise';
 import type {
   AdminReviewCounts,
+  AdminReviewDoneItem,
   AdminReviewName,
   AdminReviewNameResult,
   AdminReviewPlay,
   AdminReviewPlayResult,
+  AdminReviewSummary,
   CardKind,
   ConfigTarget,
   GameId,
   Mode,
-  ReviewListStatus,
+  NicknameWords,
   ReviewNameKind,
   Settings,
   Tier,
@@ -31,6 +33,7 @@ import type {
 import {
   atkFor,
   isNicknameClean,
+  isRandomNickname,
   randomNickname,
   runScore,
   shouldUpgrade,
@@ -41,15 +44,16 @@ import {
 } from '@bcq/shared';
 import { exec, getPool, json, one, q, tx, type Db } from '../../db';
 import { audit } from '../../lib/audit';
-import { conflict, notFound } from '../../lib/errors';
+import { bad, conflict, notFound } from '../../lib/errors';
 import { addGp, balance, lockUser } from '../../lib/ledger';
-import { now } from '../../lib/time';
+import { now, startOfToday } from '../../lib/time';
 import { tz } from '../../settings';
 import { computeRunScore } from '../cards/service';
 import { firstVersion, versionsByIds, type ConfigVersion } from '../game-config/service';
 import { clearLeaderboardCache } from '../leaderboard/service';
 import { limitSeconds, theoreticalMax } from '../plays/service';
 import { stationsTotal } from '../runs/service';
+import { DELETED_NICKNAME } from '../users/service';
 
 export const PLAY_VOID_REF = 'play_void';
 export const BONUS_VOID_REF = { complete_bonus: 'void_complete_bonus', perfect_bonus: 'void_perfect_bonus' } as const;
@@ -91,8 +95,6 @@ interface PlayDbRow {
   events_digest: unknown;
   flag_reason: string | null;
   review_status: 'pending' | 'confirmed' | 'voided';
-  reviewed_at: Date | null;
-  reviewer: string | null;
   created_at: Date;
   config_version_id: number | null;
   nickname: string;
@@ -109,7 +111,7 @@ interface PlayDbRow {
 const PLAY_SELECT = `
   SELECT p.id, p.user_id, p.run_id, p.station_id, p.spot_id, e.code AS spot_code, p.game_type, p.is_fallback, p.play_mode,
          p.raw_score, p.step, p.atk, p.tier, p.gp_awarded, p.duration_ms, p.events_digest, p.flag_reason, p.review_status,
-         p.reviewed_at, su.display_name AS reviewer, p.created_at, p.config_version_id,
+         p.created_at, p.config_version_id,
          u.nickname, u.age_group, u.nickname_status,
          r.play_mode AS run_mode, DATE_FORMAT(r.play_date, '%Y-%m-%d') AS run_date, r.run_score,
          g.id AS group_id, g.kind AS group_kind, g.group_name
@@ -117,8 +119,7 @@ const PLAY_SELECT = `
     JOIN users u ON u.id = p.user_id
     JOIN runs r ON r.id = p.run_id
     LEFT JOIN player_groups g ON g.id = r.group_id
-    LEFT JOIN explore_spots e ON e.id = p.spot_id
-    LEFT JOIN staff_users su ON su.id = p.reviewed_by`;
+    LEFT JOIN explore_spots e ON e.id = p.spot_id`;
 
 /** Run score without one play (what a void leaves), same rule as cards/service computeRunScore. */
 async function runScoreWithout(db: Db, runId: number, playId: number, mode: Mode, s: Settings): Promise<number> {
@@ -135,24 +136,18 @@ async function runScoreWithout(db: Db, runId: number, playId: number, mode: Mode
   );
 }
 
+const flagList = (raw: string | null | undefined) =>
+  (raw ?? '')
+    .split(',')
+    .map((f) => f.trim())
+    .filter(Boolean);
+
 /** Numeric entries of the events digest (client_play_id and nested values left out). */
 function digestNumbers(v: unknown): Record<string, number> {
   const d = json<Record<string, unknown>>(v, {}) ?? {};
   const out: Record<string, number> = {};
   for (const [k, x] of Object.entries(d)) if (typeof x === 'number' && Number.isFinite(x)) out[k] = x;
   return out;
-}
-
-async function notesFor(db: Db, action: string, targets: string[]): Promise<Map<string, string | null>> {
-  const m = new Map<string, string | null>();
-  if (!targets.length) return m;
-  const rows = await q<{ target: string; payload: unknown }>(
-    db,
-    'SELECT target, payload FROM audit_log WHERE action = ? AND target IN (?) ORDER BY id',
-    [action, targets],
-  );
-  for (const r of rows) m.set(r.target, json<{ note?: string | null }>(r.payload, {})?.note ?? null);
-  return m;
 }
 
 async function playVersions(db: Db, rows: PlayDbRow[]): Promise<ConfigVersion[]> {
@@ -179,13 +174,7 @@ async function playVersions(db: Db, rows: PlayDbRow[]): Promise<ConfigVersion[]>
   return out;
 }
 
-async function toReviewPlay(
-  db: Db,
-  r: PlayDbRow,
-  s: Settings,
-  note: string | null,
-  version: ConfigVersion,
-): Promise<AdminReviewPlay> {
+async function toReviewPlay(db: Db, r: PlayDbRow, s: Settings, version: ConfigVersion): Promise<AdminReviewPlay> {
   const zone = tz(s);
   const created = new Date(r.created_at);
   const versioned = withGameConfig(s, version.config);
@@ -216,46 +205,30 @@ async function toReviewPlay(
     tier: r.tier,
     gp_awarded: Number(r.gp_awarded),
     duration_ms: Number(r.duration_ms),
-    flags: (r.flag_reason ?? '')
-      .split(',')
-      .map((f) => f.trim())
-      .filter(Boolean),
+    flags: flagList(r.flag_reason),
     digest: digestNumbers(r.events_digest),
     limit_seconds: limitSeconds(params),
     theoretical_max: theoreticalMax(versioned.step_rules?.[r.game_type as GameId], params),
     created_at: iso(created),
     created_date: zonedDate(created, zone),
     created_time: hhmm(created, zone),
-    reviewed: status === 'pending' || !r.reviewed_at ? null : { by: r.reviewer, at: iso(r.reviewed_at), note },
   };
 }
 
 export async function listPlays(
   db: Db,
   s: Settings,
-  o: { status: ReviewListStatus; page: number; perPage: number },
+  o: { page: number; perPage: number },
 ): Promise<{ items: AdminReviewPlay[]; total: number }> {
-  const where = o.status === 'pending' ? "p.review_status = 'pending'" : "p.review_status IN ('confirmed','voided')";
-  // done = reviewed flagged plays (a play is only ever reviewed after a flag)
-  const order = o.status === 'pending' ? 'p.created_at ASC, p.id ASC' : 'p.reviewed_at DESC, p.id DESC';
-  const total = await one<{ n: number }>(db, `SELECT COUNT(*) AS n FROM plays p WHERE ${where}`);
-  const rows = await q<PlayDbRow>(db, `${PLAY_SELECT} WHERE ${where} ORDER BY ${order} LIMIT ? OFFSET ?`, [
-    o.perPage,
-    (o.page - 1) * o.perPage,
-  ]);
-  const notes =
-    o.status === 'done'
-      ? await notesFor(
-          db,
-          'review_play',
-          rows.map((r) => `play:${r.id}`),
-        )
-      : new Map<string, string | null>();
+  const total = await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM plays WHERE review_status = 'pending'");
+  const rows = await q<PlayDbRow>(
+    db,
+    `${PLAY_SELECT} WHERE p.review_status = 'pending' ORDER BY p.created_at, p.id LIMIT ? OFFSET ?`,
+    [o.perPage, (o.page - 1) * o.perPage],
+  );
   const versions = await playVersions(db, rows);
   const items: AdminReviewPlay[] = [];
-  for (const [i, r] of rows.entries()) {
-    items.push(await toReviewPlay(db, r, s, notes.get(`play:${r.id}`) ?? null, versions[i]));
-  }
+  for (const [i, r] of rows.entries()) items.push(await toReviewPlay(db, r, s, versions[i]));
   return { items, total: Number(total?.n ?? 0) };
 }
 
@@ -611,7 +584,6 @@ function toNameItem(
     last_report_at: iso(last),
     last_report_date: zonedDate(last, zone),
     last_report_time: hhmm(last, zone),
-    reviewed: null,
   };
 }
 
@@ -660,63 +632,114 @@ interface NameAuditPayload {
   note: string | null;
 }
 
-/** Done names = the review_name audit rows (who, when, old/new name), newest first. */
-async function doneNames(
+export async function listNames(
   db: Db,
-  zone: string,
+  s: Settings,
   o: { page: number; perPage: number },
 ): Promise<{ items: AdminReviewName[]; total: number }> {
-  const total = await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM audit_log WHERE action = 'review_name'");
-  const rows = await q<{ payload: unknown; created_at: Date; reviewer: string | null }>(
+  const all = await pendingNames(db, tz(s));
+  return { items: all.slice((o.page - 1) * o.perPage, o.page * o.perPage), total: all.length };
+}
+
+const DONE_ACTIONS = ['review_play', 'review_name'];
+
+export async function reviewSummary(db: Db, s: Settings): Promise<AdminReviewSummary> {
+  const [counts, play, name, done] = await Promise.all([
+    reviewCounts(db),
+    one<{ name: string; at: Date }>(
+      db,
+      `SELECT u.nickname AS name, p.created_at AS at FROM plays p JOIN users u ON u.id = p.user_id
+        WHERE p.review_status = 'pending' ORDER BY p.created_at, p.id LIMIT 1`,
+    ),
+    one<{ kind: ReviewNameKind; name: string; at: Date }>(
+      db,
+      `SELECT IF(nr.reported_user IS NULL, 'group', 'user') AS kind, COALESCE(u.nickname, g.group_name) AS name,
+              nr.created_at AS at
+         FROM name_reports nr
+         LEFT JOIN users u ON u.id = nr.reported_user
+         LEFT JOIN player_groups g ON g.id = nr.reported_group
+        WHERE nr.status = 'pending' ORDER BY nr.created_at, nr.id LIMIT 1`,
+    ),
+    one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM audit_log WHERE action IN (?) AND created_at >= ?', [
+      DONE_ACTIONS,
+      startOfToday(s),
+    ]),
+  ]);
+  const oldest = [play && { kind: 'play' as const, ...play }, name]
+    .flatMap((x) => (x ? [{ kind: x.kind, name: x.name, at: iso(x.at) }] : []))
+    .sort((a, b) => a.at.localeCompare(b.at));
+  return { waiting: counts.plays + counts.names, oldest: oldest[0] ?? null, done_today: Number(done?.n ?? 0) };
+}
+
+interface PlayAuditPayload {
+  user_id: number;
+  station_id: number | null;
+  flags: string | null;
+  decision: 'ok' | 'void';
+  note: string | null;
+}
+
+export async function listDone(
+  db: Db,
+  o: { page: number; perPage: number },
+): Promise<{ items: AdminReviewDoneItem[]; total: number }> {
+  const total = await one<{ n: number }>(db, 'SELECT COUNT(*) AS n FROM audit_log WHERE action IN (?)', [DONE_ACTIONS]);
+  const rows = await q<{ id: number; action: string; payload: unknown; created_at: Date; reviewer: string | null }>(
     db,
-    `SELECT a.payload, a.created_at, su.display_name AS reviewer
+    `SELECT a.id, a.action, a.payload, a.created_at, su.display_name AS reviewer
        FROM audit_log a LEFT JOIN staff_users su ON su.id = a.actor_id AND a.actor_type = 'staff'
-      WHERE a.action = 'review_name' ORDER BY a.id DESC LIMIT ? OFFSET ?`,
-    [o.perPage, (o.page - 1) * o.perPage],
+      WHERE a.action IN (?) ORDER BY a.id DESC LIMIT ? OFFSET ?`,
+    [DONE_ACTIONS, o.perPage, (o.page - 1) * o.perPage],
   );
-  const items = rows.map((r) => {
-    const p = json<NameAuditPayload>(r.payload, {} as NameAuditPayload);
-    const last = new Date(p.last_report_at ?? r.created_at);
-    const item: AdminReviewName = {
-      kind: p.kind,
-      id: Number(p.id),
-      name: p.new_name,
-      group_kind: p.group_kind ?? null,
-      age_group: p.age_group ?? null,
-      status: p.decision === 'replace' ? 'replaced' : 'ok',
-      reports: Number(p.reports ?? 0),
-      reporters: Number(p.reporters ?? 0),
-      reasons: p.reasons ?? [],
-      first_report_at: p.first_report_at ?? iso(last),
-      last_report_at: iso(last),
-      last_report_date: zonedDate(last, zone),
-      last_report_time: hhmm(last, zone),
-      reviewed: {
-        decision: p.decision,
-        by: r.reviewer,
-        at: iso(r.created_at),
-        old_name: p.decision === 'replace' ? p.old_name : null,
-        note: p.note ?? null,
-      },
+  const parsed = rows.map((r) =>
+    r.action === 'review_play'
+      ? { row: r, play: json<Partial<PlayAuditPayload>>(r.payload, {}), name: null }
+      : { row: r, play: null, name: json<Partial<NameAuditPayload>>(r.payload, {}) },
+  );
+  const userIds = parsed.flatMap(({ play, name }) => {
+    const id = play ? play.user_id : name.kind === 'user' ? name.id : null;
+    return id ? [Number(id)] : [];
+  });
+  const users = userIds.length
+    ? await q<{ id: number; nickname: string }>(
+        db,
+        'SELECT id, nickname FROM users WHERE id IN (?) AND deleted_at IS NULL',
+        [userIds],
+      )
+    : [];
+  const live = new Map(users.map((u) => [Number(u.id), u.nickname]));
+  const items = parsed.map(({ row, play, name }): AdminReviewDoneItem => {
+    const base = { id: Number(row.id), by: row.reviewer, at: iso(row.created_at) };
+    if (play)
+      return {
+        ...base,
+        kind: 'play',
+        decision: play.decision ?? 'ok',
+        name: live.get(Number(play.user_id)) ?? DELETED_NICKNAME,
+        old_name: null,
+        station_id: play.station_id ?? null,
+        flags: flagList(play.flags),
+        reasons: [],
+        note: play.note ?? null,
+      };
+    const gone = name.kind === 'user' && !live.has(Number(name.id));
+    return {
+      ...base,
+      kind: name.kind ?? 'user',
+      decision: name.decision ?? 'keep',
+      name: gone ? DELETED_NICKNAME : (name.new_name ?? ''),
+      old_name: !gone && name.decision === 'replace' ? (name.old_name ?? null) : null,
+      station_id: null,
+      flags: [],
+      reasons: name.reasons ?? [],
+      note: name.note ?? null,
     };
-    return item;
   });
   return { items, total: Number(total?.n ?? 0) };
 }
 
-export async function listNames(
-  db: Db,
-  s: Settings,
-  o: { status: ReviewListStatus; page: number; perPage: number },
-): Promise<{ items: AdminReviewName[]; total: number }> {
-  const zone = tz(s);
-  if (o.status === 'done') return doneNames(db, zone, o);
-  const all = await pendingNames(db, zone);
-  return { items: all.slice((o.page - 1) * o.perPage, o.page * o.perPage), total: all.length };
-}
-
 /** settings.nickname_words = { adj: string[], noun: string[] } when staff set one (not in the seed). */
-function wordsFrom(s: Settings): { adj: string[]; noun: string[] } | null {
+function wordsFrom(s: Settings): NicknameWords | null {
   const w = (s as unknown as Record<string, unknown>).nickname_words as { adj?: unknown; noun?: unknown } | undefined;
   const list = (v: unknown) =>
     Array.isArray(v)
@@ -726,6 +749,10 @@ function wordsFrom(s: Settings): { adj: string[]; noun: string[] } | null {
   const noun = list(w?.noun);
   return adj.length && noun.length ? { adj, noun } : null;
 }
+
+const NAME_MAX = 30;
+const groupPrefix = (kind: ReviewNameKind, groupKind: 'team' | 'school' | null) =>
+  kind === 'user' ? '' : groupKind === 'school' ? 'กลุ่ม' : 'ทีม';
 
 /** A random safe name: "<adj><noun><10–99>" (settings words or the shared list); groups get "ทีม…" / "กลุ่ม…". */
 export function randomSafeName(
@@ -738,15 +765,28 @@ export function randomSafeName(
   let base = words
     ? `${words.adj[Math.floor(rnd() * words.adj.length)]}${words.noun[Math.floor(rnd() * words.noun.length)]}${Math.floor(rnd() * 90 + 10)}`
     : randomNickname(rnd);
-  if (!isNicknameClean(base)) base = randomNickname(rnd);
-  const name = kind === 'group' ? `${groupKind === 'school' ? 'กลุ่ม' : 'ทีม'}${base}` : base;
-  return [...name].slice(0, 40).join('');
+  if (!isNicknameClean(base) || [...base].length > NAME_MAX) base = randomNickname(rnd);
+  return `${groupPrefix(kind, groupKind)}${base}`;
+}
+
+function isSuggestedName(
+  s: Settings,
+  kind: ReviewNameKind,
+  groupKind: 'team' | 'school' | null,
+  name: string,
+): boolean {
+  const prefix = groupPrefix(kind, groupKind);
+  if (!name.startsWith(prefix)) return false;
+  const base = name.slice(prefix.length);
+  const words = wordsFrom(s);
+  return isRandomNickname(base) || (words != null && [...base].length <= NAME_MAX && isRandomNickname(base, words));
 }
 
 export async function decideName(
   kind: ReviewNameKind,
   id: number,
   decision: 'keep' | 'replace',
+  chosen: string | null,
   note: string | null,
   staffId: number,
   s: Settings,
@@ -769,10 +809,16 @@ export async function decideName(
     if (!t) throw notFound('NAME_NOT_FOUND');
     const agg = await one<ReportAgg>(conn, `SELECT * FROM (${aggSql(col)}) a WHERE a.target = ?`, [id]);
     if (!agg || !Number(agg.n)) throw conflict('NOTHING_PENDING', 'No pending report for this name');
+    if (decision === 'replace' && chosen && !isSuggestedName(s, kind, t.group_kind, chosen))
+      throw bad('NAME_NOT_SUGGESTED', 'Only a suggested name can be given');
     const status = decision === 'keep' ? 'ok' : 'replaced';
-    const name = decision === 'keep' ? t.name : randomSafeName(s, kind, t.group_kind, Math.random);
+    const name = decision === 'keep' ? t.name : (chosen ?? randomSafeName(s, kind, t.group_kind));
     if (kind === 'user')
-      await exec(conn, 'UPDATE users SET nickname = ?, nickname_status = ? WHERE id = ?', [name, status, id]);
+      await exec(
+        conn,
+        `UPDATE users SET nickname = ?, nickname_status = ?${decision === 'replace' ? ', rename_notice_at = ?' : ''} WHERE id = ?`,
+        [name, status, ...(decision === 'replace' ? [at] : []), id],
+      );
     else await exec(conn, 'UPDATE player_groups SET group_name = ?, name_status = ? WHERE id = ?', [name, status, id]);
     const closed = await exec(
       conn,

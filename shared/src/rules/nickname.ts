@@ -73,6 +73,17 @@ export function checkNickname(raw: string, maxLen = 20): NicknameCheck {
 const ADJ = ['นักสำรวจ', 'นักพฤกษ์', 'ผู้พิทักษ์', 'นักเดินป่า', 'นักสะสม'];
 const NOUN = ['ใบไม้', 'กล้วยไม้', 'บัวหลวง', 'เฟิน', 'กระบองเพชร', 'ผีเสื้อ', 'หม้อข้าว'];
 
+export interface NicknameWords {
+  adj: string[];
+  noun: string[];
+}
+
+export function isRandomNickname(name: string, words: NicknameWords = { adj: ADJ, noun: NOUN }): boolean {
+  const base = /^(.+)[1-9]\d$/u.exec(name)?.[1];
+  if (!base || !isNicknameClean(name)) return false;
+  return words.adj.some((a) => base.startsWith(a) && words.noun.includes(base.slice(a.length)));
+}
+
 /** Random safe nickname used when staff replace a reported name. */
 export function randomNickname(rnd: () => number = Math.random): string {
   const a = ADJ[Math.floor(rnd() * ADJ.length)];

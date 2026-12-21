@@ -28,6 +28,12 @@ export type Prize = RankPrize & { stock?: number | null };
 
 export const prizeName = (p: Prize) => `${BOARD_TH[p.board] ?? p.board} อันดับ ${p.ranks}`;
 
+export function prizeFacts(p: Prize): string[] {
+  const rank = `อันดับ ${p.ranks} ได้`;
+  if (!p.gp && p.item) return [`${rank} ${p.item}`];
+  return [`${rank} ${count(p.gp)}\u00a0GP`, ...(p.item ? [`และ ${p.item}`] : [])];
+}
+
 export function readRanks(text: string): string | null {
   const m = /^(\d{1,4})(?:\s*[-–]\s*(\d{1,4}))?$/.exec(text.trim());
   if (!m) return null;

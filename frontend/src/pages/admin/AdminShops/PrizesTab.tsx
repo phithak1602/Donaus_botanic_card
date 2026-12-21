@@ -10,15 +10,14 @@ import {
   LoadError,
   Panel,
   SkeletonRows,
-  TableWrap,
   Th,
   cellKey,
   inputStyle,
   tdStyle,
 } from '../_shared/kit';
 import type { TabProps } from './RewardsTab';
-import { BOARD_TH, count, prizeName, readRanks, shopErrorText, whole, type Prize } from './format';
-import { ErrorSlot, FormFoot, pair } from './parts';
+import { BOARD_TH, count, prizeFacts, prizeName, readRanks, shopErrorText, whole, type Prize } from './format';
+import { ErrorSlot, Facts, FitTable, FormFoot, pair } from './parts';
 
 type SettingsQuery = ReturnType<typeof useAdminSettings>;
 
@@ -82,16 +81,18 @@ export default function PrizesTab({ settings, toast }: TabProps & { settings: Se
     >
       {prizes ? (
         prizes.length ? (
-          <TableWrap label="รางวัลอันดับ" minWidth={720}>
+          <FitTable label="รางวัลอันดับ" minWidth={720}>
             <thead>
               <tr>
                 <Th style={{ width: '23%' }}>อันดับของ</Th>
-                <Th style={{ width: '14%' }}>อันดับ</Th>
-                <Th>ของรางวัล</Th>
-                <Th align="right" style={{ width: 120 }}>
+                <Th className="shops-wide" style={{ width: '14%' }}>
+                  อันดับ
+                </Th>
+                <Th className="shops-wide">ของรางวัล</Th>
+                <Th align="right" className="shops-wide" style={{ width: 120 }}>
                   GP โบนัส
                 </Th>
-                <Th style={{ width: 200 }}>
+                <Th className="shops-end" style={{ width: 200 }}>
                   <span className="sr-only">จัดการ</span>
                 </Th>
               </tr>
@@ -99,10 +100,19 @@ export default function PrizesTab({ settings, toast }: TabProps & { settings: Se
             <tbody>
               {prizes.map((p, at) => (
                 <tr key={`${at}-${p.board}-${p.ranks}`}>
-                  <td style={cellKey()}>{BOARD_TH[p.board] ?? p.board}</td>
-                  <td style={{ ...tdStyle(), whiteSpace: 'nowrap' }}>อันดับ {p.ranks}</td>
-                  <td style={tdStyle()}>{p.item || 'ได้ GP อย่างเดียว'}</td>
-                  <td style={tdStyle('right')}>{count(p.gp)}</td>
+                  <td style={cellKey()}>
+                    {BOARD_TH[p.board] ?? p.board}
+                    <Facts items={prizeFacts(p)} />
+                  </td>
+                  <td className="shops-wide" style={{ ...tdStyle(), whiteSpace: 'nowrap' }}>
+                    อันดับ {p.ranks}
+                  </td>
+                  <td className="shops-wide" style={tdStyle()}>
+                    {p.item || 'ได้ GP อย่างเดียว'}
+                  </td>
+                  <td className="shops-wide" style={tdStyle('right')}>
+                    {count(p.gp)}
+                  </td>
                   <td style={tdStyle('right')}>
                     <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
                       <Button
@@ -126,7 +136,7 @@ export default function PrizesTab({ settings, toast }: TabProps & { settings: Se
                 </tr>
               ))}
             </tbody>
-          </TableWrap>
+          </FitTable>
         ) : (
           <EmptyState title="ยังไม่มีรางวัลอันดับ" hint="กดเพิ่มรางวัลอันดับด้านบน เช่น อันดับ 1 รายวัน ได้ 300 GP" />
         )

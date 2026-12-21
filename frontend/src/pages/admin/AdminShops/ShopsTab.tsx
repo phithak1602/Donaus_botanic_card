@@ -9,7 +9,6 @@ import {
   Panel,
   Skeleton,
   SkeletonRows,
-  TableWrap,
   Th,
   buttonClass,
   buttonStyle,
@@ -22,7 +21,7 @@ import type { TabProps } from './RewardsTab';
 import ShopDialog from './ShopDialog';
 import StaffDialog from './StaffDialog';
 import { KIND_TH, baht, count, shopErrorText } from './format';
-import { Caption, useSwitches } from './parts';
+import { Caption, Facts, FitTable, useSwitches } from './parts';
 
 export interface ShopsTabProps extends TabProps {
   list: ReturnType<typeof useAdminShops>;
@@ -79,23 +78,23 @@ export default function ShopsTab({ list, stats, range, toast }: ShopsTabProps) {
     >
       {shops ? (
         shops.length ? (
-          <TableWrap label="ร้านค้า" minWidth={760}>
+          <FitTable label="ร้านค้า" minWidth={760}>
             <thead>
               <tr>
                 <Th>ร้าน</Th>
-                <Th align="right" style={{ width: 90 }}>
+                <Th align="right" className="shops-wide" style={{ width: 90 }}>
                   พนักงาน
                 </Th>
-                <Th align="right" style={{ width: 110 }}>
+                <Th align="right" className="shops-wide" style={{ width: 110 }}>
                   ใช้ส่วนลด
                 </Th>
-                <Th align="right" style={{ width: 150 }}>
+                <Th align="right" className="shops-wide" style={{ width: 150 }}>
                   ยอดส่วนลด
                 </Th>
-                <Th align="center" style={{ width: 120 }}>
+                <Th align="center" className="shops-end" style={{ width: 120 }}>
                   ร่วมรายการ
                 </Th>
-                <Th style={{ width: 60 }}>
+                <Th className="shops-end" style={{ width: 60 }}>
                   <span className="sr-only">จัดการ</span>
                 </Th>
               </tr>
@@ -106,10 +105,18 @@ export default function ShopsTab({ list, stats, range, toast }: ShopsTabProps) {
                   <td style={cellKey()}>
                     {s.name_th}
                     <Caption>{KIND_TH[s.kind]}</Caption>
+                    <Facts
+                      waiting={!stats}
+                      items={[`ใช้ ${count(used(s.id).count)} ครั้ง`, `รวม ${baht(used(s.id).discount_baht)}`]}
+                    />
                   </td>
-                  <td style={tdStyle('right')}>{count(s.staff.filter((a) => a.active).length)} คน</td>
-                  <td style={tdStyle('right')}>{stats ? `${count(used(s.id).count)} ครั้ง` : waiting}</td>
-                  <td style={{ ...tdStyle('right'), whiteSpace: 'nowrap' }}>
+                  <td className="shops-wide" style={tdStyle('right')}>
+                    {count(s.staff.filter((a) => a.active).length)} คน
+                  </td>
+                  <td className="shops-wide" style={tdStyle('right')}>
+                    {stats ? `${count(used(s.id).count)} ครั้ง` : waiting}
+                  </td>
+                  <td className="shops-wide" style={{ ...tdStyle('right'), whiteSpace: 'nowrap' }}>
                     {stats ? baht(used(s.id).discount_baht) : waiting}
                   </td>
                   <td style={tdStyle('center')}>
@@ -131,7 +138,7 @@ export default function ShopsTab({ list, stats, range, toast }: ShopsTabProps) {
                 </tr>
               ))}
             </tbody>
-          </TableWrap>
+          </FitTable>
         ) : (
           <EmptyState title="ยังไม่มีร้าน" hint="กดเพิ่มร้านด้านบน แล้วเพิ่มพนักงานร้านเพื่อให้สแกน QR ของผู้เล่นได้" />
         )

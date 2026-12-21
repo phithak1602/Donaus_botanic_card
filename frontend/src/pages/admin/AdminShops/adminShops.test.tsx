@@ -168,6 +168,15 @@ describe('rewards tab', () => {
     expect(within(sw.closest('tr') as HTMLElement).getByText('ยังไม่มีไฟล์ ผู้เล่นยังไม่เห็น')).toBeTruthy();
   });
 
+  it('keeps the price and stock under the name, for narrow screens without those columns', async () => {
+    open();
+    const nameOf = async (label: string) =>
+      (await screen.findByRole('switch', { name: `เปิดให้แลก ${label}` })).closest('tr')?.querySelector('td')
+        ?.textContent;
+    expect(await nameOf('ส่วนลด 10% ร้านของที่ระลึก/ร้านต้นไม้')).toContain('800 GP เหลือ 200 ชิ้น');
+    expect(await nameOf('สิทธิ์ลุ้นรางวัลใหญ่ประจำงาน')).toContain('3,200 GP ไม่จำกัดจำนวน');
+  });
+
   it('deleting names the reward and how many were redeemed, then the row is gone', async () => {
     open();
     const box = await manage('ส่วนลด 10% ร้านของที่ระลึก/ร้านต้นไม้', 'ลบ');
@@ -300,6 +309,13 @@ describe('shops tab', () => {
     );
   });
 
+  it('keeps the numbers under the name, for narrow screens without the number columns', async () => {
+    open('/admin/shops?tab=shops&from=2026-12-15&to=2026-12-21');
+    const row = (await screen.findByRole('switch', { name: 'ร่วมรายการ ร้านกาแฟเรือนกระจก' })).closest('tr');
+    const name = row?.querySelector('td');
+    await waitFor(() => expect(name?.textContent).toContain('ใช้ 17 ครั้ง รวม 690.00 บาท'));
+  });
+
   it('pauses a shop with its switch', async () => {
     open('/admin/shops?tab=shops');
     fireEvent.click(await screen.findByRole('switch', { name: 'ร่วมรายการ ร้านต้นไม้' }));
@@ -372,6 +388,7 @@ describe('rank prizes tab', () => {
     open('/admin/shops?tab=prizes');
     const row = (await screen.findByText('ของที่ระลึกสวน')).closest('tr') as HTMLElement;
     expect(within(row).getByText('อันดับ 1')).toBeTruthy();
+    expect(row.querySelector('td')?.textContent).toContain('อันดับ 1 ได้ 300\u00a0GP');
     press(row, 'แก้ไข รายวัน อันดับ 1');
     const box = await screen.findByRole('dialog');
     type(box, 'GP โบนัส', '500');

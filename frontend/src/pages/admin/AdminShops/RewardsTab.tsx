@@ -9,7 +9,6 @@ import {
   ManageMenu,
   Panel,
   SkeletonRows,
-  TableWrap,
   Th,
   cellKey,
   tdStyle,
@@ -18,7 +17,7 @@ import Switch from '../_shared/Switch';
 import type { ToastMsg } from '../_shared/Toast';
 import RewardDialog from './RewardDialog';
 import { count, shopErrorText } from './format';
-import { Caption, ErrorSlot, useSwitches } from './parts';
+import { Caption, ErrorSlot, Facts, FitTable, useSwitches } from './parts';
 
 export interface TabProps {
   toast: (kind: ToastMsg['kind'], text: string) => void;
@@ -56,20 +55,20 @@ export default function RewardsTab({ list, toast }: TabProps & { list: ReturnTyp
     >
       {rows ? (
         rows.length ? (
-          <TableWrap label="ของรางวัลแลกด้วย GP" minWidth={680}>
+          <FitTable label="ของรางวัลแลกด้วย GP" minWidth={680}>
             <thead>
               <tr>
                 <Th>ของรางวัล</Th>
-                <Th align="right" style={{ width: 110 }}>
+                <Th align="right" className="shops-wide" style={{ width: 110 }}>
                   ใช้ GP
                 </Th>
-                <Th align="right" style={{ width: 130 }}>
+                <Th align="right" className="shops-wide" style={{ width: 130 }}>
                   คงเหลือ
                 </Th>
-                <Th align="center" style={{ width: 120 }}>
+                <Th align="center" className="shops-end" style={{ width: 120 }}>
                   เปิดแลก
                 </Th>
-                <Th style={{ width: 60 }}>
+                <Th className="shops-end" style={{ width: 60 }}>
                   <span className="sr-only">จัดการ</span>
                 </Th>
               </tr>
@@ -79,10 +78,17 @@ export default function RewardsTab({ list, toast }: TabProps & { list: ReturnTyp
                 <tr key={r.id}>
                   <td style={cellKey()}>
                     {r.name_th}
+                    <Facts
+                      items={[`${count(r.cost_gp)} GP`, r.stock === null ? 'ไม่จำกัดจำนวน' : `เหลือ ${count(r.stock)} ชิ้น`]}
+                    />
                     {noFile(r) ? <Caption>ยังไม่มีไฟล์ ผู้เล่นยังไม่เห็น</Caption> : null}
                   </td>
-                  <td style={tdStyle('right')}>{count(r.cost_gp)}</td>
-                  <td style={tdStyle('right')}>{r.stock === null ? 'ไม่จำกัด' : count(r.stock)}</td>
+                  <td className="shops-wide" style={tdStyle('right')}>
+                    {count(r.cost_gp)}
+                  </td>
+                  <td className="shops-wide" style={tdStyle('right')}>
+                    {r.stock === null ? 'ไม่จำกัด' : count(r.stock)}
+                  </td>
                   <td style={tdStyle('center')}>
                     <Switch
                       label={`เปิดให้แลก ${r.name_th}`}
@@ -104,7 +110,7 @@ export default function RewardsTab({ list, toast }: TabProps & { list: ReturnTyp
                 </tr>
               ))}
             </tbody>
-          </TableWrap>
+          </FitTable>
         ) : (
           <EmptyState title="ยังไม่มีของรางวัล" hint="กดเพิ่มของรางวัลด้านบน ผู้เล่นจะเห็นในหน้าของรางวัลทันที" />
         )

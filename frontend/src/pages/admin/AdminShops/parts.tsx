@@ -1,6 +1,7 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
-import { DialogActions, Button, Segmented } from '../_shared/kit';
+import { Fragment, useState, type CSSProperties, type ReactNode } from 'react';
+import { DialogActions, Button, Segmented, TableWrap } from '../_shared/kit';
 import { C, T, W } from '../_shared/ui';
+import './tables.css';
 
 export type Lang = 'th' | 'en' | 'zh';
 
@@ -76,6 +77,31 @@ export function useSwitches(save: (id: number, next: boolean) => Promise<void>) 
     }
   };
   return { shown: (id: number, saved: boolean) => wanted[id] ?? saved, flip };
+}
+
+export function FitTable({ label, minWidth, children }: { label: string; minWidth: number; children: ReactNode }) {
+  return (
+    <div className="shops-table">
+      <TableWrap label={label} minWidth={minWidth}>
+        {children}
+      </TableWrap>
+    </div>
+  );
+}
+
+export function Facts({ items, waiting = false }: { items: string[]; waiting?: boolean }) {
+  return (
+    <div className="shops-facts" style={{ visibility: waiting ? 'hidden' : undefined }}>
+      <Caption>
+        {items.map((item, i) => (
+          <Fragment key={i}>
+            {i ? ' ' : null}
+            <span style={{ display: 'inline-block', maxWidth: '100%' }}>{item}</span>
+          </Fragment>
+        ))}
+      </Caption>
+    </div>
+  );
 }
 
 export function Caption({ children }: { children: ReactNode }) {

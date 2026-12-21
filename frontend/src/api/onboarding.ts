@@ -105,6 +105,17 @@ export function useUpdateMe() {
   });
 }
 
+export function useAckRenameNotice() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.post<{ ok: true }>('/me/rename-notice/ack'),
+    onMutate: async () => {
+      await qc.cancelQueries({ queryKey: ['me'] });
+      qc.setQueryData<Me | null>(['me'], (me) => (me ? { ...me, rename_notice: false } : me));
+    },
+  });
+}
+
 export function useLogout() {
   const qc = useQueryClient();
   return useMutation({

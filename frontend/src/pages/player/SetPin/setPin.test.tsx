@@ -33,6 +33,7 @@ const legacy: Me = {
   phone_masked: '08x-xxx-1234',
   gp_balance: 40,
   has_pin: false,
+  rename_notice: false,
 };
 
 function renderSetPin(via: 'temp' | null, me: Me | null) {

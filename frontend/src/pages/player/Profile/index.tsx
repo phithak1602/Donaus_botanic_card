@@ -15,6 +15,7 @@ import { R } from '@/app/paths';
 import { IMG } from '@/assets/manifest';
 import { TabBar } from '@/components/TabBar';
 import { HomeButton } from '@/components/HomeButton';
+import { NICKNAME_ERROR_TEXT } from '@/components/nicknameErrors';
 import { PAGE_HEADER_ROW, PAGE_TITLE } from '@/components/PageHeader';
 import {
   buttonGreen,
@@ -66,13 +67,6 @@ const togglesOf = (p: Prefs): Record<ToggleKey, boolean> => ({
   family_mode: p.family_mode,
 });
 
-const NICK_ERR: Record<string, string> = {
-  NICKNAME_EMPTY: 'purchase_err_nickname_empty',
-  NICKNAME_LONG: 'purchase_err_nickname_long',
-  NICKNAME_BAD: 'purchase_err_nickname_bad',
-  NICKNAME_NOT_ALLOWED: 'purchase_err_nickname_bad',
-};
-
 export default function Profile() {
   const { t } = useTranslation();
   const lang = currentLang();
@@ -113,14 +107,17 @@ export default function Profile() {
       return;
     }
     const c = checkNickname(name);
-    if (!c.ok) return setNameMsg({ ok: false, text: t(NICK_ERR[c.code]) });
+    if (!c.ok) return setNameMsg({ ok: false, text: t(NICKNAME_ERROR_TEXT[c.code]) });
     if (c.value === me.data?.nickname) return setEditing(false);
     try {
       await update.mutateAsync({ nickname: c.value });
       setEditing(false);
       setNameMsg({ ok: true, text: t('profile_name_saved') });
     } catch (e) {
-      setNameMsg({ ok: false, text: t(isApiError(e) && NICK_ERR[e.code] ? NICK_ERR[e.code] : 'profile_name_failed') });
+      setNameMsg({
+        ok: false,
+        text: t(isApiError(e) && NICKNAME_ERROR_TEXT[e.code] ? NICKNAME_ERROR_TEXT[e.code] : 'profile_name_failed'),
+      });
     }
   };
 

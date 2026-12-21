@@ -34,6 +34,7 @@ const player: Me = {
   phone_masked: '08x-xxx-1234',
   gp_balance: 0,
   has_pin: true,
+  rename_notice: false,
 };
 
 function publicSettings(free: boolean): PublicSettings {

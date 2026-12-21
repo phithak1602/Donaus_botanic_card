@@ -99,6 +99,7 @@ export const routes: FixtureRoute[] = [
   ],
   ['POST', '/auth/pin/set', (): VerifyResponse => ({ kind: 'session', player: me })],
   ['POST', '/me/pin', () => null],
+  ['POST', '/me/rename-notice/ack', () => ({ ok: true })],
   [
     'POST',
     '/auth/select-player',

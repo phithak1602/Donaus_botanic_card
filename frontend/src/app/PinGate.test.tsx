@@ -14,6 +14,7 @@ const me = (has_pin: boolean): Me => ({
   phone_masked: '08x-xxx-1234',
   gp_balance: 0,
   has_pin,
+  rename_notice: false,
 });
 
 function renderGate(data: Me | null) {

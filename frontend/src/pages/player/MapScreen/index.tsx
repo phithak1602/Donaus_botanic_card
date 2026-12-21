@@ -17,6 +17,7 @@ import { IMG } from '@/assets/manifest';
 import { GameImage } from '@/components/GameImage';
 import { TabBar } from '@/components/TabBar';
 import { HomeButton } from '@/components/HomeButton';
+import RenameNotice from '@/components/RenameNotice';
 import { R } from '@/app/paths';
 import { FIXTURE_MODE, VISUAL_MODE } from '@/app/env';
 import { HANDOFF_PARAM } from '@bcq/shared';
@@ -24,7 +25,7 @@ import { useHandoffCode } from '@/app/handoff';
 import { useInstallState } from '@/offline/installPrompt';
 import { DESIGN_PROGRESS, preloadedBefore } from '@/offline/preload';
 import { LANGS, LANG_TAG, fmtNum } from '@/i18n';
-import { useCurrentRun } from '@/api/onboarding';
+import { useCurrentRun, useMe } from '@/api/onboarding';
 import { useMockStationQrs, useStations } from '@/api/walk';
 import { useScanSubmit } from '../Scanner/useScanSubmit';
 import { PreloadPopup } from './PreloadPopup';
@@ -75,6 +76,7 @@ const CARD_GAP = 8;
 export default function MapScreen() {
   const { t, i18n } = useTranslation();
   const lang = (LANGS.includes(i18n.language as Lang) ? i18n.language : 'th') as Lang;
+  const account = useMe();
   const current = useCurrentRun(true, true);
   const [qs] = useSearchParams();
   const stationsQ = useStations();
@@ -664,8 +666,12 @@ export default function MapScreen() {
       <TabBar active="map" />
       <ExplorerAlert />
       <DemoSlot page="map" float />
-      <MapTour ready={!preload} />
-      {preload ? <PreloadPopup onClose={closePreload} frozen={FIXTURE_MODE ? DESIGN_PROGRESS : undefined} /> : null}
+      <MapTour ready={!preload && !account.isLoading && !account.data?.rename_notice} />
+      {preload ? (
+        <PreloadPopup onClose={closePreload} frozen={FIXTURE_MODE ? DESIGN_PROGRESS : undefined} />
+      ) : (
+        <RenameNotice />
+      )}
     </div>
   );
 }

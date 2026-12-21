@@ -11,6 +11,7 @@ import { LANGS, LANG_LABEL, LANG_TAG, setLang } from '@/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { useCurrentRun, useMe } from '@/api/onboarding';
 import { useShowcase } from '@/api/cards';
+import RenameNotice from '@/components/RenameNotice';
 import { PlantCard } from '@/components/PlantCard';
 import { plantCardProps } from '@/pages/player/CardDetail/cardProps';
 import { usePublicSettings } from '@/api/settings';
@@ -369,6 +370,7 @@ export default function Main() {
           ) : null}
         </div>
       </div>
+      <RenameNotice />
     </div>
   );
 }

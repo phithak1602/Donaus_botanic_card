@@ -274,6 +274,19 @@ describe('rewards tab', () => {
       expect(sw().getAttribute('aria-checked')).toBe('true');
     });
 
+    it('asks for the Thai pickup place when the switch is turned on without one, and puts the switch back', async () => {
+      await api.put('/admin/tree', { enabled: false, pickup: { th: '', en: '', zh: '' } });
+      calls.length = 0;
+      open();
+      const sw = () => screen.getByRole('switch', { name: 'เปิดให้แลก ต้นไม้' });
+      await waitFor(() => expect(sw()).toHaveProperty('disabled', false));
+      expect(sw().getAttribute('aria-checked')).toBe('false');
+      fireEvent.click(sw());
+      expect((await screen.findByRole('alert')).textContent).toContain('ใส่จุดรับต้นไม้ภาษาไทยก่อนเปิดให้แลก');
+      await waitFor(() => expect(sw().getAttribute('aria-checked')).toBe('false'));
+      expect(writes()).toEqual([['PUT', '/admin/tree', { enabled: true, pickup: { th: '', en: '', zh: '' } }]]);
+    });
+
     it('edits the pickup place in three languages and saves it', async () => {
       open();
       fireEvent.click(await screen.findByRole('button', { name: 'แก้จุดรับต้นไม้' }));

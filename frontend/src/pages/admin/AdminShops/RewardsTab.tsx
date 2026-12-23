@@ -1,5 +1,6 @@
 import { Fragment, useState } from 'react';
 import type { AdminRewardRow, AdminTreeView } from '@bcq/shared';
+import { isApiError } from '@/api/client';
 import {
   useBillDiscount,
   useDeleteReward,
@@ -33,6 +34,7 @@ export interface TabProps {
 
 const DISCOUNT_NAME = 'ส่วนลดค่าบิลที่ร้านค้า';
 const TREE_NAME = 'ต้นไม้';
+const NO_PICKUP = 'ใส่จุดรับต้นไม้ภาษาไทยก่อนเปิดให้แลก';
 
 const noFile = (r: AdminRewardRow) => r.kind === 'wallpaper' && !r.has_file;
 
@@ -58,7 +60,7 @@ export default function RewardsTab({ list, toast }: TabProps & { list: ReturnTyp
       await setTree.mutateAsync({ enabled: next, pickup: tree.data.pickup });
       toast('ok', `${next ? 'เปิดแลก' : 'ปิดแลก'} ${TREE_NAME} แล้ว`);
     } catch (e) {
-      toast('err', `${TREE_NAME}: ${shopErrorText(e)}`);
+      toast('err', `${TREE_NAME}: ${next && isApiError(e, 'VALIDATION') ? NO_PICKUP : shopErrorText(e)}`);
     } finally {
       setTreeWanted(null);
     }

@@ -14,7 +14,15 @@ import { now, today } from '../../lib/time';
 import { settings, tz } from '../../settings';
 import { SHOP_VIEW_COLS, toShopView } from '../rewards';
 import { notifyRedemption } from '../redemptions/realtime';
-import { assertUsable, byToken, confirmRedemption, i18n, rateOf, resolveToken, shortCodeOf } from '../redemptions/service';
+import {
+  assertUsable,
+  byToken,
+  confirmRedemption,
+  i18n,
+  rateOf,
+  resolveToken,
+  shortCodeOf,
+} from '../redemptions/service';
 
 export const shopRouter = Router();
 
@@ -48,7 +56,8 @@ const toShopMe = (r: ShopStaffRow): ShopMe => ({
   code: r.shop_code ?? defaultShopCode(Number(r.shop_id)),
 });
 
-const activeShopStaff = (db: Db, id: number) => one<ShopStaffRow>(db, `${STAFF_SQL} WHERE ss.id = ? AND ss.active = 1 AND s.active = 1`, [id]);
+const activeShopStaff = (db: Db, id: number) =>
+  one<ShopStaffRow>(db, `${STAFF_SQL} WHERE ss.id = ? AND ss.active = 1 AND s.active = 1`, [id]);
 
 /** requireShop + the account and its shop must still be active (a disabled account loses access at once) and the
  *  password the same as at sign-in (AdminShops "reset password" signs the account out everywhere at once). */
@@ -105,8 +114,19 @@ shopRouter.post(
       throw unauthorized('SHOP_CODE_MISMATCH');
     }
     await exec(db, 'UPDATE shop_staff SET last_login_at = ? WHERE id = ?', [now(), row.id]);
-    await audit(db, { actorType: 'shop_staff', actorId: Number(row.id), action: 'shop_login', target: `shop:${row.shop_id}`, payload: { ip: req.ip } });
-    setSession(res, { aud: 'shop', sub: Number(row.id), shop: Number(row.shop_id), pw: passwordStamp(row.password_hash) });
+    await audit(db, {
+      actorType: 'shop_staff',
+      actorId: Number(row.id),
+      action: 'shop_login',
+      target: `shop:${row.shop_id}`,
+      payload: { ip: req.ip },
+    });
+    setSession(res, {
+      aud: 'shop',
+      sub: Number(row.id),
+      shop: Number(row.shop_id),
+      pw: passwordStamp(row.password_hash),
+    });
     res.json(toShopMe(row));
   }),
 );
@@ -116,7 +136,13 @@ shopRouter.post(
   ah(async (req, res) => {
     const t = req.cookies?.[COOKIE.shop];
     const c = t ? verify<ShopClaims>(t, 'shop') : null;
-    if (c) await audit(getPool(), { actorType: 'shop_staff', actorId: c.sub, action: 'shop_logout', target: `shop:${c.shop}` });
+    if (c)
+      await audit(getPool(), {
+        actorType: 'shop_staff',
+        actorId: c.sub,
+        action: 'shop_logout',
+        target: `shop:${c.shop}`,
+      });
     clearSession(res, 'shop');
     res.json({ ok: true });
   }),
@@ -158,7 +184,11 @@ shopRouter.get(
     let reward: ShopRedemptionView['reward'] = null;
     if (r.reward_id) {
       const w = await one<{ stock: number | null }>(getPool(), 'SELECT stock FROM rewards WHERE id = ?', [r.reward_id]);
-      reward = { id: Number(r.reward_id), name: i18n(r.reward_th, r.reward_en, r.reward_zh), stock: w?.stock == null ? null : Number(w.stock) };
+      reward = {
+        id: Number(r.reward_id),
+        name: i18n(r.reward_th, r.reward_en, r.reward_zh),
+        stock: w?.stock == null ? null : Number(w.stock),
+      };
     }
     const out: ShopRedemptionView = {
       token: r.token,
@@ -202,11 +232,20 @@ shopRouter.post(
     const shopId = req.shop!.shop;
     const staffId = req.shop!.sub;
     const result = await tx((conn) =>
-      confirmRedemption(conn, token, { shopId, staffId, billAmount: body.bill_amount, discountBaht: body.discount_baht }, at),
+      confirmRedemption(
+        conn,
+        token,
+        { shopId, staffId, billAmount: body.bill_amount, discountBaht: body.discount_baht },
+        at,
+      ),
     );
     const r = (await byToken(getPool(), token))!;
     const user = await one<{ nickname: string }>(getPool(), 'SELECT nickname FROM users WHERE id = ?', [r.user_id]);
-    const bal = await one<{ b: number }>(getPool(), 'SELECT COALESCE(SUM(delta),0) AS b FROM gp_ledger WHERE user_id = ?', [result.userId]);
+    const bal = await one<{ b: number }>(
+      getPool(),
+      'SELECT COALESCE(SUM(delta),0) AS b FROM gp_ledger WHERE user_id = ?',
+      [result.userId],
+    );
     void notifyRedemption(token, { gp_balance: Number(bal?.b ?? 0) });
     const out: ShopConfirmResponse = {
       token,
@@ -217,7 +256,10 @@ shopRouter.post(
       gp_returned: result.gpReserved - result.gpUsed,
       discount_baht: result.discountBaht,
       bill_amount: result.billAmount,
-      pay_amount: result.billAmount == null || result.discountBaht == null ? null : Math.round((result.billAmount - result.discountBaht) * 100) / 100,
+      pay_amount:
+        result.billAmount == null || result.discountBaht == null
+          ? null
+          : Math.round((result.billAmount - result.discountBaht) * 100) / 100,
       reward: r.reward_id ? { id: Number(r.reward_id), name: i18n(r.reward_th, r.reward_en, r.reward_zh) } : null,
       redeemed_at: new Date(r.redeemed_at!).toISOString(),
     };
@@ -262,7 +304,8 @@ async function history(shopId: number, date: string | undefined): Promise<ShopHi
     reward_name: x.reward_name ?? null,
     staff_name: x.staff_name ?? '',
   }));
-  const sum = (f: (r: ShopHistoryRow) => number | null) => Math.round(out.reduce((a, r) => a + (f(r) ?? 0), 0) * 100) / 100;
+  const sum = (f: (r: ShopHistoryRow) => number | null) =>
+    Math.round(out.reduce((a, r) => a + (f(r) ?? 0), 0) * 100) / 100;
   return {
     date: day,
     shop: toShopView(shop),
@@ -305,17 +348,56 @@ shopRouter.get(
     const h = await history(req.shop!.shop, date);
     const zone = tz(await settings());
     const time = (iso: string) =>
-      new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso));
-    const head = ['วันที่', 'เวลา', 'รหัส', 'ชื่อเล่นลูกค้า', 'ประเภท', 'ของรางวัล', 'ยอดบิล (บาท)', 'ส่วนลด (บาท)', 'GP ที่หัก', 'พนักงาน'];
+      new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', hour12: false }).format(
+        new Date(iso),
+      );
+    const head = [
+      'วันที่',
+      'เวลา',
+      'รหัส',
+      'ชื่อเล่นลูกค้า',
+      'ประเภท',
+      'ของรางวัล',
+      'ยอดบิล (บาท)',
+      'ส่วนลด (บาท)',
+      'GP ที่หัก',
+      'พนักงาน',
+    ];
     const lines = [head.map(csvCell).join(',')];
     for (const r of h.rows) {
       lines.push(
-        [h.date, time(r.redeemed_at), r.code, r.nickname, r.kind === 'discount' ? 'ส่วนลด' : 'ของรางวัล', r.reward_name ?? '', r.bill_amount ?? '', r.discount_baht ?? '', r.gp_used, r.staff_name]
+        [
+          h.date,
+          time(r.redeemed_at),
+          r.code,
+          r.nickname,
+          r.kind === 'discount' ? 'ส่วนลด' : 'ของรางวัล',
+          r.reward_name ?? '',
+          r.bill_amount ?? '',
+          r.discount_baht ?? '',
+          r.gp_used,
+          r.staff_name,
+        ]
           .map(csvCell)
           .join(','),
       );
     }
-    lines.push(['รวม', '', '', `${h.totals.count} รายการ`, '', '', h.totals.bill_amount, h.totals.discount_baht, h.totals.gp_used, ''].map(csvCell).join(','));
+    lines.push(
+      [
+        'รวม',
+        '',
+        '',
+        `${h.totals.count} รายการ`,
+        '',
+        '',
+        h.totals.bill_amount,
+        h.totals.discount_baht,
+        h.totals.gp_used,
+        '',
+      ]
+        .map(csvCell)
+        .join(','),
+    );
     res.set('Content-Type', 'text/csv; charset=utf-8');
     res.set('Content-Disposition', `attachment; filename="shop-${h.shop.id}-${h.date}.csv"`);
     res.set('Cache-Control', 'no-store');

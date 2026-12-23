@@ -46,7 +46,7 @@ export async function ensureTreeDay(conn: PoolConnection, s: Settings, at: Date)
   if (found) return found;
   const prev = await one<TreeDayRow>(
     conn,
-    `SELECT ${DAY_COLS} FROM tree_days WHERE day < ? ORDER BY day DESC LIMIT 1`,
+    `SELECT ${DAY_COLS} FROM tree_days WHERE day < ? ORDER BY day DESC LIMIT 1 FOR UPDATE`,
     [day],
   );
   const sum = await one<{ s: number }>(conn, 'SELECT COALESCE(SUM(given), 0) AS s FROM tree_days WHERE day < ?', [day]);

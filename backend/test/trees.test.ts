@@ -504,6 +504,28 @@ describe('tree claim link', () => {
     expect(await treeDay(TEST_DAY)).toMatchObject({ given: 3 });
   });
 
+  it('making today row waits for a handover still running on yesterday row', async () => {
+    await setTrees({ first_day: 2, per_day: 10, total: 2 });
+    const a = await player();
+    setBangkokTime('23:58');
+    await issued(a);
+    const conn = await getPool().getConnection();
+    try {
+      await conn.query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+      await conn.beginTransaction();
+      await conn.query('SELECT day FROM tree_days WHERE day = ? FOR UPDATE', [TEST_DAY]);
+      await conn.query('UPDATE tree_days SET given = given + 1 WHERE day = ?', [TEST_DAY]);
+      setBangkokTime('00:01', NEXT_DAY);
+      const view = treeOf(await player());
+      await new Promise((r) => setTimeout(r, 300));
+      await conn.commit();
+      await view;
+    } finally {
+      conn.release();
+    }
+    expect(await treeDay(NEXT_DAY)).toMatchObject({ quota: 0, given: 0 });
+  });
+
   it('a QR from yesterday is refused once the total is given', async () => {
     await setTrees({ first_day: 2, total: 2 });
     const a = await player();

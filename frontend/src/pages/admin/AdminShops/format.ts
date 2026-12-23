@@ -20,6 +20,7 @@ export const REWARD_KIND_TH: Record<RewardKind, string> = {
   seeds: 'เมล็ดหรือต้นไม้',
   card: 'การ์ดหรือเข็มกลัด',
   gift: 'ของรางวัลอื่น',
+  tree: 'ต้นไม้',
 };
 
 export const BOARD_TH: Record<string, string> = { daily: 'รายวัน', season: 'ประจำฤดูกาล', alltime: 'ตลอดกาล' };

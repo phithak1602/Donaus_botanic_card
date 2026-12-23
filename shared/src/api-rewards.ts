@@ -79,7 +79,7 @@ export interface OwnedWallpaper {
 }
 
 /** Icon families of reward tiles (rewards.kind). */
-export const REWARD_KINDS = ['wallpaper', 'drink', 'discount', 'seeds', 'card', 'gift'] as const;
+export const REWARD_KINDS = ['wallpaper', 'drink', 'discount', 'seeds', 'card', 'gift', 'tree'] as const;
 export type RewardKind = (typeof REWARD_KINDS)[number];
 
 export interface RedeemRules {

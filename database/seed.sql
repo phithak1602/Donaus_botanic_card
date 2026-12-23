@@ -13,7 +13,7 @@ INSERT INTO settings (setting_key, setting_value, note) VALUES
   ('group_sizes', '{"team":{"min":2,"max":6},"school":{"min":10,"max":null}}', 'placeholder'),
   ('atk_table', '{"steps":["0-4","5","6","7","8","9","10"],"easy":[300,500,700,900,1100,1300,1500],"medium":[400,750,1000,1250,1500,1750,2000],"hard":[500,1000,1300,1600,1900,2200,2500]}', 'GDD v0.3 section 3'),
   ('step_to_tier', '{"seedling":[0,4],"common":[5,6],"rare":[7,8],"epic":[9,9],"legend":[10,10]}', NULL),
-  ('gp_sources', '{"checkin":20,"play_divisor":10,"explore_divisor":20,"explore_cap":100,"quiz":20,"scan":5,"complete_bonus":200,"set_bonus":100,"perfect_bonus":300,"duel_win":10,"duel_daily_cap":30,"review":20}', 'GDD v0.2 section 5'),
+  ('gp_sources', '{"checkin":20,"play_divisor":10,"explore_divisor":20,"explore_cap":100,"quiz":20,"scan":5,"complete_bonus":200,"set_bonus":100,"perfect_bonus":300,"duel_win":10,"duel_daily_cap":30,"review":20,"play_divisor_hard":3,"play_divisor_medium":8,"play_divisor_easy":8}', 'GDD v0.2 section 5'),
   ('gp_rate', '{"gp":100,"baht":2}', 'placeholder: 100 GP = 2 THB'),
   ('redeem', '{"min_gp":500,"step_gp":100,"max_bill_pct":50,"token_minutes":5}', 'placeholder'),
   ('gp_expiry', '{"rule":"season_end"}', 'proposal'),
@@ -76,7 +76,10 @@ INSERT INTO settings (setting_key, setting_value, note) VALUES
  'ระดับการดวลในฤดูกาล: ชนะกี่ครั้งถึงเมล็ด ต้นกล้า ไม้พุ่ม ไม้ใหญ่ ราชาแห่งพฤกษา (ห้าจำนวนเต็ม เรียงจากน้อยไปมาก)'),
   -- added by migration 024 (discount)
 ('discount', '{"enabled":true}',
- 'เปิดให้ผู้เล่นใช้ GP ลดค่าบิลที่ร้านค้า false = ซ่อนส่วนลดในหน้ารางวัลและไม่ออก QR ส่วนลดใหม่ (พนักงานสวนเปิดปิดในหน้าร้านค้าและรางวัล)');
+ 'เปิดให้ผู้เล่นใช้ GP ลดค่าบิลที่ร้านค้า false = ซ่อนส่วนลดในหน้ารางวัลและไม่ออก QR ส่วนลดใหม่ (พนักงานสวนเปิดปิดในหน้าร้านค้าและรางวัล)''),
+  -- added by migration 025 (tree_exchange)
+('tree_exchange', '{"enabled":false,"start_date":null,"total":100,"first_day":20,"per_day":10,"start_price":9000,"min_price":9000,"max_price":12000,"step_percent":10,"per_phone_per_day":1,"pickup":{"th":"","en":"","zh":""},"qr_minutes":15,"open_claim":true}',
+ 'แลกต้นไม้ด้วย GP: enabled เปิดปิดโครงการ, start_date วันแรก, total จำนวนต้นทั้งหมด, first_day และ per_day โควตาวันแรกและวันต่อไป, ราคา GP เริ่มต้นและช่วงต่ำสุดสูงสุด, step_percent ขึ้นลงต่อวัน, qr_minutes อายุ QR หลังกดแลก, open_claim ให้คนสแกนยืนยันรับต้นไม้เองได้');
 
 -- name_en / name_zh left NULL where no checked translation exists yet: staff fill them in AdminCardEdit.
 
@@ -180,7 +183,8 @@ INSERT INTO rewards (name_th, name_en, name_zh, cost_gp, stock, kind, sort_order
   ('เครื่องดื่ม 1 แก้ว หรือส่วนลด 15%', 'One drink or 15% off', '饮料一杯或八五折', 1300, 150, NULL, 3),
   ('พิมพ์การ์ดจริง 1 ใบ หรือเข็มกลัด', 'One printed card or a pin', '实体卡一张或徽章', 1900, 300, NULL, 4),
   ('ชุดเมล็ดพันธุ์ / ต้นไม้เล็ก', 'Seed kit / small plant', '种子包/小盆栽', 2600, 112, NULL, 5),
-  ('สิทธิ์ลุ้นรางวัลใหญ่ประจำงาน', 'Entry to the grand prize draw', '大奖抽奖资格', 3200, NULL, NULL, 6);
+  ('สิทธิ์ลุ้นรางวัลใหญ่ประจำงาน', 'Entry to the grand prize draw', '大奖抽奖资格', 3200, NULL, NULL, 6),
+  ('ต้นไม้', 'A tree', '一棵树苗', 9000, NULL, 'tree', 7);
 
 -- schema.sql already has the structure of migrations 002-007 and the settings rows above are the ones
 -- 004-006 add: record them as applied so tools/apply-migrations.sh leaves a fresh install alone.
@@ -210,4 +214,4 @@ UPDATE card_templates t JOIN plants p ON p.id = t.plant_id
  WHERE p.scientific IN ('Nepenthes mirabilis', 'Equisetum diffusum', 'Gossypium herbaceum', 'Naringi crenulata',
                         'Bromeliaceae (species to be chosen)', 'Nymphaea ''Queen Sirikit''');
 
-INSERT INTO schema_version (version) VALUES ('1.0.1'), ('1.0.2'), ('1.0.3'), ('1.0.4'), ('1.0.5'), ('1.0.6'), ('1.0.7'), ('1.0.8'), ('1.0.9'), ('1.0.10'), ('1.0.11'), ('1.0.12'), ('1.0.13'), ('1.0.14'), ('1.0.15'), ('1.0.16'), ('1.0.17'), ('1.0.18'), ('1.0.19'), ('1.0.20'), ('1.0.21'), ('1.0.22'), ('1.0.23');
+INSERT INTO schema_version (version) VALUES ('1.0.1'), ('1.0.2'), ('1.0.3'), ('1.0.4'), ('1.0.5'), ('1.0.6'), ('1.0.7'), ('1.0.8'), ('1.0.9'), ('1.0.10'), ('1.0.11'), ('1.0.12'), ('1.0.13'), ('1.0.14'), ('1.0.15'), ('1.0.16'), ('1.0.17'), ('1.0.18'), ('1.0.19'), ('1.0.20'), ('1.0.21'), ('1.0.22'), ('1.0.23'), ('1.0.24');

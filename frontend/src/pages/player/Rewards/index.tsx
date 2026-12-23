@@ -66,6 +66,12 @@ const ITEM_LOOK: { kind: RewardKind; re: RegExp; fill: string; icon: string }[] 
     fill: leaf,
     icon: 'M12 20v-8M12 12c-3 0-6-2-6-6 3 0 6 2 6 6zM12 12c3 0 6-2 6-6-3 0-6 2-6 6z',
   },
+  {
+    kind: 'tree',
+    re: /tree|sapling/i,
+    fill: leaf,
+    icon: 'M12 20v-8M12 12c-3 0-6-2-6-6 3 0 6 2 6 6zM12 12c3 0 6-2 6-6-3 0-6 2-6 6z',
+  },
   { kind: 'card', re: /card|pin/i, fill: lime, icon: 'M7 3h10v18H7zM10 7h4M10 17h4' },
 ];
 const ITEM_DEFAULT = { fill: gold, icon: 'M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0' };

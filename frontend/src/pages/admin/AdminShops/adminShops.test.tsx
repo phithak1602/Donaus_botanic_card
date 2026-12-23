@@ -202,6 +202,8 @@ describe('rewards tab', () => {
       open();
       const row = await treeRow();
       await within(row).findByText('ราคาวันนี้ 9,000 GP');
+      expect(within(row).getByText('วันนี้แจก 3 จาก 20 ต้น').closest('.shops-facts')).toBeNull();
+      expect(within(row).getByText('รวม 3 จาก 100 ต้น').closest('.shops-facts')).toBeNull();
       expect(within(row).getByText('วันนี้แจก 3 จาก 20 ต้น')).toBeTruthy();
       expect(within(row).getByText('เหลือ 17 ต้น')).toBeTruthy();
       expect(within(row).getByText('รวม 3 จาก 100 ต้น')).toBeTruthy();

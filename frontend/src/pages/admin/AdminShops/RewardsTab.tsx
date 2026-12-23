@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { AdminRewardRow, AdminTreeView } from '@bcq/shared';
 import {
   useBillDiscount,
@@ -64,16 +64,17 @@ export default function RewardsTab({ list, toast }: TabProps & { list: ReturnTyp
     }
   };
 
-  const treeFacts = (view: AdminTreeView): string[] => {
+  const treeLine = (view: AdminTreeView): string[] => {
     if (view.start_date === null) return ['ยังไม่ได้กำหนดวันเริ่มแจก'];
     if (view.today === null) return ['ยังไม่ถึงวันเริ่มแจก'];
     return [
-      `ราคาวันนี้ ${count(view.today.price_gp)} GP`,
       `วันนี้แจก ${count(view.today.given)} จาก ${count(view.today.quota)} ต้น`,
-      `เหลือ ${count(view.today.left)} ต้น`,
       `รวม ${count(view.given_total)} จาก ${count(view.total)} ต้น`,
     ];
   };
+
+  const treeFacts = (view: AdminTreeView): string[] =>
+    view.today ? [`ราคาวันนี้ ${count(view.today.price_gp)} GP`, `เหลือ ${count(view.today.left)} ต้น`] : [];
 
   const flipDiscount = async (next: boolean) => {
     if (discountWanted !== null) return;
@@ -153,7 +154,19 @@ export default function RewardsTab({ list, toast }: TabProps & { list: ReturnTyp
             <tr>
               <td style={cellKey()}>
                 {TREE_NAME}
-                <Facts items={tree.data ? treeFacts(tree.data) : ['กำลังโหลด']} waiting={!tree.data} />
+                <div style={{ minHeight: 23 }}>
+                  <Caption>
+                    {tree.data
+                      ? treeLine(tree.data).map((item, i) => (
+                          <Fragment key={i}>
+                            {i ? ' ' : null}
+                            <span style={{ display: 'inline-block', maxWidth: '100%' }}>{item}</span>
+                          </Fragment>
+                        ))
+                      : null}
+                  </Caption>
+                </div>
+                {tree.data && tree.data.today ? <Facts items={treeFacts(tree.data)} /> : null}
                 <Button
                   size="sm"
                   tone="soft"

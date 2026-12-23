@@ -215,8 +215,14 @@ function Confirm({ v, loadedAt }: { v: ShopRedemptionView; loadedAt: number }) {
               <span style={{ textAlign: 'right' }}>{v.reward?.name.th ?? ''}</span>
             </div>
             <div style={{ ...row, lineHeight: '23px' }}>
-              <span>คงเหลือในสต็อก</span>
-              <span>{v.reward?.stock == null ? 'ไม่จำกัด' : `${num(v.reward.stock)} ชิ้น`}</span>
+              {v.reward?.kind === 'tree' ? (
+                <span>{`ส่งต้นไม้ 1 ต้น หัก ${num(v.gp)} GP`}</span>
+              ) : (
+                <>
+                  <span>คงเหลือในสต็อก</span>
+                  <span>{v.reward?.stock == null ? 'ไม่จำกัด' : `${num(v.reward.stock)} ชิ้น`}</span>
+                </>
+              )}
             </div>
             <div
               style={{

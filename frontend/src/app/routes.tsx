@@ -119,6 +119,7 @@ const shop: [string, string][] = [
   ['/shop/scan', 'shop/ShopScan'],
   ['/shop/confirm/:token', 'shop/ShopConfirm'],
   ['/shop/history', 'shop/ShopHistory'],
+  ['/t/:token', 'shop/TreeClaim'],
 ];
 
 const admin: [string, string][] = [

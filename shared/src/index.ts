@@ -35,3 +35,4 @@ export * from './api-game-config';
 export * from './api-reviews';
 export * from './rules/latlng';
 export * from './station-content';
+export * from './rules/trees';

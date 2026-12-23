@@ -203,7 +203,16 @@ export interface PaymentSettings {
 /** Public subset sent to players (GET /settings/public). */
 export type PublicSettings = Pick<
   Settings,
-  'prices' | 'group_sizes' | 'atk_table' | 'gp_rate' | 'redeem' | 'languages' | 'park_hours' | 'replays_per_day' | 'duel' | 'checkin_token_minutes'
+  | 'prices'
+  | 'group_sizes'
+  | 'atk_table'
+  | 'gp_rate'
+  | 'redeem'
+  | 'languages'
+  | 'park_hours'
+  | 'replays_per_day'
+  | 'duel'
+  | 'checkin_token_minutes'
 > & {
   max_atk: Record<Mode, number>;
   gp_sources: Pick<GpSources, 'quiz' | 'checkin' | 'scan' | 'duel_win' | 'duel_daily_cap'>;

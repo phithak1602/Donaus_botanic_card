@@ -76,6 +76,18 @@ function GpForm({ gp, max, busy, error, onSave }: GpFormProps) {
   const [reason, setReason] = useState('');
   const [checked, setChecked] = useState({ amount: false, reason: false });
   const n = Number(amount);
+  const limitFor = (w: Way) => (w === 'take' ? Math.min(max, Math.max(0, gp)) : max);
+  const capTo = (text: string, w: Way) => {
+    const limit = limitFor(w);
+    return limit > 0 && Number(text) > limit ? String(limit) : text;
+  };
+  const changeWay = (w: Way) => {
+    setWay(w);
+    setAmount((a) => capTo(a, w));
+  };
+  const limit = limitFor(way);
+  const amountLabel =
+    way === 'take' && limit < max ? `จำนวน GP (ไม่เกิน ${num(limit)} ที่มีอยู่)` : `จำนวน GP (ไม่เกิน ${num(max)} ต่อครั้ง)`;
 
   const amountError = !n
     ? 'ใส่จำนวน GP'
@@ -102,26 +114,21 @@ function GpForm({ gp, max, busy, error, onSave }: GpFormProps) {
         <Segmented<Way>
           label="เพิ่มหรือลดแต้ม"
           value={way}
-          onChange={setWay}
+          onChange={changeWay}
           options={[
             { value: 'add', label: 'เพิ่มแต้ม' },
             { value: 'take', label: 'ลดแต้ม' },
           ]}
         />
       </div>
-      <Field
-        label={`จำนวน GP (ไม่เกิน ${num(max)} ต่อครั้ง)`}
-        error={checked.amount ? amountError : null}
-        reserveError
-        style={{ gap: 4 }}
-      >
+      <Field label={amountLabel} error={checked.amount ? amountError : null} reserveError style={{ gap: 4 }}>
         <input
           inputMode="numeric"
           autoComplete="off"
           maxLength={6}
           value={amount}
           aria-invalid={checked.amount && amountError ? true : undefined}
-          onChange={(e) => setAmount(e.target.value.replace(/\D/g, ''))}
+          onChange={(e) => setAmount(capTo(e.target.value.replace(/\D/g, ''), way))}
           onBlur={() => amount && setChecked((c) => ({ ...c, amount: true }))}
           style={{ ...inputStyle, ...NUM, textAlign: 'right' }}
         />

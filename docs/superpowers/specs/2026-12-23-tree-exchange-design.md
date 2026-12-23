@@ -11,12 +11,13 @@
 5. One phone number gets at most 1 tree a Bangkok day. It can get another on a later day if it has the GP.
 6. The garden sets the shop discount rate and the other reward prices itself. The GP-to-baht rate is set by a tester once the garden decides.
 7. A player with a play still waiting for staff review cannot redeem a tree until staff have decided it (owner chose this over no check). Flagged plays keep giving GP and cards as they do now; only the tree waits.
+8. **Any phone can hand a tree over** (owner, 2026-12-23, "จะได้ง่ายช่วงต้น"). The tree QR opens a page on whatever phone scans it, asking whether the tree was handed over. Pressing the button uses the QR for good. A tree QR lasts 15 minutes from the moment the player presses redeem.
 
-Still open: where trees are picked up and which staff scan them. The design makes the place a setting, so the build does not wait for it.
+Still open: where trees are picked up. The design makes the place a setting, so the build does not wait for it.
 
 ## Goals, non-goals, anti-goals
 
-- Goals: a player sees today's price, how many trees are left today and where to collect one. They redeem with the same QR flow as other rewards. Staff at the pickup point confirm with the shop scanner they already know.
+- Goals: a player sees today's price, how many trees are left today and where to collect one. They redeem with the same QR flow as other rewards. Staff at the pickup point confirm by scanning the QR with any phone, or with the shop scanner.
 - Non-goals: choosing a species, delivery, booking for a later day, a separate tree point, changing duel or explorer GP.
 - Anti-goals: more than 100 trees given, more than the day's quota given, one phone getting two trees in a day, a price outside 9,000–12,000, a player losing GP without getting a tree.
 
@@ -42,7 +43,7 @@ A new settings row `tree_exchange`:
 ```json
 {"enabled":false,"start_date":null,"total":100,"first_day":20,"per_day":10,
  "start_price":9000,"min_price":9000,"max_price":12000,"step_percent":10,"per_phone_per_day":1,
- "pickup":{"th":"","en":"","zh":""}}
+ "pickup":{"th":"","en":"","zh":""},"qr_minutes":15,"open_claim":true}
 ```
 
 A new table `tree_days`: `day DATE PRIMARY KEY` (Bangkok date), `quota INT`, `price_gp INT`, `given INT DEFAULT 0`, `created_at`.
@@ -65,9 +66,23 @@ A new table `tree_days`: `day DATE PRIMARY KEY` (Bangkok date), `quota INT`, `pr
   4. the player has no play with `review_status = 'pending'`; else `TREE_REVIEW_PENDING`;
   5. the player has enough available GP at today's price; else `GP_NOT_ENOUGH`.
   The price is stored on the redemption (`gp_used`) when it is issued.
-- Confirming at the shop (`POST /shop/redemptions/:token/confirm`) locks the `tree_days` row of the day the QR was issued, checks given < quota, adds 1 to `given`, deducts the stored price through `gp_ledger` (reason `redeem`) and marks the QR redeemed, all in one transaction. The rewards `stock` is not touched.
-- The QR still expires after `redeem.token_minutes` (5). The player makes it at the pickup point.
-- Any shop account can confirm a tree today, as with every item. The garden makes a shop for the pickup point and gives its staff a login.
+- Handing over (below) locks the `tree_days` row of the day the QR was issued, checks given < quota, adds 1 to `given`, deducts the stored price through `gp_ledger` (reason `redeem`) and marks the QR redeemed, all in one transaction. The rewards `stock` is not touched.
+- A tree QR expires 15 minutes after it is issued (`tree_exchange.qr_minutes: 15`). Other rewards and the discount keep `redeem.token_minutes` (5).
+
+## Handing a tree over (decision 8)
+
+- The tree QR holds a link, `https://<site>/t/<token>` with the full 43-character token, instead of the bare token. Any phone camera opens it. The short 8-character code is never accepted on this page, because it could be guessed.
+- `/t/<token>` needs no login. It shows the tree's name, the player's nickname, the last 4 digits of the player's phone (`xxx-xxx-1234`), the time the QR was made and the minutes left, and one button "ส่งต้นไม้ให้ผู้เล่นแล้ว". The page is Thai only, like the shop pages.
+- Pressing it calls `POST /trees/claim/:token` (no login, rate limited per IP), which does the confirm described above in one transaction. The button locks on the first press.
+- Afterwards the page says, in large text, that the tree was handed over and when. A second scan of the same QR says it was already used and when, so staff never hand over twice. An expired QR says it expired and the player can make a new one.
+- The player's QR screen changes to "รับต้นไม้แล้ว" by itself, through the realtime update it already uses.
+- The shop scanner also accepts the tree QR: it reads the link and takes the token from it. A pickup point with a shop login can keep using it.
+- Audit: each hand-over writes `audit` with action `tree_claim`, the IP and the browser string, since no staff account is known. `redemptions.shop_id` and `shop_staff_id` stay null for a hand-over from an unknown phone.
+
+What this trades, and how the design limits it:
+- Whoever holds the QR can press the button. The player pressing it on a second phone only spends their own GP and slot, and the staff phone then shows "used". So staff hand a tree over only after the success screen on **their own** phone.
+- Someone photographing another player's QR could use it up within 15 minutes. The nickname and phone digits on the page let staff check the person in front of them.
+- There is no record of which staff member handed over a tree. When the garden has staff accounts at the pickup point, the setting `tree_exchange.open_claim` (default `true`) can be set to `false`, and then only the shop scanner works.
 
 ### Calls made after the builder check (mine, not the owner's)
 
@@ -97,7 +112,7 @@ Trees given today are counted live from the server each time the page loads; not
 
 - Back office, rewards tab: the tree row shows today's price, quota, given, left and the total given out of 100, a switch to open or close it, and the pickup text in three languages. Staff can change the pickup text and the switch. The numbers in `tree_exchange` (quota, prices, step) are tester-only, like the other points settings.
 - Review queue: unchanged. Because a pending play now holds a tree back, staff should clear the queue each day; the existing pending count in the back office shows it.
-- Shop scanner: the existing item confirm page, titled with the tree's name, showing the GP to deduct.
+- Pickup: any phone, through `/t/<token>` (decision 8), or the shop scanner where a shop login exists.
 
 ## Load
 

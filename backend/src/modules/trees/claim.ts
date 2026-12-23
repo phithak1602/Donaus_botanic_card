@@ -5,6 +5,7 @@ import { getPool, one, tx } from '../../db';
 import { AppError, ah, conflict, forbidden, notFound } from '../../lib/errors';
 import { limiter } from '../../lib/http';
 import { balance } from '../../lib/ledger';
+import { log } from '../../lib/log';
 import { now } from '../../lib/time';
 import { settings } from '../../settings';
 import { notifyRedemption } from '../redemptions/realtime';
@@ -52,6 +53,34 @@ async function claimView(token: string, at: Date): Promise<TreeClaimView> {
   };
 }
 
+function handedView(at: Date): TreeClaimView {
+  const iso = at.toISOString();
+  return {
+    status: 'redeemed',
+    reward_name: '',
+    nickname: '',
+    phone_last4: '',
+    created_at: iso,
+    expires_at: iso,
+    redeemed_at: iso,
+    seconds_left: 0,
+  };
+}
+
+async function afterClaim(token: string, userId: number, at: Date): Promise<TreeClaimView> {
+  try {
+    void notifyRedemption(token, { gp_balance: await balance(getPool(), userId) });
+  } catch (err) {
+    log.warn({ err, token: token.slice(0, 8) }, 'tree claim notice failed');
+  }
+  try {
+    return await claimView(token, now());
+  } catch (err) {
+    log.warn({ err, token: token.slice(0, 8) }, 'tree claim view failed');
+    return handedView(at);
+  }
+}
+
 treeClaimRouter.get(
   '/trees/claim/:token',
   claimLimit,
@@ -86,8 +115,7 @@ treeClaimRouter.post(
       if (e instanceof AppError && e.code === 'REDEEM_EXPIRED') throw conflict('REDEEM_EXPIRED');
       throw e;
     });
-    void notifyRedemption(token, { gp_balance: await balance(getPool(), result.userId) });
-    const out = await claimView(token, now());
+    const out = await afterClaim(token, result.userId, at);
     res.set('Cache-Control', 'no-store');
     res.json(out);
   }),

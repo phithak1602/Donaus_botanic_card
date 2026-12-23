@@ -1,10 +1,12 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import bcrypt from 'bcryptjs';
 import type { ResultSetHeader } from 'mysql2/promise';
 import type { RewardsResponse, TreeClaimView } from '@bcq/shared';
 import { createApp } from '../src/app';
+import * as db from '../src/db';
 import { closePool, getPool, one, q } from '../src/db';
+import * as ledger from '../src/lib/ledger';
 import { COOKIE, sign } from '../src/lib/auth';
 import { now as serverNow } from '../src/lib/time';
 import { reloadSettings } from '../src/settings';
@@ -99,7 +101,10 @@ beforeEach(async () => {
   await setTrees({ enabled: true, start_date: TEST_DAY, first_day: 20 });
 });
 
-afterEach(() => resetClock());
+afterEach(() => {
+  resetClock();
+  vi.restoreAllMocks();
+});
 
 afterAll(async () => {
   await getPool().query("UPDATE settings SET setting_value = ? WHERE setting_key = 'tree_exchange'", [original]);
@@ -350,6 +355,38 @@ describe('tree claim link', () => {
     const again = await claim(token).expect(409);
     expect(again.body.error.code).toBe('REDEEM_USED');
     expect((await claimView(token).expect(200)).body.status).toBe('redeemed');
+    expect(await ledgerRows(p.id)).toHaveLength(1);
+    expect(await treeDay(TEST_DAY)).toMatchObject({ given: 1 });
+  });
+
+  it('still answers 200 when the balance read after the handover fails', async () => {
+    const p = await player();
+    const token = await issued(p);
+    const realBalance = ledger.balance;
+    vi.spyOn(ledger, 'balance').mockImplementation((d, id) =>
+      d === getPool() ? Promise.reject(new Error('lost connection')) : realBalance(d, id),
+    );
+    const r = await claim(token).expect(200);
+    expect(r.body as TreeClaimView).toMatchObject({ status: 'redeemed' });
+    expect((r.body as TreeClaimView).redeemed_at).toBeTruthy();
+    vi.restoreAllMocks();
+    expect(await ledgerRows(p.id)).toHaveLength(1);
+    expect(await treeDay(TEST_DAY)).toMatchObject({ given: 1 });
+  });
+
+  it('answers a bare redeemed view when the claim view read after the handover fails', async () => {
+    const p = await player();
+    const token = await issued(p);
+    const realOne = db.one;
+    vi.spyOn(db, 'one').mockImplementation((conn, sql, params) =>
+      sql.includes('AS reward_name') ? Promise.reject(new Error('lost connection')) : realOne(conn, sql, params),
+    );
+    const r = await claim(token).expect(200);
+    const v = r.body as TreeClaimView;
+    expect(v.status).toBe('redeemed');
+    expect(new Date(v.redeemed_at ?? '').toISOString()).toBe(v.redeemed_at);
+    expect(JSON.stringify(r.body)).not.toContain('lost connection');
+    vi.restoreAllMocks();
     expect(await ledgerRows(p.id)).toHaveLength(1);
     expect(await treeDay(TEST_DAY)).toMatchObject({ given: 1 });
   });

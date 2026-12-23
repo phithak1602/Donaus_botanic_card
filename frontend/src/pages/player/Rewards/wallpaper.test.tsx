@@ -313,6 +313,18 @@ describe('the rewards page when staff closed what can be redeemed', () => {
     expect(screen.queryByText('ตอนนี้ยังไม่มีรางวัล')).toBeNull();
   });
 
+  it('hides the baht value of GP while the shop discount is off', async () => {
+    server.rewards.mockImplementation(() => answer({ discount_on: false }));
+    open();
+    expect(await screen.findByText('2,200')).toBeTruthy();
+    expect(screen.queryByText('GP = 44 ฿')).toBeNull();
+  });
+
+  it('shows the baht value of GP while the shop discount is on', async () => {
+    open();
+    expect(await screen.findByText('GP = 44 ฿')).toBeTruthy();
+  });
+
   it('says there are no rewards yet when the discount and every reward are closed', async () => {
     server.rewards.mockImplementation(() => answer({ discount_on: false, items: [] }));
     open();

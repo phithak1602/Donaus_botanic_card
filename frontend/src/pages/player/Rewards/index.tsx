@@ -273,8 +273,17 @@ export default function Rewards() {
               >
                 {data ? fmtNum(data.available) : '–'}
               </div>
-              <div style={{ fontWeight: 700, fontSize: 16, color: mutedOnCream, fontVariantNumeric: 'tabular-nums' }}>
-                {t('rewards_gp_baht', { baht: data ? fmtNum(data.available_baht) : '–' })}
+              <div
+                style={{
+                  fontWeight: 700,
+                  fontSize: 16,
+                  lineHeight: 1.6,
+                  minHeight: '1.6em',
+                  color: mutedOnCream,
+                  fontVariantNumeric: 'tabular-nums',
+                }}
+              >
+                {showDiscount ? t('rewards_gp_baht', { baht: data ? fmtNum(data.available_baht) : '–' }) : null}
               </div>
             </div>
           </div>

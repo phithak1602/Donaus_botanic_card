@@ -22,7 +22,15 @@ const at = (hhmm: string) => {
   return new Date(Date.UTC(2026, 11, 4, h - 7, m)).toISOString();
 };
 
-const row = (time: string, nickname: string, bill: number, gp: number, disc: number, staff: string, code: string): ShopHistoryRow => ({
+const row = (
+  time: string,
+  nickname: string,
+  bill: number,
+  gp: number,
+  disc: number,
+  staff: string,
+  code: string,
+): ShopHistoryRow => ({
   code,
   redeemed_at: at(time),
   nickname,
@@ -90,7 +98,7 @@ const QR: Record<string, () => ShopRedemptionView> = {
     min_gp: null,
     max_percent_of_bill: 50,
     rate: RATE,
-    reward: { id: 3, name: { th: 'เครื่องดื่ม 1 แก้ว', en: 'A drink' }, stock: 12 },
+    reward: { id: 3, name: { th: 'เครื่องดื่ม 1 แก้ว', en: 'A drink' }, stock: 12, kind: 'drink' },
     expires_at: expires(180),
     seconds_left: 180,
   }),
@@ -167,7 +175,9 @@ export const routes: FixtureRoute[] = [
       const baht = body?.discount_baht ?? v.max_baht!;
       if (baht * 100 > bill * v.max_percent_of_bill) {
         redeemed.delete(v.short_code);
-        throw new ApiError('REDEEM_OVER_BILL', 400, undefined, { max_baht: Math.min(v.max_baht!, Math.floor((bill * v.max_percent_of_bill) / 100)) });
+        throw new ApiError('REDEEM_OVER_BILL', 400, undefined, {
+          max_baht: Math.min(v.max_baht!, Math.floor((bill * v.max_percent_of_bill) / 100)),
+        });
       }
       const gp = bahtToGp(baht, v.rate);
       if (gp < 500) {

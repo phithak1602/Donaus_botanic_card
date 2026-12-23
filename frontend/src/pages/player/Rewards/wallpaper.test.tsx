@@ -71,6 +71,7 @@ function answer(over: Partial<RewardsResponse> = {}): RewardsResponse {
     pending: [],
     recent: [],
     wallpapers: [],
+    tree: null,
     ...over,
   };
 }

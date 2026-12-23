@@ -49,7 +49,7 @@ redemptionsRouter.post(
     const u = await sessionUser(getPool(), req.player?.sub);
     const s = await settings();
     const at = now();
-    const { token } = await tx((conn) => createRedemption(conn, Number(u.id), body, s, at));
+    const { token } = await tx((conn) => createRedemption(conn, Number(u.id), body, s, at), 'READ COMMITTED');
     const r = (await byToken(getPool(), token))!;
     const out: CreateRedemptionResponse = {
       token,

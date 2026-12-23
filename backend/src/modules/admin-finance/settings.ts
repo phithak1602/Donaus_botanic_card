@@ -135,7 +135,10 @@ const SCHEMAS: Record<string, z.ZodType> = {
   gp_sources: z
     .record(z.string().regex(/^[a-z_]{1,40}$/), int(0, 1_000_000))
     .refine((g) => GP_KEYS.every((k) => k in g), { message: `required: ${GP_KEYS.join(', ')}` })
-    .refine((g) => g.play_divisor >= 1 && g.explore_divisor >= 1, { message: 'divisors must be at least 1' }),
+    .refine((g) => g.play_divisor >= 1 && g.explore_divisor >= 1, { message: 'divisors must be at least 1' })
+    .refine((g) => (['hard', 'medium', 'easy'] as const).every((m) => (g[`play_divisor_${m}`] ?? 1) >= 1), {
+      message: 'divisors must be at least 1',
+    }),
   languages: z
     .object({
       enabled: z.array(z.enum(LANGS)).min(1),
@@ -209,6 +212,29 @@ const SCHEMAS: Record<string, z.ZodType> = {
     })
     .strict(),
   discount: z.object({ enabled: z.boolean() }).strict(),
+  tree_exchange: z
+    .object({
+      enabled: z.boolean(),
+      start_date: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .nullable(),
+      total: int(1, 1_000_000),
+      first_day: int(0, 1_000_000),
+      per_day: int(0, 1_000_000),
+      start_price: int(1, 1_000_000),
+      min_price: int(1, 1_000_000),
+      max_price: int(1, 1_000_000),
+      step_percent: int(1, 100),
+      per_phone_per_day: int(1, 1000),
+      pickup: z
+        .object({ th: z.string().trim().max(120), en: z.string().trim().max(120), zh: z.string().trim().max(120) })
+        .strict(),
+      qr_minutes: int(1, 1440),
+      open_claim: z.boolean(),
+    })
+    .strict()
+    .refine((t) => t.min_price <= t.max_price, { message: 'min_price must not exceed max_price', path: ['min_price'] }),
   replays_per_day: int(1, 20),
   checkin_token_minutes: int(5, 240),
   explore_radius_m: int(5, 1000),

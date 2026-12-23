@@ -96,7 +96,7 @@ describe('04 §3 card kinds', () => {
     expect(r.atk).toBeNull();
     expect(r.tier).toBe('heritage');
     expect(r.gpValue).toBe(heritageStationGp(r.step, 'medium', S));
-    expect(r.gpValue).toBe(200);
+    expect(r.gpValue).toBe(250);
   });
   it('explorer card uses the same mode row, GP = ATK ÷ 20 capped at 100', () => {
     const r = scorePlay(
@@ -128,7 +128,7 @@ describe('04 §4 replays', () => {
     expect(playsLeft(2, S.replays_per_day)).toBe(1);
     expect(playsLeft(3, S.replays_per_day)).toBe(0);
   });
-  it('replay pays only the difference over the best result', () => {
+  it('an explorer card replay pays only the difference over the best result', () => {
     expect(replayDelta(125, 75)).toBe(50);
     expect(replayDelta(50, 75)).toBe(0);
     expect(replayDelta(75, 0)).toBe(75);
@@ -136,10 +136,21 @@ describe('04 §4 replays', () => {
 });
 
 describe('04 §5 GP sources', () => {
-  it('game GP = ATK ÷ 10, explorer ÷ 20, always rounded down', () => {
+  it('without a mode divisor game GP = ATK ÷ play_divisor, explorer ÷ 20, always rounded down', () => {
     expect(playGp(750, S.gp_sources)).toBe(75);
     expect(playGp(1250, S.gp_sources)).toBe(125);
     expect(exploreGp(1250, S.gp_sources)).toBe(62);
+  });
+  it('GP per mode is ATK ÷ the mode divisor rounded to the nearest ten', () => {
+    const g = { ...S.gp_sources, play_divisor_hard: 3, play_divisor_medium: 8, play_divisor_easy: 8 };
+    expect(playGp(2500, g, 'hard')).toBe(830);
+    expect(playGp(500, g, 'hard')).toBe(170);
+    expect(playGp(1250, g, 'medium')).toBe(160);
+    expect(playGp(1000, g, 'medium')).toBe(130);
+    expect(playGp(500, g, 'easy')).toBe(60);
+    expect(playGp(1500, g, 'easy')).toBe(190);
+    const { play_divisor_medium: _m, ...legacy } = S.gp_sources;
+    expect(playGp(1250, legacy, 'medium')).toBe(125);
   });
   it('duel win +10 up to 30 a day, bots give nothing', () => {
     expect(duelWinGp(0, false, S.gp_sources)).toBe(10);
@@ -177,13 +188,13 @@ describe('04 §5 GP sources', () => {
     );
     expect(none).toEqual([]);
   });
-  // GDD v0.3 §6 "GP ต่อรอบที่คาดไว้" is the oracle
+  // the GDD v0.3 §6 runs, with station games priced by the divisor of the mode (2026-12-23)
   const cols = [
     { step: 5, explorer: 1, quiz: 4, signs: 0, set: false },
     { step: 7, explorer: 2, quiz: 7, signs: 5, set: false },
     { step: 10, explorer: 3, quiz: 10, signs: 25, set: true },
   ];
-  const expected = { easy: [1005, 1555, 2850], medium: [1267, 1939, 3425], hard: [1530, 2325, 3925] } as const;
+  const expected = { easy: [1105, 1755, 3250], medium: [1417, 2289, 3925], hard: [3830, 6025, 9725] } as const;
   for (const mode of ['easy', 'medium', 'hard'] as const) {
     it(`GDD table row ${mode}`, () => {
       const got = cols.map((c) =>

@@ -424,7 +424,7 @@ describe('GET /me/runs/:id/summary', () => {
       atk: null,
       tier: 'heritage',
       plays: 1,
-      gp: 200,
+      gp: 250,
     });
     expect(sum.stations[0]).toMatchObject({ station_id: 1, passed: true, best_step: 10, atk: 2000, tier: 'legend' });
     expect(sum.explorer.map((x: any) => [x.code, x.found_in_run])).toEqual([
@@ -440,12 +440,12 @@ describe('GET /me/runs/:id/summary', () => {
     ]);
     expect(sum.gp.by_reason).toEqual({
       checkin: 200,
-      play: 2000,
+      play: 2500,
       explore: ex.body.gp_awarded,
       complete_bonus: 200,
       perfect_bonus: 300,
     });
-    expect(sum.gp.total).toBe(200 + 2000 + ex.body.gp_awarded + 500);
+    expect(sum.gp.total).toBe(200 + 2500 + ex.body.gp_awarded + 500);
     expect(sum.gp_balance).toBe(await ledgerSum(me.id));
     expect(sum.discount_baht).toBe(gpToBaht(sum.gp_balance, s.gp_rate));
     expect(Number.isInteger(sum.rank_today)).toBe(true);

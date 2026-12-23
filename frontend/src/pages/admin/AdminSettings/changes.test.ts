@@ -52,6 +52,14 @@ describe('what changed, in plain Thai', () => {
     ]);
   });
 
+  it('names the game GP divisor of each level', () => {
+    const g = { play_divisor: 10, play_divisor_hard: 3, play_divisor_medium: 8, play_divisor_easy: 8 };
+    expect(describeChange('gp_sources', g, { ...g, play_divisor_hard: 4, play_divisor_easy: 9 })).toEqual([
+      { what: 'ผลเกม ระดับง่าย', before: 'ATK หาร 8', after: 'ATK หาร 9' },
+      { what: 'ผลเกม ระดับยาก', before: 'ATK หาร 3', after: 'ATK หาร 4' },
+    ]);
+  });
+
   it('never shows the name of a setting or field it does not know', () => {
     expect(topicOf('duel_live')).toBe('ค่าอื่นของระบบ');
     expect(JSON.stringify(describeChange('duel_live', { queue: 1 }, { queue: 2 }))).not.toContain('queue');

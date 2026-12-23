@@ -1,18 +1,10 @@
 // POST /plays (03 §4, 04 §2–§6 §10): the server scores a finished station game with the shared rule functions,
-// keeps the best card, pays only the GP above the best result of the run at that station, updates the run score,
+// keeps the best card, pays the full GP of every play (at most replays_per_day a station a day), updates the run score,
 // completes the run and gives run bonuses — all in one transaction with the run row locked.
 // Idempotent on client_play_id (offline queue retries): the id is kept in plays.events_digest (JSON, no new column).
 import type { PoolConnection } from 'mysql2/promise';
 import type { DifficultyParams, GameId, Lang, Mode, PlayRequest, PlayResponse, Settings, StepRule } from '@bcq/shared';
-import {
-  playsLeft,
-  plausibilityFlags,
-  replayDelta,
-  scorePlay,
-  shouldUpgrade,
-  targetOfStation,
-  withGameConfig,
-} from '@bcq/shared';
+import { playsLeft, plausibilityFlags, scorePlay, shouldUpgrade, targetOfStation, withGameConfig } from '@bcq/shared';
 import { exec, getPool, one, tx, type Db } from '../../db';
 import { AppError, bad, conflict, notFound } from '../../lib/errors';
 import { addGp, balance } from '../../lib/ledger';
@@ -22,14 +14,23 @@ import { checkCheckin } from '../checkins/service';
 import { pinnedVersion } from '../game-config/service';
 import { stationsDone, stationsTotal } from '../runs/service';
 import { stationFallback, stationRow } from '../stations/service';
-import { buildCard, ownedCard, plantById, seasonById, templateById, templateForPlant, type TemplateRow } from '../stations/content';
+import {
+  buildCard,
+  ownedCard,
+  plantById,
+  seasonById,
+  templateById,
+  templateForPlant,
+  type TemplateRow,
+} from '../stations/content';
 import { awardBonuses, bonusesFor, computeRunScore, quizState, upsertPlayCard } from '../cards/service';
 
 /** Device clocks drift: a start up to this much in the future / before the check-in is tolerated (technical, not a rule). */
 export const CLOCK_SKEW_MS = 2 * 60_000;
 
 /** Optional contract fields this server adds to PlayResponse. */
-export type PlayResponseOut = PlayResponse & Required<Pick<PlayResponse, 'run_just_completed' | 'card_id' | 'flag_reason'>>;
+export type PlayResponseOut = PlayResponse &
+  Required<Pick<PlayResponse, 'run_just_completed' | 'card_id' | 'flag_reason'>>;
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
@@ -60,7 +61,8 @@ export const findByClientId = async (db: Db, userId: number, clientPlayId: strin
 };
 
 const checkinError = (reason: 'NOT_FOUND' | 'WRONG_USER' | 'CHECKIN_EXPIRED' | 'RUN_EXPIRED'): AppError => {
-  if (reason === 'CHECKIN_EXPIRED') return conflict('CHECKIN_EXPIRED', 'The check-in has expired: scan the station QR again');
+  if (reason === 'CHECKIN_EXPIRED')
+    return conflict('CHECKIN_EXPIRED', 'The check-in has expired: scan the station QR again');
   if (reason === 'RUN_EXPIRED') return conflict('RUN_EXPIRED', 'The run has expired');
   return bad('CHECKIN_INVALID', 'Check-in token is not valid');
 };
@@ -69,7 +71,10 @@ const checkinError = (reason: 'NOT_FOUND' | 'WRONG_USER' | 'CHECKIN_EXPIRED' | '
 async function stationTemplate(db: Db, seasonId: number, stationId: number): Promise<{ tpl: TemplateRow } | null> {
   const row = await stationRow(db, seasonId, stationId);
   if (!row || row.plant_id == null) return null;
-  const tpl = row.template_id != null ? await templateById(db, Number(row.template_id)) : await templateForPlant(db, seasonId, Number(row.plant_id));
+  const tpl =
+    row.template_id != null
+      ? await templateById(db, Number(row.template_id))
+      : await templateForPlant(db, seasonId, Number(row.plant_id));
   return tpl ? { tpl } : null;
 }
 
@@ -89,11 +94,15 @@ export async function submitPlay(userId: number, body: PlayRequest, lang: Lang):
   // judge the token when the game started (offline results, 03 §4), never later than now
   const at = new Date(Math.min(started.getTime(), received.getTime()));
 
-  const ci = await one<{ run_id: number; user_id: number }>(db, 'SELECT run_id, user_id FROM checkins WHERE token = ?', [body.checkin_token]);
+  const ci = await one<{ run_id: number; user_id: number }>(
+    db,
+    'SELECT run_id, user_id FROM checkins WHERE token = ?',
+    [body.checkin_token],
+  );
   if (!ci || Number(ci.user_id) !== userId) throw checkinError('NOT_FOUND');
 
   const playId = await tx(async (conn) => {
-    // one result at a time per run: attempt numbers, "GP above the best" and run bonuses cannot race
+    // one result at a time per run: attempt numbers and run bonuses cannot race
     await exec(conn, 'SELECT id FROM runs WHERE id = ? FOR UPDATE', [ci.run_id]);
     const again = await findByClientId(conn, userId, body.client_play_id);
     if (again != null) return again;
@@ -135,14 +144,17 @@ async function recordPlay(
   }
 
   const playDate = today(s, at);
-  const played = await one<{ n: number }>(conn, 'SELECT COUNT(*) AS n FROM plays WHERE user_id = ? AND station_id = ? AND play_date = ?', [
-    userId,
-    stationId,
-    playDate,
-  ]);
+  const played = await one<{ n: number }>(
+    conn,
+    'SELECT COUNT(*) AS n FROM plays WHERE user_id = ? AND station_id = ? AND play_date = ?',
+    [userId, stationId, playDate],
+  );
   const playsToday = Number(played?.n ?? 0);
   if (playsToday >= s.replays_per_day) {
-    throw conflict('REPLAY_LIMIT', 'No plays left today at this station', { station_id: stationId, plays_today: playsToday });
+    throw conflict('REPLAY_LIMIT', 'No plays left today at this station', {
+      station_id: stationId,
+      plays_today: playsToday,
+    });
   }
 
   // step → ATK → tier → GP value, exactly as Game Lab shows it (shared/src/rules)
@@ -159,12 +171,7 @@ async function recordPlay(
     theoreticalMax: theoreticalMax(versioned.step_rules[game], params),
   });
 
-  // replays pay only the difference over what this station already paid in this run (04 §4)
-  const before = await one<{ paid: number | null }>(conn, 'SELECT SUM(gp_awarded) AS paid FROM plays WHERE run_id = ? AND station_id = ?', [
-    ci.run_id,
-    stationId,
-  ]);
-  const gp = replayDelta(outcome.gpValue, Number(before?.paid ?? 0));
+  const gp = outcome.gpValue;
 
   const digest = { ...(body.events_digest ?? {}), client_play_id: body.client_play_id };
   const ins = await exec(
@@ -241,7 +248,14 @@ export async function settleRun(
       WHERE id = ?`,
     [score, complete ? 1 : 0, p.at, complete ? 1 : 0, p.runId],
   );
-  await awardBonuses(conn, { userId: p.userId, seasonId: p.seasonId, run: { id: p.runId }, at: p.at, s: p.s, note: playNote(p.playId) });
+  await awardBonuses(conn, {
+    userId: p.userId,
+    seasonId: p.seasonId,
+    run: { id: p.runId },
+    at: p.at,
+    s: p.s,
+    note: playNote(p.playId),
+  });
 }
 
 interface PlayRow {
@@ -262,7 +276,13 @@ interface PlayRow {
  * PlayResponse rebuilt from stored rows, so a repeated client_play_id gets the same answer.
  * "Before this play" values come from the plays with a smaller id.
  */
-export async function playResponse(db: Db, userId: number, playId: number, lang: Lang, s: Settings): Promise<PlayResponseOut> {
+export async function playResponse(
+  db: Db,
+  userId: number,
+  playId: number,
+  lang: Lang,
+  s: Settings,
+): Promise<PlayResponseOut> {
   const p = await one<PlayRow>(
     db,
     `SELECT p.id, p.run_id, p.station_id, p.step, p.atk, p.tier, p.gp_awarded, p.attempt_no, p.flagged, p.flag_reason, r.season_id
@@ -287,7 +307,10 @@ export async function playResponse(db: Db, userId: number, playId: number, lang:
       WHERE p2.user_id = ? AND r2.season_id = ? AND p2.station_id = ? AND p2.id < ?`,
     [userId, seasonId, stationId, playId],
   );
-  const priorCard = Number(prior?.n ?? 0) > 0 ? { atk: prior!.atk == null ? null : Number(prior!.atk), step: prior!.step == null ? null : Number(prior!.step) } : null;
+  const priorCard =
+    Number(prior?.n ?? 0) > 0
+      ? { atk: prior!.atk == null ? null : Number(prior!.atk), step: prior!.step == null ? null : Number(prior!.step) }
+      : null;
   const upgraded = shouldUpgrade(priorCard, { atk: p.atk == null ? null : Number(p.atk), step: Number(p.step) });
 
   const total = await stationsTotal(db);
@@ -303,7 +326,11 @@ export async function playResponse(db: Db, userId: number, playId: number, lang:
 
   const st = await stationTemplate(db, seasonId, stationId);
   if (!st) throw notFound('STATION_NOT_FOUND');
-  const [plant, season, owned] = await Promise.all([plantById(db, Number(st.tpl.plant_id)), seasonById(db, seasonId), ownedCard(db, userId, Number(st.tpl.id))]);
+  const [plant, season, owned] = await Promise.all([
+    plantById(db, Number(st.tpl.plant_id)),
+    seasonById(db, seasonId),
+    ownedCard(db, userId, Number(st.tpl.id)),
+  ]);
   if (!plant || !owned) throw notFound('CARD_NOT_FOUND');
   const quiz = await quizState(db, userId, st.tpl, s);
 

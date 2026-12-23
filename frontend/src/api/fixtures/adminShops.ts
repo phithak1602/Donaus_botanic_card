@@ -16,6 +16,8 @@ import type {
   AdminShopStaff,
   AdminShopStaffCreate,
   AdminShopStaffPatch,
+  AdminTreeView,
+  I18nText,
   ShopKind,
   ShopStaffRole,
 } from '@bcq/shared';
@@ -99,6 +101,16 @@ let shops: AdminShopRow[] = [
 
 let billDiscount: AdminBillDiscount = { enabled: true };
 export const billDiscountOn = () => billDiscount.enabled;
+
+let tree: AdminTreeView = {
+  enabled: true,
+  open_claim: true,
+  start_date: '2026-12-20',
+  today: { quota: 20, given: 3, live: 0, left: 17, price_gp: 9000 },
+  given_total: 3,
+  total: 100,
+  pickup: { th: 'ศาลาข้างโรงเรือน 2', en: 'Pavilion by Greenhouse 2', zh: '2 号温室旁凉亭' },
+};
 
 let rewards: AdminRewardRow[] = [
   [
@@ -285,6 +297,17 @@ export const routes: FixtureRoute[] = [
       if (typeof b?.enabled !== 'boolean') throw new ApiError('VALIDATION', 400);
       billDiscount = { enabled: b.enabled };
       return { ...billDiscount };
+    },
+  ],
+  ['GET', '/admin/tree', (): AdminTreeView => ({ ...tree })],
+  [
+    'PUT',
+    '/admin/tree',
+    (_p, b: { enabled: boolean; pickup: I18nText }): AdminTreeView => {
+      if (typeof b?.enabled !== 'boolean' || (b.enabled && !b.pickup?.th?.trim()))
+        throw new ApiError('VALIDATION', 400);
+      tree = { ...tree, enabled: b.enabled, pickup: { ...b.pickup } };
+      return { ...tree };
     },
   ],
   ['GET', '/admin/rewards', () => rewards],

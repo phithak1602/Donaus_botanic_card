@@ -70,7 +70,10 @@ adminRewardsRouter.get(
   '/admin/rewards',
   ...staffSession(),
   ah(async (_req, res) => {
-    const rows = await q<RewardDbRow>(getPool(), rewardSql('ORDER BY w.sort_order, w.id LIMIT 200'));
+    const rows = await q<RewardDbRow>(
+      getPool(),
+      rewardSql("AND (w.kind IS NULL OR w.kind <> 'tree') ORDER BY w.sort_order, w.id LIMIT 200"),
+    );
     res.set('Cache-Control', 'no-store');
     res.json(rows.map(toRow));
   }),
@@ -142,7 +145,7 @@ const fields = {
   name_zh: optText(160),
   cost_gp: z.number().int().min(1).max(1_000_000),
   stock: z.number().int().min(0).max(1_000_000).nullable(),
-  kind: z.enum(REWARD_KINDS).nullable(),
+  kind: z.enum(REWARD_KINDS.filter((k) => k !== 'tree') as [RewardKind, ...RewardKind[]]).nullable(),
   active: z.boolean(),
   sort_order: z.number().int().min(-32768).max(32767),
 };
@@ -217,6 +220,7 @@ adminRewardsRouter.patch(
         [id],
       );
       if (!before) throw notFound('REWARD_NOT_FOUND');
+      if (before.kind === 'tree' && 'kind' in b) throw conflict('TREE_REWARD_FIXED');
       const kind = 'kind' in b ? b.kind : before.kind;
       const active = b.active ?? !!Number(before.active);
       const switchedOn = b.active === true || kind !== before.kind;
@@ -473,6 +477,7 @@ adminRewardsRouter.delete(
     const { id } = parse(idParam, req.params);
     const gone = await tx(async (conn) => {
       const was = await rewardFiles(conn, id, true);
+      if (was.kind === 'tree') throw conflict('TREE_REWARD_FIXED');
       const keep = was.file_url != null && (await wallpaperInUse(conn, id, was.file_url));
       const at = now();
       await exec(conn, 'UPDATE rewards SET active = 0, deleted_at = ?, updated_at = ? WHERE id = ?', [at, at, id]);

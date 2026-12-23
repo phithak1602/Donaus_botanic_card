@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import {
+  DEFAULT_SETTINGS,
   expectedRunGp,
   type AtkTable,
   type GpRate,
@@ -11,7 +12,7 @@ import {
 import { C, MODE_TH, NUM } from '../_shared/ui';
 import { Button, TableWrap, Th, cellKey, tdStyle } from '../_shared/kit';
 import { fmt } from '../AdminFinance/format';
-import { GP_SOURCES, stepText } from './changes';
+import { GP_SOURCES, isDivisor, stepText } from './changes';
 import type { AlertNumbers } from './checks';
 import { WarnSlot, Grid, Group, NumInput, NumberField } from './fields';
 import { useChecks } from './form';
@@ -19,6 +20,8 @@ import { useChecks } from './form';
 const STATIONS = 10;
 const SPECIES = 25;
 const MODES: Mode[] = ['easy', 'medium', 'hard'];
+const MODE_DIVISORS = MODES.map((mode) => `play_divisor_${mode}`);
+const REPLAY = `เล่นซ้ำได้ GP เต็ม วันละไม่เกิน ${DEFAULT_SETTINGS.replays_per_day} ครั้ง`;
 
 export interface PointsValues {
   gp_rate: GpRate;
@@ -144,7 +147,10 @@ function Sources({ value, onChange }: SourcesProps) {
   const total = (n: number, after = '') => (Number.isFinite(n) ? `${fmt(n)}${after}` : '');
   const limit: Record<string, ReactNode> = {
     checkin: total(value.checkin * STATIONS, ' ต่อรอบ'),
-    play_divisor: 'เพิ่มเฉพาะส่วนต่าง',
+    play_divisor_easy: REPLAY,
+    play_divisor_medium: REPLAY,
+    play_divisor_hard: REPLAY,
+    play_divisor: REPLAY,
     explore_divisor: input('explore_cap', 'การ์ดสำรวจ ไม่เกิน', '', ' ต่อใบ'),
     quiz: total(value.quiz * STATIONS),
     scan: total(value.scan * SPECIES),
@@ -154,7 +160,8 @@ function Sources({ value, onChange }: SourcesProps) {
     duel_win: input('duel_daily_cap', 'ชนะการดวล ไม่เกิน', '', ' ต่อวัน'),
     review: '1 ครั้งต่อรอบ',
   };
-  const rows = GP_SOURCES.filter(([key]) => key in value);
+  const perMode = MODE_DIVISORS.every((key) => key in value);
+  const rows = GP_SOURCES.filter(([key]) => key in value && !(key === 'play_divisor' && perMode));
   const wrong = [...rows.map(([key]) => key), 'explore_cap', 'duel_daily_cap']
     .map((key) => errorOf(`gp_sources.${key}`))
     .find(Boolean);
@@ -177,7 +184,7 @@ function Sources({ value, onChange }: SourcesProps) {
           {rows.map(([key, label]) => (
             <tr key={key}>
               <td style={tightKey}>{label}</td>
-              <td style={tight}>{input(key, `${label} ได้ GP`, key.endsWith('_divisor') ? 'ATK หาร ' : '')}</td>
+              <td style={tight}>{input(key, `${label} ได้ GP`, isDivisor(key) ? 'ATK หาร ' : '')}</td>
               <td style={tight}>{limit[key]}</td>
             </tr>
           ))}

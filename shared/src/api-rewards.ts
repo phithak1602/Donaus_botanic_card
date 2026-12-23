@@ -1,6 +1,7 @@
 // REST contract, phase 5a: GP history, rewards & discount redemption (player) and the shop app.
 // docs/07-api.md (player: /me/gp-ledger, /rewards, /shops, /redemptions; shop: /api/shop/*), 03 §7, 04 §5 §8, 08.
 import type { GpRate, I18nText } from './types';
+import type { TreeBlock } from './rules/trees';
 
 // ── player: GP history ────────────────────────────────────────────────────────────────────
 
@@ -79,7 +80,7 @@ export interface OwnedWallpaper {
 }
 
 /** Icon families of reward tiles (rewards.kind). */
-export const REWARD_KINDS = ['wallpaper', 'drink', 'discount', 'seeds', 'card', 'gift'] as const;
+export const REWARD_KINDS = ['wallpaper', 'drink', 'discount', 'seeds', 'card', 'gift', 'tree'] as const;
 export type RewardKind = (typeof REWARD_KINDS)[number];
 
 export interface RedeemRules {
@@ -126,6 +127,41 @@ export interface RewardsResponse {
   /** latest finished redemptions (redeemed), newest first, at most 10 */
   recent: RedemptionHistoryItem[];
   wallpapers: OwnedWallpaper[];
+  tree: TreeView | null;
+}
+
+export interface TreeView {
+  reward_id: number;
+  name: I18nText;
+  price_gp: number;
+  left_today: number;
+  total: number;
+  given_total: number;
+  pickup: I18nText;
+  block: TreeBlock | null;
+  missing_gp: number;
+  qr_minutes: number;
+}
+
+export interface AdminTreeView {
+  enabled: boolean;
+  open_claim: boolean;
+  start_date: string | null;
+  today: { quota: number; given: number; live: number; left: number; price_gp: number } | null;
+  given_total: number;
+  total: number;
+  pickup: I18nText;
+}
+
+export interface TreeClaimView {
+  status: RedemptionStatusCode;
+  reward_name: string;
+  nickname: string;
+  phone_last4: string;
+  created_at: string;
+  expires_at: string;
+  redeemed_at: string | null;
+  seconds_left: number;
 }
 
 /** GET /shops (public) */
@@ -156,7 +192,7 @@ export interface CreateRedemptionResponse {
   gp: number;
   /** discount: baht this QR is worth at most (rounded down); item: null */
   baht: number | null;
-  reward: { id: number; name: I18nText } | null;
+  reward: { id: number; name: I18nText; kind: RewardKind | null } | null;
 }
 /**
  * Errors: REDEEM_MIN · REDEEM_STEP · GP_NOT_ENOUGH (balance − reserved too low) · REWARD_NOT_FOUND ·
@@ -186,7 +222,7 @@ export interface RedemptionStatus {
   gp: number;
   /** issued: baht the QR is worth at most · redeemed: discount given */
   baht: number | null;
-  reward: { id: number; name: I18nText } | null;
+  reward: { id: number; name: I18nText; kind: RewardKind | null } | null;
   expires_at: string;
   redeemed_at: string | null;
   shop: { id: number; name: I18nText } | null;
@@ -270,7 +306,7 @@ export interface ShopRedemptionView {
   min_gp: number | null;
   /** the rate on the QR (fixed when the player made it) */
   rate: GpRate;
-  reward: { id: number; name: I18nText; stock: number | null } | null;
+  reward: { id: number; name: I18nText; stock: number | null; kind: RewardKind | null } | null;
   expires_at: string;
   /** seconds left (server clock), for the "ใช้ได้อีก m:ss" label */
   seconds_left: number;

@@ -7,6 +7,7 @@ import { shopCodeKey, zonedTimeToUtc } from '@bcq/shared';
 import { createApp } from '../src/app';
 import { config } from '../src/config';
 import { closePool, getPool, one, q } from '../src/db';
+import { reloadSettings } from '../src/settings';
 import {
   insertUser,
   newPhone,
@@ -557,5 +558,154 @@ describe('rewards', () => {
     const audits = await auditRows('reward_image');
     expect(audits.at(-1)).toMatchObject({ target: `reward:${c.id}` });
     expect(payloadOf(audits.at(-1)!.payload)).toMatchObject({ before: again.body.image, after: null });
+  });
+});
+
+describe('tree exchange back office', () => {
+  const TREE_REWARD = 7;
+  let original = '';
+  const stored = async () =>
+    (
+      await one<{ v: string }>(
+        getPool(),
+        "SELECT CAST(setting_value AS CHAR) AS v FROM settings WHERE setting_key = 'tree_exchange'",
+      )
+    )?.v ?? '';
+  const restore = async () => {
+    await getPool().query('DELETE FROM redemptions WHERE tree_day IS NOT NULL');
+    await getPool().query('DELETE FROM tree_days');
+    await getPool().query("UPDATE settings SET setting_value = ? WHERE setting_key = 'tree_exchange'", [original]);
+    await reloadSettings();
+  };
+  const validTree = () => ({
+    enabled: false,
+    start_date: null,
+    total: 100,
+    first_day: 20,
+    per_day: 10,
+    start_price: 9000,
+    min_price: 9000,
+    max_price: 12000,
+    step_percent: 10,
+    per_phone_per_day: 1,
+    pickup: { th: '', en: '', zh: '' },
+    qr_minutes: 15,
+    open_claim: true,
+  });
+
+  beforeAll(async () => {
+    original = await stored();
+  });
+  beforeEach(restore);
+  afterAll(restore);
+
+  it('GET shows today numbers after one redemption; PUT changes only the switch and the pickup', async () => {
+    await request(app).get('/api/admin/tree').expect(401);
+    await request(app)
+      .put('/api/admin/tree')
+      .send({ enabled: false, pickup: { th: '', en: '', zh: '' } })
+      .expect(401);
+    const off = (await staff.get('/api/admin/tree').expect(200)).body;
+    expect(off).toEqual({
+      enabled: false,
+      open_claim: true,
+      start_date: null,
+      today: null,
+      given_total: 0,
+      total: 100,
+      pickup: {},
+    });
+
+    await getPool().query(
+      `UPDATE settings SET setting_value = JSON_MERGE_PATCH(setting_value, ?) WHERE setting_key = 'tree_exchange'`,
+      [JSON.stringify({ enabled: true, start_date: '2027-01-15', first_day: 20 })],
+    );
+    await reloadSettings();
+    const { signUp } = await import('./helpers');
+    const p = await signUp(app);
+    await getPool().query(
+      "INSERT INTO gp_ledger (user_id, delta, reason, note) VALUES (?, 20000, 'staff_adjust', 'test')",
+      [p.me.id],
+    );
+    await p.agent.post('/api/redemptions').send({ kind: 'item', reward_id: TREE_REWARD }).expect(201);
+    const on = (await staff.get('/api/admin/tree').expect(200)).body;
+    expect(on).toMatchObject({
+      enabled: true,
+      start_date: '2027-01-15',
+      today: { quota: 20, given: 0, live: 1, left: 19, price_gp: 9000 },
+      given_total: 0,
+      total: 100,
+    });
+
+    const before = JSON.parse(await stored());
+    const pickup = { th: 'จุดรับต้นไม้หน้าเรือนกระจก', en: 'Glasshouse desk', zh: '温室前' };
+    const put = (await staff.put('/api/admin/tree').send({ enabled: false, pickup }).expect(200)).body;
+    expect(put).toMatchObject({ enabled: false, pickup });
+    const after = JSON.parse(await stored());
+    expect(after).toEqual({ ...before, enabled: false, pickup });
+    const row = (await auditRows('tree_update')).at(-1)!;
+    expect(row).toMatchObject({ actor_type: 'staff', actor_id: expect.any(Number), target: 'setting:tree_exchange' });
+    expect(payloadOf(row.payload)).toEqual({
+      before: { enabled: true, pickup: { th: '', en: '', zh: '' } },
+      after: { enabled: false, pickup },
+    });
+    const hist = await one<{ n: number }>(
+      getPool(),
+      "SELECT COUNT(*) AS n FROM settings_history WHERE setting_key = 'tree_exchange'",
+    );
+    expect(Number(hist?.n)).toBeGreaterThan(0);
+  });
+
+  it('PUT refuses bad bodies and enabling without a Thai pickup', async () => {
+    const empty = { th: '', en: '', zh: '' };
+    expect(
+      (await admin.put('/api/admin/tree').send({ enabled: true, pickup: empty }).expect(400)).body.error.code,
+    ).toBe('VALIDATION');
+    await admin
+      .put('/api/admin/tree')
+      .send({ enabled: false, pickup: { th: 'x'.repeat(121), en: '', zh: '' } })
+      .expect(400);
+    await admin.put('/api/admin/tree').send({ enabled: 'yes', pickup: empty }).expect(400);
+    await admin.put('/api/admin/tree').send({ enabled: false }).expect(400);
+    await admin
+      .put('/api/admin/tree')
+      .send({ enabled: true, pickup: { th: 'หน้าเรือน', en: '', zh: '' } })
+      .expect(200);
+    expect(JSON.parse(await stored()).enabled).toBe(true);
+  });
+
+  it('tree_exchange in settings is tester-only and keeps its minimums', async () => {
+    const put = (v: unknown, who: Agent = admin) =>
+      who.put('/api/admin/settings').send({ changes: { tree_exchange: v } });
+    expect((await put({ ...validTree(), per_day: 12 }, staff).expect(403)).body.error.code).toBe('ADMIN_ONLY');
+    await put({ ...validTree(), per_day: 12, start_date: '2027-02-01' }).expect(200);
+    expect(JSON.parse(await stored())).toMatchObject({ per_day: 12, start_date: '2027-02-01' });
+    expect((await put({ ...validTree(), min_price: 13000 }).expect(400)).body.error.code).toBe('SETTINGS_INVALID');
+    await put({ ...validTree(), qr_minutes: 0 }).expect(400);
+    await put({ ...validTree(), start_date: '01/02/2027' }).expect(400);
+    await put({ ...validTree(), total: 0 }).expect(400);
+    await put({ ...validTree(), first_day: 0 }).expect(200);
+  });
+
+  it('keeps the tree reward out of the list, refuses to create or delete it', async () => {
+    const list = (await staff.get('/api/admin/rewards').expect(200)).body;
+    expect(list.some((r: { id: number; kind: string | null }) => r.id === TREE_REWARD || r.kind === 'tree')).toBe(
+      false,
+    );
+    expect(
+      (await admin.post('/api/admin/rewards').send({ name_th: 'ทดสอบ ต้นไม้', cost_gp: 10, kind: 'tree' }).expect(400))
+        .body.error.code,
+    ).toBe('VALIDATION');
+    const c = (
+      await admin.post('/api/admin/rewards').send({ name_th: 'ทดสอบ อื่น', cost_gp: 10, kind: 'card' }).expect(201)
+    ).body;
+    await admin.patch(`/api/admin/rewards/${c.id}`).send({ kind: 'tree' }).expect(400);
+    expect((await admin.delete(`/api/admin/rewards/${TREE_REWARD}`).expect(409)).body.error.code).toBe(
+      'TREE_REWARD_FIXED',
+    );
+    const kept = await one<{ deleted_at: Date | null }>(getPool(), 'SELECT deleted_at FROM rewards WHERE id = ?', [
+      TREE_REWARD,
+    ]);
+    expect(kept?.deleted_at).toBeNull();
   });
 });

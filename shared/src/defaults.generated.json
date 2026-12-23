@@ -94,7 +94,10 @@
   "perfect_bonus": 300,
   "duel_win": 10,
   "duel_daily_cap": 30,
-  "review": 20
+  "review": 20,
+  "play_divisor_hard": 3,
+  "play_divisor_medium": 8,
+  "play_divisor_easy": 8
  },
  "gp_rate": {
   "gp": 100,
@@ -747,5 +750,24 @@
  },
  "discount": {
   "enabled": true
+ },
+ "tree_exchange": {
+  "enabled": false,
+  "start_date": null,
+  "total": 100,
+  "first_day": 20,
+  "per_day": 10,
+  "start_price": 9000,
+  "min_price": 9000,
+  "max_price": 12000,
+  "step_percent": 10,
+  "per_phone_per_day": 1,
+  "pickup": {
+   "th": "",
+   "en": "",
+   "zh": ""
+  },
+  "qr_minutes": 15,
+  "open_claim": true
  }
 }

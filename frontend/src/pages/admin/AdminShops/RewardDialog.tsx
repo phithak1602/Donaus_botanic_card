@@ -142,7 +142,7 @@ export default function RewardDialog({ reward, onClose, onDone }: RewardDialogPr
                 value={kind}
                 disabled={busy}
                 onChange={setKind}
-                options={REWARD_KINDS.map((k) => ({ value: k, label: REWARD_KIND_TH[k] }))}
+                options={REWARD_KINDS.filter((k) => k !== 'tree').map((k) => ({ value: k, label: REWARD_KIND_TH[k] }))}
               />
             </Field>
             <div style={pair}>

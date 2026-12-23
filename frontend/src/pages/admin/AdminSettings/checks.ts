@@ -10,7 +10,7 @@ import type {
   RedeemSettings,
 } from '@bcq/shared';
 import { MODE_TH } from '../_shared/ui';
-import { DOC_TH, GP_SOURCES, isUnnamedVersion } from './changes';
+import { DOC_TH, GP_SOURCES, isDivisor, isUnnamedVersion } from './changes';
 
 export type SettingsTab = 'lang' | 'docs' | 'alerts' | 'history' | 'points';
 
@@ -73,7 +73,7 @@ function gpSources(g: GpSources, found: Found) {
   ];
   for (const [key, label] of rows) {
     if (!(key in g)) continue;
-    const least = key.endsWith('_divisor') ? 1 : 0;
+    const least = isDivisor(key) ? 1 : 0;
     if (!whole(g[key], least)) found(`gp_sources.${key}`, `${label} ใส่จำนวนเต็มตั้งแต่ ${least}`);
   }
 }

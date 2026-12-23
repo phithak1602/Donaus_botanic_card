@@ -125,6 +125,7 @@ export function RewardSheet({
   const out = item.stock != null && item.stock <= 0;
   const short = Math.max(0, item.cost_gp - available);
   const can = item.available && !out && short === 0;
+  const isTree = item.kind === 'tree';
 
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
@@ -318,7 +319,7 @@ export function RewardSheet({
             <h3 style={section}>{t('rewards_detail_how')}</h3>
             <ol style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 8 }}>
               <Row n={1}>{t('rewards_detail_step1')}</Row>
-              <Row n={2}>{t('rewards_detail_step2')}</Row>
+              <Row n={2}>{t(isTree ? 'redeem_tree_hint' : 'rewards_detail_step2')}</Row>
               <Row n={3}>{t('rewards_detail_step3')}</Row>
             </ol>
           </section>
@@ -334,20 +335,22 @@ export function RewardSheet({
               <Row>{t('rewards_detail_term_once')}</Row>
               <Row>{t('rewards_detail_term_hold')}</Row>
             </ul>
-            <Link
-              to={R.ShopList}
-              style={{
-                alignSelf: 'flex-start',
-                minHeight: 48,
-                display: 'inline-flex',
-                alignItems: 'center',
-                fontWeight: 800,
-                fontSize: 16,
-                color: buttonGreen,
-              }}
-            >
-              {t('rewards_detail_where')} ›
-            </Link>
+            {isTree ? null : (
+              <Link
+                to={R.ShopList}
+                style={{
+                  alignSelf: 'flex-start',
+                  minHeight: 48,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  fontWeight: 800,
+                  fontSize: 16,
+                  color: buttonGreen,
+                }}
+              >
+                {t('rewards_detail_where')} ›
+              </Link>
+            )}
           </section>
 
           {error ? (

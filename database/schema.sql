@@ -534,7 +534,7 @@ CREATE TABLE rewards (
   name_zh    VARCHAR(160) NULL,
   cost_gp    INT UNSIGNED NOT NULL,
   stock      INT UNSIGNED NULL COMMENT 'NULL = unlimited',
-  kind       ENUM('wallpaper','drink','discount','seeds','card','gift') NULL COMMENT 'tile icon; NULL = from the name',
+  kind       ENUM('wallpaper','drink','discount','seeds','card','gift','tree') NULL COMMENT 'tile icon; NULL = from the name',
   image_url  VARCHAR(255) NULL,
   file_url   VARCHAR(255) NULL COMMENT 'picture the player saves (kind wallpaper)',
   active     TINYINT(1) NOT NULL DEFAULT 1,
@@ -549,6 +549,7 @@ CREATE TABLE redemptions (
   kind            ENUM('discount','item') NOT NULL,
   reward_id       BIGINT UNSIGNED NULL,
   file_url        VARCHAR(255) NULL COMMENT 'the wallpaper file at redeem time',
+  tree_day        DATE NULL COMMENT 'the day a tree QR was issued for (migration 025)',
   gp_used         INT UNSIGNED NOT NULL,
   discount_baht   DECIMAL(10,2) NULL,
   bill_amount     DECIMAL(10,2) NULL,
@@ -564,10 +565,19 @@ CREATE TABLE redemptions (
   KEY ix_redeem_user (user_id, created_at),
   KEY ix_redeem_shop (shop_id, redeemed_at),
   KEY ix_redeem_status (status, redeemed_at),
+  KEY ix_redeem_tree_day (tree_day, status),
   CONSTRAINT fk_red_user   FOREIGN KEY (user_id)       REFERENCES users(id),
   CONSTRAINT fk_red_reward FOREIGN KEY (reward_id)     REFERENCES rewards(id),
   CONSTRAINT fk_red_shop   FOREIGN KEY (shop_id)       REFERENCES shops(id),
   CONSTRAINT fk_red_staff  FOREIGN KEY (shop_staff_id) REFERENCES shop_staff(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE tree_days (
+  day        DATE NOT NULL PRIMARY KEY,
+  quota      INT NOT NULL,
+  price_gp   INT NOT NULL,
+  given      INT NOT NULL DEFAULT 0,
+  created_at DATETIME(3) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------- duels

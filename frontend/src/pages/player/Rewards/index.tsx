@@ -8,7 +8,7 @@ import { useCallback, useRef, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { playSound } from '@/games/_shared/sound';
-import { gpToBaht, type OwnedWallpaper, type RewardItemView, type RewardKind } from '@bcq/shared';
+import { gpToBaht, type OwnedWallpaper, type RewardItemView, type RewardKind, type TreeView } from '@bcq/shared';
 import { isApiError } from '@/api/client';
 import { useCreateRedemption, useRedeemWallpaper, useRewards } from '@/api/rewards';
 import { IMG } from '@/assets/manifest';
@@ -22,6 +22,7 @@ import { routeForError } from '../Station/errors';
 import { defaultGp, discountBounds, loc, snapGp } from './format';
 import { PAGE_HEADER_ROW, PAGE_TITLE } from '@/components/PageHeader';
 import { MyWallpapers } from './MyWallpapers';
+import TreeTile from './TreeTile';
 import { RewardSheet } from './RewardSheet';
 import { WallpaperDone, WallpaperSheet } from './WallpaperSheet';
 import {
@@ -66,6 +67,12 @@ const ITEM_LOOK: { kind: RewardKind; re: RegExp; fill: string; icon: string }[] 
     fill: leaf,
     icon: 'M12 20v-8M12 12c-3 0-6-2-6-6 3 0 6 2 6 6zM12 12c3 0 6-2 6-6-3 0-6 2-6 6z',
   },
+  {
+    kind: 'tree',
+    re: /tree|sapling/i,
+    fill: leaf,
+    icon: 'M12 20v-8M12 12c-3 0-6-2-6-6 3 0 6 2 6 6zM12 12c3 0 6-2 6-6-3 0-6 2-6 6z',
+  },
   { kind: 'card', re: /card|pin/i, fill: lime, icon: 'M7 3h10v18H7zM10 7h4M10 17h4' },
 ];
 const ITEM_DEFAULT = { fill: gold, icon: 'M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0' };
@@ -87,6 +94,20 @@ const ERR_KEYS = [
   'RATE_LIMITED',
   'OFFLINE',
 ];
+
+const TREE_ERR_KEYS = ['TREE_ALL_GIVEN', 'TREE_SOLD_OUT_TODAY', 'TREE_PHONE_LIMIT', 'TREE_REVIEW_PENDING'];
+
+const treeAsItem = (tree: TreeView): RewardItemView => ({
+  id: tree.reward_id,
+  name: tree.name,
+  cost_gp: tree.price_gp,
+  stock: null,
+  available: tree.block === null,
+  shop: null,
+  image: null,
+  kind: 'tree',
+  owned: false,
+});
 
 const pillLink: CSSProperties = {
   ...goldPill,
@@ -130,9 +151,11 @@ export default function Rewards() {
   const [err, setErr] = useState<string | null>(null);
   /** reward whose details are open (bottom sheet) */
   const [openId, setOpenId] = useState<number | null>(null);
+  const [treeOpen, setTreeOpen] = useState(false);
   const data = q.data;
   const closeSheet = useCallback(() => {
     setOpenId(null);
+    setTreeOpen(false);
     setWon(null);
     setErr(null);
   }, []);
@@ -145,18 +168,22 @@ export default function Rewards() {
   const can = gp > 0;
   const baht = data ? gpToBaht(gp, data.rate) : 0;
 
-  const showError = (e: unknown) => {
+  const showError = (e: unknown, forTree = false) => {
     const route = routeForError(e);
     if (route && route !== R.ErrOffline && route !== R.ErrNotFound) {
       nav(route);
       return null;
+    }
+    if (forTree && isApiError(e) && TREE_ERR_KEYS.includes(e.code)) {
+      setErr(t(`rewards_tree_block_${e.code}`, { total: fmtNum(data?.tree?.total ?? 0) }));
+      return e.code;
     }
     const code = isApiError(e) && ERR_KEYS.includes(e.code) ? e.code : 'generic';
     setErr(t(`rewards_err_${code}`, { min: fmtNum(bounds.min), step: fmtNum(bounds.step) }));
     return code;
   };
 
-  const redeem = (body: Parameters<typeof create.mutate>[0]) => {
+  const redeem = (body: Parameters<typeof create.mutate>[0], forTree = false) => {
     if (create.isPending) return;
     setErr(null);
     create.mutate(body, {
@@ -165,7 +192,7 @@ export default function Rewards() {
         nav(P.redeem(r.token));
       },
       onError: (e) => {
-        if (showError(e) !== 'OFFLINE') q.refetch();
+        if (showError(e, forTree) !== 'OFFLINE') q.refetch();
       },
     });
   };
@@ -181,7 +208,7 @@ export default function Rewards() {
           playSound('coin');
           setWon(r);
         },
-        onError: showError,
+        onError: (e) => showError(e),
         onSettled: () => {
           taking.current = false;
         },
@@ -193,6 +220,7 @@ export default function Rewards() {
   const items = (data?.items ?? []).filter((w) => !w.owned);
   const showDiscount = data?.discount_on !== false;
   const nothing = data?.discount_on === false && !items.length;
+  const tree = data?.tree ?? null;
   const open = openId == null ? null : (data?.items.find((w) => w.id === openId) ?? null);
 
   return (
@@ -471,7 +499,7 @@ export default function Rewards() {
               <span id="rewards-bill-rule" className="sr-only">
                 {t('rewards_max_bill', { pct: data?.rules.max_percent_of_bill ?? 50 })}
               </span>
-              {err && !open ? (
+              {err && !open && !treeOpen ? (
                 <p
                   role="alert"
                   style={{ margin: 0, textAlign: 'center', fontWeight: 800, fontSize: 16, color: saleRed }}
@@ -492,8 +520,17 @@ export default function Rewards() {
           </>
         ) : null}
 
-        {items.length ? <h2 style={heading}>{t('rewards_items_title')}</h2> : null}
+        {items.length || tree ? <h2 style={heading}>{t('rewards_items_title')}</h2> : null}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {tree ? (
+            <TreeTile
+              tree={tree}
+              onRedeem={() => {
+                setErr(null);
+                setTreeOpen(true);
+              }}
+            />
+          ) : null}
           {items.map((w, i) => {
             const look = lookOf(w);
             const name = loc(w.name, lang);
@@ -640,6 +677,19 @@ export default function Rewards() {
           busy={take.isPending}
           error={err}
           onConfirm={() => redeemWallpaper(open)}
+          onClose={closeSheet}
+        />
+      ) : null}
+      {treeOpen && tree && data ? (
+        <RewardSheet
+          item={treeAsItem(tree)}
+          name={loc(tree.name, lang)}
+          look={lookOf(treeAsItem(tree))}
+          available={data.available}
+          tokenMinutes={tree.qr_minutes}
+          busy={create.isPending}
+          error={err}
+          onConfirm={() => redeem({ kind: 'item', reward_id: tree.reward_id }, true)}
           onClose={closeSheet}
         />
       ) : null}

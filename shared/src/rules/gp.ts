@@ -4,14 +4,21 @@ import { atkFor } from './atk';
 /** GP is always rounded down (docs/04 §5). */
 export const floorGp = (n: number) => Math.floor(n);
 
-/** GP from a station game = ATK ÷ play_divisor. */
-export function playGp(atk: number, gp: GpSources): number {
+export const roundTens = (n: number) => Math.round(n / 10) * 10;
+
+/**
+ * GP from a station game = ATK ÷ play_divisor_<mode>, rounded to the nearest ten.
+ * Without that key: ATK ÷ play_divisor, rounded down.
+ */
+export function playGp(atk: number, gp: GpSources, mode?: Mode): number {
+  const divisor = mode ? gp[`play_divisor_${mode}`] : undefined;
+  if (divisor !== undefined && divisor >= 1) return roundTens(atk / divisor);
   return floorGp(atk / gp.play_divisor);
 }
 
-/** Station 6 gives a heritage card with no ATK, but GP = ATK of the mode row ÷ 10. */
+/** Station 6 gives a heritage card with no ATK, but its GP is a station game's GP for the ATK of the mode row. */
 export function heritageStationGp(step: number, mode: Mode, s: Pick<Settings, 'atk_table' | 'gp_sources'>): number {
-  return playGp(atkFor(step, mode, s.atk_table), s.gp_sources);
+  return playGp(atkFor(step, mode, s.atk_table), s.gp_sources, mode);
 }
 
 /** Explorer card GP = ATK ÷ explore_divisor, capped per card. */
@@ -20,7 +27,8 @@ export function exploreGp(atk: number, gp: GpSources): number {
 }
 
 /**
- * Replays pay only the difference over the best result so far (docs/04 §4).
+ * Explorer card replays pay only the difference over the best result so far (docs/04 §4).
+ * Station game replays pay full GP and do not use this.
  * Returns the GP to add now (never negative).
  */
 export function replayDelta(newGp: number, bestGpSoFar: number): number {
@@ -81,7 +89,7 @@ export function expectedRunGp(i: ExpectedRunInput, s: Pick<Settings, 'atk_table'
   const atk = atkFor(i.step, i.mode, s.atk_table);
   let total = 0;
   total += i.stations * g.checkin;
-  total += i.stations * playGp(atk, g); // 9 hero stations + heritage station 6 (same formula)
+  total += i.stations * playGp(atk, g, i.mode); // 9 hero stations + heritage station 6 (same formula)
   total += i.explorerCards * exploreGp(atkFor(i.explorerStep, i.mode, s.atk_table), g);
   total += i.quizCorrect * g.quiz;
   total += i.signsScanned * g.scan;

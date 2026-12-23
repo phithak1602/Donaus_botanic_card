@@ -7,7 +7,7 @@
 //     its fb_rainforest result is accepted with is_fallback (API)
 //   · bonuses from settings.gp_sources: complete 10 (+200), step 10 everywhere (+300; NOT paid while one station is
 //     at step 9, paid by the replay that lifts it to 10), all 25 species (+100 once, with the secret card)
-//   · replays: a better result pays only the difference, a worse one pays 0 and never downgrades the card; 3 plays a day
+//   · replays: every replay pays its own full GP, a worse one never downgrades the card; 3 plays a day
 //   · GP: summary total == SUM(gp_ledger) == balance == the rules oracle (04 §5)
 //   · RunComplete renders the run (score, bonuses, today's rank shown unless a result waits for review)
 // One station per mode goes through the whole UI (Scanner → typed QR → Station → GameIntro → GamePlay → Result →
@@ -189,7 +189,7 @@ function rawFor(game: GameId, mode: Mode, step: number): RawResult {
   return raw;
 }
 
-const gpFor = (step: number, mode: Mode) => playGp(atkFor(step, mode, S_.atk_table), S_.gp_sources);
+const gpFor = (step: number, mode: Mode) => playGp(atkFor(step, mode, S_.atk_table), S_.gp_sources, mode);
 
 // ── API player ────────────────────────────────────────────────────────────────────────────────────────────
 let playSeq = 0;
@@ -457,6 +457,8 @@ for (const v of VARIANTS) {
     const { mode } = v;
     const gp = S_.gp_sources;
     const gp10 = gpFor(10, mode);
+    let frogExtra = 0;
+    let replayExtra = 0;
     const phone = newPhone();
     const nickname = `ครบรอบ${mode}`;
     const api = await apiPlayer(info.project.use.baseURL!, phone, nickname);
@@ -496,7 +498,7 @@ for (const v of VARIANTS) {
       firstSteps.set(id, step);
       // station 8 was already checked in through the Scanner (easy): the check-in GP is paid once per run
       expect(out.checkin_gp).toBe(v.arCheck8 && id === 8 ? 0 : gp.checkin);
-      expect(out.gp_awarded).toBe(gpFor(step, mode)); // ATK of the mode row ÷ play_divisor, station 6 too (04 §3)
+      expect(out.gp_awarded).toBe(gpFor(step, mode)); // ATK of the mode row ÷ the mode divisor rounded to tens, station 6 too (04 §3)
       expect(out.previous_step).toBeNull();
       expect(out.upgraded).toBe(true);
       expect(out.run_just_completed).toBe(false);
@@ -626,9 +628,10 @@ for (const v of VARIANTS) {
     );
     expect(p10).toMatchObject({ game_type: station(10).fallback_game, is_fallback: 1, step: frog.step });
     if (frog.step < 10) {
-      // the frog fell short: replay station 10 with the main game at step 10 → only the difference is paid
+      // the frog fell short: replay station 10 with the main game at step 10 → paid in full too
       const up = await apiStation(api, mode, 10, 10);
-      expect(up.gp_awarded).toBe(gp10 - gpFor(frog.step, mode));
+      frogExtra = gpFor(frog.step, mode);
+      expect(up.gp_awarded).toBe(gp10);
       expect(up).toMatchObject({ previous_step: frog.step, upgraded: true });
     }
     if (v.set) expect(await ledgerCount(userId, 'set_bonus')).toBe(0); // 24 of 25: still none
@@ -703,7 +706,9 @@ for (const v of VARIANTS) {
     const expectGp = (nineDone: boolean) =>
       10 * gp.checkin +
       9 * gp10 +
-      (v.nineAt && !nineDone ? gpFor(9, mode) : gp10) +
+      (v.nineAt ? gpFor(9, mode) + (nineDone ? gp10 : 0) : gp10) +
+      frogExtra +
+      (nineDone ? replayExtra : 0) +
       gp.complete_bonus +
       (perfectNow || nineDone ? gp.perfect_bonus : 0) +
       explorerGp +
@@ -750,11 +755,12 @@ for (const v of VARIANTS) {
     ).toBeVisible();
 
     // ── replays (04 §4)
-    // worse result: 0 GP, the card keeps its best step / ATK
+    // worse result: still its own full GP, the card keeps its best step / ATK
     const before1 = await cardOf(userId, 1);
     const worse = await apiStation(api, mode, 1, 5);
+    replayExtra += gpFor(5, mode);
     expect(worse).toMatchObject({
-      gp_awarded: 0,
+      gp_awarded: gpFor(5, mode),
       upgraded: false,
       previous_step: 10,
       run_just_completed: false,
@@ -766,17 +772,18 @@ for (const v of VARIANTS) {
     // worse at the heritage station 6 too (no ATK: the step decides)
     const before6 = await cardOf(userId, 6);
     const worse6 = await apiStation(api, mode, 6, 7);
-    expect(worse6).toMatchObject({ gp_awarded: 0, upgraded: false, previous_step: 10 });
+    replayExtra += gpFor(7, mode);
+    expect(worse6).toMatchObject({ gp_awarded: gpFor(7, mode), upgraded: false, previous_step: 10 });
     expect(await cardOf(userId, 6)).toEqual(before6);
 
     if (v.nineAt) {
-      // better result at the step-9 station: only the difference, the card is upgraded, and now every station is at
+      // better result at the step-9 station: paid in full, the card is upgraded, and now every station is at
       // step 10 → the "step 10 everywhere" bonus is paid by this play, once
       const nine = v.nineAt;
       expect(await cardOf(userId, nine)).toMatchObject({ best_step: 9, atk: atkFor(9, mode, S_.atk_table) });
       const better = await apiStation(api, mode, nine, 10);
       expect(better).toMatchObject({
-        gp_awarded: gp10 - gpFor(9, mode),
+        gp_awarded: gp10,
         upgraded: true,
         previous_step: 9,
         run_just_completed: false,
@@ -785,12 +792,14 @@ for (const v of VARIANTS) {
       expect(await cardOf(userId, nine)).toMatchObject({ best_step: 10, atk: atkFor(10, mode, S_.atk_table) });
       // a third play at the same station (step 10 again): nothing more, no second bonus
       const same = await apiStation(api, mode, nine, 10);
-      expect(same).toMatchObject({ gp_awarded: 0, bonuses: [] });
+      replayExtra += gp10;
+      expect(same).toMatchObject({ gp_awarded: gp10, bonuses: [] });
       expect(await ledgerCount(userId, 'perfect_bonus')).toBe(1);
     } else {
       // 3 plays a day per station (settings.replays_per_day): the third is allowed, then check-in says no
       const third = await apiStation(api, mode, 1, 10);
-      expect(third).toMatchObject({ gp_awarded: 0, plays_left: S_.replays_per_day - 3 });
+      replayExtra += gp10;
+      expect(third).toMatchObject({ gp_awarded: gp10, plays_left: S_.replays_per_day - 3 });
       const fourth = await api.post('/api/checkins', { data: { qr: stationQr(1) } });
       expect(fourth.status(), await fourth.text()).toBe(409);
       expect((await fourth.json()).error.code).toBe('REPLAY_LIMIT');

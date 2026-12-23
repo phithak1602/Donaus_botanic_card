@@ -61,5 +61,8 @@ describe('checks before publishing', () => {
     const table = { steps: ['0-4', '5'], easy: [300, 200], medium: [400, 750], hard: [500, NaN] };
     expect(ids({ atk_table: table })).toEqual(['atk_table.easy.1', 'atk_table.hard.1']);
     expect(ids({ gp_sources: { checkin: 0, play_divisor: 0 } })).toEqual(['gp_sources.play_divisor']);
+    expect(ids({ gp_sources: { play_divisor_hard: 0, play_divisor_medium: 1, play_divisor_easy: 8 } })).toEqual([
+      'gp_sources.play_divisor_hard',
+    ]);
   });
 });

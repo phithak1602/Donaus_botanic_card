@@ -180,6 +180,7 @@ export interface Settings {
   gp_rate: GpRate;
   redeem: RedeemSettings;
   discount?: { enabled: boolean };
+  tree_exchange?: TreeExchangeSetting;
   gp_expiry: { rule: string };
   replays_per_day: number;
   checkin_token_minutes: number;
@@ -193,6 +194,22 @@ export interface Settings {
   rank_prizes: RankPrize[];
   payment?: PaymentSettings;
   play_zone?: PlayZone;
+}
+
+export interface TreeExchangeSetting {
+  enabled: boolean;
+  start_date: string | null;
+  total: number;
+  first_day: number;
+  per_day: number;
+  start_price: number;
+  min_price: number;
+  max_price: number;
+  step_percent: number;
+  per_phone_per_day: number;
+  pickup: { th: string; en: string; zh: string };
+  qr_minutes: number;
+  open_claim: boolean;
 }
 
 export interface PaymentSettings {

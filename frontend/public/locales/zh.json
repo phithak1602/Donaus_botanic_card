@@ -1343,6 +1343,7 @@
  "rewards_tree_block_TREE_ALL_GIVEN": "{{total}} 棵树苗已全部送出。",
  "rewards_tree_block_TREE_REVIEW_PENDING": "你的部分成绩正在等待工作人员审核，审核完成后即可兑换树苗。",
  "redeem_tree_hint": "请把此二维码出示给领取点的工作人员",
+ "redeem_tree_waiting": "等待工作人员扫码",
  "redeem_tree_done": "已领取树苗",
  "permissions_accept_all": "全部允许",
  "scanner_target_n": "扫描第{{n}}站（{{name}}）的二维码",

@@ -1343,6 +1343,7 @@
  "rewards_tree_block_TREE_ALL_GIVEN": "แจกต้นไม้ครบ {{total}} ต้นแล้ว",
  "rewards_tree_block_TREE_REVIEW_PENDING": "ผลการเล่นบางรอบรอเจ้าหน้าที่ตรวจ ตรวจเสร็จแล้วจึงแลกต้นไม้ได้",
  "redeem_tree_hint": "ให้เจ้าหน้าที่ที่จุดรับต้นไม้สแกน QR นี้",
+ "redeem_tree_waiting": "รอเจ้าหน้าที่สแกน",
  "redeem_tree_done": "รับต้นไม้แล้ว",
  "permissions_accept_all": "ยอมรับทั้งหมด",
  "scanner_target_n": "สแกน QR ที่จุด {{n}} {{name}}",

@@ -240,6 +240,17 @@ describe('the QR screen', () => {
     expect(document.body.textContent).not.toContain('จุดรับต้นไม้');
   });
 
+  it('waits for the staff for a tree and for the shop for a discount', async () => {
+    openQr({});
+    await screen.findByTestId('qr');
+    expect(document.body.textContent).toContain('รอเจ้าหน้าที่สแกน');
+    expect(document.body.textContent).not.toContain('รอร้านสแกน');
+    cleanup();
+    openQr({ kind: 'discount', reward: null, baht: 30 });
+    await screen.findByTestId('qr');
+    expect(document.body.textContent).toContain('รอร้านสแกน');
+  });
+
   it('counts the ring down from 15 minutes for a tree', async () => {
     openQr({ expires_at: new Date(Date.now() + 10 * 60_000).toISOString() });
     await screen.findByTestId('qr');

@@ -321,7 +321,7 @@ function Waiting({
           </text>
         </svg>
         <div role="status" style={{ fontWeight: 800, fontSize: 20 }}>
-          {t('redeemqr_waiting_for_shop_scan')}
+          {t(isTree ? 'redeem_tree_waiting' : 'redeemqr_waiting_for_shop_scan')}
           <span aria-hidden="true" style={{ animation: 'dot 1.2s infinite' }}>
             .
           </span>

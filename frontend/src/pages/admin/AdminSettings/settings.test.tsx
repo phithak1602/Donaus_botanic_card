@@ -105,7 +105,7 @@ describe('settings tabs', () => {
     openPage('points');
     expect(await screen.findByRole('heading', { name: 'พลังการ์ด (ATK)' })).toBeTruthy();
     expect((await tabs()).at(-1)).toBe('แต้มและพลังการ์ด');
-    expect(((await box('ผลเกม ได้ GP')) as HTMLInputElement).value).toBe('ATK หาร 10');
+    expect(((await box('ผลเกม ระดับยาก ได้ GP')) as HTMLInputElement).value).toBe('ATK หาร 3');
     expect(((await box('ชนะการดวล ไม่เกิน')) as HTMLInputElement).value).toBe('30 ต่อวัน');
   });
 });
@@ -251,6 +251,12 @@ describe('documents', () => {
 });
 
 describe('points', () => {
+  it('estimates the discount a player gets back with the divisor of each level', async () => {
+    openPage('points');
+    await box('ผลเกม ระดับยาก ได้ GP');
+    expect(document.body.textContent).toContain('ผู้เล่นทั่วไปได้ส่วนลดคืนราว 29 ถึง 100% ของค่าเล่น');
+  });
+
   it('shows the least redeem that does not fit the step', async () => {
     openPage('points');
     await type('แลกขั้นต่ำ', '550');
@@ -259,15 +265,31 @@ describe('points', () => {
 
   it('edits a number in the table by clicking it', async () => {
     openPage('points');
-    const input = (await box('ผลเกม ได้ GP')) as HTMLInputElement;
+    const input = (await box('ตอบคำถามหลังการ์ดถูก ได้ GP')) as HTMLInputElement;
     fireEvent.focus(input);
-    expect(input.value).toBe('10');
+    expect(input.value).toBe('20');
     expect([input.selectionStart, input.selectionEnd]).toEqual([0, 2]);
-    fireEvent.change(input, { target: { value: '12' } });
+    fireEvent.change(input, { target: { value: '25' } });
     fireEvent.blur(input);
-    expect(input.value).toBe('ATK หาร 12');
+    expect(input.value).toBe('25');
     await publish();
-    await waitFor(() => expect(puts[0]).toMatchObject({ gp_sources: { play_divisor: 12 } }));
+    await waitFor(() => expect(puts[0]).toMatchObject({ gp_sources: { quiz: 25 } }));
+  });
+
+  it('shows the game GP divisor of each level with the replay rule, and edits it', async () => {
+    openPage('points');
+    expect(((await box('ผลเกม ระดับง่าย ได้ GP')) as HTMLInputElement).value).toBe('ATK หาร 8');
+    expect(((await box('ผลเกม ระดับปานกลาง ได้ GP')) as HTMLInputElement).value).toBe('ATK หาร 8');
+    expect(((await box('ผลเกม ระดับยาก ได้ GP')) as HTMLInputElement).value).toBe('ATK หาร 3');
+    expect(screen.queryByRole('textbox', { name: 'ผลเกม ได้ GP' })).toBeNull();
+    expect(screen.getAllByText('เล่นซ้ำได้ GP เต็ม วันละไม่เกิน 3 ครั้ง')).toHaveLength(3);
+    expect(screen.queryByText('เพิ่มเฉพาะส่วนต่าง')).toBeNull();
+    await type('ผลเกม ระดับยาก ได้ GP', '0');
+    expect(screen.getByText('ผลเกม ระดับยาก ใส่จำนวนเต็มตั้งแต่ 1')).toBeTruthy();
+    await type('ผลเกม ระดับยาก ได้ GP', '4');
+    expect(((await box('ผลเกม ระดับยาก ได้ GP')) as HTMLInputElement).value).toBe('ATK หาร 4');
+    await publish();
+    await waitFor(() => expect(puts[0]).toMatchObject({ gp_sources: { play_divisor_hard: 4 } }));
   });
 
   it('opens the card power table for editing on its button only', async () => {

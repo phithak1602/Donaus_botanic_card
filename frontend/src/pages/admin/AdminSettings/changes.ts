@@ -101,7 +101,10 @@ const docParts = (Object.keys(DOC_TH) as (keyof typeof DOC_TH)[]).flatMap((doc) 
 
 export const GP_SOURCES: [key: string, label: string][] = [
   ['checkin', 'เช็กอินสถานีครั้งแรก'],
-  ['play_divisor', 'ผลเกม'],
+  ['play_divisor_easy', 'ผลเกม ระดับง่าย'],
+  ['play_divisor_medium', 'ผลเกม ระดับปานกลาง'],
+  ['play_divisor_hard', 'ผลเกม ระดับยาก'],
+  ['play_divisor', 'ผลเกม ระดับที่ไม่ได้ตั้ง'],
   ['explore_divisor', 'การ์ดสำรวจ'],
   ['quiz', 'ตอบคำถามหลังการ์ดถูก'],
   ['scan', 'สแกนป้ายพืช'],
@@ -111,7 +114,7 @@ export const GP_SOURCES: [key: string, label: string][] = [
   ['duel_win', 'ชนะการดวล ไม่นับบอท'],
   ['review', 'ตอบแบบรีวิวหลังเล่นจบ'],
 ];
-const DIVISORS = ['play_divisor', 'explore_divisor'];
+export const isDivisor = (key: string) => key.includes('_divisor');
 
 export const stepText = (step: string): string => `ขั้น ${step.replace(/\s*[-–]\s*/, ' ถึง ')}`;
 
@@ -149,9 +152,7 @@ const PARTS: Record<string, Part[]> = {
     part('โค้ดหมดอายุ', 'token_minutes', unit('นาที')),
   ],
   gp_sources: [
-    ...GP_SOURCES.map(([key, label]) =>
-      part(label, key, DIVISORS.includes(key) ? (v) => `ATK หาร ${text(v)}` : unit('GP')),
-    ),
+    ...GP_SOURCES.map(([key, label]) => part(label, key, isDivisor(key) ? (v) => `ATK หาร ${text(v)}` : unit('GP'))),
     part('การ์ดสำรวจ ไม่เกินต่อใบ', 'explore_cap', unit('GP')),
     part('ชนะการดวล ไม่เกินต่อวัน', 'duel_daily_cap', unit('GP')),
   ],

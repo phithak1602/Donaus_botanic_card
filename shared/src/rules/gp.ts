@@ -4,14 +4,18 @@ import { atkFor } from './atk';
 /** GP is always rounded down (docs/04 §5). */
 export const floorGp = (n: number) => Math.floor(n);
 
+export const roundTens = (n: number) => Math.round(n / 10) * 10;
+
 /** GP from a station game = ATK ÷ play_divisor. */
-export function playGp(atk: number, gp: GpSources): number {
+export function playGp(atk: number, gp: GpSources, mode?: Mode): number {
+  const divisor = mode ? gp[`play_divisor_${mode}`] : undefined;
+  if (divisor !== undefined && divisor >= 1) return roundTens(atk / divisor);
   return floorGp(atk / gp.play_divisor);
 }
 
 /** Station 6 gives a heritage card with no ATK, but GP = ATK of the mode row ÷ 10. */
 export function heritageStationGp(step: number, mode: Mode, s: Pick<Settings, 'atk_table' | 'gp_sources'>): number {
-  return playGp(atkFor(step, mode, s.atk_table), s.gp_sources);
+  return playGp(atkFor(step, mode, s.atk_table), s.gp_sources, mode);
 }
 
 /** Explorer card GP = ATK ÷ explore_divisor, capped per card. */

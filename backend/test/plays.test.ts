@@ -90,7 +90,7 @@ async function expectLedgerConsistent(userId: number, agent: ReturnType<typeof r
 }
 
 describe('POST /plays · scoring on the server', () => {
-  it('pipes: levels → step from settings.step_rules → ATK/tier of the mode row → GP = ATK ÷ 10; card with a serial', async () => {
+  it('pipes: levels → step from settings.step_rules → ATK/tier of the mode row → GP = ATK ÷ the mode divisor; card with a serial', async () => {
     const { agent, me, runId } = await paidSolo(app);
     const token = await checkinToken(agent, 5);
     const r = await agent
@@ -104,8 +104,8 @@ describe('POST /plays · scoring on the server', () => {
       tier: 'common',
       upgraded: true,
       previous_step: null,
-      gp_awarded: 100,
-      gp_balance: 120,
+      gp_awarded: 130,
+      gp_balance: 150,
       plays_left: 2,
       run_completed: false,
       run_just_completed: false,
@@ -133,10 +133,10 @@ describe('POST /plays · scoring on the server', () => {
       attempt_no: 1,
       step: 6,
       atk: 1000,
-      gp_awarded: 100,
+      gp_awarded: 130,
     });
     expect((await ledger(me.id, 'play')).map((x) => [x.delta, x.ref_type, x.ref_id, x.season_id])).toEqual([
-      [100, 'play', r.body.play_id, 1],
+      [130, 'play', r.body.play_id, 1],
     ]);
     const run = await one(getPool(), 'SELECT run_score, completed_at FROM runs WHERE id = ?', [runId]);
     expect(run).toMatchObject({ run_score: 380, completed_at: null });
@@ -150,7 +150,7 @@ describe('POST /plays · scoring on the server', () => {
       .post('/api/plays')
       .send(playBody(token, 'rootmaze', { rawScore: 3, finishedLevels: 3, livesLeft: 3, extra: { timeLeft: 60 } }))
       .expect(200);
-    expect(r.body).toMatchObject({ step: 10, atk: 2000, tier: 'legend', gp_awarded: 200 });
+    expect(r.body).toMatchObject({ step: 10, atk: 2000, tier: 'legend', gp_awarded: 250 });
     expect(r.body.card.serial).toMatch(/^BCQ27-07-/);
   });
 
@@ -160,13 +160,13 @@ describe('POST /plays · scoring on the server', () => {
       .post('/api/plays')
       .send(playBody(await checkinToken(easy.agent, 5), 'pipes', pipes(2)))
       .expect(200);
-    expect(e.body).toMatchObject({ step: 4, atk: atkFor(4, 'easy', s.atk_table), tier: 'seedling', gp_awarded: 30 });
+    expect(e.body).toMatchObject({ step: 4, atk: atkFor(4, 'easy', s.atk_table), tier: 'seedling', gp_awarded: 40 });
     const hard = await paidSolo(app, { mode: 'hard' });
     const h = await hard.agent
       .post('/api/plays')
       .send(playBody(await checkinToken(hard.agent, 5), 'pipes', pipes(5)))
       .expect(200);
-    expect(h.body).toMatchObject({ step: 10, atk: 2500, tier: 'legend', gp_awarded: 250 });
+    expect(h.body).toMatchObject({ step: 10, atk: 2500, tier: 'legend', gp_awarded: 830 });
     // serial sequence goes up per card number
     expect(Number(h.body.card.serial.slice(-6))).toBeGreaterThan(Number(e.body.card.serial.slice(-6)));
   });
@@ -203,20 +203,20 @@ describe('POST /plays · scoring on the server', () => {
       .expect(400);
   });
 
-  it('heritage station 6: no ATK, heritage tier, GP = mode-row ATK ÷ 10; a lower replay never lowers the card', async () => {
+  it('heritage station 6: no ATK, heritage tier, GP = mode-row ATK ÷ the mode divisor; a lower replay never lowers the card', async () => {
     const { agent, me } = await paidSolo(app);
     const token = await checkinToken(agent, 6);
     const r = await agent
       .post('/api/plays')
       .send(playBody(token, 'lotuspuzzle', lotus(true), { duration_ms: 60_000 }))
       .expect(200);
-    expect(r.body).toMatchObject({ station_id: 6, step: 10, atk: null, tier: 'heritage', gp_awarded: 200 });
+    expect(r.body).toMatchObject({ station_id: 6, step: 10, atk: null, tier: 'heritage', gp_awarded: 250 });
     expect(r.body.card).toMatchObject({ kind: 'heritage', tier: 'heritage', atk: null, step: 10 });
     const low = await agent
       .post('/api/plays')
       .send(playBody(token, 'lotuspuzzle', lotus(false, 0.5), { duration_ms: 60_000 }))
       .expect(200);
-    expect(low.body).toMatchObject({ step: 2, atk: null, upgraded: false, previous_step: 10, gp_awarded: 0 });
+    expect(low.body).toMatchObject({ step: 2, atk: null, upgraded: false, previous_step: 10, gp_awarded: 50 });
     expect(low.body.card).toMatchObject({ step: 10, tier: 'heritage' });
     // station 6 never counts toward the run score
     expect((await one(getPool(), 'SELECT run_score FROM runs WHERE user_id = ?', [me.id]))?.run_score).toBe(0);
@@ -224,14 +224,14 @@ describe('POST /plays · scoring on the server', () => {
 });
 
 describe('POST /plays · replays (04 §4)', () => {
-  it('better replay pays only the difference, lower replay keeps the card and pays 0, 4th play → REPLAY_LIMIT', async () => {
+  it('every replay pays its own full GP, a lower replay too, 4th play → REPLAY_LIMIT', async () => {
     const { agent, me } = await paidSolo(app);
     const token = await checkinToken(agent, 5);
     const a = await agent
       .post('/api/plays')
       .send(playBody(token, 'pipes', pipes(3)))
       .expect(200);
-    expect(a.body).toMatchObject({ step: 6, gp_awarded: 100, plays_left: 2 });
+    expect(a.body).toMatchObject({ step: 6, gp_awarded: 130, plays_left: 2 });
     const b = await agent
       .post('/api/plays')
       .send(playBody(token, 'pipes', pipes(5)))
@@ -242,7 +242,7 @@ describe('POST /plays · replays (04 §4)', () => {
       tier: 'legend',
       upgraded: true,
       previous_step: 6,
-      gp_awarded: 100,
+      gp_awarded: 250,
       plays_left: 1,
     });
     const c = await agent
@@ -255,7 +255,7 @@ describe('POST /plays · replays (04 §4)', () => {
       tier: 'seedling',
       upgraded: false,
       previous_step: 10,
-      gp_awarded: 0,
+      gp_awarded: 50,
       plays_left: 0,
     });
     expect(c.body.card).toMatchObject({ atk: 2000, step: 10, tier: 'legend' });
@@ -273,7 +273,7 @@ describe('POST /plays · replays (04 §4)', () => {
       .send(playBody(token, 'pipes', pipes(5)))
       .expect(409);
     expect(d.body.error).toMatchObject({ code: 'REPLAY_LIMIT', details: { station_id: 5, plays_today: 3 } });
-    expect((await ledger(me.id, 'play')).map((x) => x.delta)).toEqual([100, 100]);
+    expect((await ledger(me.id, 'play')).map((x) => x.delta)).toEqual([130, 250, 50]);
     expect(
       (await q(getPool(), 'SELECT attempt_no FROM plays WHERE user_id = ? ORDER BY id', [me.id])).map(
         (x) => x.attempt_no,
@@ -322,7 +322,7 @@ describe('POST /plays · check-in token, offline results, idempotency', () => {
       .post('/api/plays')
       .send(playBody(token, 'pipes', pipes(4), { client_started_at: bkk('10:25') }))
       .expect(200);
-    expect(r.body).toMatchObject({ step: 8, atk: 1500, gp_awarded: 150 });
+    expect(r.body).toMatchObject({ step: 8, atk: 1500, gp_awarded: 190 });
     const play = await one(getPool(), 'SELECT client_started_at, play_date FROM plays WHERE user_id = ?', [me.id]);
     expect(new Date(play!.client_started_at).toISOString()).toBe(bkk('10:25'));
     // started after the token ran out → expired
@@ -377,7 +377,7 @@ describe('POST /plays · check-in token, offline results, idempotency', () => {
     const c = await agent.post('/api/plays').send(body).expect(200);
     expect(c.body).toEqual(a.body);
     expect((await q(getPool(), 'SELECT id FROM plays WHERE user_id = ?', [me.id])).length).toBe(1);
-    expect((await ledger(me.id, 'play')).map((x) => x.delta)).toEqual([100]);
+    expect((await ledger(me.id, 'play')).map((x) => x.delta)).toEqual([130]);
     // another player may use the same client id (ids are per player)
     const other = await paidSolo(app);
     setBangkokTime('10:50');
@@ -399,7 +399,7 @@ describe('POST /plays · plausibility (04 §10)', () => {
       .post('/api/plays')
       .send(playBody(token, 'pipes', pipes(5), { duration_ms: 1500 }))
       .expect(200);
-    expect(r.body).toMatchObject({ flagged: true, flag_reason: 'too_fast', step: 10, gp_awarded: 200 });
+    expect(r.body).toMatchObject({ flagged: true, flag_reason: 'too_fast', step: 10, gp_awarded: 250 });
     expect(r.body.card).toMatchObject({ atk: 2000, tier: 'legend' });
     const play = await one(getPool(), 'SELECT flagged, flag_reason, review_status FROM plays WHERE id = ?', [
       r.body.play_id,
@@ -411,7 +411,7 @@ describe('POST /plays · plausibility (04 §10)', () => {
       .expect(200);
     expect(over.body.flagged).toBe(true);
     expect(over.body.flag_reason.split(',').sort()).toEqual(['over_max', 'tap_rate']);
-    expect((await ledger(me.id, 'play')).map((x) => x.delta)).toEqual([200]);
+    expect((await ledger(me.id, 'play')).map((x) => x.delta)).toEqual([250, 250]);
   });
 });
 
@@ -443,8 +443,8 @@ describe('POST /plays · run completion (03 §2, 04 §5 §6)', () => {
     expect(run?.completed_at).not.toBeNull();
     // 9 of the 12 cards at the top ATK of medium = 9/12 of 9,000; station 6 has no ATK
     expect(run?.run_score).toBe(6750);
-    // 10 × check-in 20 + 10 × 200 + 200 + 300
-    expect(last.gp_balance).toBe(10 * 20 + 10 * 200 + 200 + 300);
+    // 10 × check-in 20 + 10 × 250 + 200 + 300
+    expect(last.gp_balance).toBe(10 * 20 + 10 * 250 + 200 + 300);
 
     const token = await checkinToken(agent, 1);
     const fb1 = await pinnedFallback(1, 10);
@@ -452,7 +452,7 @@ describe('POST /plays · run completion (03 §2, 04 §5 §6)', () => {
       .post('/api/plays')
       .send(playBody(token, fb1.game, fb1.raw, { is_fallback: true, duration_ms: 60_000 }))
       .expect(200);
-    expect(again.body).toMatchObject({ run_completed: true, run_just_completed: false, bonuses: [], gp_awarded: 0 });
+    expect(again.body).toMatchObject({ run_completed: true, run_just_completed: false, bonuses: [], gp_awarded: 250 });
     expect((await ledger(me.id, 'complete_bonus')).map((x) => [x.delta, x.ref_type, x.ref_id])).toEqual([
       [200, 'run', runId],
     ]);

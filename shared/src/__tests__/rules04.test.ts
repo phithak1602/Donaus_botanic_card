@@ -96,7 +96,7 @@ describe('04 §3 card kinds', () => {
     expect(r.atk).toBeNull();
     expect(r.tier).toBe('heritage');
     expect(r.gpValue).toBe(heritageStationGp(r.step, 'medium', S));
-    expect(r.gpValue).toBe(200);
+    expect(r.gpValue).toBe(250);
   });
   it('explorer card uses the same mode row, GP = ATK ÷ 20 capped at 100', () => {
     const r = scorePlay(
@@ -140,6 +140,17 @@ describe('04 §5 GP sources', () => {
     expect(playGp(750, S.gp_sources)).toBe(75);
     expect(playGp(1250, S.gp_sources)).toBe(125);
     expect(exploreGp(1250, S.gp_sources)).toBe(62);
+  });
+  it('GP per mode is ATK ÷ the mode divisor rounded to the nearest ten', () => {
+    const g = { ...S.gp_sources, play_divisor_hard: 3, play_divisor_medium: 8, play_divisor_easy: 8 };
+    expect(playGp(2500, g, 'hard')).toBe(830);
+    expect(playGp(500, g, 'hard')).toBe(170);
+    expect(playGp(1250, g, 'medium')).toBe(160);
+    expect(playGp(1000, g, 'medium')).toBe(130);
+    expect(playGp(500, g, 'easy')).toBe(60);
+    expect(playGp(1500, g, 'easy')).toBe(190);
+    const { play_divisor_medium: _m, ...legacy } = S.gp_sources;
+    expect(playGp(1250, legacy, 'medium')).toBe(125);
   });
   it('duel win +10 up to 30 a day, bots give nothing', () => {
     expect(duelWinGp(0, false, S.gp_sources)).toBe(10);

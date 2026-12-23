@@ -27,10 +27,10 @@ export function scorePlay(
   const step = computeStep(gameId, raw, mode, s);
   const rowAtk = atkFor(step, mode, s.atk_table);
   if (kind === 'heritage') {
-    return { step, atk: null, tier: 'heritage', gpValue: playGp(rowAtk, s.gp_sources) };
+    return { step, atk: null, tier: 'heritage', gpValue: playGp(rowAtk, s.gp_sources, mode) };
   }
   const tier = tierForStep(step, s.step_to_tier);
-  const gpValue = kind === 'explorer' ? exploreGp(rowAtk, s.gp_sources) : playGp(rowAtk, s.gp_sources);
+  const gpValue = kind === 'explorer' ? exploreGp(rowAtk, s.gp_sources) : playGp(rowAtk, s.gp_sources, mode);
   return { step, atk: rowAtk, tier, gpValue };
 }
 

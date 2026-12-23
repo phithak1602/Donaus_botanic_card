@@ -135,7 +135,10 @@ const SCHEMAS: Record<string, z.ZodType> = {
   gp_sources: z
     .record(z.string().regex(/^[a-z_]{1,40}$/), int(0, 1_000_000))
     .refine((g) => GP_KEYS.every((k) => k in g), { message: `required: ${GP_KEYS.join(', ')}` })
-    .refine((g) => g.play_divisor >= 1 && g.explore_divisor >= 1, { message: 'divisors must be at least 1' }),
+    .refine((g) => g.play_divisor >= 1 && g.explore_divisor >= 1, { message: 'divisors must be at least 1' })
+    .refine((g) => (['hard', 'medium', 'easy'] as const).every((m) => (g[`play_divisor_${m}`] ?? 1) >= 1), {
+      message: 'divisors must be at least 1',
+    }),
   languages: z
     .object({
       enabled: z.array(z.enum(LANGS)).min(1),

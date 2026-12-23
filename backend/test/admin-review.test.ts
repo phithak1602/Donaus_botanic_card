@@ -151,7 +151,7 @@ describe('flagged plays', () => {
       step: 10,
       atk: 2000,
       tier: 'legend',
-      gp_awarded: 200,
+      gp_awarded: 250,
       duration_ms: 1500,
       flags: ['too_fast'],
       digest: { taps: 30, maxTapsPerSecond: 4 },
@@ -236,15 +236,15 @@ describe('flagged plays', () => {
         .post('/api/plays')
         .send(playBody(t5, 'pipes', pipes(3)))
         .expect(200)
-    ).body; // step 6, ATK 1000, 100 GP
-    expect(first).toMatchObject({ flagged: false, step: 6, atk: 1000, gp_awarded: 100 });
+    ).body; // step 6, ATK 1000, 130 GP
+    expect(first).toMatchObject({ flagged: false, step: 6, atk: 1000, gp_awarded: 130 });
     const cheat = (
       await agent
         .post('/api/plays')
         .send(playBody(t5, 'pipes', pipes(5), { duration_ms: 1500 }))
         .expect(200)
-    ).body; // step 10, +100 GP
-    expect(cheat).toMatchObject({ flagged: true, step: 10, atk: 2000, gp_awarded: 100, upgraded: true });
+    ).body; // step 10, +250 GP
+    expect(cheat).toMatchObject({ flagged: true, step: 10, atk: 2000, gp_awarded: 250, upgraded: true });
     const ledgerBefore = await ledgerRows(me.id);
     const balanceBefore = await expectBalance(me.id, agent);
 
@@ -261,7 +261,7 @@ describe('flagged plays', () => {
       ok: true,
       status: 'voided',
       run_score: 380,
-      gp_reversed: 100,
+      gp_reversed: 250,
       gp_uncollected: 0,
       bonuses_reversed: [],
       card: { id: cheat.card_id, step: 6, atk: 1000, tier: 'common' },
@@ -272,7 +272,7 @@ describe('flagged plays', () => {
     expect(after.slice(0, ledgerBefore.length)).toEqual(ledgerBefore);
     expect(after.slice(ledgerBefore.length)).toEqual([
       {
-        delta: -100,
+        delta: -250,
         reason: 'staff_adjust',
         ref_type: 'play_void',
         ref_id: cheat.play_id,
@@ -280,11 +280,11 @@ describe('flagged plays', () => {
         note: 'ตัดคะแนนผลเล่นที่ผิดปกติ (สถานี 5)',
       },
     ]);
-    expect(await expectBalance(me.id, agent)).toBe(balanceBefore - 100);
+    expect(await expectBalance(me.id, agent)).toBe(balanceBefore - 250);
     expect(await one(db(), 'SELECT run_score FROM runs WHERE id = ?', [runId])).toEqual({ run_score: 380 });
     expect(await one(db(), 'SELECT review_status, gp_awarded FROM plays WHERE id = ?', [cheat.play_id])).toEqual({
       review_status: 'voided',
-      gp_awarded: 100,
+      gp_awarded: 250,
     });
     expect(
       await one(db(), 'SELECT best_step, atk, tier, best_play_id FROM user_cards WHERE id = ?', [cheat.card_id]),
@@ -302,7 +302,7 @@ describe('flagged plays', () => {
       note: 'จบใน 1.5 วิ',
       run_score_before: 750,
       run_score: 380,
-      gp_reversed: 100,
+      gp_reversed: 250,
       card_before: { step: 10, atk: 2000, tier: 'legend' },
       card: { step: 6, atk: 1000 },
     });
@@ -323,10 +323,10 @@ describe('flagged plays', () => {
         .post('/api/plays')
         .send(playBody(t5, 'pipes', pipes(5), { duration_ms: 1500 }))
         .expect(200)
-    ).body; // +200 GP
-    // the player already spent most of it (checkin 20 + play 200 = 220 → 50 left)
+    ).body; // +250 GP
+    // the player already spent most of it (checkin 20 + play 250 = 270 → 50 left)
     await db().query(
-      "INSERT INTO gp_ledger (user_id, delta, reason, ref_type, note) VALUES (?, -170, 'redeem', 'test', 'spent')",
+      "INSERT INTO gp_ledger (user_id, delta, reason, ref_type, note) VALUES (?, -220, 'redeem', 'test', 'spent')",
       [me.id],
     );
     expect(await ledgerSum(me.id)).toBe(50);
@@ -334,7 +334,7 @@ describe('flagged plays', () => {
     expect(v).toMatchObject({
       run_score: 0,
       gp_reversed: 50,
-      gp_uncollected: 150,
+      gp_uncollected: 200,
       card: { step: 0, atk: atkFor(0, 'medium', s.atk_table), tier: 'seedling' },
     });
     expect(await expectBalance(me.id, agent)).toBe(0);
@@ -345,7 +345,7 @@ describe('flagged plays', () => {
     expect(await one(db(), 'SELECT run_score FROM runs WHERE id = ?', [runId])).toEqual({ run_score: 0 });
     expect(json<any>((await auditRows('review_play')).at(-1)!.payload, {})).toMatchObject({
       gp_reversed: 50,
-      gp_uncollected: 150,
+      gp_uncollected: 200,
     });
   });
 
@@ -381,13 +381,13 @@ describe('flagged plays', () => {
     expect(v).toMatchObject({
       status: 'voided',
       run_score: 6000,
-      gp_reversed: 200 + s.gp_sources.complete_bonus + s.gp_sources.perfect_bonus,
+      gp_reversed: 250 + s.gp_sources.complete_bonus + s.gp_sources.perfect_bonus,
       gp_uncollected: 0,
       bonuses_reversed: ['complete_bonus', 'perfect_bonus'],
     });
     const rows = (await ledgerRows(me.id)).filter((r) => r.reason === 'staff_adjust');
     expect(rows.map((r) => [r.delta, r.ref_type, r.ref_id])).toEqual([
-      [-200, 'play_void', cheatId],
+      [-250, 'play_void', cheatId],
       [-s.gp_sources.complete_bonus, 'void_complete_bonus', runId],
       [-s.gp_sources.perfect_bonus, 'void_perfect_bonus', runId],
     ]);

@@ -4,15 +4,7 @@
 // Idempotent on client_play_id (offline queue retries): the id is kept in plays.events_digest (JSON, no new column).
 import type { PoolConnection } from 'mysql2/promise';
 import type { DifficultyParams, GameId, Lang, Mode, PlayRequest, PlayResponse, Settings, StepRule } from '@bcq/shared';
-import {
-  playsLeft,
-  plausibilityFlags,
-  replayDelta,
-  scorePlay,
-  shouldUpgrade,
-  targetOfStation,
-  withGameConfig,
-} from '@bcq/shared';
+import { playsLeft, plausibilityFlags, scorePlay, shouldUpgrade, targetOfStation, withGameConfig } from '@bcq/shared';
 import { exec, getPool, one, tx, type Db } from '../../db';
 import { AppError, bad, conflict, notFound } from '../../lib/errors';
 import { addGp, balance } from '../../lib/ledger';
@@ -179,13 +171,7 @@ async function recordPlay(
     theoreticalMax: theoreticalMax(versioned.step_rules[game], params),
   });
 
-  // replays pay only the difference over what this station already paid in this run (04 §4)
-  const before = await one<{ paid: number | null }>(
-    conn,
-    'SELECT SUM(gp_awarded) AS paid FROM plays WHERE run_id = ? AND station_id = ?',
-    [ci.run_id, stationId],
-  );
-  const gp = replayDelta(outcome.gpValue, Number(before?.paid ?? 0));
+  const gp = outcome.gpValue;
 
   const digest = { ...(body.events_digest ?? {}), client_play_id: body.client_play_id };
   const ins = await exec(

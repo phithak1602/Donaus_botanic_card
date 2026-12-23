@@ -23,6 +23,7 @@ import {
   bahtToGp,
   discountFor,
   checkDiscountRequest,
+  discountOn,
   discountAllowedForBill,
   maxRedeemableGp,
   resolveTurn,
@@ -415,6 +416,12 @@ describe('04 §8 redeem', () => {
     expect(checkDiscountRequest(500, 1000, S.redeem)).toEqual({ ok: true });
     expect(maxRedeemableGp(1939, S.redeem)).toBe(1900);
     expect(maxRedeemableGp(499, S.redeem)).toBe(0);
+  });
+  it('the bill discount is on unless staff switched it off', () => {
+    expect(discountOn(S)).toBe(true);
+    expect(discountOn({ discount: { enabled: false } })).toBe(false);
+    expect(discountOn({ discount: { enabled: true } })).toBe(true);
+    expect(discountOn({})).toBe(true);
   });
   it('discount at most 50 % of the bill', () => {
     expect(discountAllowedForBill(38, 76, S.redeem.max_bill_pct)).toBe(true);

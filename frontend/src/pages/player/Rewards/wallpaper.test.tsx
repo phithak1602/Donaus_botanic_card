@@ -66,6 +66,7 @@ function answer(over: Partial<RewardsResponse> = {}): RewardsResponse {
     rate: { gp: 100, baht: 2 },
     rules: { min_gp: 500, step_gp: 100, max_percent_of_bill: 50, token_minutes: 5 },
     options: [500, 600],
+    discount_on: true,
     items: [wallpaper],
     pending: [],
     recent: [],
@@ -299,5 +300,31 @@ describe('saving a wallpaper on an iPhone', () => {
     fireEvent.click(button);
     await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
     expect(server.file).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('the rewards page when staff closed what can be redeemed', () => {
+  it('hides the shop discount when it is switched off and keeps the rewards', async () => {
+    server.rewards.mockImplementation(() => answer({ discount_on: false }));
+    open();
+    expect(await screen.findByTestId('reward-tile')).toBeTruthy();
+    expect(screen.queryByText('ส่วนลดที่ร้านในสวน')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'ใช้ส่วนลด' })).toBeNull();
+    expect(screen.queryByText('ตอนนี้ยังไม่มีรางวัล')).toBeNull();
+  });
+
+  it('says there are no rewards yet when the discount and every reward are closed', async () => {
+    server.rewards.mockImplementation(() => answer({ discount_on: false, items: [] }));
+    open();
+    expect(await screen.findByText('ตอนนี้ยังไม่มีรางวัล')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('ตอนนี้ยังไม่มีรางวัลสะสม GP ไว้ก่อน เมื่อสวนเปิดให้แลกจะเห็นที่หน้านี้');
+    expect(screen.queryByText('ส่วนลดที่ร้านในสวน')).toBeNull();
+  });
+
+  it('keeps the shop discount when only the rewards are closed', async () => {
+    server.rewards.mockImplementation(() => answer({ items: [] }));
+    open();
+    expect(await screen.findByRole('button', { name: 'ใช้ส่วนลด' })).toBeTruthy();
+    expect(screen.queryByText('ตอนนี้ยังไม่มีรางวัล')).toBeNull();
   });
 });

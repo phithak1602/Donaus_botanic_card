@@ -1,7 +1,7 @@
 // GET /rewards (Rewards page: balance, reserved GP, rate, discount rules, reward items) · GET /shops (public, ShopList).
 import { Router } from 'express';
 import type { RewardItemView, RewardKind, RewardsResponse, ShopView } from '@bcq/shared';
-import { gpToBaht, redeemOptions } from '@bcq/shared';
+import { discountOn, gpToBaht, redeemOptions } from '@bcq/shared';
 import { getPool, q } from '../../db';
 import { requirePlayer } from '../../lib/auth';
 import { ah } from '../../lib/errors';
@@ -114,6 +114,7 @@ rewardsRouter.get(
         token_minutes: rules.token_minutes,
       },
       options: redeemOptions(available, rules),
+      discount_on: discountOn(s),
       items,
       pending: pending.map((r) => historyItem(r, at)),
       recent: recent.map((r) => historyItem(r, at)),

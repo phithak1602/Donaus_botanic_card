@@ -100,6 +100,7 @@ The owner chose to host the video on the game server (2026-12-15). If monthly tr
 | `GET /admin/dashboard` | The old completion query, which read the whole `checkins` table on every refresh, is gone. People at a station come from `ix_checkins_created` (live window only). |
 | `GET /admin/stats?from&to` | On demand, at most 400 days, 7 queries. EXPLAIN on MySQL 8.0 with 5,777 runs and 37,438 plays: range scans on `ix_runs_date`, `ix_plays_day`, `ix_checkins_created`; no full scan of the large tables. |
 | `GET /admin/ranking?mode&season&page` | On demand, no timer. Uses the same board as the player leaderboard, which the server keeps for 30 s for each level and season, so opening it again within that time only reads the season, the list of seasons (at most 50) and the phone numbers of the 20 rows shown. |
+| `GET /admin/bill-discount`, `PUT /admin/bill-discount` | On demand from the rewards tab, no timer. Reads the cached settings; a change writes one settings row, one history row and one audit row, then reloads the settings cache. |
 | `GET /admin/players` | 20 rows a page. Measured on MySQL 8.0 with 50,000 users and 100,000 runs: first page 0.13 s, offset 49,000 0.12 s, nickname search 0.08 s, summary 0.18 s. The "all" list scans `users`, so it grows with the number of players; look again at 200,000 players. |
 | `GET /admin/shops/stats?from&to` | On demand, at most 400 days, uses `ix_redeem_status`. |
 | Feedback | 5 queries when the page opens, 2 per filter or page turn, at most 400 days and 50 rows a page. |

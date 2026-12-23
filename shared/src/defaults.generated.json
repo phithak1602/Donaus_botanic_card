@@ -744,5 +744,8 @@
    30,
    60
   ]
+ },
+ "discount": {
+  "enabled": true
  }
 }

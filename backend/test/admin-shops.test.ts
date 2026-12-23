@@ -52,6 +52,7 @@ afterEach(() => resetClock());
 afterAll(async () => {
   await resetPlayerData();
   await cleanup();
+  await getPool().query(`UPDATE settings SET setting_value = '{"enabled":true}' WHERE setting_key = 'discount'`);
   for (const r of rewardBackup)
     await getPool().query('UPDATE rewards SET stock = ?, active = ? WHERE id = ?', [r.stock, r.active, r.id]);
   await resetStaffData();
@@ -466,6 +467,40 @@ describe('rewards', () => {
     expect((await admin.patch('/api/admin/rewards/999999').send({ stock: 1 }).expect(404)).body.error.code).toBe(
       'REWARD_NOT_FOUND',
     );
+  });
+
+  it('bill discount switch: all staff, audited; while off a player gets no discount QR', async () => {
+    await request(app).get('/api/admin/bill-discount').expect(401);
+    await request(app).put('/api/admin/bill-discount').send({ enabled: false }).expect(401);
+    expect((await staff.get('/api/admin/bill-discount').expect(200)).body).toEqual({ enabled: true });
+    const { signUp } = await import('./helpers');
+    const p = await signUp(app);
+    await getPool().query(
+      "INSERT INTO gp_ledger (user_id, delta, reason, note) VALUES (?, 1000, 'staff_adjust', 'test')",
+      [p.me.id],
+    );
+    expect((await p.agent.get('/api/rewards').expect(200)).body.discount_on).toBe(true);
+
+    expect((await staff.put('/api/admin/bill-discount').send({ enabled: false }).expect(200)).body).toEqual({
+      enabled: false,
+    });
+    expect((await auditRows('bill_discount_update')).at(-1)).toMatchObject({
+      actor_type: 'staff',
+      target: 'setting:discount',
+    });
+    expect(payloadOf((await auditRows('bill_discount_update')).at(-1)!.payload)).toEqual({
+      before: true,
+      after: false,
+    });
+    expect((await admin.get('/api/admin/bill-discount').expect(200)).body).toEqual({ enabled: false });
+    expect((await p.agent.get('/api/rewards').expect(200)).body.discount_on).toBe(false);
+    const off = await p.agent.post('/api/redemptions').send({ kind: 'discount', gp: 500 }).expect(409);
+    expect(off.body.error.code).toBe('DISCOUNT_OFF');
+
+    await admin.put('/api/admin/bill-discount').send({ enabled: 'no' }).expect(400);
+    await admin.put('/api/admin/bill-discount').send({}).expect(400);
+    await admin.put('/api/admin/bill-discount').send({ enabled: true }).expect(200);
+    await p.agent.post('/api/redemptions').send({ kind: 'discount', gp: 500 }).expect(201);
   });
 
   it('GET /rewards (player) shows kind + image; stock 0 = not available', async () => {

@@ -166,6 +166,27 @@ describe('rewards tab', () => {
     expect(sw().getAttribute('aria-checked')).toBe('false');
   });
 
+  it('switches the bill discount at shops off and on like a reward, and puts it back when saving fails', async () => {
+    open();
+    const name = 'เปิดให้แลก ส่วนลดค่าบิลที่ร้านค้า';
+    const sw = () => screen.getByRole('switch', { name });
+    expect((await screen.findByRole('switch', { name })).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(sw());
+    expect(await screen.findByText('ปิดแลก ส่วนลดค่าบิลที่ร้านค้า แล้ว')).toBeTruthy();
+    expect(sw().getAttribute('aria-checked')).toBe('false');
+    expect(writes()).toEqual([['PUT', '/admin/bill-discount', { enabled: false }]]);
+
+    refuse = ({ method }) => (method === 'PUT' ? new ApiError('OFFLINE', 0) : null);
+    fireEvent.click(sw());
+    expect((await screen.findByRole('alert')).textContent).toContain('ส่วนลดค่าบิลที่ร้านค้า:');
+    expect(sw().getAttribute('aria-checked')).toBe('false');
+
+    refuse = null;
+    fireEvent.click(sw());
+    expect(await screen.findByText('เปิดแลก ส่วนลดค่าบิลที่ร้านค้า แล้ว')).toBeTruthy();
+    expect(sw().getAttribute('aria-checked')).toBe('true');
+  });
+
   it('a wallpaper without a file cannot be switched on and says why', async () => {
     await addReward({ name_th: 'วอลเปเปอร์ว่าง', kind: 'wallpaper' });
     open();

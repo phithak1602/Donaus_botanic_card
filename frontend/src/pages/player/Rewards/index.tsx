@@ -83,6 +83,7 @@ const ERR_KEYS = [
   'REWARD_NOT_FOUND',
   'REWARD_OUT_OF_STOCK',
   'REWARD_CHANGED',
+  'DISCOUNT_OFF',
   'RATE_LIMITED',
   'OFFLINE',
 ];
@@ -190,6 +191,8 @@ export default function Rewards() {
 
   const pending = data?.pending[0];
   const items = (data?.items ?? []).filter((w) => !w.owned);
+  const showDiscount = data?.discount_on !== false;
+  const nothing = data?.discount_on === false && !items.length;
   const open = openId == null ? null : (data?.items.find((w) => w.id === openId) ?? null);
 
   return (
@@ -316,136 +319,169 @@ export default function Rewards() {
           </Link>
         ) : null}
 
-        <h2 style={heading}>{t('rewards_discount_title')}</h2>
-        <div
-          style={{
-            ...listRow,
-            padding: 12,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 12,
-            animation: 'rise .5s ease-out .1s both',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            <button
-              type="button"
-              onClick={() => setPick(Math.max(bounds.min, gp - bounds.step))}
-              disabled={!can || gp <= bounds.min}
-              aria-label={t('rewards_minus_gp', { gp: fmtNum(bounds.step) })}
-              style={{ ...stepBtn, opacity: !can || gp <= bounds.min ? 0.5 : 1 }}
-            >
-              −
-            </button>
-            <div aria-live="polite" style={{ textAlign: 'center', minWidth: 0 }}>
-              {data && !can ? (
-                <div
-                  style={{
-                    fontWeight: 800,
-                    fontSize: 16,
-                    lineHeight: 1.4,
-                    padding: '0 4px',
-                    fontVariantNumeric: 'tabular-nums',
-                  }}
-                >
-                  {t('rewards_below_min', {
-                    gp: fmtNum(Math.max(0, bounds.min - data.available)),
-                    min: fmtNum(bounds.min),
-                  })}
-                </div>
-              ) : (
-                <>
-                  <div
-                    style={{
-                      fontWeight: 800,
-                      fontSize: 26,
-                      lineHeight: 1.3,
-                      color: saleRed,
-                      fontVariantNumeric: 'tabular-nums',
-                    }}
-                  >
-                    {t('rewards_save_baht', { baht: fmtNum(baht) })}
-                  </div>
-                  <div
-                    style={{ fontWeight: 700, fontSize: 16, color: mutedOnCream, fontVariantNumeric: 'tabular-nums' }}
-                  >
-                    {t('rewards_n_gp', { gp: fmtNum(gp) })}
-                  </div>
-                </>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={() => setPick(Math.min(bounds.max, gp + bounds.step))}
-              disabled={!can || gp >= bounds.max}
-              aria-label={t('rewards_plus_gp', { gp: fmtNum(bounds.step) })}
-              style={{ ...stepBtn, opacity: !can || gp >= bounds.max ? 0.5 : 1 }}
-            >
-              +
-            </button>
-          </div>
-          <button
-            type="button"
-            onClick={() => redeem({ kind: 'discount', gp })}
-            disabled={!can || create.isPending}
-            aria-describedby="rewards-bill-rule"
+        {nothing ? (
+          <div
+            role="status"
             style={{
-              ...primaryButton,
-              position: 'relative',
-              overflow: 'hidden',
+              ...listRow,
+              padding: '20px 16px',
               display: 'flex',
-              justifyContent: 'center',
+              flexDirection: 'column',
               alignItems: 'center',
-              padding: 0,
-              height: 52,
-              borderRadius: 16,
-              ...(can
-                ? null
-                : {
-                    background: lineOnCream,
-                    color: mutedOnCream,
-                    border: `3px solid ${lineOnCream}`,
-                    boxShadow: 'none',
-                  }),
-              fontFamily: ff,
-              fontSize: 19,
-              animation: can ? 'pulse 1.6s ease-in-out infinite' : undefined,
+              gap: 4,
+              textAlign: 'center',
+              animation: 'rise .5s ease-out .1s both',
             }}
           >
-            {can ? (
-              <span
-                aria-hidden="true"
-                style={{
-                  position: 'absolute',
-                  top: 0,
-                  bottom: 0,
-                  left: 0,
-                  width: '40%',
-                  background: `linear-gradient(105deg, transparent, ${creamA(0.45)}, transparent)`,
-                  animation: 'shine 2.4s ease-in-out infinite',
-                }}
-              />
-            ) : null}
-            {t('rewards_use_discount')}
-          </button>
-          <span id="rewards-bill-rule" className="sr-only">
-            {t('rewards_max_bill', { pct: data?.rules.max_percent_of_bill ?? 50 })}
-          </span>
-          {err && !open ? (
-            <p role="alert" style={{ margin: 0, textAlign: 'center', fontWeight: 800, fontSize: 16, color: saleRed }}>
-              {err}
+            <p style={{ margin: 0, fontWeight: 800, fontSize: 20, lineHeight: 1.4 }}>{t('rewards_none_title')}</p>
+            <p style={{ margin: 0, fontWeight: 700, fontSize: 16, lineHeight: 1.6, color: mutedOnCream }}>
+              <KeepWords text={t('rewards_none_hint')} />
             </p>
-          ) : null}
-          {q.error && !data ? (
-            <button
-              type="button"
-              onClick={() => q.refetch()}
-              style={{ ...secondaryButton, height: 48, borderRadius: 16, fontWeight: 800, fontSize: 17 }}
+          </div>
+        ) : null}
+
+        {showDiscount ? (
+          <>
+            <h2 style={heading}>{t('rewards_discount_title')}</h2>
+            <div
+              style={{
+                ...listRow,
+                padding: 12,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 12,
+                animation: 'rise .5s ease-out .1s both',
+              }}
             >
-              {t('common_try_again')}
-            </button>
-          ) : null}
-        </div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => setPick(Math.max(bounds.min, gp - bounds.step))}
+                  disabled={!can || gp <= bounds.min}
+                  aria-label={t('rewards_minus_gp', { gp: fmtNum(bounds.step) })}
+                  style={{ ...stepBtn, opacity: !can || gp <= bounds.min ? 0.5 : 1 }}
+                >
+                  −
+                </button>
+                <div aria-live="polite" style={{ textAlign: 'center', minWidth: 0 }}>
+                  {data && !can ? (
+                    <div
+                      style={{
+                        fontWeight: 800,
+                        fontSize: 16,
+                        lineHeight: 1.4,
+                        padding: '0 4px',
+                        fontVariantNumeric: 'tabular-nums',
+                      }}
+                    >
+                      {t('rewards_below_min', {
+                        gp: fmtNum(Math.max(0, bounds.min - data.available)),
+                        min: fmtNum(bounds.min),
+                      })}
+                    </div>
+                  ) : (
+                    <>
+                      <div
+                        style={{
+                          fontWeight: 800,
+                          fontSize: 26,
+                          lineHeight: 1.3,
+                          color: saleRed,
+                          fontVariantNumeric: 'tabular-nums',
+                        }}
+                      >
+                        {t('rewards_save_baht', { baht: fmtNum(baht) })}
+                      </div>
+                      <div
+                        style={{
+                          fontWeight: 700,
+                          fontSize: 16,
+                          color: mutedOnCream,
+                          fontVariantNumeric: 'tabular-nums',
+                        }}
+                      >
+                        {t('rewards_n_gp', { gp: fmtNum(gp) })}
+                      </div>
+                    </>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPick(Math.min(bounds.max, gp + bounds.step))}
+                  disabled={!can || gp >= bounds.max}
+                  aria-label={t('rewards_plus_gp', { gp: fmtNum(bounds.step) })}
+                  style={{ ...stepBtn, opacity: !can || gp >= bounds.max ? 0.5 : 1 }}
+                >
+                  +
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => redeem({ kind: 'discount', gp })}
+                disabled={!can || create.isPending}
+                aria-describedby="rewards-bill-rule"
+                style={{
+                  ...primaryButton,
+                  position: 'relative',
+                  overflow: 'hidden',
+                  display: 'flex',
+                  justifyContent: 'center',
+                  alignItems: 'center',
+                  padding: 0,
+                  height: 52,
+                  borderRadius: 16,
+                  ...(can
+                    ? null
+                    : {
+                        background: lineOnCream,
+                        color: mutedOnCream,
+                        border: `3px solid ${lineOnCream}`,
+                        boxShadow: 'none',
+                      }),
+                  fontFamily: ff,
+                  fontSize: 19,
+                  animation: can ? 'pulse 1.6s ease-in-out infinite' : undefined,
+                }}
+              >
+                {can ? (
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      bottom: 0,
+                      left: 0,
+                      width: '40%',
+                      background: `linear-gradient(105deg, transparent, ${creamA(0.45)}, transparent)`,
+                      animation: 'shine 2.4s ease-in-out infinite',
+                    }}
+                  />
+                ) : null}
+                {t('rewards_use_discount')}
+              </button>
+              <span id="rewards-bill-rule" className="sr-only">
+                {t('rewards_max_bill', { pct: data?.rules.max_percent_of_bill ?? 50 })}
+              </span>
+              {err && !open ? (
+                <p
+                  role="alert"
+                  style={{ margin: 0, textAlign: 'center', fontWeight: 800, fontSize: 16, color: saleRed }}
+                >
+                  {err}
+                </p>
+              ) : null}
+              {q.error && !data ? (
+                <button
+                  type="button"
+                  onClick={() => q.refetch()}
+                  style={{ ...secondaryButton, height: 48, borderRadius: 16, fontWeight: 800, fontSize: 17 }}
+                >
+                  {t('common_try_again')}
+                </button>
+              ) : null}
+            </div>
+          </>
+        ) : null}
 
         {items.length ? <h2 style={heading}>{t('rewards_items_title')}</h2> : null}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

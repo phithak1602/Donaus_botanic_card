@@ -1,4 +1,4 @@
-import type { GpRate, RedeemSettings } from '../types';
+import type { GpRate, RedeemSettings, Settings } from '../types';
 
 /** GP → whole baht, rounded down (1,939 GP = 38 ฿ at 100 GP = 2 ฿). */
 export function gpToBaht(gp: number, rate: GpRate): number {
@@ -50,4 +50,8 @@ export function redeemOptions(balance: number, r: RedeemSettings, count = 4): nu
     out.add(Math.min(max, v));
   }
   return [...out].sort((a, b) => a - b);
+}
+
+export function discountOn(s: Partial<Pick<Settings, 'discount'>>): boolean {
+  return s.discount?.enabled !== false;
 }

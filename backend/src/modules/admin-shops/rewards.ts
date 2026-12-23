@@ -7,15 +7,16 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { z } from 'zod';
-import type { AdminRewardRow, RewardKind } from '@bcq/shared';
-import { REWARD_KINDS } from '@bcq/shared';
+import type { AdminBillDiscount, AdminRewardRow, RewardKind } from '@bcq/shared';
+import { REWARD_KINDS, discountOn } from '@bcq/shared';
 import { config } from '../../config';
-import { exec, getPool, one, q, tx, type Db } from '../../db';
+import { exec, getPool, json, one, q, tx, type Db } from '../../db';
 import { audit } from '../../lib/audit';
 import { ah, AppError, bad, conflict, notFound } from '../../lib/errors';
 import { idParam, parse } from '../../lib/http';
 import { log } from '../../lib/log';
 import { now } from '../../lib/time';
+import { reloadSettings, settings } from '../../settings';
 import { staffSession } from '../admin/staff';
 import { removeWallpaper, saveWallpaper, wallpaperInUse } from '../redemptions/wallpaperFiles';
 import { loadSharp } from '../share/render';
@@ -72,6 +73,57 @@ adminRewardsRouter.get(
     const rows = await q<RewardDbRow>(getPool(), rewardSql('ORDER BY w.sort_order, w.id LIMIT 200'));
     res.set('Cache-Control', 'no-store');
     res.json(rows.map(toRow));
+  }),
+);
+
+adminRewardsRouter.get(
+  '/admin/bill-discount',
+  ...staffSession(),
+  ah(async (_req, res) => {
+    const out: AdminBillDiscount = { enabled: discountOn(await settings()) };
+    res.set('Cache-Control', 'no-store');
+    res.json(out);
+  }),
+);
+
+const billDiscountBody = z.object({ enabled: z.boolean() }).strict();
+
+adminRewardsRouter.put(
+  '/admin/bill-discount',
+  ...staffSession(),
+  ah(async (req, res) => {
+    const { enabled } = parse(billDiscountBody, req.body);
+    const staffId = req.staff!.sub;
+    await tx(async (conn) => {
+      const row = await one<{ setting_value: unknown }>(
+        conn,
+        "SELECT setting_value FROM settings WHERE setting_key = 'discount' FOR UPDATE",
+      );
+      const before = discountOn({ discount: row ? json(row.setting_value, { enabled: true }) : undefined });
+      if (before === enabled) return;
+      const at = now();
+      const value = JSON.stringify({ enabled });
+      await exec(
+        conn,
+        `INSERT INTO settings (setting_key, setting_value, note, updated_by, updated_at) VALUES ('discount', ?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE setting_value = ?, updated_by = ?, updated_at = ?`,
+        [value, 'เปิดให้ผู้เล่นใช้ GP ลดค่าบิลที่ร้านค้า', staffId, at, value, staffId, at],
+      );
+      await exec(
+        conn,
+        'INSERT INTO settings_history (setting_key, old_value, new_value, updated_by, updated_at) VALUES (?, ?, ?, ?, ?)',
+        ['discount', JSON.stringify({ enabled: before }), value, staffId, at],
+      );
+      await audit(conn, {
+        actorType: 'staff',
+        actorId: staffId,
+        action: 'bill_discount_update',
+        target: 'setting:discount',
+        payload: { before, after: enabled },
+      });
+    });
+    const out: AdminBillDiscount = { enabled: discountOn(await reloadSettings()) };
+    res.json(out);
   }),
 );
 

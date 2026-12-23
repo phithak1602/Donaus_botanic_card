@@ -179,6 +179,7 @@ export interface Settings {
   gp_sources: GpSources;
   gp_rate: GpRate;
   redeem: RedeemSettings;
+  discount?: { enabled: boolean };
   gp_expiry: { rule: string };
   replays_per_day: number;
   checkin_token_minutes: number;

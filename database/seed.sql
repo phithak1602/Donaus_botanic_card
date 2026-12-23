@@ -73,7 +73,10 @@ INSERT INTO settings (setting_key, setting_value, note) VALUES
  'เช็กอินสถานีได้เฉพาะในกลุ่มอาคารเรือนกระจก (กรอบเดียวกับแผนที่ในเกม) เผื่อ GPS คลาดเคลื่อน margin_m เมตร enabled false = ไม่ตรวจตำแหน่ง'),
   -- added by migration 022 (duel_tiers)
 ('duel_tiers', '{"wins":[1,5,15,30,60]}',
- 'ระดับการดวลในฤดูกาล: ชนะกี่ครั้งถึงเมล็ด ต้นกล้า ไม้พุ่ม ไม้ใหญ่ ราชาแห่งพฤกษา (ห้าจำนวนเต็ม เรียงจากน้อยไปมาก)');
+ 'ระดับการดวลในฤดูกาล: ชนะกี่ครั้งถึงเมล็ด ต้นกล้า ไม้พุ่ม ไม้ใหญ่ ราชาแห่งพฤกษา (ห้าจำนวนเต็ม เรียงจากน้อยไปมาก)'),
+  -- added by migration 024 (discount)
+('discount', '{"enabled":true}',
+ 'เปิดให้ผู้เล่นใช้ GP ลดค่าบิลที่ร้านค้า false = ซ่อนส่วนลดในหน้ารางวัลและไม่ออก QR ส่วนลดใหม่ (พนักงานสวนเปิดปิดในหน้าร้านค้าและรางวัล)');
 
 -- name_en / name_zh left NULL where no checked translation exists yet: staff fill them in AdminCardEdit.
 
@@ -207,4 +210,4 @@ UPDATE card_templates t JOIN plants p ON p.id = t.plant_id
  WHERE p.scientific IN ('Nepenthes mirabilis', 'Equisetum diffusum', 'Gossypium herbaceum', 'Naringi crenulata',
                         'Bromeliaceae (species to be chosen)', 'Nymphaea ''Queen Sirikit''');
 
-INSERT INTO schema_version (version) VALUES ('1.0.1'), ('1.0.2'), ('1.0.3'), ('1.0.4'), ('1.0.5'), ('1.0.6'), ('1.0.7'), ('1.0.8'), ('1.0.9'), ('1.0.10'), ('1.0.11'), ('1.0.12'), ('1.0.13'), ('1.0.14'), ('1.0.15'), ('1.0.16'), ('1.0.17'), ('1.0.18'), ('1.0.19'), ('1.0.20'), ('1.0.21'), ('1.0.22');
+INSERT INTO schema_version (version) VALUES ('1.0.1'), ('1.0.2'), ('1.0.3'), ('1.0.4'), ('1.0.5'), ('1.0.6'), ('1.0.7'), ('1.0.8'), ('1.0.9'), ('1.0.10'), ('1.0.11'), ('1.0.12'), ('1.0.13'), ('1.0.14'), ('1.0.15'), ('1.0.16'), ('1.0.17'), ('1.0.18'), ('1.0.19'), ('1.0.20'), ('1.0.21'), ('1.0.22'), ('1.0.23');

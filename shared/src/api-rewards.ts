@@ -119,6 +119,7 @@ export interface RewardsResponse {
   rules: RedeemRules;
   /** GP choices for the discount picker (min … max in steps), [] when below the minimum */
   options: number[];
+  discount_on: boolean;
   items: RewardItemView[];
   /** issued, unexpired QRs (resume RedeemQR) */
   pending: RedemptionHistoryItem[];
@@ -428,6 +429,10 @@ export interface AdminShopStaffPatch {
 /** POST /admin/shop-staff/:id/password {password?} → {password} (generated when omitted; shown once). */
 export interface AdminShopStaffPasswordReset {
   password?: string;
+}
+
+export interface AdminBillDiscount {
+  enabled: boolean;
 }
 
 export interface AdminRewardRow {

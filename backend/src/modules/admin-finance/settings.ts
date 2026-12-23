@@ -37,6 +37,13 @@ export const PAGE_KEYS = [
 // ── shapes ──────────────────────────────────────────────────────────────────────────────────
 
 const int = (min: number, max: number) => z.number().int().min(min).max(max);
+const tenth = (min: number, max: number) =>
+  z
+    .number()
+    .min(min)
+    .max(max)
+    .refine((n) => Math.abs(Math.round(n * 10) - n * 10) < 1e-6, { message: 'at most 1 decimal' });
+const gpSource = (key: string) => (key.includes('_divisor') ? tenth(1, 1_000_000) : int(0, 1_000_000));
 const baht = z
   .number()
   .min(0)
@@ -133,12 +140,13 @@ const SCHEMAS: Record<string, z.ZodType> = {
       path: ['min_gp'],
     }),
   gp_sources: z
-    .record(z.string().regex(/^[a-z_]{1,40}$/), int(0, 1_000_000))
-    .refine((g) => GP_KEYS.every((k) => k in g), { message: `required: ${GP_KEYS.join(', ')}` })
-    .refine((g) => g.play_divisor >= 1 && g.explore_divisor >= 1, { message: 'divisors must be at least 1' })
-    .refine((g) => (['hard', 'medium', 'easy'] as const).every((m) => (g[`play_divisor_${m}`] ?? 1) >= 1), {
-      message: 'divisors must be at least 1',
-    }),
+    .record(z.string().regex(/^[a-z_]{1,40}$/), z.number())
+    .superRefine((g, ctx) => {
+      for (const [key, n] of Object.entries(g))
+        for (const issue of gpSource(key).safeParse(n).error?.issues ?? [])
+          ctx.addIssue({ code: 'custom', path: [key], message: issue.message });
+    })
+    .refine((g) => GP_KEYS.every((k) => k in g), { message: `required: ${GP_KEYS.join(', ')}` }),
   languages: z
     .object({
       enabled: z.array(z.enum(LANGS)).min(1),

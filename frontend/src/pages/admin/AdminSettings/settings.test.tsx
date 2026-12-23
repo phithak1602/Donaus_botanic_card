@@ -285,11 +285,11 @@ describe('points', () => {
     expect(screen.getAllByText('เล่นซ้ำได้ GP เต็ม วันละไม่เกิน 3 ครั้ง')).toHaveLength(3);
     expect(screen.queryByText('เพิ่มเฉพาะส่วนต่าง')).toBeNull();
     await type('ผลเกม ระดับยาก ได้ GP', '0');
-    expect(screen.getByText('ผลเกม ระดับยาก ใส่จำนวนเต็มตั้งแต่ 1')).toBeTruthy();
-    await type('ผลเกม ระดับยาก ได้ GP', '4');
-    expect(((await box('ผลเกม ระดับยาก ได้ GP')) as HTMLInputElement).value).toBe('ATK หาร 4');
+    expect(screen.getByText('ผลเกม ระดับยาก ใส่ตัวเลขตั้งแต่ 1 ทศนิยมได้ 1 ตำแหน่ง')).toBeTruthy();
+    await type('ผลเกม ระดับยาก ได้ GP', '1.7');
+    expect(((await box('ผลเกม ระดับยาก ได้ GP')) as HTMLInputElement).value).toBe('ATK หาร 1.7');
     await publish();
-    await waitFor(() => expect(puts[0]).toMatchObject({ gp_sources: { play_divisor_hard: 4 } }));
+    await waitFor(() => expect(puts[0]).toMatchObject({ gp_sources: { play_divisor_hard: 1.7 } }));
   });
 
   it('opens the card power table for editing on its button only', async () => {

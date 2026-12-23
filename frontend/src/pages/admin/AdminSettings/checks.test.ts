@@ -65,4 +65,15 @@ describe('checks before publishing', () => {
       'gp_sources.play_divisor_hard',
     ]);
   });
+
+  it('lets a divisor take one decimal place but keeps other GP sources whole', () => {
+    expect(problemsOf({ gp_sources: { play_divisor_hard: 1.7, play_divisor_easy: 1.9, checkin: 20 } })).toEqual([]);
+    expect(problemsOf({ gp_sources: { play_divisor_hard: 1.75, play_divisor_easy: 0.9 } })).toMatchObject([
+      { id: 'gp_sources.play_divisor_easy', text: 'ผลเกม ระดับง่าย ใส่ตัวเลขตั้งแต่ 1 ทศนิยมได้ 1 ตำแหน่ง' },
+      { id: 'gp_sources.play_divisor_hard', text: 'ผลเกม ระดับยาก ใส่ตัวเลขตั้งแต่ 1 ทศนิยมได้ 1 ตำแหน่ง' },
+    ]);
+    expect(problemsOf({ gp_sources: { checkin: 1.5 } })).toMatchObject([
+      { id: 'gp_sources.checkin', text: 'เช็กอินสถานีครั้งแรก ใส่จำนวนเต็มตั้งแต่ 0' },
+    ]);
+  });
 });

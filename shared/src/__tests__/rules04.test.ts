@@ -152,6 +152,12 @@ describe('04 §5 GP sources', () => {
     const { play_divisor_medium: _m, ...legacy } = S.gp_sources;
     expect(playGp(1250, legacy, 'medium')).toBe(125);
   });
+  it('decimal divisors pay the boosted GP', () => {
+    const g = { ...S.gp_sources, play_divisor_hard: 1.7, play_divisor_medium: 1.7, play_divisor_easy: 1.9 };
+    expect(playGp(1900, g, 'hard')).toBe(1120);
+    expect(playGp(1500, g, 'medium')).toBe(880);
+    expect(playGp(1100, g, 'easy')).toBe(580);
+  });
   it('duel win +10 up to 30 a day, bots give nothing', () => {
     expect(duelWinGp(0, false, S.gp_sources)).toBe(10);
     expect(duelWinGp(25, false, S.gp_sources)).toBe(5);

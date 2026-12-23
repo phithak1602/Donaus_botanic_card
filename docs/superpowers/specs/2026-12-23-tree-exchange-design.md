@@ -10,6 +10,7 @@
 4. Day 1 has 20 trees. Every later day adds 10 plus whatever was left. 100 trees in all.
 5. One phone number gets at most 1 tree a Bangkok day. It can get another on a later day if it has the GP.
 6. The garden sets the shop discount rate and the other reward prices itself. The GP-to-baht rate is set by a tester once the garden decides.
+7. A player with a play still waiting for staff review cannot redeem a tree until staff have decided it (owner chose this over no check). Flagged plays keep giving GP and cards as they do now; only the tree waits.
 
 Still open: where trees are picked up and which staff scan them. The design makes the place a setting, so the build does not wait for it.
 
@@ -61,7 +62,8 @@ A new table `tree_days`: `day DATE PRIMARY KEY` (Bangkok date), `quota INT`, `pr
   1. the tree is on and today is on or after `start_date`; else `REWARD_NOT_FOUND`;
   2. today's given + issued tree QRs that have not expired < quota; else `TREE_SOLD_OUT_TODAY` (or `TREE_ALL_GIVEN` once `total` is reached);
   3. no tree QR issued (not expired) or redeemed today for any player on this phone number; else `TREE_PHONE_LIMIT`. The phone's player rows are locked with `FOR UPDATE`, the pattern signup uses, so two players on one phone cannot both pass;
-  4. the player has enough available GP at today's price; else `GP_NOT_ENOUGH`.
+  4. the player has no play with `review_status = 'pending'`; else `TREE_REVIEW_PENDING`;
+  5. the player has enough available GP at today's price; else `GP_NOT_ENOUGH`.
   The price is stored on the redemption (`gp_used`) when it is issued.
 - Confirming at the shop (`POST /shop/redemptions/:token/confirm`) locks the `tree_days` row of the day the QR was issued, checks given < quota, adds 1 to `given`, deducts the stored price through `gp_ledger` (reason `redeem`) and marks the QR redeemed, all in one transaction. The rewards `stock` is not touched.
 - The QR still expires after `redeem.token_minutes` (5). The player makes it at the pickup point.
@@ -85,6 +87,7 @@ The tree is a tile among the rewards, with today's price, "วันนี้เ
 
 - not enough GP: how many GP are missing;
 - the phone already got a tree today: come back tomorrow;
+- a play is waiting for staff review: staff will check it, then the tree can be redeemed;
 - today's trees are gone: tomorrow adds more;
 - all 100 given: the giveaway has ended.
 
@@ -93,6 +96,7 @@ Trees given today are counted live from the server each time the page loads; not
 ## What staff see
 
 - Back office, rewards tab: the tree row shows today's price, quota, given, left and the total given out of 100, a switch to open or close it, and the pickup text in three languages. Staff can change the pickup text and the switch. The numbers in `tree_exchange` (quota, prices, step) are tester-only, like the other points settings.
+- Review queue: unchanged. Because a pending play now holds a tree back, staff should clear the queue each day; the existing pending count in the back office shows it.
 - Shop scanner: the existing item confirm page, titled with the tree's name, showing the GP to deduct.
 
 ## Load

@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import type { AdminRewardRow } from '@bcq/shared';
+import type { AdminRewardRow, AdminTreeView } from '@bcq/shared';
 import {
   useBillDiscount,
   useDeleteReward,
   usePatchReward,
   useSetBillDiscount,
+  useSetTree,
+  useTree,
   type useAdminRewards,
 } from '@/api/adminShops';
 import {
@@ -21,6 +23,7 @@ import {
 import Switch from '../_shared/Switch';
 import type { ToastMsg } from '../_shared/Toast';
 import RewardDialog from './RewardDialog';
+import TreePickupDialog from './TreePickupDialog';
 import { count, shopErrorText } from './format';
 import { Caption, ErrorSlot, Facts, FitTable, useSwitches } from './parts';
 
@@ -29,6 +32,7 @@ export interface TabProps {
 }
 
 const DISCOUNT_NAME = 'ส่วนลดค่าบิลที่ร้านค้า';
+const TREE_NAME = 'ต้นไม้';
 
 const noFile = (r: AdminRewardRow) => r.kind === 'wallpaper' && !r.has_file;
 
@@ -41,6 +45,35 @@ export default function RewardsTab({ list, toast }: TabProps & { list: ReturnTyp
   const discount = useBillDiscount();
   const setDiscount = useSetBillDiscount();
   const [discountWanted, setDiscountWanted] = useState<boolean | null>(null);
+
+  const tree = useTree();
+  const setTree = useSetTree();
+  const [treeWanted, setTreeWanted] = useState<boolean | null>(null);
+  const [pickupOpen, setPickupOpen] = useState(false);
+
+  const flipTree = async (next: boolean) => {
+    if (treeWanted !== null || !tree.data) return;
+    setTreeWanted(next);
+    try {
+      await setTree.mutateAsync({ enabled: next, pickup: tree.data.pickup });
+      toast('ok', `${next ? 'เปิดแลก' : 'ปิดแลก'} ${TREE_NAME} แล้ว`);
+    } catch (e) {
+      toast('err', `${TREE_NAME}: ${shopErrorText(e)}`);
+    } finally {
+      setTreeWanted(null);
+    }
+  };
+
+  const treeFacts = (view: AdminTreeView): string[] => {
+    if (view.start_date === null) return ['ยังไม่ได้กำหนดวันเริ่มแจก'];
+    if (view.today === null) return ['ยังไม่ถึงวันเริ่มแจก'];
+    return [
+      `ราคาวันนี้ ${count(view.today.price_gp)} GP`,
+      `วันนี้แจก ${count(view.today.given)} จาก ${count(view.today.quota)} ต้น`,
+      `เหลือ ${count(view.today.left)} ต้น`,
+      `รวม ${count(view.given_total)} จาก ${count(view.total)} ต้น`,
+    ];
+  };
 
   const flipDiscount = async (next: boolean) => {
     if (discountWanted !== null) return;
@@ -117,6 +150,36 @@ export default function RewardsTab({ list, toast }: TabProps & { list: ReturnTyp
               </td>
               <td style={tdStyle('right')} />
             </tr>
+            <tr>
+              <td style={cellKey()}>
+                {TREE_NAME}
+                <Facts items={tree.data ? treeFacts(tree.data) : ['กำลังโหลด']} waiting={!tree.data} />
+                <Button
+                  size="sm"
+                  tone="soft"
+                  aria-haspopup="dialog"
+                  disabled={!tree.data}
+                  onClick={() => setPickupOpen(true)}
+                >
+                  แก้จุดรับต้นไม้
+                </Button>
+              </td>
+              <td className="shops-wide" style={tdStyle('right')}>
+                {tree.data?.today ? count(tree.data.today.price_gp) : '-'}
+              </td>
+              <td className="shops-wide" style={tdStyle('right')}>
+                {tree.data?.today ? count(tree.data.today.left) : '-'}
+              </td>
+              <td style={tdStyle('center')}>
+                <Switch
+                  label={`เปิดให้แลก ${TREE_NAME}`}
+                  checked={treeWanted ?? tree.data?.enabled ?? false}
+                  disabled={!tree.data}
+                  onChange={(next) => void flipTree(next)}
+                />
+              </td>
+              <td style={tdStyle('right')} />
+            </tr>
             {rows.map((r) => (
               <tr key={r.id}>
                 <td style={cellKey()}>
@@ -166,6 +229,17 @@ export default function RewardsTab({ list, toast }: TabProps & { list: ReturnTyp
           onClose={() => setForm(null)}
           onDone={(message) => {
             setForm(null);
+            toast('ok', message);
+          }}
+        />
+      ) : null}
+      {pickupOpen && tree.data ? (
+        <TreePickupDialog
+          enabled={tree.data.enabled}
+          pickup={tree.data.pickup}
+          onClose={() => setPickupOpen(false)}
+          onDone={(message) => {
+            setPickupOpen(false);
             toast('ok', message);
           }}
         />

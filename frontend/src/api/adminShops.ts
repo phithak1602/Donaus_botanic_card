@@ -15,12 +15,15 @@ import type {
   AdminShopStaffCreate,
   AdminShopStaffCreated,
   AdminShopStaffPatch,
+  AdminTreeView,
+  I18nText,
 } from '@bcq/shared';
 import { api, apiUrl } from './client';
 
 export const ADMIN_SHOPS_KEY = ['admin', 'shops'] as const;
 export const ADMIN_REWARDS_KEY = ['admin', 'rewards'] as const;
 const BILL_DISCOUNT_KEY = ['admin', 'bill-discount'] as const;
+const TREE_KEY = ['admin', 'tree'] as const;
 
 const SHOP_LIST_KEY = [...ADMIN_SHOPS_KEY, 'list'] as const;
 const rangeQs = ({ from, to }: { from: string; to: string }) => `?from=${from}&to=${to}`;
@@ -164,6 +167,19 @@ export function useSetBillDiscount() {
     mutationFn: (enabled: boolean) => api.put<AdminBillDiscount>('/admin/bill-discount', { enabled }),
     onSuccess: (row) => {
       qc.setQueryData<AdminBillDiscount>(BILL_DISCOUNT_KEY, row);
+      void qc.invalidateQueries({ queryKey: ['rewards'] });
+    },
+  });
+}
+
+export const useTree = () => useQuery({ queryKey: TREE_KEY, queryFn: () => api.get<AdminTreeView>('/admin/tree') });
+
+export function useSetTree() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { enabled: boolean; pickup: I18nText }) => api.put<AdminTreeView>('/admin/tree', body),
+    onSuccess: (view) => {
+      qc.setQueryData<AdminTreeView>(TREE_KEY, view);
       void qc.invalidateQueries({ queryKey: ['rewards'] });
     },
   });

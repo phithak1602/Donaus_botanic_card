@@ -187,6 +187,135 @@ describe('rewards tab', () => {
     expect(sw().getAttribute('aria-checked')).toBe('true');
   });
 
+  describe('the tree row', () => {
+    beforeEach(async () => {
+      await api.put('/admin/tree', {
+        enabled: true,
+        pickup: { th: 'ศาลาข้างโรงเรือน 2', en: 'Pavilion by Greenhouse 2', zh: '2 号温室旁凉亭' },
+      });
+      calls.length = 0;
+    });
+
+    const treeRow = async () => (await screen.findByText('ต้นไม้', { selector: 'td' })).closest('tr') as HTMLElement;
+
+    it('shows today numbers from the server', async () => {
+      open();
+      const row = await treeRow();
+      await within(row).findByText('ราคาวันนี้ 9,000 GP');
+      expect(within(row).getByText('วันนี้แจก 3 จาก 20 ต้น')).toBeTruthy();
+      expect(within(row).getByText('เหลือ 17 ต้น')).toBeTruthy();
+      expect(within(row).getByText('รวม 3 จาก 100 ต้น')).toBeTruthy();
+    });
+
+    it('says why there are no numbers before the start day', async () => {
+      answer = ({ method, path }) =>
+        method === 'GET' && path === '/admin/tree'
+          ? {
+              enabled: false,
+              open_claim: true,
+              start_date: null,
+              today: null,
+              given_total: 0,
+              total: 100,
+              pickup: { th: '', en: '', zh: '' },
+            }
+          : undefined;
+      open();
+      expect(await screen.findByText('ยังไม่ได้กำหนดวันเริ่มแจก')).toBeTruthy();
+    });
+
+    it('says the giveaway has not started when a start day is set', async () => {
+      answer = ({ method, path }) =>
+        method === 'GET' && path === '/admin/tree'
+          ? {
+              enabled: true,
+              open_claim: true,
+              start_date: '2027-01-10',
+              today: null,
+              given_total: 0,
+              total: 100,
+              pickup: { th: 'x', en: '', zh: '' },
+            }
+          : undefined;
+      open();
+      expect(await screen.findByText('ยังไม่ถึงวันเริ่มแจก')).toBeTruthy();
+    });
+
+    it('switches off and on, puts it back when saving fails, and keeps the switch the same size', async () => {
+      open();
+      const name = 'เปิดให้แลก ต้นไม้';
+      const sw = () => screen.getByRole('switch', { name });
+      await waitFor(() => expect(sw()).toHaveProperty('disabled', false));
+      expect(sw().getAttribute('aria-checked')).toBe('true');
+      const box = () => [sw().style.width, sw().style.height, sw().style.padding, sw().style.border, sw().className];
+      const before = box();
+      fireEvent.click(sw());
+      expect(await screen.findByText('ปิดแลก ต้นไม้ แล้ว')).toBeTruthy();
+      expect(sw().getAttribute('aria-checked')).toBe('false');
+      expect(box()).toEqual(before);
+      expect(writes()).toEqual([
+        [
+          'PUT',
+          '/admin/tree',
+          { enabled: false, pickup: { th: 'ศาลาข้างโรงเรือน 2', en: 'Pavilion by Greenhouse 2', zh: '2 号温室旁凉亭' } },
+        ],
+      ]);
+
+      refuse = ({ method }) => (method === 'PUT' ? new ApiError('OFFLINE', 0) : null);
+      fireEvent.click(sw());
+      expect((await screen.findByRole('alert')).textContent).toContain('ต้นไม้:');
+      expect(sw().getAttribute('aria-checked')).toBe('false');
+
+      refuse = null;
+      fireEvent.click(sw());
+      expect(await screen.findByText('เปิดแลก ต้นไม้ แล้ว')).toBeTruthy();
+      expect(sw().getAttribute('aria-checked')).toBe('true');
+    });
+
+    it('edits the pickup place in three languages and saves it', async () => {
+      open();
+      fireEvent.click(await screen.findByRole('button', { name: 'แก้จุดรับต้นไม้' }));
+      const box = await screen.findByRole('dialog');
+      expect(within(box).getByLabelText('ไทย')).toHaveProperty('value', 'ศาลาข้างโรงเรือน 2');
+      expect(within(box).getByLabelText('ไทย').getAttribute('maxlength')).toBe('120');
+      expect(within(box).getByLabelText('English').getAttribute('maxlength')).toBe('120');
+      expect(within(box).getByLabelText('中文').getAttribute('maxlength')).toBe('120');
+      type(box, 'ไทย', 'ศาลาริมน้ำ');
+      press(box, 'บันทึกจุดรับต้นไม้');
+      expect(await screen.findByText('บันทึกจุดรับต้นไม้แล้ว')).toBeTruthy();
+      expect(writes()).toEqual([
+        [
+          'PUT',
+          '/admin/tree',
+          { enabled: true, pickup: { th: 'ศาลาริมน้ำ', en: 'Pavilion by Greenhouse 2', zh: '2 号温室旁凉亭' } },
+        ],
+      ]);
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    });
+
+    it('keeps what was typed when the server refuses the pickup place', async () => {
+      open();
+      fireEvent.click(await screen.findByRole('button', { name: 'แก้จุดรับต้นไม้' }));
+      const box = await screen.findByRole('dialog');
+      refuse = ({ method }) => (method === 'PUT' ? new ApiError('VALIDATION', 400) : null);
+      type(box, 'ไทย', '');
+      press(box, 'บันทึกจุดรับต้นไม้');
+      await waitFor(() => expect(within(box).getByRole('alert')).toBeTruthy());
+      expect(within(box).getByLabelText('English')).toHaveProperty('value', 'Pavilion by Greenhouse 2');
+      expect(within(box).getByRole('button', { name: 'บันทึกจุดรับต้นไม้' })).toHaveProperty('disabled', false);
+    });
+  });
+
+  it('does not offer the tree as a kind of reward to create', async () => {
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'เพิ่มของรางวัล' }));
+    const box = await screen.findByRole('dialog');
+    fireEvent.click(within(box).getByRole('combobox', { name: /^ประเภท/ }));
+    const options = (await screen.findAllByRole('option')).map((o) => o.textContent);
+    expect(options).toContain('วอลเปเปอร์');
+    expect(options).not.toContain('ต้นไม้');
+  });
+
   it('a wallpaper without a file cannot be switched on and says why', async () => {
     await addReward({ name_th: 'วอลเปเปอร์ว่าง', kind: 'wallpaper' });
     open();

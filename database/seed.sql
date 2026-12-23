@@ -76,10 +76,10 @@ INSERT INTO settings (setting_key, setting_value, note) VALUES
  'ระดับการดวลในฤดูกาล: ชนะกี่ครั้งถึงเมล็ด ต้นกล้า ไม้พุ่ม ไม้ใหญ่ ราชาแห่งพฤกษา (ห้าจำนวนเต็ม เรียงจากน้อยไปมาก)'),
   -- added by migration 024 (discount)
 ('discount', '{"enabled":true}',
- 'เปิดให้ผู้เล่นใช้ GP ลดค่าบิลที่ร้านค้า false = ซ่อนส่วนลดในหน้ารางวัลและไม่ออก QR ส่วนลดใหม่ (พนักงานสวนเปิดปิดในหน้าร้านค้าและรางวัล)''),
+ 'เปิดให้ผู้เล่นใช้ GP ลดค่าบิลที่ร้านค้า false = ซ่อนส่วนลดในหน้ารางวัลและไม่ออก QR ส่วนลดใหม่ (พนักงานสวนเปิดปิดในหน้าร้านค้าและรางวัล)'),
   -- added by migration 025 (tree_exchange)
 ('tree_exchange', '{"enabled":false,"start_date":null,"total":100,"first_day":20,"per_day":10,"start_price":9000,"min_price":9000,"max_price":12000,"step_percent":10,"per_phone_per_day":1,"pickup":{"th":"","en":"","zh":""},"qr_minutes":15,"open_claim":true}',
- 'แลกต้นไม้ด้วย GP: enabled เปิดปิดโครงการ, start_date วันแรก, total จำนวนต้นทั้งหมด, first_day และ per_day โควตาวันแรกและวันต่อไป, ราคา GP เริ่มต้นและช่วงต่ำสุดสูงสุด, step_percent ขึ้นลงต่อวัน, qr_minutes อายุ QR หลังกดแลก, open_claim ให้คนสแกนยืนยันรับต้นไม้เองได้');
+ 'แลกต้นไม้ด้วย GP: enabled เปิดปิดโครงการ, start_date วันแรก, total ต้นทั้งหมด, first_day/per_day โควตา, ราคา GP เริ่ม/ต่ำสุด/สูงสุด, step_percent ขึ้นลงต่อวัน, qr_minutes อายุ QR, open_claim ให้สแกนยืนยันรับเองได้');
 
 -- name_en / name_zh left NULL where no checked translation exists yet: staff fill them in AdminCardEdit.
 

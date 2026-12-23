@@ -641,6 +641,27 @@ describe('settings', () => {
       .expect(200);
   });
 
+  it('GP divisors take one decimal place, other GP sources stay whole', async () => {
+    const before = (await admin.get('/api/admin/settings').expect(200)).body.values;
+    const g = before.gp_sources;
+    const put = (gp_sources: Record<string, number>) =>
+      admin.put('/api/admin/settings').send({ changes: { gp_sources } });
+    try {
+      await put({ ...g, play_divisor_hard: 1.7, play_divisor_medium: 1.7, play_divisor_easy: 1.9 }).expect(200);
+      expect((await settings()).gp_sources).toMatchObject({
+        play_divisor_hard: 1.7,
+        play_divisor_medium: 1.7,
+        play_divisor_easy: 1.9,
+      });
+      await put({ ...g, explore_divisor: 12.5 }).expect(200);
+      await put({ ...g, play_divisor_hard: 1.75 }).expect(400);
+      await put({ ...g, play_divisor_easy: 0.9 }).expect(400);
+      await put({ ...g, checkin: 1.5 }).expect(400);
+    } finally {
+      await put(g).expect(200);
+    }
+  });
+
   it('shape check helpers', () => {
     expect(shapeIssues({ a: 1, b: { c: 'x' } }, { a: 2, b: { c: 'y' }, d: true })).toEqual([]);
     expect(shapeIssues({ a: 1 }, { a: [1] })).toHaveLength(1);

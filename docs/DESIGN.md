@@ -122,6 +122,8 @@ The owner chose to host the video on the game server (2026-12-15). If monthly tr
 
 ## Tree giveaway (`tree_exchange`, `tree_days`, migration 025)
 
+GP boost (migration 026, 2026-12-23): game divisors hard 1.7, medium 1.7, easy 1.9, so a 9,000 GP tree takes about 8 plays on hard, 10 on medium, 15 on easy. More GP per play means more trees asked for early; the daily quota in `tree_days` still caps them. No new query or table.
+
 | Item | Value |
 |---|---|
 | People and volume | 100 trees in all, about 10 to 20 tree redemptions a day, one tree per phone number per Bangkok day. |

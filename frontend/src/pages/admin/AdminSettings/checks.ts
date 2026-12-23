@@ -33,6 +33,8 @@ const SAMPLE_TEXT = /^\s*\[(ข้อความตัวอย่าง|Placeh
 const LANGS: Lang[] = ['th', 'en', 'zh'];
 
 const whole = (n: number, min: number, max = Infinity) => Number.isInteger(n) && n >= min && n <= max;
+const tenth = (n: number, min: number) =>
+  Number.isFinite(n) && n >= min && Math.abs(Math.round(n * 10) - n * 10) < 1e-6;
 
 type Found = (id: string, text: string, where?: Pick<Problem, 'doc' | 'lang'>) => void;
 
@@ -73,8 +75,9 @@ function gpSources(g: GpSources, found: Found) {
   ];
   for (const [key, label] of rows) {
     if (!(key in g)) continue;
-    const least = isDivisor(key) ? 1 : 0;
-    if (!whole(g[key], least)) found(`gp_sources.${key}`, `${label} ใส่จำนวนเต็มตั้งแต่ ${least}`);
+    if (isDivisor(key)) {
+      if (!tenth(g[key], 1)) found(`gp_sources.${key}`, `${label} ใส่ตัวเลขตั้งแต่ 1 ทศนิยมได้ 1 ตำแหน่ง`);
+    } else if (!whole(g[key], 0)) found(`gp_sources.${key}`, `${label} ใส่จำนวนเต็มตั้งแต่ 0`);
   }
 }
 

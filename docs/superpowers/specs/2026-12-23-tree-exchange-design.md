@@ -30,7 +30,7 @@ Still open: where trees are picked up. The design makes the place a setting, so 
 ## The new GP per station play (part of decision 2)
 
 - GP from a station game = ATK ÷ divisor of the mode, **rounded to the nearest ten** (the PDF table does this: 2,500 ÷ 3 = 833 → 830, 1,250 ÷ 8 = 156 → 160, 500 ÷ 8 = 62.5 → 60).
-- Divisors: hard 3, medium 8, easy 8. They live in `settings.gp_sources` as `play_divisor_by_mode: {"hard":3,"medium":8,"easy":8}`; when the key is missing, `play_divisor` is used as today.
+- Divisors: hard 3, medium 8, easy 8. They live in `settings.gp_sources` as `play_divisor_hard: 3`, `play_divisor_medium: 8`, `play_divisor_easy: 8` (flat keys, because `gp_sources` holds numbers only); when a key is missing, `play_divisor` with rounding down is used as today.
 - Station 6 (heritage) uses the same rule on its mode row, as today.
 - A replay pays its full GP. `replayDelta` is no longer used for station plays; the 3-a-day limit stays where it is (`plays` count per user, station and Bangkok date).
 - Unchanged: check-in GP (first check-in of a run only), explorer GP (still its own divisor, cap and replay difference), quiz, scan, run bonuses, duel GP.
@@ -65,7 +65,7 @@ A new table `tree_days`: `day DATE PRIMARY KEY` (Bangkok date), `quota INT`, `pr
   3. no tree QR issued (not expired) or redeemed today for any player on this phone number; else `TREE_PHONE_LIMIT`. The phone's player rows are locked with `FOR UPDATE`, the pattern signup uses, so two players on one phone cannot both pass;
   4. the player has no play with `review_status = 'pending'`; else `TREE_REVIEW_PENDING`;
   5. the player has enough available GP at today's price; else `GP_NOT_ENOUGH`.
-  The price is stored on the redemption (`gp_used`) when it is issued.
+  The price is stored on the redemption (`gp_used`) when it is issued, and the Bangkok issue day in a new column `redemptions.tree_day DATE NULL` (null for everything that is not a tree), which the quota and phone counts use.
 - Handing over (below) locks the `tree_days` row of the day the QR was issued, checks given < quota, adds 1 to `given`, deducts the stored price through `gp_ledger` (reason `redeem`) and marks the QR redeemed, all in one transaction. The rewards `stock` is not touched.
 - A tree QR expires 15 minutes after it is issued (`tree_exchange.qr_minutes: 15`). Other rewards and the discount keep `redeem.token_minutes` (5).
 

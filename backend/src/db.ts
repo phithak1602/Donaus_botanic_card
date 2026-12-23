@@ -57,10 +57,11 @@ export async function exec(db: Db, sql: string, params: any[] = []): Promise<Res
 }
 
 /** Run fn inside START TRANSACTION … COMMIT; any throw rolls back. */
-export async function tx<T>(fn: (conn: PoolConnection) => Promise<T>): Promise<T> {
+export async function tx<T>(fn: (conn: PoolConnection) => Promise<T>, isolation?: 'READ COMMITTED'): Promise<T> {
   const conn = await getPool().getConnection();
   try {
     await conn.query("SET time_zone = '+00:00'");
+    if (isolation) await conn.query(`SET TRANSACTION ISOLATION LEVEL ${isolation}`);
     await conn.beginTransaction();
     const out = await fn(conn);
     await conn.commit();

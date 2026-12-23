@@ -163,7 +163,7 @@ describe('GET /rewards, GET /shops', () => {
     expect(r.body.rules).toEqual({ min_gp: 500, step_gp: 100, max_percent_of_bill: 50, token_minutes: 5 });
     expect(r.body.options[0]).toBe(500);
     expect(r.body.options.at(-1)).toBe(1900);
-    expect(r.body.items.map((i: any) => i.id)).toEqual([2, 3, 4, 5, 6, 7]);
+    expect(r.body.items.map((i: any) => i.id)).toEqual([2, 3, 4, 5, 6]);
     expect(r.body.wallpapers).toEqual([]);
     const drink = r.body.items.find((i: any) => i.cost_gp === 800);
     expect(drink).toMatchObject({ stock: 200, available: true, shop: null, image: null, owned: false });

@@ -21,6 +21,7 @@ import { audit } from '../../lib/audit';
 import { AppError, bad, conflict, notFound } from '../../lib/errors';
 import { addGp, balance, lockUser } from '../../lib/ledger';
 import { addMinutes } from '../../lib/time';
+import { checkTreeIssue, lockPhone } from '../trees/service';
 
 // ── settings ────────────────────────────────────────────────────────────────────────────────
 
@@ -236,6 +237,15 @@ function snapshot(s: Settings, gp: number): RateSnapshot {
   };
 }
 
+async function rewardKind(conn: PoolConnection, rewardId: number): Promise<RewardKind | null> {
+  const r = await one<{ kind: RewardKind | null }>(
+    conn,
+    'SELECT kind FROM rewards WHERE id = ? AND deleted_at IS NULL',
+    [rewardId],
+  );
+  return r?.kind ?? null;
+}
+
 export type CreateInput = { kind: 'discount'; gp: number } | { kind: 'item'; reward_id: number };
 
 /** Reserve GP for a new QR (nothing is deducted). Runs inside the caller's transaction. */
@@ -248,13 +258,23 @@ export async function createRedemption(
 ) {
   const rules = redeemSettings(s);
   const rate = gpRate(s);
+  const tree = input.kind === 'item' && (await rewardKind(conn, input.reward_id)) === 'tree';
+  if (tree) await lockPhone(conn, userId);
   // the user row lock serialises this with other QRs and with a shop confirm for the same player
   await lockUser(conn, userId);
   const available = (await balance(conn, userId)) - (await reservedGp(conn, userId, at));
 
   let gp: number;
   let rewardId: number | null = null;
-  if (input.kind === 'discount') {
+  let treeDay: string | null = null;
+  let minutes = rules.token_minutes;
+  if (input.kind === 'item' && tree) {
+    const t = await checkTreeIssue(conn, userId, input.reward_id, s, at, available);
+    gp = t.price;
+    rewardId = t.rewardId;
+    treeDay = t.day;
+    minutes = t.minutes;
+  } else if (input.kind === 'discount') {
     if (!discountOn(s)) throw conflict('DISCOUNT_OFF');
     const chk = checkDiscountRequest(input.gp, available, rules);
     if (!chk.ok)
@@ -273,7 +293,7 @@ export async function createRedemption(
     }>(conn, 'SELECT id, cost_gp, stock, active, kind FROM rewards WHERE id = ? AND deleted_at IS NULL', [
       input.reward_id,
     ]);
-    if (!w || !Number(w.active) || w.kind === 'wallpaper') throw notFound('REWARD_NOT_FOUND');
+    if (!w || !Number(w.active) || w.kind === 'wallpaper' || w.kind === 'tree') throw notFound('REWARD_NOT_FOUND');
     if (w.stock != null && Number(w.stock) <= 0) throw conflict('REWARD_OUT_OF_STOCK');
     gp = Number(w.cost_gp);
     if (gp > available) throw conflict('GP_NOT_ENOUGH', undefined, { available });
@@ -281,16 +301,16 @@ export async function createRedemption(
   }
 
   const snap = snapshot(s, gp);
-  const expires = addMinutes(at, rules.token_minutes);
+  const expires = addMinutes(at, minutes);
   // a token clash is practically impossible; retry once on the unique key anyway
   for (let attempt = 0; ; attempt++) {
     const token = redeemToken();
     try {
       const r = await exec(
         conn,
-        `INSERT INTO redemptions (user_id, kind, reward_id, gp_used, rate_at_redeem, token, expires_at, status, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 'issued', ?)`,
-        [userId, input.kind, rewardId, gp, JSON.stringify(snap), token, expires, at],
+        `INSERT INTO redemptions (user_id, kind, reward_id, gp_used, rate_at_redeem, token, expires_at, status, tree_day, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'issued', ?, ?)`,
+        [userId, input.kind, rewardId, gp, JSON.stringify(snap), token, expires, treeDay, at],
       );
       return { id: r.insertId, token };
     } catch (e: any) {

@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import type { RewardItemView, RewardKind, RewardsResponse, ShopView } from '@bcq/shared';
 import { discountOn, gpToBaht, redeemOptions } from '@bcq/shared';
-import { getPool, q } from '../../db';
+import { getPool, q, tx } from '../../db';
 import { requirePlayer } from '../../lib/auth';
 import { ah } from '../../lib/errors';
 import { balance } from '../../lib/ledger';
@@ -19,6 +19,7 @@ import {
   reservedGp,
   wallpapersOf,
 } from '../redemptions/service';
+import { treeView } from '../trees/service';
 
 export const rewardsRouter = Router();
 
@@ -77,7 +78,8 @@ rewardsRouter.get(
            LEFT JOIN (SELECT DISTINCT reward_id, file_url FROM redemptions
                        WHERE user_id = ? AND status = 'redeemed' AND file_url IS NOT NULL) o
              ON o.reward_id = w.id AND o.file_url = w.file_url
-          WHERE w.active = 1 AND w.deleted_at IS NULL AND (w.kind IS NULL OR w.kind <> 'wallpaper' OR w.file_url IS NOT NULL)
+          WHERE w.active = 1 AND w.deleted_at IS NULL AND NOT (w.kind <=> 'tree')
+            AND (w.kind IS NULL OR w.kind <> 'wallpaper' OR w.file_url IS NOT NULL)
           ORDER BY w.sort_order, w.id
           LIMIT 200`,
         [userId],
@@ -87,6 +89,7 @@ rewardsRouter.get(
       wallpapersOf(db, userId),
     ]);
     const available = Math.max(0, bal - reserved);
+    const tree = await tx((conn) => treeView(conn, userId, s, at, available), 'READ COMMITTED');
     const items: RewardItemView[] = rewards.map((w) => {
       const stock = w.stock == null ? null : Number(w.stock);
       return {
@@ -119,6 +122,7 @@ rewardsRouter.get(
       pending: pending.map((r) => historyItem(r, at)),
       recent: recent.map((r) => historyItem(r, at)),
       wallpapers,
+      tree,
     };
     res.set('Cache-Control', 'no-store');
     res.json(out);

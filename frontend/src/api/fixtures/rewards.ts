@@ -197,6 +197,7 @@ function rewards(): RewardsResponse {
       })),
     recent: recent(),
     wallpapers: [...wallpapers],
+    tree: null,
   };
 }
 

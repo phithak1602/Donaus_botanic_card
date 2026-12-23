@@ -1,6 +1,7 @@
 // REST contract, phase 5a: GP history, rewards & discount redemption (player) and the shop app.
 // docs/07-api.md (player: /me/gp-ledger, /rewards, /shops, /redemptions; shop: /api/shop/*), 03 §7, 04 §5 §8, 08.
 import type { GpRate, I18nText } from './types';
+import type { TreeBlock } from './rules/trees';
 
 // ── player: GP history ────────────────────────────────────────────────────────────────────
 
@@ -126,6 +127,19 @@ export interface RewardsResponse {
   /** latest finished redemptions (redeemed), newest first, at most 10 */
   recent: RedemptionHistoryItem[];
   wallpapers: OwnedWallpaper[];
+  tree: TreeView | null;
+}
+
+export interface TreeView {
+  reward_id: number;
+  name: I18nText;
+  price_gp: number;
+  left_today: number;
+  total: number;
+  given_total: number;
+  pickup: I18nText;
+  block: TreeBlock | null;
+  missing_gp: number;
 }
 
 /** GET /shops (public) */

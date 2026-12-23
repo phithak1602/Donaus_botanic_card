@@ -188,6 +188,7 @@ shopRouter.get(
         id: Number(r.reward_id),
         name: i18n(r.reward_th, r.reward_en, r.reward_zh),
         stock: w?.stock == null ? null : Number(w.stock),
+        kind: r.reward_kind ?? null,
       };
     }
     const out: ShopRedemptionView = {
@@ -231,13 +232,17 @@ shopRouter.post(
     const at = now();
     const shopId = req.shop!.shop;
     const staffId = req.shop!.sub;
-    const result = await tx((conn) =>
-      confirmRedemption(
-        conn,
-        token,
-        { shopId, staffId, billAmount: body.bill_amount, discountBaht: body.discount_baht },
-        at,
-      ),
+    const s = await settings();
+    const result = await tx(
+      (conn) =>
+        confirmRedemption(
+          conn,
+          token,
+          { shopId, staffId, billAmount: body.bill_amount, discountBaht: body.discount_baht, via: 'shop' },
+          s,
+          at,
+        ),
+      'READ COMMITTED',
     );
     const r = (await byToken(getPool(), token))!;
     const user = await one<{ nickname: string }>(getPool(), 'SELECT nickname FROM users WHERE id = ?', [r.user_id]);

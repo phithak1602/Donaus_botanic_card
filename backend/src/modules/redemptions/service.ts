@@ -21,7 +21,7 @@ import { audit } from '../../lib/audit';
 import { AppError, bad, conflict, notFound } from '../../lib/errors';
 import { addGp, balance, lockUser } from '../../lib/ledger';
 import { addMinutes } from '../../lib/time';
-import { checkTreeIssue, lockPhone } from '../trees/service';
+import { checkTreeIssue, lockPhone, takeTree } from '../trees/service';
 
 // ── settings ────────────────────────────────────────────────────────────────────────────────
 
@@ -98,13 +98,14 @@ export interface RedemptionRow {
   reward_th?: string | null;
   reward_en?: string | null;
   reward_zh?: string | null;
+  reward_kind?: RewardKind | null;
   shop_th?: string | null;
   shop_en?: string | null;
   shop_zh?: string | null;
 }
 
 const SELECT_JOINED = `SELECT r.*, w.name_th AS reward_th, w.name_en AS reward_en, w.name_zh AS reward_zh,
-  s.name_th AS shop_th, s.name_en AS shop_en, s.name_zh AS shop_zh
+  w.kind AS reward_kind, s.name_th AS shop_th, s.name_en AS shop_en, s.name_zh AS shop_zh
   FROM redemptions r LEFT JOIN rewards w ON w.id = r.reward_id LEFT JOIN shops s ON s.id = r.shop_id`;
 
 export function i18n(
@@ -149,7 +150,9 @@ export function statusView(r: RedemptionRow, at: Date): RedemptionStatus {
     gp: Number(r.gp_used),
     baht:
       r.kind === 'discount' ? (st === 'redeemed' ? Number(r.discount_baht) : gpToBaht(Number(r.gp_used), rate)) : null,
-    reward: r.reward_id ? { id: Number(r.reward_id), name: i18n(r.reward_th, r.reward_en, r.reward_zh) } : null,
+    reward: r.reward_id
+      ? { id: Number(r.reward_id), name: i18n(r.reward_th, r.reward_en, r.reward_zh), kind: r.reward_kind ?? null }
+      : null,
     expires_at: iso(r.expires_at)!,
     redeemed_at: iso(r.redeemed_at),
     shop: r.shop_id ? { id: Number(r.shop_id), name: i18n(r.shop_th, r.shop_en, r.shop_zh) } : null,
@@ -235,6 +238,11 @@ function snapshot(s: Settings, gp: number): RateSnapshot {
     max_bill_pct: rules.max_bill_pct,
     gp_requested: gp,
   };
+}
+
+async function rewardKindOf(conn: PoolConnection, rewardId: number): Promise<RewardKind | null> {
+  const r = await one<{ kind: RewardKind | null }>(conn, 'SELECT kind FROM rewards WHERE id = ?', [rewardId]);
+  return r?.kind ?? null;
 }
 
 async function rewardKind(conn: PoolConnection, rewardId: number): Promise<RewardKind | null> {
@@ -433,10 +441,13 @@ export function assertUsable(r: Pick<RedemptionRow, 'status' | 'expires_at'>, at
 // ── confirm (shop) ──────────────────────────────────────────────────────────────────────────
 
 export interface ConfirmInput {
-  shopId: number;
-  staffId: number;
+  shopId: number | null;
+  staffId: number | null;
   billAmount?: number;
   discountBaht?: number;
+  via?: 'shop' | 'claim';
+  ip?: string | null;
+  ua?: string | null;
 }
 
 export interface ConfirmResult {
@@ -456,10 +467,18 @@ export async function confirmRedemption(
   conn: PoolConnection,
   token: string,
   input: ConfirmInput,
+  s: Settings,
   at: Date,
 ): Promise<ConfirmResult> {
-  const r = await one<RedemptionRow>(conn, 'SELECT * FROM redemptions WHERE token = ? FOR UPDATE', [token]);
+  const r = await one<RedemptionRow & { tree_day_text: string | null }>(
+    conn,
+    "SELECT *, DATE_FORMAT(tree_day, '%Y-%m-%d') AS tree_day_text FROM redemptions WHERE token = ? FOR UPDATE",
+    [token],
+  );
   if (!r) throw notFound('REDEEM_NOT_FOUND');
+  const tree = r.reward_id != null && (await rewardKindOf(conn, Number(r.reward_id))) === 'tree';
+  const claim = input.via === 'claim';
+  if (claim && !tree) throw notFound('REDEEM_NOT_FOUND');
   assertUsable(r, at);
   const rate = rateOf(r);
   const reserved = Number(r.gp_used);
@@ -485,6 +504,11 @@ export async function confirmRedemption(
     if (gpUsed < rate.min_gp)
       throw bad('REDEEM_MIN', undefined, { min_gp: rate.min_gp, min_baht: gpToBaht(rate.min_gp, rate) });
     discountBaht = baht;
+  } else if (tree) {
+    gpUsed = reserved;
+    await lockUser(conn, userId);
+    if (!r.tree_day_text) throw conflict('TREE_SOLD_OUT_TODAY');
+    await takeTree(conn, r.tree_day_text, s);
   } else {
     gpUsed = reserved;
     const upd = await exec(
@@ -506,20 +530,29 @@ export async function confirmRedemption(
      WHERE id = ? AND status = 'issued'`,
     [gpUsed, discountBaht, bill, input.shopId, input.staffId, at, r.id],
   );
-  await audit(conn, {
-    actorType: 'shop_staff',
-    actorId: input.staffId,
-    action: 'redeem_confirm',
-    target: `redemption:${r.id}`,
-    payload: {
-      shop_id: input.shopId,
-      kind: r.kind,
-      gp_used: gpUsed,
-      discount_baht: discountBaht,
-      bill_amount: bill,
-      reward_id: r.reward_id,
-    },
-  });
+  if (claim) {
+    await audit(conn, {
+      actorType: 'system',
+      action: 'tree_claim',
+      target: `redemption:${r.id}`,
+      payload: { ip: input.ip ?? null, ua: input.ua ?? null, gp_used: gpUsed, reward_id: r.reward_id },
+    });
+  } else {
+    await audit(conn, {
+      actorType: 'shop_staff',
+      actorId: input.staffId,
+      action: 'redeem_confirm',
+      target: `redemption:${r.id}`,
+      payload: {
+        shop_id: input.shopId,
+        kind: r.kind,
+        gp_used: gpUsed,
+        discount_baht: discountBaht,
+        bill_amount: bill,
+        reward_id: r.reward_id,
+      },
+    });
+  }
   return { id: Number(r.id), userId, gpUsed, gpReserved: reserved, discountBaht, billAmount: bill };
 }
 

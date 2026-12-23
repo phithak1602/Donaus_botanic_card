@@ -25,6 +25,7 @@ import { adminReviewRouter } from './admin-review';
 import { adminCardsRouter } from './admin-cards';
 import { adminFinanceRouter } from './admin-finance';
 import { reviewsRouter } from './reviews';
+import { treeClaimRouter } from './trees/claim';
 
 // List every API module router here.
 export const routers: Router[] = [
@@ -55,3 +56,4 @@ routers.push(adminReviewRouter); // phase 6: AdminReview (flagged plays, reporte
 routers.push(adminCardsRouter); // phase 6: AdminCards / AdminCardEdit (seasons, plants per station, card templates)
 routers.push(adminFinanceRouter); // phase 6: AdminDashboard / AdminFinance / AdminSettings (+ expire-orders job)
 routers.push(reviewsRouter);
+routers.push(treeClaimRouter);

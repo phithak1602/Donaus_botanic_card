@@ -142,6 +142,17 @@ export interface TreeView {
   missing_gp: number;
 }
 
+export interface TreeClaimView {
+  status: RedemptionStatusCode;
+  reward_name: string;
+  nickname: string;
+  phone_last4: string;
+  created_at: string;
+  expires_at: string;
+  redeemed_at: string | null;
+  seconds_left: number;
+}
+
 /** GET /shops (public) */
 export interface ShopView {
   id: number;
@@ -170,7 +181,7 @@ export interface CreateRedemptionResponse {
   gp: number;
   /** discount: baht this QR is worth at most (rounded down); item: null */
   baht: number | null;
-  reward: { id: number; name: I18nText } | null;
+  reward: { id: number; name: I18nText; kind: RewardKind | null } | null;
 }
 /**
  * Errors: REDEEM_MIN · REDEEM_STEP · GP_NOT_ENOUGH (balance − reserved too low) · REWARD_NOT_FOUND ·
@@ -200,7 +211,7 @@ export interface RedemptionStatus {
   gp: number;
   /** issued: baht the QR is worth at most · redeemed: discount given */
   baht: number | null;
-  reward: { id: number; name: I18nText } | null;
+  reward: { id: number; name: I18nText; kind: RewardKind | null } | null;
   expires_at: string;
   redeemed_at: string | null;
   shop: { id: number; name: I18nText } | null;
@@ -284,7 +295,7 @@ export interface ShopRedemptionView {
   min_gp: number | null;
   /** the rate on the QR (fixed when the player made it) */
   rate: GpRate;
-  reward: { id: number; name: I18nText; stock: number | null } | null;
+  reward: { id: number; name: I18nText; stock: number | null; kind: RewardKind | null } | null;
   expires_at: string;
   /** seconds left (server clock), for the "ใช้ได้อีก m:ss" label */
   seconds_left: number;

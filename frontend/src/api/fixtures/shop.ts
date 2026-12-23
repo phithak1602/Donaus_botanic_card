@@ -98,7 +98,7 @@ const QR: Record<string, () => ShopRedemptionView> = {
     min_gp: null,
     max_percent_of_bill: 50,
     rate: RATE,
-    reward: { id: 3, name: { th: 'เครื่องดื่ม 1 แก้ว', en: 'A drink' }, stock: 12 },
+    reward: { id: 3, name: { th: 'เครื่องดื่ม 1 แก้ว', en: 'A drink' }, stock: 12, kind: 'drink' },
     expires_at: expires(180),
     seconds_left: 180,
   }),

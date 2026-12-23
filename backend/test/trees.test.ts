@@ -1,8 +1,10 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
-import type { RewardsResponse } from '@bcq/shared';
+import bcrypt from 'bcryptjs';
+import type { ResultSetHeader } from 'mysql2/promise';
+import type { RewardsResponse, TreeClaimView } from '@bcq/shared';
 import { createApp } from '../src/app';
-import { closePool, getPool, one } from '../src/db';
+import { closePool, getPool, one, q } from '../src/db';
 import { COOKIE, sign } from '../src/lib/auth';
 import { now as serverNow } from '../src/lib/time';
 import { reloadSettings } from '../src/settings';
@@ -19,8 +21,12 @@ import {
 
 const app = createApp();
 const TREE_REWARD = 7;
+const NEXT_DAY = '2027-01-16';
+const SHOP_LOGIN = 'test_tree_shop';
+const SHOP_PASSWORD = 'tree-shop-pass-123';
 let original = '';
 let seq = 0;
+let cashier: ReturnType<typeof request.agent>;
 
 interface Player {
   id: number;
@@ -72,12 +78,24 @@ beforeAll(async () => {
     "SELECT CAST(setting_value AS CHAR) AS v FROM settings WHERE setting_key = 'tree_exchange'",
   );
   original = row!.v;
+  await getPool().query('DELETE FROM shop_staff WHERE login = ?', [SHOP_LOGIN]);
+  await getPool().query("DELETE FROM shops WHERE name_th = 'ทดสอบ จุดรับต้นไม้'");
+  const [shop] = await getPool().query<ResultSetHeader>(
+    "INSERT INTO shops (name_th, shop_kind, active) VALUES ('ทดสอบ จุดรับต้นไม้', 'plants', 1)",
+  );
+  await getPool().query(
+    'INSERT INTO shop_staff (shop_id, display_name, login, password_hash, active) VALUES (?, ?, ?, ?, 1)',
+    [shop.insertId, 'พนักงานต้นไม้', SHOP_LOGIN, await bcrypt.hash(SHOP_PASSWORD, 4)],
+  );
+  cashier = request.agent(app);
+  await cashier.post('/api/shop/auth/login').send({ username: SHOP_LOGIN, password: SHOP_PASSWORD }).expect(200);
 });
 
 beforeEach(async () => {
   setBangkokTime('10:00');
   await getPool().query('DELETE FROM redemptions WHERE tree_day IS NOT NULL');
   await getPool().query('DELETE FROM tree_days');
+  await getPool().query("UPDATE settings SET setting_value = ? WHERE setting_key = 'tree_exchange'", [original]);
   await setTrees({ enabled: true, start_date: TEST_DAY, first_day: 20 });
 });
 
@@ -87,6 +105,8 @@ afterAll(async () => {
   await getPool().query("UPDATE settings SET setting_value = ? WHERE setting_key = 'tree_exchange'", [original]);
   await reloadSettings();
   await getPool().query('DELETE FROM tree_days');
+  await getPool().query('DELETE FROM shop_staff WHERE login = ?', [SHOP_LOGIN]);
+  await getPool().query("DELETE FROM shops WHERE name_th = 'ทดสอบ จุดรับต้นไม้'");
   await resetPlayerData();
   await closePool();
 });
@@ -243,5 +263,221 @@ describe('POST /redemptions for the tree', () => {
     expect(await treeOf(p)).toBeNull();
     const r = await p.redeem().expect(404);
     expect(r.body.error.code).toBe('REWARD_NOT_FOUND');
+  });
+});
+
+const claim = (token: string) => request(app).post(`/api/trees/claim/${token}`);
+const claimView = (token: string) => request(app).get(`/api/trees/claim/${token}`);
+
+async function treeDay(day: string) {
+  return one<{ quota: number; price_gp: number; given: number }>(
+    getPool(),
+    'SELECT quota, price_gp, given FROM tree_days WHERE day = ?',
+    [day],
+  );
+}
+
+async function ledgerRows(userId: number) {
+  return q<{ delta: number; ref_id: number }>(
+    getPool(),
+    "SELECT delta, ref_id FROM gp_ledger WHERE user_id = ? AND reason = 'redeem'",
+    [userId],
+  );
+}
+
+async function balanceOf(userId: number) {
+  const r = await one<{ b: number }>(
+    getPool(),
+    'SELECT COALESCE(SUM(delta), 0) AS b FROM gp_ledger WHERE user_id = ?',
+    [userId],
+  );
+  return Number(r?.b ?? 0);
+}
+
+async function issued(p: Player): Promise<string> {
+  const r = await p.redeem().expect(201);
+  return String(r.body.token);
+}
+
+describe('tree claim link', () => {
+  it('shows the QR without a login', async () => {
+    const p = await player();
+    const token = await issued(p);
+    const r = await claimView(token).expect(200);
+    const v = r.body as TreeClaimView;
+    const user = await one<{ nickname: string; phone: string }>(
+      getPool(),
+      'SELECT nickname, phone FROM users WHERE id = ?',
+      [p.id],
+    );
+    expect(v).toMatchObject({
+      status: 'issued',
+      nickname: user!.nickname,
+      phone_last4: user!.phone.slice(-4),
+      redeemed_at: null,
+    });
+    expect(v.reward_name).toBeTruthy();
+    expect(v.seconds_left).toBeGreaterThan(890);
+    expect(v.seconds_left).toBeLessThanOrEqual(900);
+    expect(r.headers['cache-control']).toBe('no-store');
+  });
+
+  it('hands the tree over: deducts the price once, counts it and writes the audit', async () => {
+    const p = await player();
+    const token = await issued(p);
+    const r = await claim(token).set('User-Agent', 'tree-test-phone').expect(200);
+    expect((r.body as TreeClaimView).status).toBe('redeemed');
+    expect((r.body as TreeClaimView).redeemed_at).toBeTruthy();
+    expect(await balanceOf(p.id)).toBe(1_000);
+    expect((await ledgerRows(p.id)).map((x) => Number(x.delta))).toEqual([-9000]);
+    expect(await treeDay(TEST_DAY)).toMatchObject({ given: 1 });
+    const row = await one<{ id: number; shop_id: number | null; shop_staff_id: number | null; status: string }>(
+      getPool(),
+      'SELECT id, shop_id, shop_staff_id, status FROM redemptions WHERE token = ?',
+      [token],
+    );
+    expect(row).toMatchObject({ shop_id: null, shop_staff_id: null, status: 'redeemed' });
+    const log = await one<{ actor_type: string; actor_id: number | null; payload: unknown }>(
+      getPool(),
+      "SELECT actor_type, actor_id, payload FROM audit_log WHERE action = 'tree_claim' AND target = ?",
+      [`redemption:${row!.id}`],
+    );
+    expect(log).toMatchObject({ actor_type: 'system', actor_id: null });
+    const payload = typeof log!.payload === 'string' ? JSON.parse(log!.payload) : log!.payload;
+    expect(payload).toMatchObject({ ua: 'tree-test-phone' });
+    expect(payload.ip).toBeTruthy();
+
+    const again = await claim(token).expect(409);
+    expect(again.body.error.code).toBe('REDEEM_USED');
+    expect((await claimView(token).expect(200)).body.status).toBe('redeemed');
+    expect(await ledgerRows(p.id)).toHaveLength(1);
+    expect(await treeDay(TEST_DAY)).toMatchObject({ given: 1 });
+  });
+
+  it('lets only one of two claims at once through', async () => {
+    const p = await player();
+    const token = await issued(p);
+    const res = await Promise.all([claim(token), claim(token)]);
+    expect(res.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(res.find((r) => r.status === 409)?.body.error.code).toBe('REDEEM_USED');
+    expect(await ledgerRows(p.id)).toHaveLength(1);
+    expect(await treeDay(TEST_DAY)).toMatchObject({ given: 1 });
+  });
+
+  it('says an expired QR expired', async () => {
+    const p = await player();
+    const token = await issued(p);
+    setBangkokTime('10:16');
+    expect((await claimView(token).expect(200)).body.status).toBe('expired');
+    const r = await claim(token).expect(409);
+    expect(r.body.error.code).toBe('REDEEM_EXPIRED');
+    expect(await ledgerRows(p.id)).toHaveLength(0);
+  });
+
+  it('refuses a discount QR, a short code and a malformed token', async () => {
+    const p = await player();
+    const d = await request(app)
+      .post('/api/redemptions')
+      .set('Cookie', `${COOKIE.player}=${sign({ aud: 'player', sub: p.id })}`)
+      .send({ kind: 'discount', gp: 1000 });
+    if (d.status === 201) {
+      expect((await claimView(d.body.token).expect(404)).body.error.code).toBe('REDEEM_NOT_FOUND');
+      expect((await claim(d.body.token).expect(404)).body.error.code).toBe('REDEEM_NOT_FOUND');
+      const st = await one<{ status: string }>(getPool(), 'SELECT status FROM redemptions WHERE token = ?', [
+        d.body.token,
+      ]);
+      expect(st?.status).toBe('issued');
+    } else {
+      expect(d.body.error.code).toBe('DISCOUNT_OFF');
+    }
+    const token = await issued(await player());
+    const short = token.slice(0, 8);
+    expect((await claimView(short).expect(404)).body.error.code).toBe('REDEEM_NOT_FOUND');
+    expect((await claim(short).expect(404)).body.error.code).toBe('REDEEM_NOT_FOUND');
+    expect((await claim(`${token.slice(0, 42)}!`).expect(404)).body.error.code).toBe('REDEEM_NOT_FOUND');
+    expect((await claim('A'.repeat(43)).expect(404)).body.error.code).toBe('REDEEM_NOT_FOUND');
+  });
+
+  it('still hands over a live QR at its stored price after the tree is switched off', async () => {
+    const p = await player();
+    const token = await issued(p);
+    await setTrees({ enabled: false, start_price: 12000 });
+    await claim(token).expect(200);
+    expect((await ledgerRows(p.id)).map((x) => Number(x.delta))).toEqual([-9000]);
+    expect(await treeDay(TEST_DAY)).toMatchObject({ given: 1 });
+  });
+
+  it('closed claim link: 403 on both routes, while the shop scanner still confirms the tree', async () => {
+    const p = await player();
+    const token = await issued(p);
+    await setTrees({ open_claim: false });
+    expect((await claimView(token).expect(403)).body.error.code).toBe('TREE_CLAIM_CLOSED');
+    expect((await claim(token).expect(403)).body.error.code).toBe('TREE_CLAIM_CLOSED');
+    const view = await cashier.get(`/api/shop/redemptions/${token}`).expect(200);
+    expect(view.body.reward).toMatchObject({ id: TREE_REWARD, kind: 'tree' });
+    await cashier.post(`/api/shop/redemptions/${token}/confirm`).send({}).expect(200);
+    expect((await ledgerRows(p.id)).map((x) => Number(x.delta))).toEqual([-9000]);
+    expect(await treeDay(TEST_DAY)).toMatchObject({ given: 1 });
+    const stock = await one<{ stock: number | null }>(getPool(), 'SELECT stock FROM rewards WHERE id = ?', [
+      TREE_REWARD,
+    ]);
+    expect(stock?.stock).toBeNull();
+  });
+
+  it('the shop scanner refuses a tree QR once the day quota is given', async () => {
+    await setTrees({ first_day: 1 });
+    const p = await player();
+    const token = await issued(p);
+    await getPool().query('UPDATE tree_days SET given = quota WHERE day = ?', [TEST_DAY]);
+    const r = await cashier.post(`/api/shop/redemptions/${token}/confirm`).send({}).expect(409);
+    expect(r.body.error.code).toBe('TREE_SOLD_OUT_TODAY');
+    expect(await ledgerRows(p.id)).toHaveLength(0);
+    const st = await one<{ status: string }>(getPool(), 'SELECT status FROM redemptions WHERE token = ?', [token]);
+    expect(st?.status).toBe('issued');
+  });
+
+  it('a QR from 23:58 claimed at 00:02 counts on the day it was issued', async () => {
+    await setTrees({ first_day: 1, per_day: 10 });
+    const a = await player(20_000);
+    setBangkokTime('23:58');
+    const token = await issued(a);
+    setBangkokTime('00:01', NEXT_DAY);
+    const b = await player();
+    await treeOf(b);
+    expect(await treeDay(NEXT_DAY)).toEqual({ quota: 10, price_gp: 9900, given: 0 });
+    setBangkokTime('00:02', NEXT_DAY);
+    await claim(token).expect(200);
+    expect(await treeDay(TEST_DAY)).toMatchObject({ given: 1 });
+    expect(await treeDay(NEXT_DAY)).toMatchObject({ given: 0 });
+    const again = await a.redeem().expect(201);
+    expect(again.body.gp).toBe(9900);
+  });
+
+  it('a QR from yesterday is refused once the total is given', async () => {
+    await setTrees({ first_day: 1, total: 1 });
+    const a = await player();
+    setBangkokTime('23:58');
+    const old = await issued(a);
+    setBangkokTime('00:01', NEXT_DAY);
+    const b = await player();
+    expect(await treeOf(b)).toMatchObject({ left_today: 1, block: null });
+    const fresh = await issued(b);
+    await claim(fresh).expect(200);
+    const r = await claim(old).expect(409);
+    expect(r.body.error.code).toBe('TREE_ALL_GIVEN');
+    expect(await ledgerRows(a.id)).toHaveLength(0);
+    expect(await treeDay(TEST_DAY)).toMatchObject({ given: 0 });
+  });
+
+  it('a QR from yesterday is handed over while the total is not reached', async () => {
+    await setTrees({ first_day: 1, total: 1 });
+    const a = await player();
+    setBangkokTime('23:58');
+    const old = await issued(a);
+    setBangkokTime('00:01', NEXT_DAY);
+    await treeOf(await player());
+    expect(await treeDay(NEXT_DAY)).toBeTruthy();
+    await claim(old).expect(200);
+    expect(await treeDay(TEST_DAY)).toMatchObject({ given: 1 });
   });
 });

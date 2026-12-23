@@ -1,7 +1,7 @@
 import type { PoolConnection } from 'mysql2/promise';
 import type { I18nText, Settings, TreeBlock, TreeView } from '@bcq/shared';
 import { nextTreeDay, treeBlock, treeConfigOf, treeLeft } from '@bcq/shared';
-import { exec, one, type Db } from '../../db';
+import { exec, one, q, type Db } from '../../db';
 import { conflict, notFound } from '../../lib/errors';
 import { today } from '../../lib/time';
 
@@ -50,7 +50,9 @@ export async function ensureTreeDay(conn: PoolConnection, s: Settings, at: Date)
     [day],
   );
   const sum = await one<{ s: number }>(conn, 'SELECT COALESCE(SUM(given), 0) AS s FROM tree_days WHERE day < ?', [day]);
-  const next = nextTreeDay(prev ? dayRow(prev) : null, Number(sum?.s ?? 0), cfg);
+  const last = prev ? dayRow(prev) : null;
+  const held = last ? { ...last, given: last.given + (await liveTreeQrs(conn, last.day, at)) } : null;
+  const next = nextTreeDay(held, Number(sum?.s ?? 0), cfg);
   await exec(
     conn,
     'INSERT INTO tree_days (day, quota, price_gp, given, created_at) VALUES (?, ?, ?, 0, ?) ON DUPLICATE KEY UPDATE day = day',
@@ -185,4 +187,13 @@ export async function checkTreeIssue(
   if (st.block === 'GP_NOT_ENOUGH') throw conflict(st.block, undefined, { available });
   if (st.block) throw conflict(st.block);
   return { rewardId: Number(w.id), day: row.day, price: row.price_gp, minutes: cfg.qr_minutes };
+}
+
+export async function takeTree(conn: PoolConnection, day: string, s: Settings): Promise<void> {
+  const cfg = treeConfigOf(s);
+  const rows = (await q<TreeDayRow>(conn, `SELECT ${DAY_COLS} FROM tree_days ORDER BY day FOR UPDATE`)).map(dayRow);
+  const row = rows.find((r) => r.day === day);
+  if (rows.reduce((n, r) => n + r.given, 0) >= cfg.total) throw conflict('TREE_ALL_GIVEN');
+  if (!row || row.given >= row.quota) throw conflict('TREE_SOLD_OUT_TODAY');
+  await exec(conn, 'UPDATE tree_days SET given = given + 1 WHERE day = ?', [day]);
 }

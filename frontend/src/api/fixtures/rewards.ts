@@ -278,7 +278,7 @@ export const routes: FixtureRoute[] = [
         const w = ITEMS.find((x) => x.id === body.reward_id);
         if (!w || w.kind === 'wallpaper') throw new ApiError('REWARD_NOT_FOUND', 404);
         gp = w.cost_gp;
-        reward = { id: w.id, name: w.name };
+        reward = { id: w.id, name: w.name, kind: w.kind ?? null };
       }
       if (gp > r.available) throw new ApiError('GP_NOT_ENOUGH', 409);
       const token = newToken();

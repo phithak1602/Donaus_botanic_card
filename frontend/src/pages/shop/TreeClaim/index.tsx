@@ -10,6 +10,7 @@ import { C, HEAD, bkkTime, btnGreen, errorText, pageStyle, useShopPage } from '.
 const TITLE = 'ส่งต้นไม้ให้ผู้เล่น';
 const BUTTON = 'ส่งต้นไม้ให้ผู้เล่นแล้ว';
 const FAILED = 'ยืนยันไม่สำเร็จ ลองกดอีกครั้ง ถ้ายังไม่ได้ ห้ามส่งต้นไม้';
+const CLOCK_SKEW_MS = 2 * 60_000;
 
 const REFUSALS: Record<string, string> = {
   TREE_SOLD_OUT_TODAY: 'ต้นไม้ของวันนี้หมดแล้ว ห้ามส่งต้นไม้',
@@ -25,10 +26,14 @@ export default function TreeClaimPage() {
   useShopPage(TITLE);
   const { token } = useParams();
   const q = useTreeClaim(token);
+  const [pressedAt, setPressedAt] = useState<number | null>(null);
+  const [error, setError] = useState('');
+  const press = () => setPressedAt((p) => p ?? Date.now());
 
   let body: ReactNode;
-  if (q.isPending) body = <Issued v={null} token={token} loadedAt={0} />;
+  if (q.isPending) body = <Issued v={null} token={token} loadedAt={0} error="" onError={setError} onPress={press} />;
   else if (q.isError) body = <QueryFailed error={q.error} onRetry={() => q.refetch()} />;
+  else if (q.data.status === 'redeemed' && handedHere(q.data, pressedAt)) body = <Handed at={q.data.redeemed_at} />;
   else if (q.data.status === 'redeemed')
     body = (
       <Notice
@@ -38,7 +43,18 @@ export default function TreeClaimPage() {
       />
     );
   else if (q.data.status !== 'issued') body = <Expired />;
-  else body = <Issued key={q.dataUpdatedAt} v={q.data} token={token} loadedAt={q.dataUpdatedAt} />;
+  else
+    body = (
+      <Issued
+        key={q.dataUpdatedAt}
+        v={q.data}
+        token={token}
+        loadedAt={q.dataUpdatedAt}
+        error={error}
+        onError={setError}
+        onPress={press}
+      />
+    );
 
   return (
     <div style={pageStyle} aria-busy={q.isPending ? 'true' : undefined}>
@@ -77,6 +93,15 @@ function QueryFailed({ error, onRetry }: { error: unknown; onRetry: () => void }
       }
     />
   );
+}
+
+function handedHere(v: TreeClaimView, pressedAt: number | null) {
+  if (pressedAt == null || !v.redeemed_at) return false;
+  return Date.parse(v.redeemed_at) >= pressedAt - CLOCK_SKEW_MS;
+}
+
+function Handed({ at }: { at: string | null }) {
+  return <Notice title="ส่งต้นไม้แล้ว" text={[`เมื่อ ${at ? bkkTime(at) : '–'} น.`, 'ให้ต้นไม้ผู้เล่นได้เลย']} tone="ok" />;
 }
 
 function Expired() {
@@ -174,28 +199,35 @@ function Spinner() {
   );
 }
 
-function Issued({ v, token, loadedAt }: { v: TreeClaimView | null; token: string | undefined; loadedAt: number }) {
+function Issued({
+  v,
+  token,
+  loadedAt,
+  error,
+  onError,
+  onPress,
+}: {
+  v: TreeClaimView | null;
+  token: string | undefined;
+  loadedAt: number;
+  error: string;
+  onError: (message: string) => void;
+  onPress: () => void;
+}) {
   const confirm = useTreeClaimConfirm(token);
   const [done, setDone] = useState<TreeClaimView | null>(null);
-  const [error, setError] = useState('');
   const [expired, setExpired] = useState(false);
   const sending = useRef(false);
   const left = useSecondsLeft(v?.seconds_left ?? 0, loadedAt, !v || !!done);
 
-  if (done)
-    return (
-      <Notice
-        title="ส่งต้นไม้แล้ว"
-        text={[`เมื่อ ${done.redeemed_at ? bkkTime(done.redeemed_at) : '–'} น.`, 'ให้ต้นไม้ผู้เล่นได้เลย']}
-        tone="ok"
-      />
-    );
+  if (done) return <Handed at={done.redeemed_at} />;
   if (expired || (v && left <= 0 && !confirm.isPending)) return <Expired />;
 
   function send() {
     if (!v || sending.current) return;
     sending.current = true;
-    setError('');
+    onPress();
+    onError('');
     confirm.mutate(undefined, {
       onSuccess: (r) => setDone(r),
       onError: (e) => {
@@ -204,7 +236,7 @@ function Issued({ v, token, loadedAt }: { v: TreeClaimView | null; token: string
           setExpired(true);
           return;
         }
-        setError((isApiError(e) && REFUSALS[e.code]) || FAILED);
+        onError((isApiError(e) && REFUSALS[e.code]) || FAILED);
         sending.current = false;
       },
     });

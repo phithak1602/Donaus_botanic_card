@@ -18,12 +18,14 @@ export const useTreeClaim = (token: string | undefined) =>
     refetchOnReconnect: false,
   });
 
+export const claimOutcomeUnknown = (e: unknown) => !isApiError(e) || e.status === 0 || e.status >= 500;
+
 export function useTreeClaimConfirm(token: string | undefined) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: () => api.post<TreeClaimView>(path(token!)),
     onError: (e) => {
-      if (isApiError(e, 'REDEEM_USED')) qc.invalidateQueries({ queryKey: key(token) });
+      if (isApiError(e, 'REDEEM_USED') || claimOutcomeUnknown(e)) qc.invalidateQueries({ queryKey: key(token) });
     },
   });
 }

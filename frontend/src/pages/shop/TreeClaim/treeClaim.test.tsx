@@ -181,15 +181,69 @@ describe('TreeClaim', () => {
     await waitFor(() => expect(posts.length).toBe(2));
   });
 
-  it('shows the used view when the POST says it was already used', async () => {
+  it('shows the used view when the POST says it was used before this page pressed', async () => {
     postResult = async () => {
       throw new ApiError('REDEEM_USED', 409);
     };
     mount();
     const btn = await sendButton();
-    getResult = async () => view({ status: 'redeemed', redeemed_at: '2026-12-23T03:05:00.000Z' });
+    getResult = async () => view({ status: 'redeemed', redeemed_at: new Date(Date.now() - 10 * 60_000).toISOString() });
     fireEvent.click(btn);
     await seen('QR นี้ใช้ไปแล้ว');
+    expect(found('ส่งต้นไม้แล้ว')).toBe(false);
+  });
+
+  it('shows the success view when the POST got no answer but the QR is now redeemed', async () => {
+    postResult = async () => {
+      throw new ApiError('OFFLINE', 0);
+    };
+    mount();
+    const btn = await sendButton();
+    getResult = async () => view({ status: 'redeemed', redeemed_at: new Date(Date.now() + 1000).toISOString() });
+    fireEvent.click(btn);
+    await seen('ส่งต้นไม้แล้ว');
+    await seen('ให้ต้นไม้ผู้เล่นได้เลย');
+    expect(found('QR นี้ใช้ไปแล้ว')).toBe(false);
+    expect(gets.length).toBe(2);
+  });
+
+  it('shows the success view when this press says used and the handover is from this press', async () => {
+    postResult = async () => {
+      throw new ApiError('REDEEM_USED', 409);
+    };
+    mount();
+    const btn = await sendButton();
+    getResult = async () => view({ status: 'redeemed', redeemed_at: new Date(Date.now() + 1000).toISOString() });
+    fireEvent.click(btn);
+    await seen('ส่งต้นไม้แล้ว');
+    expect(found('QR นี้ใช้ไปแล้ว')).toBe(false);
+  });
+
+  it('allows for a phone clock up to two minutes ahead of the server', async () => {
+    postResult = async () => {
+      throw new ApiError('OFFLINE', 0);
+    };
+    mount();
+    const btn = await sendButton();
+    getResult = async () => view({ status: 'redeemed', redeemed_at: new Date(Date.now() - 90_000).toISOString() });
+    fireEvent.click(btn);
+    await seen('ส่งต้นไม้แล้ว');
+  });
+
+  it('shows the success view when a second press says used and the handover came after the first press', async () => {
+    let calls = 0;
+    postResult = async () => {
+      calls += 1;
+      throw calls === 1 ? new ApiError('INTERNAL', 500) : new ApiError('REDEEM_USED', 409);
+    };
+    mount();
+    fireEvent.click(await sendButton());
+    await seen('ยืนยันไม่สำเร็จ ลองกดอีกครั้ง ถ้ายังไม่ได้ ห้ามส่งต้นไม้');
+    getResult = async () => view({ status: 'redeemed', redeemed_at: new Date().toISOString() });
+    await waitFor(() => expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole('button'));
+    await seen('ส่งต้นไม้แล้ว');
+    expect(found('QR นี้ใช้ไปแล้ว')).toBe(false);
   });
 
   it('switches to the expired view and drops the button when the POST says the QR expired', async () => {

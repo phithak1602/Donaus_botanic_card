@@ -208,6 +208,7 @@ const SCHEMAS: Record<string, z.ZodType> = {
         }),
     })
     .strict(),
+  discount: z.object({ enabled: z.boolean() }).strict(),
   replays_per_day: int(1, 20),
   checkin_token_minutes: int(5, 240),
   explore_radius_m: int(5, 1000),

@@ -1,10 +1,15 @@
 import { useState } from 'react';
 import type { AdminRewardRow } from '@bcq/shared';
-import { useDeleteReward, usePatchReward, type useAdminRewards } from '@/api/adminShops';
+import {
+  useBillDiscount,
+  useDeleteReward,
+  usePatchReward,
+  useSetBillDiscount,
+  type useAdminRewards,
+} from '@/api/adminShops';
 import {
   Button,
   ConfirmDialog,
-  EmptyState,
   LoadError,
   ManageMenu,
   Panel,
@@ -23,6 +28,8 @@ export interface TabProps {
   toast: (kind: ToastMsg['kind'], text: string) => void;
 }
 
+const DISCOUNT_NAME = 'ส่วนลดค่าบิลที่ร้านค้า';
+
 const noFile = (r: AdminRewardRow) => r.kind === 'wallpaper' && !r.has_file;
 
 export default function RewardsTab({ list, toast }: TabProps & { list: ReturnType<typeof useAdminRewards> }) {
@@ -31,6 +38,22 @@ export default function RewardsTab({ list, toast }: TabProps & { list: ReturnTyp
   const [form, setForm] = useState<{ reward: AdminRewardRow | null } | null>(null);
   const [doomed, setDoomed] = useState<AdminRewardRow | null>(null);
   const rows = list.data;
+  const discount = useBillDiscount();
+  const setDiscount = useSetBillDiscount();
+  const [discountWanted, setDiscountWanted] = useState<boolean | null>(null);
+
+  const flipDiscount = async (next: boolean) => {
+    if (discountWanted !== null) return;
+    setDiscountWanted(next);
+    try {
+      await setDiscount.mutateAsync(next);
+      toast('ok', `${next ? 'เปิดแลก' : 'ปิดแลก'} ${DISCOUNT_NAME} แล้ว`);
+    } catch (e) {
+      toast('err', `${DISCOUNT_NAME}: ${shopErrorText(e)}`);
+    } finally {
+      setDiscountWanted(null);
+    }
+  };
 
   const { shown, flip } = useSwitches(async (id, active) => {
     const name = rows?.find((r) => r.id === id)?.name_th ?? '';
@@ -54,66 +77,83 @@ export default function RewardsTab({ list, toast }: TabProps & { list: ReturnTyp
       }
     >
       {rows ? (
-        rows.length ? (
-          <FitTable label="ของรางวัลแลกด้วย GP" minWidth={680}>
-            <thead>
-              <tr>
-                <Th>ของรางวัล</Th>
-                <Th align="right" className="shops-wide" style={{ width: 110 }}>
-                  ใช้ GP
-                </Th>
-                <Th align="right" className="shops-wide" style={{ width: 130 }}>
-                  คงเหลือ
-                </Th>
-                <Th align="center" className="shops-end" style={{ width: 120 }}>
-                  เปิดแลก
-                </Th>
-                <Th className="shops-end" style={{ width: 60 }}>
-                  <span className="sr-only">จัดการ</span>
-                </Th>
+        <FitTable label="ของรางวัลแลกด้วย GP" minWidth={680}>
+          <thead>
+            <tr>
+              <Th>ของรางวัล</Th>
+              <Th align="right" className="shops-wide" style={{ width: 110 }}>
+                ใช้ GP
+              </Th>
+              <Th align="right" className="shops-wide" style={{ width: 130 }}>
+                คงเหลือ
+              </Th>
+              <Th align="center" className="shops-end" style={{ width: 120 }}>
+                เปิดแลก
+              </Th>
+              <Th className="shops-end" style={{ width: 60 }}>
+                <span className="sr-only">จัดการ</span>
+              </Th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style={cellKey()}>
+                {DISCOUNT_NAME}
+                <Facts items={['ผู้เล่นเลือกจำนวน GP เอง', 'ไม่จำกัดจำนวน']} />
+              </td>
+              <td className="shops-wide" style={tdStyle('right')}>
+                เลือกเอง
+              </td>
+              <td className="shops-wide" style={tdStyle('right')}>
+                ไม่จำกัด
+              </td>
+              <td style={tdStyle('center')}>
+                <Switch
+                  label={`เปิดให้แลก ${DISCOUNT_NAME}`}
+                  checked={discountWanted ?? discount.data?.enabled ?? false}
+                  disabled={!discount.data}
+                  onChange={(next) => void flipDiscount(next)}
+                />
+              </td>
+              <td style={tdStyle('right')} />
+            </tr>
+            {rows.map((r) => (
+              <tr key={r.id}>
+                <td style={cellKey()}>
+                  {r.name_th}
+                  <Facts
+                    items={[`${count(r.cost_gp)} GP`, r.stock === null ? 'ไม่จำกัดจำนวน' : `เหลือ ${count(r.stock)} ชิ้น`]}
+                  />
+                  {noFile(r) ? <Caption>ยังไม่มีไฟล์ ผู้เล่นยังไม่เห็น</Caption> : null}
+                </td>
+                <td className="shops-wide" style={tdStyle('right')}>
+                  {count(r.cost_gp)}
+                </td>
+                <td className="shops-wide" style={tdStyle('right')}>
+                  {r.stock === null ? 'ไม่จำกัด' : count(r.stock)}
+                </td>
+                <td style={tdStyle('center')}>
+                  <Switch
+                    label={`เปิดให้แลก ${r.name_th}`}
+                    checked={!noFile(r) && shown(r.id, r.active)}
+                    disabled={noFile(r)}
+                    title={noFile(r) ? 'เพิ่มไฟล์ที่ผู้เล่นจะได้ก่อน' : undefined}
+                    onChange={(next) => void flip(r.id, next)}
+                  />
+                </td>
+                <td style={tdStyle('right')}>
+                  <ManageMenu
+                    label={`จัดการ ${r.name_th}`}
+                    items={[
+                      { label: 'แก้ไข', icon: 'pencil', onSelect: () => setForm({ reward: r }) },
+                      { label: 'ลบ', icon: 'trash', danger: true, onSelect: () => setDoomed(r) },
+                    ]}
+                  />
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id}>
-                  <td style={cellKey()}>
-                    {r.name_th}
-                    <Facts
-                      items={[`${count(r.cost_gp)} GP`, r.stock === null ? 'ไม่จำกัดจำนวน' : `เหลือ ${count(r.stock)} ชิ้น`]}
-                    />
-                    {noFile(r) ? <Caption>ยังไม่มีไฟล์ ผู้เล่นยังไม่เห็น</Caption> : null}
-                  </td>
-                  <td className="shops-wide" style={tdStyle('right')}>
-                    {count(r.cost_gp)}
-                  </td>
-                  <td className="shops-wide" style={tdStyle('right')}>
-                    {r.stock === null ? 'ไม่จำกัด' : count(r.stock)}
-                  </td>
-                  <td style={tdStyle('center')}>
-                    <Switch
-                      label={`เปิดให้แลก ${r.name_th}`}
-                      checked={!noFile(r) && shown(r.id, r.active)}
-                      disabled={noFile(r)}
-                      title={noFile(r) ? 'เพิ่มไฟล์ที่ผู้เล่นจะได้ก่อน' : undefined}
-                      onChange={(next) => void flip(r.id, next)}
-                    />
-                  </td>
-                  <td style={tdStyle('right')}>
-                    <ManageMenu
-                      label={`จัดการ ${r.name_th}`}
-                      items={[
-                        { label: 'แก้ไข', icon: 'pencil', onSelect: () => setForm({ reward: r }) },
-                        { label: 'ลบ', icon: 'trash', danger: true, onSelect: () => setDoomed(r) },
-                      ]}
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </FitTable>
-        ) : (
-          <EmptyState title="ยังไม่มีของรางวัล" hint="กดเพิ่มของรางวัลด้านบน ผู้เล่นจะเห็นในหน้าของรางวัลทันที" />
-        )
+            ))}
+          </tbody>
+        </FitTable>
       ) : list.isError ? (
         <LoadError error={list.error} onRetry={() => void list.refetch()} retrying={list.isFetching} />
       ) : (

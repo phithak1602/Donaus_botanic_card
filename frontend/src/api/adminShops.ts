@@ -2,6 +2,7 @@
 // part of shared/src/api-rewards.ts). A change patches its own row in the list.
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
+  AdminBillDiscount,
   AdminRewardCreate,
   AdminRewardPatch,
   AdminRewardRow,
@@ -19,6 +20,7 @@ import { api, apiUrl } from './client';
 
 export const ADMIN_SHOPS_KEY = ['admin', 'shops'] as const;
 export const ADMIN_REWARDS_KEY = ['admin', 'rewards'] as const;
+const BILL_DISCOUNT_KEY = ['admin', 'bill-discount'] as const;
 
 const SHOP_LIST_KEY = [...ADMIN_SHOPS_KEY, 'list'] as const;
 const rangeQs = ({ from, to }: { from: string; to: string }) => `?from=${from}&to=${to}`;
@@ -150,5 +152,19 @@ export function useRemoveRewardImage() {
   return useMutation({
     mutationFn: (id: number) => api.del<AdminRewardRow>(`/admin/rewards/${id}/image`),
     onSuccess: (row) => change(swap(row)),
+  });
+}
+
+export const useBillDiscount = () =>
+  useQuery({ queryKey: BILL_DISCOUNT_KEY, queryFn: () => api.get<AdminBillDiscount>('/admin/bill-discount') });
+
+export function useSetBillDiscount() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (enabled: boolean) => api.put<AdminBillDiscount>('/admin/bill-discount', { enabled }),
+    onSuccess: (row) => {
+      qc.setQueryData<AdminBillDiscount>(BILL_DISCOUNT_KEY, row);
+      void qc.invalidateQueries({ queryKey: ['rewards'] });
+    },
   });
 }

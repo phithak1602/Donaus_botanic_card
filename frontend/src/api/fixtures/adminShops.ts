@@ -4,6 +4,7 @@
 // ice-cream shop is not a shop kind in the schema: 'other'. Reward items = the seed rewards (database/seed.sql).
 // State lives for the browser tab. A password "wrong-…" is refused like a too-short one (400 VALIDATION).
 import type {
+  AdminBillDiscount,
   AdminRewardCreate,
   AdminRewardPatch,
   AdminRewardRow,
@@ -95,6 +96,9 @@ let shops: AdminShopRow[] = [
   ),
   shop(7, ['ร้านไอศกรีม', 'Ice Cream Shop', '冰淇淋店'], 'other', null, [acc(7, 'ชบา', 'chaba', 'lead')], false),
 ];
+
+let billDiscount: AdminBillDiscount = { enabled: true };
+export const billDiscountOn = () => billDiscount.enabled;
 
 let rewards: AdminRewardRow[] = [
   [
@@ -271,6 +275,16 @@ export const routes: FixtureRoute[] = [
       findStaff(p.id);
       if (b?.password != null && b.password.length < 8) throw new ApiError('VALIDATION', 400);
       return { password: b?.password ?? newPassword() };
+    },
+  ],
+  ['GET', '/admin/bill-discount', (): AdminBillDiscount => ({ ...billDiscount })],
+  [
+    'PUT',
+    '/admin/bill-discount',
+    (_p, b: AdminBillDiscount): AdminBillDiscount => {
+      if (typeof b?.enabled !== 'boolean') throw new ApiError('VALIDATION', 400);
+      billDiscount = { enabled: b.enabled };
+      return { ...billDiscount };
     },
   ],
   ['GET', '/admin/rewards', () => rewards],

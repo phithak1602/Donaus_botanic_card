@@ -15,7 +15,7 @@ import type {
   WallpaperRedemptionResponse,
   OwnedWallpaper,
 } from '@bcq/shared';
-import { bahtToGp, checkDiscountRequest, discountAllowedForBill, gpToBaht } from '@bcq/shared';
+import { bahtToGp, checkDiscountRequest, discountAllowedForBill, discountOn, gpToBaht } from '@bcq/shared';
 import { exec, json, one, q, type Db } from '../../db';
 import { audit } from '../../lib/audit';
 import { AppError, bad, conflict, notFound } from '../../lib/errors';
@@ -255,6 +255,7 @@ export async function createRedemption(
   let gp: number;
   let rewardId: number | null = null;
   if (input.kind === 'discount') {
+    if (!discountOn(s)) throw conflict('DISCOUNT_OFF');
     const chk = checkDiscountRequest(input.gp, available, rules);
     if (!chk.ok)
       throw chk.code === 'GP_NOT_ENOUGH'

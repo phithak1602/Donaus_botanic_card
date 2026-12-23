@@ -44,6 +44,17 @@
     "The price has changed. Check the new number before you confirm",
     "所需积分已更改，请先查看新数字再确认"
   ],
+  "rewards_err_DISCOUNT_OFF": [
+    "ตอนนี้ปิดการใช้ส่วนลดที่ร้านแล้ว",
+    "The shop discount is closed right now",
+    "店铺折扣目前已关闭"
+  ],
+  "rewards_none_title": ["ตอนนี้ยังไม่มีรางวัล", "No rewards right now", "目前还没有奖励"],
+  "rewards_none_hint": [
+    "สะสม GP ไว้ก่อน เมื่อสวนเปิดให้แลกจะเห็นที่หน้านี้",
+    "Keep collecting GP. Rewards show up here when the garden opens them.",
+    "先继续收集 GP，花园开放兑换后会显示在这里。"
+  ],
   "rewards_wallpaper_points": ["แต้มที่ใช้ได้", "Points you can use", "可用积分"],
   "rewards_wallpaper_how": [
     "แลกแล้วบันทึกรูปลงเครื่องได้ทันที ไม่ต้องไปที่ร้าน แต้มถูกหักเมื่อกดยืนยัน",

@@ -256,7 +256,6 @@ describe('AdminPlayers GP', () => {
   it.each([
     ['', 'ให้เกิน', 'ใส่จำนวน GP'],
     ['0', 'ให้เกิน', 'ใส่จำนวน GP'],
-    ['5001', 'ให้เกิน', 'ไม่เกิน 5,000 GP ต่อครั้ง'],
     ['10', 'ก', 'ใส่เหตุผลอย่างน้อย 3 ตัวอักษร'],
   ])('does not send %s GP with the reason "%s"', async (amount, reason, message) => {
     view();
@@ -268,15 +267,35 @@ describe('AdminPlayers GP', () => {
     expect(posts).toEqual([]);
   });
 
-  it('refuses to take more than the player has', async () => {
+  it('stops the amount at the most that can be added in one go', async () => {
+    view();
+    const d = await choose('ภูผา', 'ปรับแต้ม GP');
+    const amount = d.getByLabelText(/จำนวน GP/) as HTMLInputElement;
+    fireEvent.change(amount, { target: { value: '50000' } });
+    expect(amount.value).toBe('5000');
+    fireEvent.change(amount, { target: { value: '4999' } });
+    expect(amount.value).toBe('4999');
+  });
+
+  it('stops the amount at what the player has when taking points away', async () => {
     view();
     const d = await choose('ไออุ่น', 'ปรับแต้ม GP');
     fireEvent.click(d.getByRole('button', { name: 'ลดแต้ม' }));
-    fireEvent.change(d.getByLabelText(/จำนวน GP/), { target: { value: '251' } });
-    fireEvent.change(d.getByLabelText(/เหตุผล/), { target: { value: 'ให้เกิน' } });
-    fireEvent.click(d.getByRole('button', { name: 'บันทึกการปรับแต้ม' }));
-    expect(d.getByText('ลดได้ไม่เกิน 250 GP ที่มีอยู่')).toBeTruthy();
-    expect(posts).toEqual([]);
+    expect(d.getByLabelText('จำนวน GP (ไม่เกิน 250 ที่มีอยู่)')).toBeTruthy();
+    const amount = d.getByLabelText(/จำนวน GP/) as HTMLInputElement;
+    fireEvent.change(amount, { target: { value: '251' } });
+    expect(amount.value).toBe('250');
+  });
+
+  it('cuts an amount typed for adding down when switching to taking points away', async () => {
+    view();
+    const d = await choose('ไออุ่น', 'ปรับแต้ม GP');
+    const amount = d.getByLabelText(/จำนวน GP/) as HTMLInputElement;
+    fireEvent.change(amount, { target: { value: '3000' } });
+    fireEvent.click(d.getByRole('button', { name: 'ลดแต้ม' }));
+    expect(amount.value).toBe('250');
+    fireEvent.click(d.getByRole('button', { name: 'เพิ่มแต้ม' }));
+    expect(d.getByLabelText('จำนวน GP (ไม่เกิน 5,000 ต่อครั้ง)')).toBeTruthy();
   });
 });
 

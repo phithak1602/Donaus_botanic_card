@@ -21,6 +21,7 @@ import type {
 import { gpToBaht, redeemOptions } from '@bcq/shared';
 import { IMG } from '@/assets/manifest';
 import { ApiError } from '../client';
+import { billDiscountOn } from './adminShops';
 import type { FixtureRoute } from './index';
 
 /** the token RedeemQR opens in the visual test (43 chars like a real one; short code K7Q2M4XP) */
@@ -172,6 +173,7 @@ function rewards(): RewardsResponse {
       max_bill_pct: RULES.max_percent_of_bill,
       token_minutes: RULES.token_minutes,
     }),
+    discount_on: billDiscountOn(),
     items: ITEMS.map((w) => ({
       image: null,
       ...w,

@@ -10,6 +10,7 @@ import type { RedemptionStatus, RewardsResponse } from '@bcq/shared';
 import { isApiError } from '@/api/client';
 import { useCancelRedemption, useRedemption, useRewards } from '@/api/rewards';
 import { R } from '@/app/paths';
+import KeepWords from '@/components/KeepWords';
 import { QrImage } from '@/components/QrImage';
 import { StatusScreen } from '@/components/StatusScreen';
 import { BackButton } from '@/components/PageHeader';
@@ -127,6 +128,8 @@ function Waiting({
     : s.kind === 'discount'
       ? t('redeemqr_baht_off', { baht: fmtNum(s.baht ?? 0) })
       : loc(s.reward?.name, lang);
+  const isTree = s?.reward?.kind === 'tree';
+  const qrValue = s ? (isTree ? `${window.location.origin}/t/${s.token}` : s.token) : '';
   const qrAlt = t(s?.kind === 'item' ? 'redeemqr_item_qr' : 'redeemqr_discount_qr');
   const corner = (pos: React.CSSProperties, radius: string): React.CSSProperties => ({
     position: 'absolute',
@@ -210,7 +213,7 @@ function Waiting({
                 data-visual-mask=""
                 style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}
               >
-                <QrImage value={s.token} size={196} alt={qrAlt} dark={DARK} light={qrWhite} />
+                <QrImage value={qrValue} size={196} alt={qrAlt} dark={DARK} light={qrWhite} />
                 <span
                   aria-label={t('redeemqr_code', { code: shortCodeLabel(s.short_code) })}
                   style={{ fontWeight: 800, fontSize: 18, letterSpacing: 2, color: DARK, lineHeight: 1.4 }}
@@ -269,6 +272,20 @@ function Waiting({
           </div>
         </div>
       </div>
+      {isTree ? (
+        <p
+          style={{
+            position: 'relative',
+            margin: 0,
+            textAlign: 'center',
+            fontWeight: 700,
+            fontSize: 18,
+            lineHeight: 1.6,
+          }}
+        >
+          <KeepWords text={t('redeem_tree_hint')} />
+        </p>
+      ) : null}
       <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 14 }}>
         <svg
           width="72"
@@ -365,7 +382,7 @@ function Success({ s }: { s: RedemptionStatus }) {
       icon="qr"
       tone="info"
       mascot="chompu"
-      heading={t('redeemqr_success_title')}
+      heading={t(s.reward?.kind === 'tree' ? 'redeem_tree_done' : 'redeemqr_success_title')}
       sub={sub}
       primary={t('redeemqr_back_rewards')}
       primaryHref={R.Rewards}

@@ -453,20 +453,36 @@ describe('tree claim link', () => {
     expect(again.body.gp).toBe(9900);
   });
 
-  it('a QR from yesterday is refused once the total is given', async () => {
-    await setTrees({ first_day: 1, total: 1 });
+  it('a live QR from yesterday counts toward the total when today row is made', async () => {
+    await setTrees({ first_day: 3, total: 3 });
     const a = await player();
     setBangkokTime('23:58');
-    const old = await issued(a);
+    const token = await issued(a);
+    await getPool().query('UPDATE tree_days SET given = 2 WHERE day = ?', [TEST_DAY]);
     setBangkokTime('00:01', NEXT_DAY);
+    await treeOf(await player());
+    expect(await treeDay(NEXT_DAY)).toMatchObject({ quota: 0, given: 0 });
+    setBangkokTime('00:02', NEXT_DAY);
+    await claim(token).expect(200);
+    expect(await treeDay(TEST_DAY)).toMatchObject({ given: 3 });
+  });
+
+  it('a QR from yesterday is refused once the total is given', async () => {
+    await setTrees({ first_day: 2, total: 2 });
+    const a = await player();
     const b = await player();
-    expect(await treeOf(b)).toMatchObject({ left_today: 1, block: null });
-    const fresh = await issued(b);
-    await claim(fresh).expect(200);
-    const r = await claim(old).expect(409);
+    setBangkokTime('23:58');
+    const first = await issued(a);
+    const second = await issued(b);
+    setBangkokTime('00:01', NEXT_DAY);
+    await setTrees({ total: 1 });
+    expect(await treeOf(await player())).toMatchObject({ left_today: 0 });
+    expect(await treeDay(NEXT_DAY)).toMatchObject({ quota: 0 });
+    await claim(first).expect(200);
+    const r = await claim(second).expect(409);
     expect(r.body.error.code).toBe('TREE_ALL_GIVEN');
-    expect(await ledgerRows(a.id)).toHaveLength(0);
-    expect(await treeDay(TEST_DAY)).toMatchObject({ given: 0 });
+    expect(await ledgerRows(b.id)).toHaveLength(0);
+    expect(await treeDay(TEST_DAY)).toMatchObject({ given: 1 });
   });
 
   it('a QR from yesterday is handed over while the total is not reached', async () => {

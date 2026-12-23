@@ -51,8 +51,9 @@ export async function ensureTreeDay(conn: PoolConnection, s: Settings, at: Date)
   );
   const sum = await one<{ s: number }>(conn, 'SELECT COALESCE(SUM(given), 0) AS s FROM tree_days WHERE day < ?', [day]);
   const last = prev ? dayRow(prev) : null;
-  const held = last ? { ...last, given: last.given + (await liveTreeQrs(conn, last.day, at)) } : null;
-  const next = nextTreeDay(held, Number(sum?.s ?? 0), cfg);
+  const live = last ? await liveTreeQrs(conn, last.day, at) : 0;
+  const held = last ? { ...last, given: last.given + live } : null;
+  const next = nextTreeDay(held, Number(sum?.s ?? 0) + live, cfg);
   await exec(
     conn,
     'INSERT INTO tree_days (day, quota, price_gp, given, created_at) VALUES (?, ?, ?, 0, ?) ON DUPLICATE KEY UPDATE day = day',

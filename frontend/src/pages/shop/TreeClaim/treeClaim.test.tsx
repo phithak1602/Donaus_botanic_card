@@ -192,6 +192,17 @@ describe('TreeClaim', () => {
     await seen('QR นี้ใช้ไปแล้ว');
   });
 
+  it('switches to the expired view and drops the button when the POST says the QR expired', async () => {
+    postResult = async () => {
+      throw new ApiError('REDEEM_EXPIRED', 409);
+    };
+    mount();
+    fireEvent.click(await sendButton());
+    await seen('QR หมดอายุแล้ว');
+    await seen('ให้ผู้เล่นกดแลกต้นไม้ใหม่ในหน้ารางวัล');
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
   it('counts down locally and switches to expired at zero without a request', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     getResult = async () => view({ seconds_left: 61 });

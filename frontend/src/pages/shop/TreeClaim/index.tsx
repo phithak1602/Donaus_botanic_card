@@ -178,6 +178,7 @@ function Issued({ v, token, loadedAt }: { v: TreeClaimView | null; token: string
   const confirm = useTreeClaimConfirm(token);
   const [done, setDone] = useState<TreeClaimView | null>(null);
   const [error, setError] = useState('');
+  const [expired, setExpired] = useState(false);
   const sending = useRef(false);
   const left = useSecondsLeft(v?.seconds_left ?? 0, loadedAt, !v || !!done);
 
@@ -189,7 +190,7 @@ function Issued({ v, token, loadedAt }: { v: TreeClaimView | null; token: string
         tone="ok"
       />
     );
-  if (v && left <= 0 && !confirm.isPending) return <Expired />;
+  if (expired || (v && left <= 0 && !confirm.isPending)) return <Expired />;
 
   function send() {
     if (!v || sending.current) return;
@@ -200,7 +201,7 @@ function Issued({ v, token, loadedAt }: { v: TreeClaimView | null; token: string
       onError: (e) => {
         if (isApiError(e, 'REDEEM_USED')) return;
         if (isApiError(e, 'REDEEM_EXPIRED')) {
-          setError('QR หมดอายุแล้ว ให้ผู้เล่นกดแลกต้นไม้ใหม่ในหน้ารางวัล');
+          setExpired(true);
           return;
         }
         setError((isApiError(e) && REFUSALS[e.code]) || FAILED);

@@ -11,12 +11,20 @@ import { config } from '../src/config';
 
 const c = config();
 if (!/_test(_[a-z0-9]+)?$/.test(c.DB_NAME)) throw new Error('server tests run on a *_test database only');
-const conn = await mysql.createConnection({ host: c.DB_HOST, port: c.DB_PORT, user: c.DB_USER, password: c.DB_PASSWORD, database: c.DB_NAME });
+const conn = await mysql.createConnection({
+  host: c.DB_HOST,
+  port: c.DB_PORT,
+  user: c.DB_USER,
+  password: c.DB_PASSWORD,
+  database: c.DB_NAME,
+});
 try {
   await conn.query(
     "UPDATE settings SET setting_value = JSON_SET(setting_value, '$.always_open', JSON_EXTRACT('false', '$')) WHERE setting_key = 'park_hours'",
   );
-  await conn.query("UPDATE settings SET setting_value = JSON_SET(setting_value, '$.match_atk_band_pct', 15) WHERE setting_key = 'duel'");
+  await conn.query(
+    "UPDATE settings SET setting_value = JSON_SET(setting_value, '$.match_atk_band_pct', 15) WHERE setting_key = 'duel'",
+  );
   await conn.query(
     "UPDATE settings SET setting_value = JSON_SET(setting_value, '$.free_play', JSON_EXTRACT('false', '$')) WHERE setting_key = 'payment'",
   );

@@ -142,6 +142,16 @@ export interface TreeView {
   missing_gp: number;
 }
 
+export interface AdminTreeView {
+  enabled: boolean;
+  open_claim: boolean;
+  start_date: string | null;
+  today: { quota: number; given: number; live: number; left: number; price_gp: number } | null;
+  given_total: number;
+  total: number;
+  pickup: I18nText;
+}
+
 export interface TreeClaimView {
   status: RedemptionStatusCode;
   reward_name: string;

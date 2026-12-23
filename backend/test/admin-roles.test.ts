@@ -96,6 +96,8 @@ const ACCESS: Record<string, Access> = {
   'POST /admin/shop-staff/:id/password': 'everyone',
   'GET /admin/bill-discount': 'everyone',
   'PUT /admin/bill-discount': 'everyone',
+  'GET /admin/tree': 'everyone',
+  'PUT /admin/tree': 'everyone',
   'GET /admin/rewards': 'everyone',
   'POST /admin/rewards': 'everyone',
   'PATCH /admin/rewards/:id': 'everyone',

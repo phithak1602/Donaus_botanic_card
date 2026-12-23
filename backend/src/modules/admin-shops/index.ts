@@ -25,9 +25,11 @@ import { staffSession } from '../admin/staff';
 import { seasonStartDay } from '../leaderboard/season';
 import { csvCell } from '../shop';
 import { adminRewardsRouter } from './rewards';
+import { adminTreesRouter } from './trees';
 
 export const adminShopsRouter = Router();
 adminShopsRouter.use(adminRewardsRouter);
+adminShopsRouter.use(adminTreesRouter);
 
 /** bcrypt cost of shop staff passwords (same as the accounts made by create-admin). */
 const BCRYPT_COST = 10;

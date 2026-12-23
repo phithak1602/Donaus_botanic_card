@@ -1,5 +1,5 @@
 // POST /plays (03 §4, 04 §2–§6 §10): the server scores a finished station game with the shared rule functions,
-// keeps the best card, pays only the GP above the best result of the run at that station, updates the run score,
+// keeps the best card, pays the full GP of every play (at most replays_per_day a station a day), updates the run score,
 // completes the run and gives run bonuses — all in one transaction with the run row locked.
 // Idempotent on client_play_id (offline queue retries): the id is kept in plays.events_digest (JSON, no new column).
 import type { PoolConnection } from 'mysql2/promise';
@@ -102,7 +102,7 @@ export async function submitPlay(userId: number, body: PlayRequest, lang: Lang):
   if (!ci || Number(ci.user_id) !== userId) throw checkinError('NOT_FOUND');
 
   const playId = await tx(async (conn) => {
-    // one result at a time per run: attempt numbers, "GP above the best" and run bonuses cannot race
+    // one result at a time per run: attempt numbers and run bonuses cannot race
     await exec(conn, 'SELECT id FROM runs WHERE id = ? FOR UPDATE', [ci.run_id]);
     const again = await findByClientId(conn, userId, body.client_play_id);
     if (again != null) return again;

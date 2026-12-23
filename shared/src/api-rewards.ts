@@ -140,6 +140,7 @@ export interface TreeView {
   pickup: I18nText;
   block: TreeBlock | null;
   missing_gp: number;
+  qr_minutes: number;
 }
 
 export interface AdminTreeView {

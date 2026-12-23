@@ -162,6 +162,7 @@ export async function treeView(
     pickup: text(cfg.pickup.th, cfg.pickup.en, cfg.pickup.zh),
     block: st.block,
     missing_gp: st.block === 'GP_NOT_ENOUGH' ? Math.max(0, row.price_gp - available) : 0,
+    qr_minutes: cfg.qr_minutes,
   };
 }
 

@@ -677,7 +677,7 @@ export default function Rewards() {
           name={loc(tree.name, lang)}
           look={lookOf(treeAsItem(tree))}
           available={data.available}
-          tokenMinutes={data.rules.token_minutes}
+          tokenMinutes={tree.qr_minutes}
           busy={create.isPending}
           error={err}
           onConfirm={() => redeem({ kind: 'item', reward_id: tree.reward_id }, true)}

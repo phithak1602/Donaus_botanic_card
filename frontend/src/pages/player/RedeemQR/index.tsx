@@ -57,7 +57,8 @@ export default function RedeemQR() {
   const s = q.data;
   const issued = s?.status === 'issued';
   const now = useNow(issued);
-  const totalMin = qc.getQueryData<RewardsResponse>(['rewards'])?.rules.token_minutes ?? 5;
+  const cached = qc.getQueryData<RewardsResponse>(['rewards']);
+  const totalMin = s?.reward?.kind === 'tree' ? (cached?.tree?.qr_minutes ?? 15) : (cached?.rules.token_minutes ?? 5);
   const cd = s ? countdown(s.expires_at, now, totalMin * 60) : null;
   const timedOut = issued && !!cd?.over;
 
@@ -272,20 +273,19 @@ function Waiting({
           </div>
         </div>
       </div>
-      {isTree ? (
-        <p
-          style={{
-            position: 'relative',
-            margin: 0,
-            textAlign: 'center',
-            fontWeight: 700,
-            fontSize: 18,
-            lineHeight: 1.6,
-          }}
-        >
-          <KeepWords text={t('redeem_tree_hint')} />
-        </p>
-      ) : null}
+      <p
+        style={{
+          position: 'relative',
+          margin: 0,
+          minHeight: 58,
+          textAlign: 'center',
+          fontWeight: 700,
+          fontSize: 18,
+          lineHeight: 1.6,
+        }}
+      >
+        {isTree ? <KeepWords text={t('redeem_tree_hint')} /> : null}
+      </p>
       <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 14 }}>
         <svg
           width="72"

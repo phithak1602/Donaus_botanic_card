@@ -54,6 +54,7 @@ const TREE: TreeView = {
   pickup: { th: 'แปลงปลูกหน้าเรือนกระจก', en: '', zh: '' },
   block: null,
   missing_gp: 0,
+  qr_minutes: 15,
 };
 
 function answer(tree: TreeView | null): RewardsResponse {
@@ -190,6 +191,16 @@ describe('the tree tile in the rewards page', () => {
     await screen.findByText('qr page');
   });
 
+  it('tells the player to show the QR at the pickup point, not a shop, in the sheet', async () => {
+    openRewards();
+    await tile();
+    fireEvent.click(redeemButton()!);
+    const sheet = await screen.findByTestId('reward-sheet');
+    expect(sheet.textContent).toContain('ให้เจ้าหน้าที่ที่จุดรับต้นไม้สแกน QR นี้');
+    expect(sheet.textContent).toContain('15 นาที');
+    expect(sheet.textContent).not.toContain('ร้าน');
+  });
+
   it('shows the tree sentence and refetches when the server refuses with a tree code', async () => {
     server.redeem.mockRejectedValue(new ApiError('TREE_SOLD_OUT_TODAY', 409));
     openRewards();
@@ -227,6 +238,15 @@ describe('the QR screen', () => {
     const qr = await screen.findByTestId('qr');
     expect(qr.getAttribute('data-value')).toBe('TOKEN43TOKEN43TOKEN43TOKEN43TOKEN43TOKEN43A');
     expect(document.body.textContent).not.toContain('จุดรับต้นไม้');
+  });
+
+  it('counts the ring down from 15 minutes for a tree', async () => {
+    openQr({ expires_at: new Date(Date.now() + 10 * 60_000).toISOString() });
+    await screen.findByTestId('qr');
+    const ring = document.querySelector('circle[stroke-dasharray]');
+    const offset = Number(ring?.getAttribute('stroke-dashoffset'));
+    expect(offset).toBeGreaterThan(55);
+    expect(offset).toBeLessThan(70);
   });
 
   it('says the tree was received once it is redeemed', async () => {

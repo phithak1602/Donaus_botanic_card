@@ -49,6 +49,10 @@
   tools/apply-migrations.sh botanic_card_quest -u root -p
   ```
   สคริปต์ดูจากตาราง `schema_version` ว่าไฟล์ไหนรันแล้ว แล้วรันที่เหลือตามลำดับเลข (ทุกไฟล์รันซ้ำได้ปลอดภัย)
+- [ ] **รุ่นแจกต้นไม้ (migration 025, `tree_days`, `tree_exchange`)**
+  - ก่อน deploy รัน `SELECT @@log_bin, @@binlog_format;` บนฐานข้อมูลจริง ถ้า `log_bin` เป็น 1 ค่า format ต้องเป็น ROW หรือ MIXED ห้าม STATEMENT เพราะการยืนยันต้นไม้ใช้ transaction แบบ READ COMMITTED
+  - migration 025 ต้องรันผ่าน pipeline เท่านั้น (`tools/apply-migrations.sh` หรือขั้น deploy อัตโนมัติ) ห้าม import ไฟล์ด้วยมือ
+  - หลัง deploy สวนตั้ง `tree_exchange.start_date` และจุดรับต้นไม้ (หลังบ้าน แท็บของรางวัล "แก้จุดรับต้นไม้") ก่อนจึงเปิดสวิตช์ เปิดให้แลก ต้นไม้ (เปิดโดยไม่มีจุดรับระบบไม่ยอมบันทึก)
 - [ ] **migration 016 (`phone_pins`, เข้าระบบด้วย PIN 2026-12-16)** เป็น `CREATE TABLE` ถ้าผู้ใช้ฐานข้อมูลใน `backend/.env` ไม่มีสิทธิ์ CREATE ให้รัน 016 ด้วย root ก่อน merge เวอร์ชันนี้ ไม่อย่างนั้นขั้น deploy อัตโนมัติจะล้มก่อน reload API (API เดิมยังทำงานต่อ)
   - หลัง deploy หน้าเว็บที่ยังเปิดค้างจากรุ่นเก่าเรียก `/auth/otp` จะได้ 410 `APP_UPDATED` ผู้เล่นรีเฟรชหน้าเดียวก็ได้รุ่นใหม่ (`index.html` ตั้ง no-cache)
   - ผู้เล่นเก่าที่ยังเข้าระบบอยู่จะถูกพาไปตั้ง PIN ที่หน้าแผนที่ ผู้เล่นเก่าที่ไม่ได้เข้าระบบอยู่ต้องให้เจ้าหน้าที่ออกรหัสชั่วคราวที่หน้า admin "PIN ผู้เล่น"

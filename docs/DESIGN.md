@@ -119,3 +119,15 @@ The owner chose to host the video on the game server (2026-12-15). If monthly tr
 | Download | Through the API, owner of the redemption only, 20 a minute. 300 downloads a day of 5 MB: 1.5 GB a day, 45 GB a month at the very most. Staff should upload files of about 1 MB. |
 | Retention | Kept as long as a redemption points to the file. |
 | Backup | `PRIVATE_DIR` must be in the server backup: players paid points for these files. Default is `private-files` in the folder the API runs from; it must be outside `UPLOAD_DIR`. |
+
+## Tree giveaway (`tree_exchange`, `tree_days`, migration 025)
+
+| Item | Value |
+|---|---|
+| People and volume | 100 trees in all, about 10 to 20 tree redemptions a day, one tree per phone number per Bangkok day. |
+| `GET /rewards` | One more small query: today's `tree_days` row (primary key). The first visit of a day also makes that row inside a transaction (`INSERT IGNORE`, then `SELECT ... FOR UPDATE`); no morning job, no timer. |
+| `/trees/claim/*` | About 20 calls a day (one read when the page opens, one press), no login, rate limited per IP. No poll: the player's own QR screen updates through the realtime channel it already uses. |
+| `GET /admin/tree`, `PUT /admin/tree` | On demand from the rewards tab, no timer. A change writes one settings row, one history row and one audit row. |
+| Table `tree_days` | 1 row a day (`day`, `quota`, `price_gp`, `given`, `created_at`), at most a few dozen rows over the whole giveaway. No retention job needed. |
+| `redemptions.tree_day` | One nullable date column, set only on tree redemptions (at most 100 rows). Quota and phone checks read it with the existing redemption indexes. |
+| Personal data | The claim page shows the nickname and the last 4 digits of the phone to anyone holding the QR link for 15 minutes. `audit_log` keeps the IP and browser string of each hand-over (`tree_claim`), at most 100 rows. |

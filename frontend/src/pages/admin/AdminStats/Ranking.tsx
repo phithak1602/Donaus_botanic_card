@@ -82,7 +82,7 @@ export default function Ranking() {
           style={{ opacity: list.isPlaceholderData ? 0.5 : 1, transition: 'opacity 150ms' }}
         >
           {d.rows.length ? (
-            <RankTable rows={d.rows} />
+            <RankTable rows={d.rows} total={d.stations_total} />
           ) : (
             <EmptyState
               title={`ยังไม่มีคะแนนระดับ${MODE_TH[d.mode]}ในฤดูกาลที่เลือก`}
@@ -108,7 +108,7 @@ export default function Ranking() {
   );
 }
 
-function RankTable({ rows }: { rows: AdminRankingRow[] }) {
+function RankTable({ rows, total }: { rows: AdminRankingRow[]; total: number }) {
   const number = { ...tdStyle('right'), ...NUM } as const;
   return (
     <TableWrap label="อันดับคะแนน" minWidth={680} maxHeight="none">
@@ -121,7 +121,7 @@ function RankTable({ rows }: { rows: AdminRankingRow[] }) {
           <Th align="right">คะแนน</Th>
           <Th align="right">เบอร์โทร</Th>
           <Th align="right">วันที่เล่น</Th>
-          <Th align="right">สถานะ</Th>
+          <Th align="right">เล่นไปกี่ด่าน</Th>
         </tr>
       </thead>
       <tbody>
@@ -141,7 +141,9 @@ function RankTable({ rows }: { rows: AdminRankingRow[] }) {
             <td style={{ ...number, whiteSpace: 'nowrap' }}>{r.phone_masked}</td>
             <td style={{ ...number, whiteSpace: 'nowrap' }}>{thaiDate(r.play_date)}</td>
             <td style={tdStyle('right')}>
-              <Pill tone={r.completed ? 'ok' : 'neutral'}>{r.completed ? 'เล่นครบ' : 'ยังไม่ครบ'}</Pill>
+              <Pill tone={r.completed ? 'ok' : 'neutral'}>
+                {r.completed ? `เล่นครบ ${fmt(total)} ด่าน` : `เล่นแล้ว ${fmt(r.stations_played)} จาก ${fmt(total)} ด่าน`}
+              </Pill>
             </td>
           </tr>
         ))}

@@ -32,6 +32,7 @@ export interface AdminRankingRow {
   score: number;
   play_date: string;
   completed: boolean;
+  stations_played: number;
 }
 
 export interface AdminRanking {
@@ -43,5 +44,6 @@ export interface AdminRanking {
   held: number;
   page: number;
   per_page: number;
+  stations_total: number;
   generated_at: string;
 }

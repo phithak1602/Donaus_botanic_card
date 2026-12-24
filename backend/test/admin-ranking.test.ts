@@ -118,6 +118,17 @@ describe('GET /admin/ranking', () => {
     expect(r.held).toBe(1);
   });
 
+  it('says how many stations each player has played out of all of them', async () => {
+    const p = await played('ครึ่งทาง', 15000, 'medium', { open: true });
+    for (const stationId of [1, 2, 3]) await insertPlay({ userId: p.me.id, runId: p.runId, stationId });
+    await insertPlay({ userId: p.me.id, runId: p.runId, stationId: 2 });
+    await insertPlay({ userId: p.me.id, runId: p.runId, stationId: 4, reviewStatus: 'voided' });
+    const [[{ n }]] = (await getPool().query('SELECT COUNT(*) AS n FROM stations')) as unknown as [{ n: number }[]];
+    const r = await ranking('?mode=medium');
+    expect(r.rows[0]).toMatchObject({ nickname: 'ครึ่งทาง', completed: false, stations_played: 3 });
+    expect(r.stations_total).toBe(Number(n));
+  });
+
   it('is given a page at a time', async () => {
     for (let i = 0; i < 22; i += 1) await played(`คน${i}`, 20000 - i * 100);
     const second = await ranking('?mode=medium&page=2');

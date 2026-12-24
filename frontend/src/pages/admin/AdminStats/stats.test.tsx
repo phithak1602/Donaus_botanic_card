@@ -99,7 +99,7 @@ describe('AdminStats', () => {
     expect(within(days).getByRole('row', { name: '16 ธ.ค. 9 คน' })).toBeTruthy();
     const hours = screen.getByRole('table', { name: 'เริ่มเล่นตามชั่วโมง' });
     expect(within(hours).getAllByRole('row')).toHaveLength(9);
-    expect(within(hours).getByRole('row', { name: '10 น. 12 คน' })).toBeTruthy();
+    expect(within(hours).getByRole('row', { name: '10.00 น. ทุกวัน 12 คน' })).toBeTruthy();
   });
 
   it('shows the last 7 days when the address has no range, and puts a chosen range in the address', async () => {
@@ -134,6 +134,100 @@ describe('AdminStats', () => {
     expect(cells(/^8 โรงเรือน 8/)).toEqual(['18 คน', '0 คน', '7.8', '50% ควรไปดู']);
     expect(cells(/^9 โรงเรือน 9/)).toEqual(['1,700 คน', '0 คน', '4.2 ควรไปดู', '10%']);
     expect(cells(/^10 โรงเรือน 10/)).toEqual(['0 คน', '0 คน', '–', '0%']);
+  });
+
+  const RANGE = '/admin/stats?from=2026-12-15&to=2026-12-16';
+  const DAY = '/admin/stats?from=2026-12-16&to=2026-12-16';
+  const oneDay = () =>
+    stats({
+      from: '2026-12-16',
+      days: [{ date: '2026-12-16', players: 9 }],
+      hours: [{ hour: 9, runs: 3 }],
+      stations: [station(1, { players: 5 }), station(2, { players: 1 })],
+    });
+  const pressed = () =>
+    within(screen.getByRole('group', { name: 'ดูของวัน' }))
+      .getAllByRole('button')
+      .filter((b) => b.getAttribute('aria-pressed') === 'true')
+      .map((b) => b.textContent);
+
+  it('sums every day of the range until a day is picked, and says so', async () => {
+    view();
+    await screen.findByRole('table', { name: 'ผู้เล่นรายวัน' });
+    expect(pressed()).toEqual(['ทุกวัน']);
+    expect(screen.getByRole('columnheader', { name: 'ผู้เล่น (รวม 2 วัน)' })).toBeTruthy();
+    expect(screen.getAllByText(/^รวม 2 วัน ตั้งแต่ 15 ธ\.ค\. ถึง 16 ธ\.ค\. 2569/)).toHaveLength(2);
+    expect(gets).toEqual([RANGE]);
+  });
+
+  it('a picked day drives the hours and the stations, stays in the address, and keeps the daily line', async () => {
+    answer = (path) => (path === DAY ? oneDay() : stats());
+    view();
+    await screen.findByRole('table', { name: 'ผู้เล่นรายวัน' });
+    fireEvent.click(screen.getByRole('button', { name: '16 ธ.ค.' }));
+    expect(await screen.findByRole('row', { name: '09.00 น. 16 ธ.ค. 3 คน' })).toBeTruthy();
+    expect(gets).toEqual([RANGE, DAY]);
+    expect(pressed()).toEqual(['16 ธ.ค.']);
+    expect(screen.getByTestId('address').textContent).toContain('day=2026-12-16');
+    expect(screen.getByRole('columnheader', { name: 'ผู้เล่น (16 ธ.ค.)' })).toBeTruthy();
+    expect(screen.getByRole('row', { name: /^1 โรงเรือน 1/ }).textContent).toContain('5 คน');
+    expect(screen.getAllByText(/^เฉพาะวันที่ 16 ธ\.ค\. 2569/)).toHaveLength(2);
+    const days = screen.getByRole('table', { name: 'ผู้เล่นรายวัน' });
+    expect(within(days).getAllByRole('row')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'ทุกวัน' }));
+    expect(await screen.findByRole('row', { name: '10.00 น. ทุกวัน 12 คน' })).toBeTruthy();
+    expect(screen.getByTestId('address').textContent).not.toContain('day=');
+  });
+
+  it('picks a day from the daily line too', async () => {
+    answer = (path) => (path === DAY ? oneDay() : stats());
+    view();
+    const chart = await screen.findByRole('group', { name: /^ผู้เล่นรายวัน/ });
+    fireEvent.keyDown(chart, { key: 'End' });
+    fireEvent.keyDown(chart, { key: 'Enter' });
+    expect(await screen.findByRole('row', { name: '09.00 น. 16 ธ.ค. 3 คน' })).toBeTruthy();
+  });
+
+  it('ignores a day outside the range', async () => {
+    view(`${RANGE}&day=2026-12-20`);
+    await screen.findByRole('table', { name: 'ผู้เล่นรายวัน' });
+    expect(gets).toEqual([RANGE]);
+    expect(pressed()).toEqual(['ทุกวัน']);
+  });
+
+  it('says that nobody played on the picked day and keeps the daily line', async () => {
+    answer = (path) => (path === DAY ? { ...oneDay(), hours: [] } : stats());
+    view(`${RANGE}&day=2026-12-16`);
+    expect(await screen.findByText('ไม่มีผู้เล่นในวันที่ 16 ธ.ค. 2569')).toBeTruthy();
+    expect(screen.getByRole('table', { name: 'ผู้เล่นรายวัน' })).toBeTruthy();
+  });
+
+  it('a day that fails to load can be loaded again without losing the daily line', async () => {
+    answer = (path) => (path === DAY ? new ApiError('INTERNAL', 500) : stats());
+    view(`${RANGE}&day=2026-12-16`);
+    const retry = await screen.findByRole('button', { name: 'ลองโหลดอีกครั้ง' });
+    expect(screen.getByRole('table', { name: 'ผู้เล่นรายวัน' })).toBeTruthy();
+    expect(screen.queryByRole('table', { name: 'แต่ละสถานี' })).toBeNull();
+    answer = () => oneDay();
+    fireEvent.click(retry);
+    expect(await screen.findByRole('table', { name: 'แต่ละสถานี' })).toBeTruthy();
+  });
+
+  it('offers the days of a long range in a dropdown', async () => {
+    view('/admin/stats?from=2026-12-01&to=2026-12-20');
+    await screen.findByRole('table', { name: 'ผู้เล่นรายวัน' });
+    expect(screen.queryByRole('group', { name: 'ดูของวัน' })).toBeNull();
+    fireEvent.click(screen.getByRole('combobox', { name: 'ดูของวัน: ทุกวัน' }));
+    fireEvent.click(await screen.findByRole('option', { name: '16 ธ.ค.' }));
+    await waitFor(() => expect(gets.at(-1)).toBe(DAY));
+  });
+
+  it('a one-day range has no day to pick', async () => {
+    answer = () => oneDay();
+    view(DAY);
+    expect(await screen.findByRole('row', { name: '09.00 น. 16 ธ.ค. 3 คน' })).toBeTruthy();
+    expect(screen.queryByText('ดูของวัน')).toBeNull();
+    expect(gets).toEqual([DAY]);
   });
 
   it('a range without players says so and keeps the stations', async () => {

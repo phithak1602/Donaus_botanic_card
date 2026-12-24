@@ -26,9 +26,10 @@ function Figure({ alert, children }: FigureProps) {
 
 interface StationTableProps {
   stations: AdminStatsStation[];
+  days: string;
 }
 
-export default function StationTable({ stations }: StationTableProps) {
+export default function StationTable({ stations, days }: StationTableProps) {
   const most = Math.max(1, ...stations.map((s) => s.players));
   const figureWidth = Math.max(MIN_FIGURE, fmt(most).length * DIGIT + UNIT);
   const number = { ...tdStyle('right'), ...NUM, whiteSpace: 'nowrap' } as const;
@@ -37,7 +38,7 @@ export default function StationTable({ stations }: StationTableProps) {
       <thead>
         <tr>
           <Th style={{ width: '26%' }}>สถานี</Th>
-          <Th style={{ width: '28%' }}>ผู้เล่น</Th>
+          <Th style={{ width: '28%' }}>ผู้เล่น ({days})</Th>
           <Th align="right" style={{ width: '14%' }}>
             อยู่ตอนนี้
           </Th>

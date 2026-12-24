@@ -1,11 +1,32 @@
 import type { AdminStats } from '@bcq/shared';
 import { dayCount } from '../_shared/kit';
-import type { ColumnItem } from '../_shared/kit';
-import { thaiDate } from '../_shared/ui';
+import type { ColumnItem, DateRange } from '../_shared/kit';
+import { addDays, thaiDate } from '../_shared/ui';
 
 const OPENS = 8;
 const LAST = 16;
 const DAYS_IN_YEAR = 365;
+
+export function daysOf(range: DateRange): string[] {
+  return Array.from({ length: dayCount(range) }, (_, i) => addDays(range.from, i));
+}
+
+export interface Scope {
+  days: string;
+  hour: string;
+  sentence: string;
+}
+
+export function scopeOf(range: DateRange): Scope {
+  const { from, to } = range;
+  if (from === to) {
+    const day = thaiDate(to, false);
+    return { days: day, hour: day, sentence: `เฉพาะวันที่ ${thaiDate(to)}` };
+  }
+  const n = dayCount(range).toLocaleString('en-US');
+  const start = thaiDate(from, from.slice(0, 4) !== to.slice(0, 4));
+  return { days: `รวม ${n} วัน`, hour: 'ทุกวัน', sentence: `รวม ${n} วัน ตั้งแต่ ${start} ถึง ${thaiDate(to)}` };
+}
 
 export function dayColumns({ from, to, days }: Pick<AdminStats, 'from' | 'to' | 'days'>): ColumnItem[] {
   const withYear = dayCount({ from, to }) > DAYS_IN_YEAR;

@@ -9,6 +9,9 @@ export interface LineChartProps {
   items: readonly ColumnItem[];
   format?: (value: number) => string;
   height?: number;
+  selected?: string;
+  onPick?: (key: string) => void;
+  tipLabel?: (item: ColumnItem) => string;
 }
 
 const plain = (v: number) => v.toLocaleString('en-US');
@@ -29,7 +32,17 @@ export function lineTicks(highest: number): number[] {
   }
 }
 
-export function LineChart({ label, items, format = plain, height = 160 }: LineChartProps) {
+const ownLabel = (it: ColumnItem) => it.label;
+
+export function LineChart({
+  label,
+  items,
+  format = plain,
+  height = 160,
+  selected,
+  onPick,
+  tipLabel = ownLabel,
+}: LineChartProps) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(600);
   const [at, setAt] = useState<number | null>(null);
@@ -69,7 +82,9 @@ export function LineChart({ label, items, format = plain, height = 160 }: LineCh
   const area = n > 1 ? `${line} L${x(n - 1).toFixed(1)} ${base} L${x(0).toFixed(1)} ${base} Z` : '';
   const markers = scale.slot >= MARKER_SLOT;
   const current = at !== null && at < n ? items[at] : null;
-  const tipWidth = current ? Math.min(width, Math.max(96, (current.label.length + 1) * 9 + 24)) : 96;
+  const tip = current ? tipLabel(current) : '';
+  const tipWidth = current ? Math.min(width, Math.max(96, (tip.length + 1) * 9 + 24)) : 96;
+  const chosen = selected === undefined ? -1 : items.findIndex((it) => it.key === selected);
 
   const point = (e: PointerEvent<HTMLDivElement>) => {
     const left = screenBox(e.currentTarget).left;
@@ -77,6 +92,11 @@ export function LineChart({ label, items, format = plain, height = 160 }: LineCh
   };
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const now = at ?? n - 1;
+    if ((e.key === 'Enter' || e.key === ' ') && onPick && n) {
+      e.preventDefault();
+      onPick(items[now].key);
+      return;
+    }
     const next: Record<string, number> = {
       ArrowLeft: Math.max(0, now - 1),
       ArrowRight: Math.min(n - 1, now + 1),
@@ -93,17 +113,25 @@ export function LineChart({ label, items, format = plain, height = 160 }: LineCh
       <div
         ref={box}
         role="group"
-        aria-label={`${label} กดลูกศรซ้ายขวาเพื่อดูทีละจุด`}
+        aria-label={`${label} กดลูกศรซ้ายขวาเพื่อดูทีละจุด${onPick ? ' กด Enter เพื่อเลือกจุดนั้น' : ''}`}
         tabIndex={0}
         onPointerMove={point}
         onPointerDown={point}
+        onClick={() => {
+          if (onPick && at !== null && at < n) onPick(items[at].key);
+        }}
         onPointerLeave={(e) => {
           if (e.pointerType !== 'touch' && document.activeElement !== e.currentTarget) setAt(null);
         }}
         onFocus={() => setAt((v) => v ?? n - 1)}
         onBlur={() => setAt(null)}
         onKeyDown={onKey}
-        style={{ position: 'relative', height: VALUE_ROW + height + LABEL_ROW, borderRadius: RADIUS.sm }}
+        style={{
+          position: 'relative',
+          height: VALUE_ROW + height + LABEL_ROW,
+          borderRadius: RADIUS.sm,
+          cursor: onPick ? 'pointer' : undefined,
+        }}
       >
         {ticks.map((t) => (
           <div
@@ -154,8 +182,19 @@ export function LineChart({ label, items, format = plain, height = 160 }: LineCh
             strokeLinejoin="round"
             strokeLinecap="round"
           />
+          {chosen >= 0 ? (
+            <line
+              data-selected={items[chosen].key}
+              x1={x(chosen)}
+              x2={x(chosen)}
+              y1={y(items[chosen].value)}
+              y2={base}
+              stroke={C.columnHot}
+              strokeWidth={2}
+            />
+          ) : null}
           {items.map((it, i) => {
-            const strong = i === peak || i === at;
+            const strong = i === peak || i === at || i === chosen;
             if (!markers && !strong && n > 1) return null;
             return (
               <circle
@@ -236,7 +275,7 @@ export function LineChart({ label, items, format = plain, height = 160 }: LineCh
         >
           {current ? (
             <>
-              <span style={{ whiteSpace: 'nowrap' }}>{current.label}</span>{' '}
+              <span style={{ whiteSpace: 'nowrap' }}>{tip}</span>{' '}
               <span style={{ fontWeight: W.strong, whiteSpace: 'nowrap' }}>{format(current.value)}</span>
             </>
           ) : null}
@@ -247,7 +286,7 @@ export function LineChart({ label, items, format = plain, height = 160 }: LineCh
           <tbody>
             {items.map((it) => (
               <tr key={it.key}>
-                <th scope="row">{it.label}</th>
+                <th scope="row">{tipLabel(it)}</th>
                 <td>{format(it.value)}</td>
               </tr>
             ))}

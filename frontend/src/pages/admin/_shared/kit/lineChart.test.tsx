@@ -39,6 +39,40 @@ describe('LineChart', () => {
     expect(screen.getByRole('status').textContent).toBe('');
   });
 
+  it('picks a point by click or Enter and marks the picked one', () => {
+    const picked: string[] = [];
+    const { container, rerender } = render(
+      <LineChart label="ผู้เล่นแต่ละวัน" items={items} onPick={(k) => picked.push(k)} />,
+    );
+    const chart = screen.getByRole('group', { name: /ผู้เล่นแต่ละวัน/ });
+    act(() => chart.focus());
+    fireEvent.keyDown(chart, { key: 'Home' });
+    fireEvent.keyDown(chart, { key: 'Enter' });
+    expect(picked).toEqual(['a']);
+    fireEvent.click(chart);
+    expect(picked).toEqual(['a', 'a']);
+    expect(container.querySelector('[data-selected]')).toBeNull();
+    rerender(<LineChart label="ผู้เล่นแต่ละวัน" items={items} selected="b" onPick={(k) => picked.push(k)} />);
+    expect(container.querySelector('[data-selected]')?.getAttribute('data-selected')).toBe('b');
+  });
+
+  it('says how to pick a point only when picking is possible', () => {
+    const { rerender } = render(<LineChart label="ก" items={items} />);
+    expect(screen.getByRole('group').getAttribute('aria-label')).not.toMatch(/Enter/);
+    rerender(<LineChart label="ก" items={items} onPick={() => undefined} />);
+    expect(screen.getByRole('group').getAttribute('aria-label')).toMatch(/Enter/);
+  });
+
+  it('names each point in the tooltip and the table with its own wording', () => {
+    render(<LineChart label="ก" items={items} tipLabel={(it) => `${it.label} ทุกวัน`} format={(n) => `${n} คน`} />);
+    const chart = screen.getByRole('group', { name: /ก/ });
+    act(() => chart.focus());
+    expect(screen.getByRole('status').textContent).toBe('21 ธ.ค. ทุกวัน 9 คน');
+    expect(
+      within(screen.getByRole('table', { name: 'ก' })).getByRole('row', { name: '19 ธ.ค. ทุกวัน 4 คน' }),
+    ).toBeTruthy();
+  });
+
   it('labels only the highest point', () => {
     const { container } = render(<LineChart label="ก" items={items} />);
     const peaks = [...container.querySelectorAll('[data-peak]')];

@@ -14,6 +14,7 @@ const STATIONS: [name: string, game: GameId, players: number, now: number, step:
   ['พรรณไม้น้ำและผีเสื้อ', 'butterfly_ar', 16, 1, 8.1, 0],
 ];
 const PLAYERS = [2, 2, 2, 2, 3, 4, 9];
+const WEEK = PLAYERS.reduce((sum, n) => sum + n, 0);
 const DAY_MS = 86_400_000;
 
 const stats = (from: string, to: string): AdminStats => {
@@ -21,8 +22,9 @@ const stats = (from: string, to: string): AdminStats => {
   const n = Math.round((Date.parse(`${to}T00:00:00Z`) - first) / DAY_MS) + 1;
   const days = Array.from({ length: n }, (_, i) => ({
     date: new Date(first + i * DAY_MS).toISOString().slice(0, 10),
-    players: PLAYERS[i % PLAYERS.length],
+    players: PLAYERS[(first / DAY_MS + i) % PLAYERS.length],
   }));
+  const share = days.reduce((sum, d) => sum + d.players, 0) / WEEK;
   return {
     from,
     to,
@@ -31,18 +33,18 @@ const stats = (from: string, to: string): AdminStats => {
     played_days: days.map((d) => d.date),
     days,
     hours: [
-      { hour: 8, runs: 3 },
-      { hour: 9, runs: 9 },
-      { hour: 10, runs: 12 },
+      { hour: 8, runs: Math.ceil(3 * share) },
+      { hour: 9, runs: Math.ceil(9 * share) },
+      { hour: 10, runs: Math.ceil(12 * share) },
     ],
     stations: STATIONS.map(([name, game, players, now, avg_step, fallback_pct], i): AdminStatsStation => ({
       id: i + 1,
       name,
       game,
-      players,
+      players: Math.ceil(players * share),
       now,
       avg_step,
-      plays: players,
+      plays: Math.ceil(players * share),
       fallback_pct,
       busy: false,
       camera: fallback_pct >= 20,
@@ -66,11 +68,13 @@ const ranking = (mode: Mode, season: string | null, page: number): AdminRanking 
     score: 26_400 - i * 730,
     play_date: '2026-12-20',
     completed: i % 4 !== 3,
+    stations_played: i % 4 !== 3 ? 10 : 4 + (i % 5),
   })).slice((page - 1) * PER_PAGE, page * PER_PAGE),
   total: RANKED,
   held: 1,
   page,
   per_page: PER_PAGE,
+  stations_total: 10,
   generated_at: new Date().toISOString(),
 });
 

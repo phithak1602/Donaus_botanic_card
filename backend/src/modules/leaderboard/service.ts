@@ -24,6 +24,7 @@ export const BOARD_CACHE_MS = 30_000;
 export interface Entry {
   userId: number | null;
   groupId: number | null;
+  runId: number | null;
   name: string;
   score: number;
   mode: Mode;
@@ -105,6 +106,7 @@ async function soloEntries(
 ): Promise<Entry[]> {
   const w = periodWhere('r', period, day, seasonId);
   const rows = await q<{
+    id: number;
     user_id: number;
     nickname: string;
     run_score: number;
@@ -115,7 +117,7 @@ async function soloEntries(
     flagged: number;
   }>(
     db,
-    `SELECT r.user_id, u.nickname, r.run_score, r.play_mode, r.completed_at, DATE_FORMAT(r.play_date, '%Y-%m-%d') AS play_date,
+    `SELECT r.id, r.user_id, u.nickname, r.run_score, r.play_mode, r.completed_at, DATE_FORMAT(r.play_date, '%Y-%m-%d') AS play_date,
             (u.nickname_status = 'reported') AS hidden,
             EXISTS (SELECT 1 FROM plays p WHERE p.run_id = r.id AND p.review_status = 'pending') AS flagged
        FROM runs r JOIN users u ON u.id = r.user_id
@@ -125,6 +127,7 @@ async function soloEntries(
   return rows.map((r) => ({
     userId: Number(r.user_id),
     groupId: null,
+    runId: Number(r.id),
     name: r.nickname,
     score: Number(r.run_score),
     mode: r.play_mode,
@@ -196,6 +199,7 @@ async function groupEntries(
     out.push({
       userId: null,
       groupId,
+      runId: null,
       name: g.group_name,
       score: groupAverage(counted.map((m) => ({ score: Number(m.run_score ?? 0), plays: true }))),
       mode: g.play_mode,

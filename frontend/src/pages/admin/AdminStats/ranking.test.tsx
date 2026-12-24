@@ -39,6 +39,7 @@ const row = (rank: number, over: Partial<AdminRankingRow> = {}): AdminRankingRow
   score: 20000 - rank,
   play_date: '2026-12-20',
   completed: true,
+  stations_played: 10,
   ...over,
 });
 
@@ -49,11 +50,12 @@ const ranking = (over: Partial<AdminRanking> = {}): AdminRanking => ({
     { id: 2, name_th: 'ฤดูกาล 2' },
     { id: 1, name_th: 'ฤดูกาล 1' },
   ],
-  rows: [row(1, { nickname: 'ใบเตย', score: 26400 }), row(2, { completed: false })],
+  rows: [row(1, { nickname: 'ใบเตย', score: 26400 }), row(2, { completed: false, stations_played: 3 })],
   total: 2,
   held: 0,
   page: 1,
   per_page: 20,
+  stations_total: 10,
   generated_at: '2026-12-21T04:22:00.000Z',
   ...over,
 });
@@ -89,8 +91,9 @@ describe('score ranking of the stats page', () => {
       within(rows[i])
         .getAllByRole('cell')
         .map((c) => c.textContent);
-    expect(cells(1)).toEqual(['1', 'ใบเตย', '26,400', '08x-xxx-1234', '20 ธ.ค. 2569', 'เล่นครบ']);
-    expect(cells(2).at(-1)).toBe('ยังไม่ครบ');
+    expect(cells(1)).toEqual(['1', 'ใบเตย', '26,400', '08x-xxx-1234', '20 ธ.ค. 2569', 'เล่นครบ 10 ด่าน']);
+    expect(cells(2).at(-1)).toBe('เล่นแล้ว 3 จาก 10 ด่าน');
+    expect(within(rows[0]).getAllByRole('columnheader').at(-1)?.textContent).toBe('เล่นไปกี่ด่าน');
     expect(screen.getByRole('link', { name: 'ใบเตย' }).getAttribute('href')).toBe(
       `/admin/pins?tab=all&q=${encodeURIComponent('ใบเตย')}`,
     );

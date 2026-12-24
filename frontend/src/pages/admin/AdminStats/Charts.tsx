@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { AdminStats } from '@bcq/shared';
-import { ColumnChart, EmptyState, Skeleton, h2Style } from '../_shared/kit';
+import { EmptyState, LineChart, Skeleton, h2Style } from '../_shared/kit';
 import { C, T } from '../_shared/ui';
 import { fmt } from '../AdminFinance/format';
 import { dayColumns, hourColumns } from './series';
@@ -39,14 +39,14 @@ export default function Charts({ stats }: ChartsProps) {
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '32px 48px' }}>
       <Half title="ผู้เล่นรายวัน" note="จำนวนคนที่เริ่มเล่นในแต่ละวัน">
         {stats ? (
-          <ColumnChart label="ผู้เล่นรายวัน" items={dayColumns(stats)} format={(n) => `${fmt(n)} คน`} />
+          <LineChart label="ผู้เล่นรายวัน" items={dayColumns(stats)} format={(n) => `${fmt(n)} คน`} />
         ) : (
           <Skeleton height={PLOT} />
         )}
       </Half>
       <Half title="เริ่มเล่นตามชั่วโมง" note="รวมทุกวันที่เลือก ใช้จัดคนประจำจุด">
         {stats ? (
-          <ColumnChart label="เริ่มเล่นตามชั่วโมง" items={hourColumns(stats.hours)} format={(n) => `น. ${fmt(n)} คน`} />
+          <LineChart label="เริ่มเล่นตามชั่วโมง" items={hourColumns(stats.hours)} format={(n) => `น. ${fmt(n)} คน`} />
         ) : (
           <Skeleton height={PLOT} />
         )}

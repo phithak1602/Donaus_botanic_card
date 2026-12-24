@@ -14,6 +14,8 @@ export { CheckBox } from './CheckBox';
 export type { CheckBoxProps } from './CheckBox';
 export { ColumnChart } from './ColumnChart';
 export type { ColumnChartProps, ColumnItem } from './ColumnChart';
+export { LineChart, lineTicks } from './LineChart';
+export type { LineChartProps } from './LineChart';
 export { DateRangePicker } from './DateRangePicker';
 export type { DateRangePickerProps } from './DateRangePicker';
 export { dayCount, isDay, isRange, presetRange, rangeText } from './dates';
